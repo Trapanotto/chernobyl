@@ -14,6 +14,7 @@ for(const material of materials) for(const type of ['Diffuse','nor_gl','Rough'])
   images[file]='data:image/jpeg;base64,'+readFileSync('assets/'+file).toString('base64')
 }
 // Lossless compression keeps the self-contained file under 50 MiB.
+images['herringbone_parquet_Diffuse.jpg']='data:image/jpeg;base64,'+readFileSync('assets/herringbone_parquet_Diffuse.jpg').toString('base64')
 images[panorama]='data:application/gzip;base64,'+gzipSync(readFileSync('assets/'+panorama),{level:9}).toString('base64')
 const html=text('index.html')
   .replace('<link rel="stylesheet" href="style.css">',()=>'<style>'+text('style.css')+'</style>')

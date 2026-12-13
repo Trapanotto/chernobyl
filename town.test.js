@@ -1,0 +1,117 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import {houses,blocks,cityBlocked,nearbyHouse} from './src/prypjat.js'
+import {homeDoor,homeAction,homeBlocked,buildHome,crossFlight,homeSpawn,homeLeaves} from './src/homes.js'
+import {study,roomAt,roomNames,roomType,featured,named} from './src/town-plans.js'
+import {advance,spawn} from './src/walk.js'
+
+test('Closed outlines have a street approach, usable entrance and connected wings',()=>{
+ assert.equal(blocks.length,755)
+ assert.equal(houses.length,702)
+ assert.equal(houses.reduce((n,b)=>n+b.n,0),1966)
+ for(const b of houses){
+   const {out}=b.entry
+   assert.ok(nearbyHouse(out)===b,'Entrance '+b.id)
+   for(let i=0;i<3;i++)assert.ok(!cityBlocked(null,out.x,out.z,i),'Outside '+b.id)
+   const m=study(b)
+   assert.ok(m.gate&&m.rooms.length&&m.discarded===0,'Outline '+b.id)
+   assert.equal(m.doors.length,m.rooms.length-1)
+   for(const e of m.doors)assert.ok(m.rooms[e.u]&&m.rooms[e.v])
+ }
+})
+function flood(m,d,f){
+ const res=5,W=Math.ceil(m.E.w*res)+14,H=Math.ceil(m.E.d*res)+14
+ const grid=new Uint8Array(W*H)
+ const X=x=>x*res+W/2,Z=z=>z*res+H/2,at=(x,z)=>Math.round(X(x))+W*Math.round(Z(z))
+ function fill([l,t,r,b],padding){
+   for(let j=Math.ceil(Z(Math.min(t,b)-padding));j<=Math.floor(Z(Math.max(t,b)+padding));j++){
+    grid.fill(1,Math.ceil(X(Math.min(l,r)-padding))+W*j,Math.floor(X(Math.max(l,r)+padding))+W*j+1)
+   }
+ }
+ for(const item of d.walls)fill(item,.217)
+ for(const item of d.obstacles)fill(item,.146)
+ const s=m.stairs
+ if(s)fill([s.l,s.t,s.r,s.b],0)
+ const start=homeSpawn(m.b,f,m.gate.c)
+ const todo=[at(start.x,start.z)]
+ if(grid[todo[0]])return ['start',m.gate.c.i]
+ grid[todo[0]]=2
+ for(let j=0;j<todo.length;j++){
+   const i=todo[j]
+   for(const k of [i+1,i-1,i+W,i-W])if(grid[k]===0){grid[k]=2;todo.push(k)}
+ }
+ if(grid[0]===2)return ['leak']
+ const reachable=(x,z)=>grid[at(x,z)]===2
+ if(!f){
+   const g=m.gate
+   const p=homeSpawn(m.b)
+   if(homeBlocked(d,p.x,p.z,[],p)||roomAt(m,p)!==g.c)return ['entry',g.c.i]
+   p.yaw+=Math.PI
+   if(!reachable(p.x,p.z)||homeAction(p)!=='street')return ['exit',g.c.i]
+ }
+ if(s&&(!reachable(s.l-.51,s.z)||!reachable(s.r+.51,s.z)))return ['stair']
+ for(const c of m.rooms){
+   const p=homeSpawn(m.b,f,c)
+   if(!roomNames[roomType(m,c,f)]||roomAt(m,p)!==c)return ['room',c.i,c.k]
+   if(homeBlocked(d,p.x,p.z,[],p)||!reachable(p.x,p.z))return ['cell',c.i,c.k]
+ }
+ return []
+}
+test('All model floors, furnished room centres, street exits and both stair landings',()=>{
+ const errors=[]
+ for(const b of houses){
+   for(let f=0;f<b.n;f++){
+     const m=study(b,f)
+     const data=buildHome(b.key,f,0)
+     const error=flood(m,data.barriers,f)
+     if(error.length)errors.push([b.id,f,...error])
+   }
+ }
+ assert.equal(errors.length,0,JSON.stringify(errors.slice(0,18)))
+})
+test('The stair flight works in both directions with ordinary walking input',()=>{
+ for(const b of houses){
+  const m=study(b),s=m.stairs
+  if(!s)continue
+  const p={...spawn(),...homeSpawn(b,0,s.room)}
+  for(const delta of [1,-1]){
+   const d=buildHome(b.key,p.floor,0).barriers
+   const keys=new Set([delta===1?'KeyW':'KeyS'])
+   let switched=false
+   for(let j=0;j<192;j++){
+     const x=p.x
+     advance(p,keys,.017,d,d.plan.doors.map(()=>1),0,()=>{})
+     if(crossFlight(p,x)){switched=true;break}
+   }
+   assert.ok(switched&&p.floor===(delta===1?1:0),'Flight '+b.id+' '+delta)
+  }
+ }
+})
+test('A classroom door opens from either side and clears the threshold',()=>{
+ const b=named(3864267),m=study(b,1),c=m.rooms.find(r=>r.k==='class')
+ const d=buildHome(b.key,1,0).barriers
+ const i=m.doors.findIndex(e=>e.u===c.i||e.v===c.i),e=m.doors[i]
+ assert.ok(!e.free)
+ for(const direction of [1,-1]){
+    const p={...spawn(),...homeSpawn(b,1,c),x:e.x,z:e.z+direction*1.17,yaw:direction===1?0:Math.PI}
+    const open=m.doors.map(()=>0)
+    assert.equal(homeDoor(p),i)
+    assert.ok(homeBlocked(d,e.x,e.z,open,p))
+    open[i]=direction
+    assert.ok(!homeBlocked(d,e.x,e.z,open,p))
+    for(let j=0;j<43;j++)advance(p,new Set(['KeyW']),.017,d,open,0,()=>{})
+    assert.ok((p.z-e.z)*direction<-.5)
+ }
+})
+test('Time switch does not move obstacles and all transforms are finite',()=>{
+ for(const id of featured){
+   const b=named(id),m=study(b),baseline=buildHome(b.key,0,0).barriers.obstacles
+   for(let i=0;i<3;i++){
+     const {batch,barriers}=buildHome(b.key,0,i)
+     assert.deepEqual(barriers.obstacles,baseline)
+     for(const mesh of [batch,homeLeaves(m,m.doors.map(()=>1),i)])for(const a of Object.values(mesh.sets)){
+        assert.ok(a.length%20===0&&a.every(Number.isFinite))
+     }
+   }
+ }
+})

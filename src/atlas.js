@@ -1,9 +1,9 @@
 import {levels,accessible,visit,title,count,roomAt} from './blueprints.js'
-import {places,blocks,cityBlocked} from './prypjat.js'
+import {places,blocks,houses,cityBlocked} from './prypjat.js'
 import {roads,rail,water,woods,fields,paving} from './city-data.js'
 import {levelText} from './levels.js'
 const pin=(x,z,a,scale=1)=>`<g pointer-events="none" transform="translate(${x} ${z}) rotate(${a*180/Math.PI}) scale(${scale})"><circle r="1.64" fill="#151e23" stroke="#ffd385" stroke-width=".17"/><path d="M0 -1.47 L1 1 L0 .52 L-1 1Z" fill="#ffb447"/></g>`
-const header=text=>'<div class="title"><b>'+text+'</b><button id="closeMap" aria-label="Schließen">×</button></div>'
+export const header=text=>'<div class="title"><b>'+text+'</b><button id="closeMap" aria-label="Schließen">×</button></div>'
 export function navigation(root,active,switchMap){
  const nav=document.createElement('nav')
  nav.className='atlas-nav'
@@ -24,10 +24,13 @@ export function navigation(root,active,switchMap){
 function focus(list,item){
  if(item)list.scrollTop=Math.max(0,item.offsetTop-list.offsetTop-list.clientHeight*.44)
 }
-function viewing(root,svg,go,initial){
+export function viewing(root,svg,go,initial){
  const initialBox=initial.split(' ').map(Number)
  let [x,z,w,d]=initialBox,drag,shifted=false
- const draw=()=>svg.setAttribute('viewBox',[x,z,w,d].join(' '))
+ const draw=()=>{
+   svg.setAttribute('viewBox',[x,z,w,d].join(' '))
+   for(const el of svg.querySelectorAll('[data-town]'))el.style.display=w/initialBox[2]<.37?'none':''
+ }
  const point=e=>new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse())
  function zoom(n,u=x+w/2,v=z+d/2){
   const a=Math.max(initialBox[2]/40,Math.min(initialBox[2],w*n))/w
@@ -113,21 +116,34 @@ export function cityMini(g,p){
  }
  for(const q of water)draw(q,'#265062')
  for(const [width,q] of roads)draw(q,null,'#6e817e',Math.max(width,2))
- for(const a of blocks)if(a.l<p.x+215&&a.r>p.x-215&&a.t<p.z+215&&a.b>p.z-215)draw(a.p,'#879893','#afbfb5')
+ for(const a of blocks)if(a.l<p.x+215&&a.r>p.x-215&&a.t<p.z+215&&a.b>p.z-215){
+   draw(a.p,'#879893','#afbfb5')
+   if(a.entry){
+     const {x,z}=a.entry
+     g.fillStyle='#ffbe58';g.fillRect(x-3,z-3,6,6)
+   }
+ }
 }
-export function drawCity(root,p,era,travel){
- const initial='-1970 -1500 3900 3500'
+export function drawCity(root,p,era,travel,inspect){
+ if(p.house!=null)p=blocks[p.house].entry.out
+ const initial='-2220 -1570 4390 3630'
  const roadsLayer=roads.map(([w,q])=>`<path d="M${q.join(' ')}" stroke-width="${Math.max(2.5,w)}"/>`).join('')
- const shapes=lines(woods,'trees')+lines(water,'water')+lines(paving,'square')+lines(fields,'field')+`<g stroke="#98a6a1" fill="none">${roadsLayer}</g>`+lines(blocks.map(a=>a.p),'footprints')+
+ const shapes=lines(woods,'trees')+lines(water,'water')+lines(paving,'square')+lines(fields,'field')+`<g stroke="#98a6a1" fill="none">${roadsLayer}</g>`+blocks.map(b=>'<path class="footprints" '+(b.entry?'data-house="'+b.key+'"':'')+' d="M'+b.p.join(' ')+'Z"/>').join('')+
  rail.map(q=>`<path d="M${q.join(' ')}" stroke="#9b8e78" fill="none" stroke-dasharray="10 6" stroke-width="4"/>`).join('')
  const pins=places.map(({x,z,name},i)=>`<g class="pin" data-town="${i}" transform="translate(${x},${z})"><title>${name}</title><circle r="36"/><text y="12">${i+1}</text></g>`).join('')
  root.innerHTML=header('PRYPJAT &nbsp; / &nbsp; '+(era===2?'2019':'1986')+' &nbsp; / &nbsp; STADTPLAN')+
  `<div class="townAtlas"><div class="drawing"><svg class="town" viewBox="${initial}" aria-label="Prypjat mit Straßen, Stadtvierteln und Gebäuden">
  ${shapes}${pins}${p.city?pin(p.x,p.z,p.yaw,23):''}
  <g class="labels"><path d="M-1460 1300v28h500v-28" stroke="#ddd" stroke-width="6" fill="none"/><text x="-1210" y="1380">500 m</text><text x="1620" y="-1105">N</text><path d="M1620 -1082l-23 84 23-17 23 17z"/></g></svg></div>
- <div class="townList"><b>STANDORT WÄHLEN</b><div class="scrollList">${places.map((a,i)=>`<button data-town="${i}"><strong>${i+1}</strong>${a.name}</button>`).join('')}</div>
- <div id="cityHint">Mausrad zum Zoomen · Ziehen zum Verschieben · Auf freie Flächen klicken, um dort zu starten</div></div></div>
+ <div class="townList"><button class="primary" id="interiors"><kbd>U</kbd> Gebäude &amp; Räume</button><b>STANDORT WÄHLEN</b><div class="scrollList">${places.map((a,i)=>`<button data-town="${i}"><strong>${i+1}</strong>${a.name}</button>`).join('')}</div>
+ <div id="cityHint">Auf ein Haus klicken oder das Mausrad zum Zoomen nutzen. Auf freien Flächen startest du draußen.</div></div></div>
  <div class="atlas-foot">${blocks.length} Gebäudeumrisse · ${roads.length} Wege und Straßenzüge · heutige Kartengrundlage, historische Ansicht angenähert &nbsp; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap-Mitwirkende · ODbL ↗</a></div>`
+ root.querySelector('#interiors').onclick=()=>inspect(houses.find(v=>v.id===84141808))
+ const hint=root.querySelector('#cityHint')
+ for(const el of root.querySelectorAll('[data-house]'))el.onmouseenter=()=>{
+   const b=blocks[el.dataset.house]
+   hint.textContent=b.title+' · '+b.n+' '+(b.n===1?'Etage':'Etagen')+' · Grundriss öffnen'
+ }
  function go(i){travel(places[i],places[i].name)}
  const list=root.querySelector('.townList .scrollList')
  root.querySelectorAll('[data-town]').forEach(el=>{
@@ -143,6 +159,7 @@ export function drawCity(root,p,era,travel){
  viewing(root,root.querySelector('svg'),(el,{x,y:z})=>{
    const stop=el.closest('[data-town]')
    if(stop)return go(+stop.dataset.town)
+   if(el.dataset.house!=null)return inspect(blocks[el.dataset.house])
    if(cityBlocked(null,x,z,era)){root.querySelector('#cityHint').textContent='Bitte eine freie Fläche oder eine Straße wählen.';return}
    travel({x,z,y:0,yaw:0,pitch:.043,site:true,city:true},'Prypjat')
  },initial)

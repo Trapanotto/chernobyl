@@ -50,6 +50,12 @@ export class Soundscape {
    this.hiss(this.town,1070,.037)
    this.hiss(this.town,1920,.062,[-13,6,-253])
    this.hiss(this.town,899,.083,[627,1,-235])
+   this.dwelling=c.createGain()
+   this.dwelling.gain.value=0
+   this.dwelling.connect(bus)
+   this.hiss(this.dwelling,322,.037)
+   this.hiss(this.dwelling,1650,.015,[3,1.1,-3])
+   this.hiss(this.dwelling,480,.027,[-8,1.3,8])
    this.motors=c.createGain()
    this.motors.connect(bus);this.motors.connect(this.reverb)
    for(const z of [-30.5,30.5])for(let i=0;i<4;i++){
@@ -88,7 +94,7 @@ export class Soundscape {
    l['position'+'XYZ'[i]].setTargetAtTime(eye[i],c.currentTime,.024)
    l['forward'+'XYZ'[i]].setTargetAtTime(dir[i],c.currentTime,.024)
   }
-  this.reverb.gain.setTargetAtTime(site?.035:eye[1]< -36?.46:eye[1]<0||eye[2]>22?.17:.29,c.currentTime,.13)
+  this.reverb.gain.setTargetAtTime(site?.035:this.scene.startsWith('house')?.115:eye[1]< -36?.46:eye[1]<0||eye[2]>22?.17:.29,c.currentTime,.13)
  }
  volume(){
   if(this.ctx)this.bus.gain.setTargetAtTime(this.muted?0:.77,this.ctx.currentTime,.09)
@@ -96,11 +102,12 @@ export class Soundscape {
  switch(era,site=false,scene='route'){
   this.era=era;this.site=site;this.scene=scene
   if(!this.ctx)return
-  const city=scene==='city'
+  const city=scene==='city',home=scene.startsWith('house')
+  this.dwelling.gain.setTargetAtTime(home?(era===2?1.65:1):0,this.ctx.currentTime,.18)
   this.outdoor.gain.setTargetAtTime(site&&!city?1:0,this.ctx.currentTime,.18)
   this.town.gain.setTargetAtTime(city?1:0,this.ctx.currentTime,.18)
   this.motors.gain.setTargetAtTime(scene==='floor4'&&era===0?1:0,this.ctx.currentTime,.18)
-  this.layers.forEach((g,i)=>g.gain.setTargetAtTime(i===era&&!city?(site?.22:1):0,this.ctx.currentTime,.22))
+  this.layers.forEach((g,i)=>g.gain.setTargetAtTime(i===era&&!city&&!home?(site?.22:1):0,this.ctx.currentTime,.22))
  }
  burst(freq,duration,volume,delay=0,at){
    const c=this.ctx;if(!c)return

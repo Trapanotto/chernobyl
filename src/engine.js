@@ -78,11 +78,11 @@ export async function createRenderer(canvas,progress,look){
  const sources=['Diffuse','nor_gl','Rough']
  const loaded=sources.map((key,i)=>{
    const tex=texture(A,gl.LINEAR_MIPMAP_LINEAR,true)
-   gl.texStorage3D(A,11,i===2?gl.R8:gl.RGBA8,1024,1024,materials.length)
+   gl.texStorage3D(A,11,i===2?gl.R8:gl.RGBA8,1024,1024,materials.length+1)
    return tex
  })
  let done=0,bytes
- const total=materials.length*3+1
+ const total=materials.length*3+2
  const skyRequest=fetch(globalThis.embeddedTextures?.[panorama]??'assets/'+panorama).then(async response=>{
    if(!response.ok)throw Error('HDR-Himmel konnte nicht geladen werden.')
    const hdr=globalThis.embeddedTextures?.[panorama]?.startsWith('data:application/gzip;')
@@ -90,7 +90,14 @@ export async function createRenderer(canvas,progress,look){
    bytes=new Uint8Array(await hdr.arrayBuffer())
    progress(++done/total)
  })
- await Promise.all([skyRequest,...materials.flatMap((id,k)=>sources.map(async(key,j)=>{
+ const parquet=new Image(),woodFile='herringbone_parquet_Diffuse.jpg'
+ parquet.src=globalThis.embeddedTextures?.[woodFile]??'assets/'+woodFile
+ const woodRequest=parquet.decode().then(()=>{
+   gl.bindTexture(A,loaded[0])
+   gl.texSubImage3D(A,0,0,0,materials.length,1024,1024,1,gl.RGBA,gl.UNSIGNED_BYTE,parquet)
+   progress(++done/total)
+ })
+ await Promise.all([woodRequest,skyRequest,...materials.flatMap((id,k)=>sources.map(async(key,j)=>{
    const img=new Image()
    const filename=id+'_'+key+'.jpg'
    img.src=globalThis.embeddedTextures?.[filename]??'assets/'+filename
@@ -185,12 +192,13 @@ export async function createRenderer(canvas,progress,look){
   if(samples>0){proj[8]=jx*2/w;proj[9]=jy*2/h}
   const up=[Math.sin(roll),Math.cos(roll),0]
   const x=norm(cross(front,up)),y=cross(x,front)
-  if(site){
+  const roomSun=zone===3?lights.sun:yardSun
+  if(site||zone===3){
    const ix=Math.round(eye[0]/28),iz=Math.round(eye[2]/28),hash=ix+','+iz
    if(hash!==lastSun||bake){
     const center=[28*ix,0,28*iz]
-    levels.set(product(ortho(61,.4,560),view(add(center,mul(yardSun,275)),mul(yardSun,-1))),16)
-    levels.set(product(ortho(245,.4,760),view(add(center,mul(yardSun,365)),mul(yardSun,-1))),32)
+    levels.set(product(ortho(61,.4,560),view(add(center,mul(roomSun,275)),mul(roomSun,-1))),16)
+    levels.set(product(ortho(245,.4,760),view(add(center,mul(roomSun,365)),mul(roomSun,-1))),32)
     lastSun=hash;bake=true
    }
   }else{
@@ -219,7 +227,7 @@ export async function createRenderer(canvas,progress,look){
     else if(mirrorY===-35.5)lamp=v<29?[124,-31.77,grid(v,-34)]:[grid(u,-.1),-31.77,32]
     else if(mirrorY<0)lamp=[mirrorY===-40.5?0:4.95*Math.round(u/4.95),mirrorY+3.68,grid(v,v<23?20.9:31.1)]
   }
-  if(zone===1){
+  if(zone===1||zone===3){
     let dist=Infinity
     for(const a of lights){
       const d=(a[0]-u)**2+(a[2]-v)**2
@@ -233,7 +241,8 @@ export async function createRenderer(canvas,progress,look){
   if(torch)levels.set(product(perspective(1.175,1,.065,55),view(eye,front)),48)
   function setup(name,cam=eye){
    const {l,sampler}=use(name)
-   gl.uniform1i(l.zone,zone)
+   gl.uniform1i(l.zone,zone);gl.uniform3fv(l.roomSun,roomSun)
+   gl.uniform4fv(l.stage,lights?.stage||[0,0,0,0])
    gl.uniform4f(l.optics,lens,look.ev,look.sun,look.shafts)
    gl.uniform2f(l.lightMix,look.bounce,look.glow)
    gl.uniform3fv(l.localLamp,lamp||[0,-200,0]);gl.uniform1f(l.mirrorY,mirrorY);gl.uniform3fv(l.eye,cam);gl.uniform3fv(l.front,front);gl.uniform1f(l.time,time)
@@ -252,8 +261,8 @@ export async function createRenderer(canvas,progress,look){
    gl.bindFramebuffer(FB,shadows);gl.viewport(0,0,shadowSize,shadowSize)
    gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.6,2)
    for(let i=0;i<5;i++){
-    if(i===4?!relight:i===3?!torch:!bake||(site&&i===0)||(zone===1&&i<3))continue
-    gl.uniform1i(l.daylight,+(!site&&era===0&&i===2))
+    if(i===4?!relight:i===3?!torch:!bake||((site||zone===3)&&i===0)||(zone===1&&i<3))continue
+    gl.uniform1i(l.daylight,+(!site&&zone===0&&era===0&&i===2))
     gl.framebufferTextureLayer(FB,DEP,maps,0,i);gl.clear(gl.DEPTH_BUFFER_BIT)
     gl.uniformMatrix4fv(l.vp,false,levels.subarray(i*16,i*16+16))
     draw(scene);draw(dynamic)

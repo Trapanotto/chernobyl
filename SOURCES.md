@@ -54,8 +54,28 @@ Die [Stadtkarte](dist/Stadtplan.jpg) verwendet einen aktuellen [OpenStreetMap-Au
 
 - Der Bezugspunkt liegt bei 30,056° Ost und 51,406° Nord. In der lokalen Näherung entspricht ein Grad Länge 69.580 m und ein Grad Breite 111.250 m. Die Daten sind auf Dezimeter gerundet. Die Rundung beschreibt die Speicherung und sagt nichts über die Vermessungsgenauigkeit aus.
 - Die Daten enthalten 755 Gebäudeumrisse, 628 Straßen- und Wegabschnitte, fünf Gleisabschnitte sowie Wasser-, Grün-, Platz- und Sportflächen. Ein Umriss kann einen Teil eines Gebäudes oder eine Überdachung darstellen. Der Import übernimmt ausgewählte Außenringe und lässt einzelne Dubletten sowie separat modellierte Objekte aus. Höfe, Geländeformen und Ufer sind vereinfacht.
-- Gebäudehöhen beruhen auf eingetragenen Geschosszahlen, geschätzten Höhen oder Ersatzwerten mit 3,05 m je Geschoss. Fassaden, Balkone, Beschriftungen, Fahrgeschäfte, Fahrzeuge und Bepflanzung sind modelliert. Die Stadt ist außen begehbar. Es gibt keine vollständige Innenrekonstruktion der Wohnhäuser.
+- Gebäudehöhen beruhen auf eingetragenen Geschosszahlen, geschätzten Höhen oder Ersatzwerten mit 3,05 m je Geschoss. Fassaden, Balkone, Beschriftungen, Fahrgeschäfte, Fahrzeuge und Bepflanzung sind modelliert. Für die Innenansichten verwendet die Engine je nach Nutzung eigene Geschosshöhen.
 - Für 1986 und 2019 gilt derselbe Kartenausschnitt. Bewuchs, Alterung, Licht und einzelne Objekte ändern sich. Der heutige Grundriss kann spätere Umbauten enthalten und frühere Bauten auslassen. Kraftwerk und Stadt sind eigenständige Szenen. Die Verbindungsstrecke ist ausgelassen.
+
+## Innenräume in Prypjat
+
+Von 755 Umrissen sind 52 Dächer und ein offener Durchgang. Die 702 geschlossenen Umrisse umfassen auch Gebäudeteile, Anbauten und Nebengebäude. Zu 236 dieser Umrisse gibt es Adressangaben im importierten Kartenausschnitt. Die Nummern im [Gebäudeverzeichnis](dist/Gebaeude.jpg) bezeichnen Einträge im Modell. Die Zählung lässt keine Rückschlüsse auf die genaue Zahl der Häuser, Wohnungen oder Zimmer in Prypjat im April 1986 zu.
+
+Für den gesamten Ausschnitt liegen dem Projekt keine vollständigen, bemaßten historischen Innenpläne vor. Für die folgenden Details gibt es öffentliche Anhaltspunkte.
+
+| Ort | Beleg und Umsetzung |
+| --- | --- |
+| Schwimmhalle Lasurnyj | [FindWay](https://www.find-way.com.ua/oblast/chornobylska-zona/prypiat/basein-lazurnyi-pryp-iat) beschreibt ein 25-m-Becken mit fünf Bahnen und zwei Sprungplattformen. Das Modell übernimmt die Länge und die Zahl der Bahnen. Die Gestaltung von Fensterwand und Sprungturm orientiert sich auch an einer [späteren Innenaufnahme](https://commons.wikimedia.org/wiki/File:Azure_Swimming_Pool_in_Pripyat,_Ukraine.jpg). Beckenbreite, Tiefe, Nebenzonen und Galerien sind geschätzt. Das Kinderbecken fehlt. |
+| Kulturpalast Energetik | [DomoPhoto](https://xn--d1aqfbaa1ao.xn--p1ai/building/80424/) ordnet Kurtschatowa 10 der Reihe 2С-06-9 bzw. 2С-06-9/70 zu. Das [Typenverzeichnis](https://photobuildings.com/projects/2736/) nennt 800 Plätze. Die Verteilung auf 20 Reihen, die Bühne und ihre Beleuchtung sind Modellentscheidungen. |
+| Café Prypjat | Das [ukrainische Mosaikarchiv](https://sovietmosaicsinukraine.org/en/mosaic/820) und [Innenaufnahmen auf Wikimedia Commons](https://commons.wikimedia.org/wiki/Category:Stained-glass_window_in_Cafe_Pripyat) dokumentieren die Farbverglasung. Die beiden grafischen Motive des Modells sind eigene Entwürfe. |
+| Wohnblöcke | Die [Grundrisstypen der Serie 111-96](https://neagent.org.ua/planuvannia-kvartyr/seriia-96/) geben Anhaltspunkte zur Gliederung in Wohnräume, Küche, Diele und Bad. Es fehlt die Zuordnung eines konkreten Planblatts zu jeder Adresse. Auch die Beispielwohnung am Prospekt Budivelnykiv 15 ist eine freie Aufteilung. |
+| Hotel Polissja | Die Beschreibung des [Hotels](https://ru.wikipedia.org/wiki/Полесье_(гостиница)) und der [Typenkatalog 284-5-12](https://tipdoc.ru/catalog/14107/1623817/) dienen der Einordnung. Die Kapazitätsangabe des Typenprojekts bezeichnet Plätze. Aufteilung, Rezeption und Einrichtung im Modell sind frei gestaltet. |
+
+Die [Grundrissberechnung](src/town-plans.js) richtet die Kontur an einer langen Außenwand aus und nähert unregelmäßige Flügel in einem Raster von etwa 1,44 m an. Sie unterteilt die Flächen nach Nutzung und verbindet die Bereiche über Türen. Wo Nutzung oder Etagenzahl fehlen, verwendet sie Ersatzwerte. Als Geschosshöhen dienen 2,80 m für Wohnbauten, 3,05 m für Hotels, 3,80 m für Werkstätten, Lager und Gewächshäuser sowie 3,45 m für die übrigen Typen. Die im Grundriss angezeigten Längen sind aus der Modellgeometrie berechnet.
+
+Die Engine lädt pro Etage eine eigene Szene. Ausblicke verwenden vereinfachte Nachbarfassaden und geschätzten Bewuchs. Positionen der Eingänge, Treppen, Fenster und Innenwände können von der Straßenansicht abweichen. Keller, Dachräume, technische Nebenräume und abweichende Nutzungen einzelner Etagen sind unvollständig. Der Zeitwechsel erhält die Begehbarkeit. Spätere Zerstörungen oder tatsächlich versperrte Zugänge werden nur angedeutet.
+
+[Automatische Wegtests](town.test.js) prüfen alle 1.966 Modelletagen mit Einrichtung im ersten Zeitstand. Sie suchen auf einem 20-cm-Raster bei geöffneten Türen Verbindungen zu den Raumzielen, Ausgängen und Treppenpodesten. Hinzu kommen Bewegungstests in beiden Richtungen auf den Treppen der 257 dafür ausreichend breiten Gebäude und Stichproben für die drei Zeitstände. Bei vier schmalen Verbindungsbauten erfolgt der Etagenwechsel über die Karte.
 
 ## Etagen, Korridor und Zeitvergleich
 

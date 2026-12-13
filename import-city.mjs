@@ -51,7 +51,13 @@ for(const e of all){
   else if(t.natural==='wood'||t.landuse==='forest')woods.push(p.flat())
  }
 }
-const out={buildings,roads,rail,water,fields,paving,woods}
+const addresses=[]
+const selected=new Set(buildings.map(b=>b[0]))
+for(const {id,type,tags:t} of all){
+ if(type==='node'||!selected.has(id)||!t?.['addr:housenumber']||!t['addr:street'])continue
+ addresses.push([id,t['addr:street']+' '+t['addr:housenumber']])
+}
+const out={addresses,buildings,roads,rail,water,fields,paving,woods}
 let js='// © OpenStreetMap contributors, ODbL 1.0. Local coordinates in metres. See SOURCES.md.\n'
 for(const [name,a] of Object.entries(out)){
  console.log(name,a.length)

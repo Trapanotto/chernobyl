@@ -1,0 +1,291 @@
+// Local room studies derived from the public ground rings. Width and depth
+// use the orientation of the longest wall. Interior partitions are estimates.
+import {houses,blocks,inside,segments} from './prypjat.js'
+import {addresses} from './city-data.js'
+import {sin,cos,PI,clamp} from './math.js'
+const H=PI/2
+const book=new Map(addresses)
+const labels={
+ 357266685:'Hotel Polissja',9198635:'Kulturpalast Energetik',84141486:'Kino Prometej',84141808:'Schwimmbad Lasurnyj',
+ 84141949:'Busbahnhof',209878496:'Café Prypjat',84141435:'Postamt',11578989:'Werk Jupiter',84141252:'Stadtverwaltung',
+ 783440881:'Krankenhaus Nr. 126 · Empfang',776890387:'Poliklinik Nr. 126',84141285:'Entbindungsstation',
+ 84141463:'Kinderklinik',279251230:'Stadtapotheke',84141651:'Kaufhaus',769145670:'Kassenhaus',84141584:'Café Olympia',
+ 84141824:'Sportkomplex Awanhard',84141514:'Feuerwache',84141779:'Gesundheitsamt',84141647:'Wohnblock · Budivelnykiv 15'
+}
+const kinds={
+ apartments:['flat','Wohnblock'],residential:['flat','Wohnhaus'],dormitory:['hotel','Wohnheim'],hotel:['hotel','Hotel'],
+ hospital:['clinic','Klinik'],industrial:['work','Werkhalle'],construction:['work','Rohbau'],retail:['shop','Laden'],
+ school:['class','Schule'],college:['class','Fachschule'],kindergarten:['nursery','Kindergarten'],commercial:['shop','Geschäft'],
+ greenhouse:['garden','Gewächshaus'],train_station:['station','Bahnhof'],house:['flat','Wohnhaus'],detached:['flat','Haus'],
+ garages:['work','Garagen'],garage:['work','Garage'],boathouse:['work','Bootshaus'],ruins:['work','Ruine'],
+ grandstand:['station','Stadiontribüne'],shed:['store','Schuppen'],warehouse:['store','Lager'],service:['work','Nebengebäude']
+}
+const special={
+ cinema:[84141486,9198635],pool:[84141808],cafe:[209878496,84141584,84141864,84141912,245757483,209878492,205936235],
+ clinic:[776890387,84141285,84141463,783440881,84141779,508438413,777482144],station:[84141949],hotel:[209650391],
+ work:[11578989,84141514,84141470,84141885,247137503,209878495,84141816,260106817,260106818,278742840,278742866,279285775],
+ shop:[84141367,84141649,84141651,84141670,84141690,84141756,84141909,209878497,231386600,231386602,260103129,260103187,279247074,279251230,443441969,443441970,529047114],
+ garden:[278746301,279299679],gym:[84141824],post:[84141435]
+}
+for(const b of houses){
+ const [kind,title]=kinds[b.type]||[b.n>1?'office':'store',b.n>1?'Verwaltungsbau':'Nebengebäude']
+ b.kind=Object.keys(special).find(k=>special[k].includes(b.id))||kind
+ b.title=labels[b.id]||title+' · '+String(b.key+1).padStart(3,'0')
+ b.address=book.get(b.id)||''
+}
+export const featured=[84141808,9198635,357266685,84141647,84141486,209878496,776890387,3864267,84141949,84141435,11578989,84141651]
+export const named=id=>houses.find(b=>b.id===id)
+export const roomNames={aisle:'Flur',stair:'Treppenhaus',foyer:'Foyer',flat:'Wohnzimmer',bed:'Schlafzimmer',bath:'Bad',kitchen:'Küche',hall:'Diele',
+ class:'Klassenraum',nursery:'Gruppenraum',gym:'Turnhalle',ward:'Krankenzimmer',clinic:'Sprechzimmer',office:'Büro',cafe:'Speisesaal',hotel:'Gästezimmer',
+ shop:'Verkaufsraum',post:'Schalterhalle',station:'Wartehalle',cinema:'Zuschauersaal',pool:'Schwimmhalle',work:'Werkstatt',store:'Lager',garden:'Pflanzenhaus',
+ reading:'Lesesaal',locker:'Umkleide',gallery:'Galerie',lounge:'Aufenthaltsraum',music:'Musikzimmer'}
+export const levelName=i=>i===0?'EG':i+'. OG'
+const box=(l,t,r,b)=>({l,t,r,b,w:r-l,d:b-t,x:(r+l)/2,z:(t+b)/2})
+function envelope(b){
+ let a=0,len=0
+ segments(b.p,(x,z,u,v,L,A)=>{if(L>len){len=L;a=A}},true)
+ if(cos(a)<0)a+=PI
+ function extents(){
+  const X=[],Z=[]
+  for(let i=0;i<b.p.length;i+=2){
+   const x=b.p[i],z=b.p[i+1]
+   X.push(x*cos(a)-z*sin(a));Z.push(x*sin(a)+z*cos(a))
+  }
+  return box(Math.min(...X),Math.min(...Z),Math.max(...X),Math.max(...Z))
+ }
+ let e=extents()
+ if(e.d>e.w){a+=H;e=extents()}
+ const x=e.x*cos(a)+e.z*sin(a),z=e.z*cos(a)-e.x*sin(a)
+ const world=(u,v)=>[x+u*cos(a)+v*sin(a),z+v*cos(a)-u*sin(a)]
+ return {a,x,z,w:e.w,d:e.d,world}
+}
+// Split irregular footprints into connected wings by maximal rectangles.
+// Short facade jogs are absorbed in a grid with exact outer spans.
+function wings(b,E){
+ const {w,d,world}=E
+ const W=Math.max(1,Math.round(w/1.44)),D=Math.max(1,Math.round(d/1.44)),dx=w/W,dz=d/D
+ const insideGrid=new Uint8Array(W*D)
+ for(let j=0;j<D;j++)for(let i=0;i<W;i++){
+  if(inside(b,...world((i+.5)*dx-w/2,(j+.5)*dz-d/2)))insideGrid[j*W+i]=1
+ }
+ // Keep thin links between wings when they fall between sample centres.
+ const seed=insideGrid.indexOf(1)
+ if(seed!==-1)for(;;){
+   const visited=new Set([seed]),todo=[seed]
+   for(const k of todo){
+     for(const i of [k-W,k+W,...(k%W?[k-1]:[]),...(k%W<W-1?[k+1]:[])]){
+       if(insideGrid[i]&&!visited.has(i)){visited.add(i);todo.push(i)}
+     }
+   }
+   const left=insideGrid.findIndex((n,i)=>n&&!visited.has(i))
+   if(left<0)break
+   let end=seed,from=left,best=Infinity
+   for(let j=left;j<insideGrid.length;j++)if(insideGrid[j]&&!visited.has(j)){
+    for(const i of todo){
+     const cost=Math.abs(i%W-j%W)+Math.abs(Math.floor(i/W)-Math.floor(j/W))
+     if(cost<best){best=cost;end=i;from=j}
+    }
+   }
+   while(from!==end){
+    from+=end%W!==from%W?Math.sign(end%W-from%W):W*Math.sign(end-from)
+    insideGrid[from]=1
+   }
+ }
+ const rects=[],height=new Int32Array(W+1)
+ for(let it=0;it<52;it++){
+  let score=0,best
+  height.fill(0)
+  for(let j=0;j<D;j++){
+   const stack=[]
+   for(let i=0;i<=W;i++){
+    height[i]=i<W&&insideGrid[j*W+i]?height[i]+1:0
+    while(stack.length&&height[stack.at(-1)]>height[i]){
+      const h=height[stack.pop()],l=stack.length?stack.at(-1)+1:0
+      const quality=(i-l)*h*(h===1||i-l===1?.62:1)
+      if(quality>score){score=quality;best=[l,j+1-h,i,j+1]}
+    }
+    stack.push(i)
+   }
+  }
+  if(!best)break
+  const [l,t,r,m]=best
+  for(let j=t;j<m;j++)insideGrid.fill(0,j*W+l,j*W+r)
+  if(!rects.length||score>=.5)rects.push(box(l*dx-w/2,t*dz-d/2,r*dx-w/2,m*dz-d/2))
+ }
+ return rects.length?rects:[box(-w/2,-d/2,w/2,d/2)]
+}
+const close=(x,z)=>Math.abs(x-z)<.00001
+function edge(a,b){
+ const side=close(a.l,b.r)||close(a.r,b.l)
+ if(!side&&!close(a.t,b.b)&&!close(a.b,b.t))return
+ const lo=side?Math.max(a.t,b.t):Math.max(a.l,b.l),hi=side?Math.min(a.b,b.b):Math.min(a.r,b.r)
+ if(hi-lo<.87)return
+ const x=side?Math.max(a.l,b.l):(lo+hi)/2,z=side?(lo+hi)/2:Math.max(a.t,b.t)
+ return {x,z,lo,hi,a:side?H:0,y:0,u:a.i,v:b.i,span:hi-lo}
+}
+const main=c=>['aisle','foyer','hall','stair','gallery'].includes(c.k)
+export const projected=new Map()
+export function study(b,f=0){
+ const lobby=b.id===357266685&&f===0
+ const key=lobby?'polissja-lobby':b.key
+ if(projected.has(key))return projected.get(key)
+ const E=envelope(b),parts=wings(b,E),wing=parts[0]
+ const h=b.kind==='flat'?2.8:b.kind==='hotel'?3.05:['work','store','garden'].includes(b.kind)?3.8:3.45
+ const rooms=[]
+ function add(l,t,r,m,k,unit=0){
+   if(r-l<.68||m-t<.68)return
+   rooms.push({...box(l,t,r,m),k,i:rooms.length,unit})
+ }
+ let unit=0
+ function apartment(l,t,r,m,top){
+   const w=r-l,d=m-t,U=++unit
+   const small=w<7.4||d<3.03
+   const left=l+w*.269,right=r-w*.346
+   const mid=top?m-Math.min(1.69,d*.402):t+Math.min(1.69,d*.402)
+   add(l,t,left,m,'bed',U)
+   add(right,t,r,m,'flat',U)
+   add(left,top?mid:t,right,top?m:mid,'hall',U)
+   const a=top?t:mid,q=top?mid:m
+   add(left,a,left+(right-left)*.361,q,'bath',U)
+   add(left+(right-left)*.361,a,right,q,'kitchen',U)
+ }
+ for(const [index,p] of parts.entries()){
+  const {l,r,t,b:m,w,d,x,z}=p,kind=b.kind
+  const small=Math.min(w,d)<3.6||w*d<25
+  const primary=!index
+  if(lobby&&primary){
+    add(-17,t,-4.56,m,'foyer')
+    add(l,t,-17,z,'office');add(l,z,-17,m,'lounge')
+    add(-4.56,-1.845,4.56,1.845,'stair')
+    add(-4.56,t,4.56,-1.845,'locker');add(-4.56,1.845,4.56,m,'lounge')
+    add(4.56,t,18.77,m,'cafe')
+    add(18.77,t,r,z,'kitchen');add(18.77,z,r,m,'store')
+    continue
+  }
+  if(primary&&['cinema','pool','gym'].includes(kind)&&Math.min(w,d)>12){
+    const depth=Math.min(6.9,Math.max(4.3,d*.21))
+    const across=d>w
+    if(across){
+      add(l,t,r-depth,m,kind);add(r-depth,t,r,m,'foyer')
+    }else{
+      if(b.id===9198635){
+        const L=x-20,R=x+20
+        add(L,t,R,m-depth,kind);add(l,t,L,m-depth,'gym');add(R,t,r,m-depth,'music')
+      }else add(l,t,r,m-depth,kind)
+      add(l,m-depth,r,m,'foyer')
+    }
+    continue
+  }
+  if(small){add(l,t,r,m,Math.min(w,d)<2.4?'aisle':kind==='flat'?'bed':'store');continue}
+  if((primary||w*d>120)&&['shop','post','station','cafe','garden','work','store'].includes(kind)){
+   if(w>=18&&d>=9&&kind!=='garden'){
+    const q=r-Math.min(6,w*.25)
+    add(l,t,q,m,kind)
+    const n=Math.max(1,Math.floor(d/5))
+    for(let i=0;i<n;i++)add(q,t+d*i/n,r,t+d*(i+1)/n,i===0?(kind==='cafe'?'kitchen':'office'):'store')
+   }else add(l,t,r,m,kind)
+   continue
+  }
+  if(w>=8.2&&d>=8.7){
+   const mid=primary&&b.n>1?Math.min(3.69,d*.368):2.14
+   const a=z-mid/2,f=z+mid/2
+   add(l,a,r,f,primary&&b.n>1?'stair':'aisle')
+   const spacing=kind==='flat'?12.6:kind==='hotel'?4.18:['class','nursery'].includes(kind)?8.1:5.65
+   const n=Math.max(1,Math.round(w/spacing))
+   for(let i=0;i<n;i++)for(const top of [true,false]){
+     const L=l+w*i/n,R=l+w*(i+1)/n,T=top?t:f,B=top?a:m
+     if(kind==='flat'){apartment(L,T,R,B,top);continue}
+     let type=kind
+     if(kind==='clinic')type=top?'ward':'clinic'
+     if(kind==='pool')type=top?'locker':'gym'
+     if(kind==='cinema')type=top?'reading':'music'
+     if(kind==='class'&&i===0&&!top)type='office'
+     if(kind==='hotel'&&i===Math.floor(n/2)&&!top)type='foyer'
+     if(kind==='office'&&top&&i===0)type='lounge'
+     const rows=Math.max(1,Math.round((B-T)/8.35))
+     for(let j=0;j<rows;j++)add(L,T+(B-T)*j/rows,R,T+(B-T)*(j+1)/rows,type)
+   }
+  }else{
+   const n=Math.max(1,Math.floor(Math.max(w,d)/(kind==='flat'?6:8)))
+   const mode=kind==='pool'?'locker':kind==='cinema'?'lounge':kind==='flat'?'flat':kind
+   for(let i=0;i<n;i++){
+    const k=primary&&i===0&&b.n>1?'stair':mode
+    if(w>d)add(l+w*i/n,t,l+w*(i+1)/n,m,k)
+    else add(l,t+d*i/n,r,t+d*(i+1)/n,k)
+   }
+  }
+ }
+ const edges=[]
+ for(const a of rooms)for(const b of rooms){
+  if(a.i>=b.i)continue
+  const e=edge(a,b)
+  if(!e)continue
+  const family=a.unit&&b.unit&&a.unit===b.unit
+  const score=family?(a.k==='hall'||b.k==='hall'?10:6):a.unit&&b.unit?-4:main(a)&&main(b)?5:main(a)||main(b)?3:0
+  edges.push({...e,score})
+ }
+ const components=rooms.map(c=>c.i)
+ const doors=[]
+ for(const e of edges.sort((a,b)=>b.score-a.score||b.span-a.span)){
+  const u=components[e.u],v=components[e.v]
+  if(u===v)continue
+  components.forEach((n,i)=>{if(n===v)components[i]=u})
+  const A=rooms[e.u],B=rooms[e.v]
+  const free=main(A)&&main(B)||Math.min(A.w,A.d,B.w,B.d)<1.82||e.span<1.52
+  doors.push({...e,free,half:Math.min((e.span-.08)/2,free?.91:.566)})
+ }
+ const linked=rooms.filter(c=>components[c.i]===components[0])
+ const outside=doors.filter(e=>components[e.u]===components[0])
+ const axis=linked.find(c=>c.k==='stair')||linked.find(c=>c.k==='foyer')||linked[0]
+ const stairs=b.n>1&&axis.w>=5.91&&axis.d>=3.18?{...box(axis.x-Math.min(2.17,axis.w/2-1.35),axis.z-.57,axis.x+Math.min(2.17,axis.w/2-1.35),axis.z+.57),room:axis}:null
+ const walls=[]
+ for(const c of linked){
+   for(const [x,z,len,a,side] of [[c.x,c.t,c.w,0,0],[c.r,c.z,c.d,-H,1],[c.x,c.b,c.w,PI,2],[c.l,c.z,c.d,H,3]]){
+    const coord=(u,v=0)=>[x+u*cos(a)+v*sin(a),z-u*sin(a)+v*cos(a)]
+    const along=(u,v)=>(u-x)*cos(a)-(v-z)*sin(a)
+    const gaps=outside.filter(e=>(e.u===c.i||e.v===c.i)&&((side%2===1&&e.a&&close(e.x,x))||(side%2===0&&!e.a&&close(e.z,z)))).map(e=>({...e,U:along(e.x,e.z)})).sort((a,b)=>a.U-b.U)
+    const limits=[-len/2,len/2]
+    for(const e of gaps)limits.push(e.U-e.half,e.U+e.half)
+    for(const v of linked){
+     if(v===c)continue
+     if(side%2===0?close(v.t,z)||close(v.b,z):close(v.l,x)||close(v.r,x)){
+       for(const k of [along(v.l,v.t),along(v.r,v.b)])if(Math.abs(k)<len/2)limits.push(k)
+     }
+    }
+    limits.sort((a,b)=>a-b)
+    for(let j=1;j<limits.length;j++){
+     const start=limits[j-1],end=limits[j],mid=(start+end)/2,L=end-start
+     if(L<.00001||gaps.some(e=>Math.abs(e.U-mid)<e.half))continue
+     const [X,Z]=coord(mid),[u,v]=coord(mid,-.086)
+     const outer=!linked.some(r=>u>r.l&&u<r.r&&v>r.t&&v<r.b)
+     walls.push({x:X,z:Z,len:L,a,outer,c,side,line:[...coord(start),...coord(end)]})
+    }
+   }
+ }
+ const dx=b.entry.x-E.x,dz=b.entry.z-E.z,ex=dx*cos(E.a)-dz*sin(E.a),ez=dx*sin(E.a)+dz*cos(E.a)
+ const rank=e=>Math.hypot(e.x-ex,e.z-ez)+(main(e.c)?0:7)+(e.len<1.34?100:0)
+ const gate=walls.filter(w=>w.outer).sort((a,b)=>rank(a)-rank(b))[0]
+ const plan={b,E,h,rooms:linked,doors:outside,walls,axis,stairs,gate,parts,discarded:rooms.length-linked.length}
+ projected.set(key,plan)
+ return plan
+}
+export function roomType(p,c,i){
+ if(p.b.kind==='hotel'&&i===0&&c.k==='hotel'&&c.z>p.axis.z)return c.i%2?'lounge':'office'
+ if(p.b.kind==='hotel'&&i>0&&c.k==='foyer')return 'hotel'
+ return c.k
+}
+export const roomAt=(plan,p)=>plan.rooms.find(c=>p.x>=c.l-.001&&p.x<=c.r+.001&&p.z>=c.t-.001&&p.z<=c.b+.001)
+export const floorTitle=(b,f)=>b.title+' · '+levelName(f)
+export function where(p){
+ const plan=study(blocks[p.house],p.floor),room=roomAt(plan,p)
+ return floorTitle(plan.b,p.floor)+(room?' · '+roomNames[roomType(plan,room,p.floor)]:'')
+}
+export function visitHome(b,f=0,c=null){
+ const p=study(b,f)
+ f=clamp(f,0,b.n-1)
+ c=c||p.gate.c
+ const st=p.stairs&&p.stairs.room===c
+ const x=st?p.stairs.l-1.06:c.x,z=c.z
+ const yaw=st?H:c.w>c.d?H:0
+ return {house:b.key,floor:f,site:false,city:false,x,z,y:0,pitch:-.06,yaw}
+}

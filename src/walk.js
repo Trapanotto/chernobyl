@@ -1,3 +1,5 @@
+import {homeBlocked,homeDoor,homeHeight} from './homes.js'
+import {where} from './town-plans.js'
 import {blockWall,passage} from './block.js'
 import {roomAt,title,levels} from './blueprints.js'
 import {cityName,cityGround} from './prypjat.js'
@@ -12,6 +14,7 @@ export const atDoor=(p,{x,z,a})=>{
  return [dx*cos(a)-dz*sin(a),dx*sin(a)+dz*cos(a)]
 }
 export function nearest(p){
+ if(p.house!=null)return homeDoor(p)
  if(p.plan!=null)return passage(levels[p.plan],p)
  if(p.site)return -1
  return doors.findIndex(d=>{
@@ -21,6 +24,7 @@ export function nearest(p){
 }
 export function spawn(){return {x:5.78,z:13.27,y:6.4,yaw:-.412,pitch:-.282,pace:0,vx:0,vz:0,bob:0}}
 export function locationName(p,era=0){
+ if(p.house!=null)return where(p)
  if(p.plan!=null){
    const c=roomAt(p)
    return (c?title(c):'Durchgang')+' · '+levels[p.plan].h.toFixed(2).replace('.',',')+' m'
@@ -33,6 +37,7 @@ export function locationName(p,era=0){
  return 'Reaktorhalle'
 }
 function blocked(p,x,z,barriers,open){
+ if(p.house!=null)return homeBlocked(barriers,x,z,open,p)
  if(p.plan!=null)return blockWall(barriers,x,z,open)
  if(p.site)return barriers.blocked(p,x,z)
  const below=p.y< -1||isTower(x,z)||isTower(p.x,p.z)
@@ -61,6 +66,7 @@ function blocked(p,x,z,barriers,open){
 }
 // In the damaged hall, follow the sloped top of the fallen shield at the same plan coordinates.
 export function height(p,era){
+ if(p.house!=null)return homeHeight(p)
  if(p.city)return cityGround(p.x,p.z)
  if(p.plan!=null)return 0
  if(p.site)return ground(p.x,p.z)

@@ -4,6 +4,25 @@
 
 **Direkte Einstiege** · [Block 4](https://trapanotto.github.io/chernobyl/#block-4) · [Pumpensaal](https://trapanotto.github.io/chernobyl/#pumpensaal) · [Kraftwerksgelände](https://trapanotto.github.io/chernobyl/#gelaende) · [Stadtplan](https://trapanotto.github.io/chernobyl/#stadtplan) · [Riesenrad 1986](https://trapanotto.github.io/chernobyl/#prypjat) · [Riesenrad 2019](https://trapanotto.github.io/chernobyl/#prypjat-2019)
 
+## Prypjat von innen
+
+[Gebäude und Etagen durchsuchen](https://trapanotto.github.io/chernobyl/#gebaeude) · [Schwimmhalle](https://trapanotto.github.io/chernobyl/#schwimmbad) · [Kulturpalast Energetik](https://trapanotto.github.io/chernobyl/#energetik) · [Hotel Polissja](https://trapanotto.github.io/chernobyl/#polissja) · [Wohnung](https://trapanotto.github.io/chernobyl/#wohnung) · [Schule](https://trapanotto.github.io/chernobyl/#schule) · [Poliklinik](https://trapanotto.github.io/chernobyl/#klinik) · [Café](https://trapanotto.github.io/chernobyl/#cafe) · [Kino Prometej](https://trapanotto.github.io/chernobyl/#kino)
+
+1. Drücke **J** und klicke auf einen Gebäudeumriss. **U** öffnet direkt das [Gebäudeverzeichnis](dist/Gebaeude.jpg). Suche nach Name, Modellnummer oder einer erfassten Adresse. Wähle rechts eine Etage und klicke im Grundriss auf einen Raum.
+2. Für den Weg von der Straße wähle **Draußen vor dem Eingang** und drücke **E**. Das Haus lädt als eigene Szene. **E** öffnet Innentüren und bringt dich an der Ausgangstür zurück auf die Straße. **K** zeigt den Grundriss mit deiner Position.
+3. Gehe über die Treppe oder wähle mit **U** direkt ein Geschoss. Mit **1**, **2** und **3** vergleichst du die Zeitstände vom selben Standort. Mit **F** schaltest du die Taschenlampe ein.
+
+Das Stadtmodell enthält 702 geschlossene Gebäudeumrisse mit insgesamt 1.966 begehbaren Modelletagen. In 257 der 261 mehrgeschossigen Umrisse gibt es begehbare Treppen. Bei vier schmalen Verbindungsbauten erfolgt der Etagenwechsel über den Plan. Die übrigen 53 Umrisse im Kartenausschnitt sind offene Überdachungen und ein Durchgang.
+
+**Historische Einordnung** · Die Außenkonturen stammen aus heutigen Kartendaten. Raumfolgen, Wohnungseinteilungen, Möbel und Schäden sind größtenteils automatisch erzeugte Annäherungen. Die [Quellen und Modellgrenzen](SOURCES.md#innenräume-in-prypjat) erläutern die konkret belegten Details.
+
+| [Lasurnyj im Modell von 1986](https://trapanotto.github.io/chernobyl/#schwimmbad) | [Derselbe Blick 2019](https://trapanotto.github.io/chernobyl/#schwimmbad-2019) |
+| --- | --- |
+| ![Große Schwimmhalle mit Sprungturm](dist/Schwimmhalle.jpg) | ![Leeres Schwimmbecken](dist/Schwimmhalle-2019.jpg) |
+| ![Kulturpalast Energetik](dist/Energetik.jpg) | ![Rezeption im Hotel Polissja](dist/Polissja.jpg) |
+| ![Wohnzimmer](dist/Wohnung.jpg) | ![Klassenzimmer](dist/Schule.jpg) |
+| ![Café Prypjat](dist/Cafe.jpg) | ![Krankenzimmer](dist/Poliklinik.jpg) |
+
 ## Orientierung
 
 - **O** öffnet die [Grundrisse von Block 4 und dem Zwischenbau](dist/Blockplan.jpg). Wähle links eine Höhe und klicke im Plan oder rechts in der Liste auf einen Raum. Wähle für einen ersten Vergleich **+12,50 m → 402/4 · Pumpenmotoren Nord** und wechsle am selben Standort mit **1** und **3** die Zeit.
@@ -47,7 +66,8 @@ Die Minimap oben links dreht sich mit dem Blick. Der gelbe Pfeil zeigt deinen St
 | I | Kamera und Licht einstellen |
 | B | Bodycam oder Augenhöhe |
 | O | Planstudie von Block 4 und Zwischenbau öffnen |
-| J | Prypjat und seine fünf Wohnviertel erkunden |
+| J | Stadtplan von Prypjat |
+| U | Gebäude suchen, Etage und Raum wählen |
 | P | Etagen und Räume des Rundgangs auswählen |
 | K | Karte, Standortwahl, Messwerkzeug und Quellen |
 | N | Minimap ein- und ausblenden |
@@ -92,7 +112,7 @@ Der Rundgang verbindet eine begehbare Reaktorhalle und ausgewählte Räume mit e
 
 Als visuelle Vorlagen dienten die [Fotogalerie des Kraftwerks](https://chnpp.gov.ua/en/infocenter/photos/category/26-chornobilska-aes-3), Aufnahmen der [Halle und Leitwarte von Block 2](https://carlwillis.wordpress.com/2017/01/18/chernobyl-unit-2-november-2016-part-2/) und der [Pumpenhallen](https://carlwillis.wordpress.com/tag/chernobyl/). Die Aufnahmen aus anderen Blöcken sind Vergleichsmaterial. Es wurden keine Fotos in die Räume projiziert.
 
-Der [Zentralplatz](dist/Zentralplatz.jpg), das Riesenrad, das Stadion und weitere markante Bauten haben eigene Modelle. Der übrige Stadtraum nutzt 755 Umrisse und 628 Weg- und Straßenabschnitte aus [OpenStreetMap](https://www.openstreetmap.org/copyright) mit vereinfachten Fassaden. Das Stadtmodell zeigt Außenansichten. Die drei Zeitstände teilen sich dieselbe heutige Kartengrundlage.
+Der [Zentralplatz](dist/Zentralplatz.jpg), das Riesenrad, das Stadion und weitere markante Bauten haben eigene Modelle. Der übrige Stadtraum nutzt 755 Umrisse und 628 Weg- und Straßenabschnitte aus [OpenStreetMap](https://www.openstreetmap.org/copyright) mit vereinfachten Fassaden. Die drei Zeitstände teilen sich dieselbe heutige Kartengrundlage.
 
 ## Technik
 
@@ -107,6 +127,7 @@ Die eigene WebGL2-Engine verwendet instanzierte Geometrie, Materialien mit Norma
 - `src/audio.js` erzeugt Geräusche, räumliche Quellen und Nachhall.
 - `src/optics.js` verwaltet die Regler, Standardwerte und gespeicherten Kameraeinstellungen.
 - `src/blueprints.js` und `src/block.js` enthalten die Grundrisse und die Szenen der Planstudie. `src/atlas.js` verbindet die Karten.
+- `src/town-plans.js` erzeugt die Modellgrundrisse, `src/homes.js` die Innenräume mit Treppen und Fenstern, `src/town-objects.js` die Einrichtung und `src/house-map.js` die Raumwahl.
 - `src/prypjat.js` baut die Stadt aus [den abgeleiteten Kartendaten](src/city-data.js) von © OpenStreetMap-Mitwirkenden ([ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)) auf.
 - `src/sky.js` dekodiert das HDR-Panorama für Außenlicht und Reflexionen.
 - `src/main.js` verbindet Eingabe, Szene, Ton und Bedienung.
@@ -115,7 +136,7 @@ Für die Entwicklung genügt Node.js. `npm start` startet den lokalen Server auf
 
 ## Materialien
 
-Die lokal mitgelieferten Texturkarten stammen von [Poly Haven](https://polyhaven.com/license) und stehen unter CC0. Für jedes Material sind diffuse Farbe, OpenGL-Normalen und Rauheit in 1K enthalten.
+Die lokal mitgelieferten Texturkarten stammen von [Poly Haven](https://polyhaven.com/license) und stehen unter CC0. Die Textursätze enthalten diffuse Farbe, OpenGL-Normalen und Rauheit in 1K. Beim [Fischgrätparkett](https://polyhaven.com/a/herringbone_parquet) wird nur die Farbkarte verwendet.
 
 - [concrete_wall_004](https://polyhaven.com/a/concrete_wall_004)
 - [hangar_concrete_floor](https://polyhaven.com/a/hangar_concrete_floor)

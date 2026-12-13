@@ -149,7 +149,7 @@ p{font-size:13px;margin:11px 0 0}
 
 #credit{position:fixed;right:10px;bottom:8px;padding:3px 7px;color:white;background:#071315bc;border-radius:3px;font-size:11px;text-decoration:none;pointer-events:auto}
 #plan{scrollbar-width:thin;scrollbar-color:#5e7575 #111d20}
-#plan[data-mode=city],#plan[data-mode=block]{width:min(1160px,96vw);padding:16px 22px}
+#plan[data-mode=city],#plan[data-mode=homes],#plan[data-mode=block]{width:min(1160px,96vw);padding:16px 22px}
 .atlas-nav{display:flex;align-items:stretch;gap:6px;margin:0 0 12px;padding:0 0 11px;border-bottom:1px solid #afbec13b}
 .atlas-nav button{justify-content:center;padding:7px;font-size:13px;flex:1;color:#d2dcda;white-space:nowrap;background:#ffffff07;border-radius:4px;gap:6px}
 .atlas-nav button:nth-child(3){flex:1.32}
@@ -195,10 +195,31 @@ p{font-size:13px;margin:11px 0 0}
 @media(max-width:940px){.atlas-nav{display:grid;grid-template-columns:1fr 1fr;gap:3px}.atlas-nav button{font-size:12px;padding:5px}.scrollList button{font-size:12px;gap:3px;padding:8px 3px}
 #plan .floorAtlas{grid-template-columns:1fr 2.2fr 1.3fr;gap:8px}.deckList button,.unitList .scrollList button{display:block}.deckList strong,.unitList strong{display:block}
 #buttons button{padding:0 7px;font-size:12px}}
-@media(max-width:680px){#plan[data-mode=block],#plan[data-mode=city]{padding:9px;width:96vw}.atlas-nav kbd{display:none}.atlas-nav button{white-space:normal}
+@media(max-width:680px){#plan[data-mode=homes],#plan[data-mode=block],#plan[data-mode=city]{padding:9px;width:96vw}.atlas-nav kbd{display:none}.atlas-nav button{white-space:normal}
 #plan .floorAtlas,#plan .townAtlas{display:grid;grid-template-columns:1fr 1fr;height:auto;grid-template-rows:46vh 28vh}
 .drawing{grid-column:1/-1;grid-row:1}.townList{grid-column:1/-1}.unitList small,.detail span{display:none}
 #buttons #help{grid-column:auto}}
 
 
 @media(min-width:821px) and (max-width:1030px){#buttons button{padding:0 8px;gap:5px;font-size:12px}}
+
+#plan #interiors,#street{border:1px solid #f2c17366;border-radius:4px;color:#ffd492;padding:10px;justify-content:center;font-size:13px}
+#plan #interiors{margin-bottom:11px}
+#plan #interiors:hover,#street:hover{background:#f2c17320}
+#plan .town [data-house]{cursor:pointer}
+#plan .town [data-house]:hover{fill:#ffce79}
+#houseSearch{background:#15252a;border:1px solid #496361;padding:10px;color:#f9f1e6;border-radius:3px;margin-top:6px;min-width:0}
+#houseSearch::placeholder{color:#a2b4b6}
+#catalogue strong,#roomList strong{min-width:28px}
+#catalogue small{display:block;margin-top:3px;color:#9cb1b4;line-height:1.3;font-size:11px}
+#street{margin-top:7px}
+.houseLevels{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px}
+#plan .houseLevels button{font-size:12px;background:#233338;border-radius:3px;padding:6px 8px}
+#plan .houseLevels button[aria-pressed=true],#plan .houseLevels button:hover{background:#eabb77;color:#122020;text-shadow:none}
+#plan .home .lot rect{fill:#466161;stroke:#dfdfd2;stroke-width:.079;cursor:pointer}
+#plan .home :is(.kind-aisle,.kind-stair,.kind-hall) rect{fill:#273f41}
+#plan .home :is(.kind-bath,.kind-pool,.kind-kitchen) rect{fill:#345867}
+#plan .home .lot.hover rect{fill:#996032}
+#plan .home text{text-anchor:middle;pointer-events:none}
+#plan .indoor .drawing{background-color:#172327;background-image:linear-gradient(#93a39c0d 1px,transparent 1px),linear-gradient(90deg,#93a39c0d 1px,transparent 1px);background-size:22px 22px}
+@media(max-width:680px){.houseLevels{max-height:55px;overflow:auto}#plan .houseLevels button{padding:4px}#street{font-size:11px;padding:4px}}

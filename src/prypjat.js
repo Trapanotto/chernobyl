@@ -65,7 +65,7 @@ export function cityGround(x,z){
  return 0
 }
 export function cityBlocked(player,x,z,era=0){
- if(x< -2160||x>2050||z< -2040||z>2090)return true
+ if(x< -2260||x>2260||z< -2200||z>2220)return true
  if(bins.get(tile(x,z))?.some(a=>inside(a,x,z)))return true
  // A vehicle might appear around the viewer after an epoch change.
  return furniture(x,z,era)&&(!player||!furniture(player.x,player.z,era))
@@ -127,6 +127,59 @@ export function segments(p,fn,closed=false){
   const dx=p[i]-p[j],dz=p[i+1]-p[j+1],len=Math.hypot(dx,dz)
   if(len>.05)fn(p[j],p[j+1],p[i],p[i+1],len,Math.atan2(-dz,dx))
  }
+}
+// Select an unobstructed approach to each closed outline. Mark the actual
+// edge used by the game, including additional entrances on custom facades.
+export const enclosed=b=>b.type!=='roof'&&b.id!==278811217
+const fronts=new Map([[357266685,[164.2,-104.85,-.975]],[9198635,[50.15,-70.72,.599]],[84141486,[392.61,-225.08,2.17]],[84141808,[-479.4,-82.73,-.944]],[84141949,[713.11,548.55,-.981]],[209878496,[625.6,-212.93,-.314]],[11578989,[-1016.27,361.25,4.04]],[783440881,[684.87,-77.55,-H]]])
+function entrance(b){
+ let score=-Infinity,door
+ function consider(x,z,a,len){
+  const dx=sin(a),dz=cos(a)
+  for(const d of [1.86,2.91,4.21,6.61,9.8]){
+   const u=x+d*dx,v=z+d*dz
+   if(cityBlocked(null,u,v)||cityBlocked(null,u,v,2))continue
+   const rank=Math.min(len,190)-d*14
+   if(rank>score){
+    score=rank
+    door={x,z,a,out:{x:u,z:v,y:0,yaw:PI-a,pitch:.015,city:true,site:true}}
+   }
+   break
+  }
+ }
+ if(fronts.has(b.id))consider(...fronts.get(b.id),190)
+ segments(b.p,(x,z,u,v,len,a)=>{
+   const X=(x+u)/2,Z=(z+v)/2
+   if(inside(b,X+sin(a)*.12,Z+cos(a)*.12))a+=PI
+   consider(X,Z,a,len)
+ },true)
+ if(door&&b.id===777482141){
+   // Two overlapping outlines share a facade. Offset the second doorway.
+   const dx=cos(door.a)*3.4,dz=-sin(door.a)*3.4
+   door.x+=dx;door.z+=dz;door.out.x+=dx;door.out.z+=dz
+ }
+ if(!door){
+   const x=(b.l+b.r)*.5,z=(b.t+b.b)*.5
+   for(let d=1;d<200&&!door;d++)for(let j=0;j<16&&!door;j++){
+     const a=j*PI/8
+     consider(x+sin(a)*d,z+cos(a)*d,a,1)
+   }
+ }
+ return door
+}
+for(const [key,b] of blocks.entries()){
+ b.key=key
+ if(enclosed(b))b.entry=entrance(b)
+}
+export const houses=blocks.filter(enclosed)
+export function nearbyHouse(p){
+ let best=3.55,at
+ for(const b of houses){
+   const {x,z}=b.entry
+   const d=Math.min(Math.hypot(x-p.x,z-p.z),Math.hypot(b.entry.out.x-p.x,b.entry.out.z-p.z)+.65)
+   if(d<best){best=d;at=b}
+ }
+ return at
 }
 export function buildCity(era){
  const b=new Batch(),B=b.box.bind(b),C=b.cyl.bind(b),S=b.sign.bind(b),L=b.link.bind(b),rnd=rng(182),late=era===2
@@ -217,6 +270,23 @@ export function buildCity(era){
        if(n>3)B(0,E+.98,0,3.78,1.96,3.36,concrete)
      })
    }
+ }
+
+ for(const bld of houses){
+   const {x,z,a}=bld.entry
+   const w=Math.min(1.65,Math.max(.74,Math.min(bld.r-bld.l,bld.b-bld.t)*.66))
+   const gap=fronts.has(bld.id)?1.06:.39
+   b.group(x,0,z,rot(a),()=>{
+     const off=gap
+     B(0,1.27,off,w+.22,2.54,.16,steel)
+     B(0,1.18,off+.096,w,2.32,.087,late?rusty:blue)
+     for(let k of [-1,1]){
+       B(k*w*.245,1.669,off+.156,w*.396,.764,.059,black)
+       B(k*.085,1.084,off+.24,.054,.38,.112,cream)
+     }
+     B(0,2.56,off+.177,w*.694,.236,.08,lamp)
+     S(0,2.56,off+.223,w*.662,.215,95,undefined,late?.18:.45)
+   })
  }
 
  // Palace, hotel, cinema. The facade axes are taken from the individual outlines.
@@ -465,6 +535,7 @@ export function buildCity(era){
  }
  function tree(x,z,h){
    if(cityBlocked(null,x,z))return
+   if(!late&&cityGround(x,z)>0)return
    if(!late&&x> -168&&x<14&&z> -561&&z< -438)return
    if(!late&&x> -503&&x< -473&&z> -94&&z< -61)return
    if(!late&&x>645&&x<690&&z> -87&&z< -71)return

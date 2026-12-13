@@ -8,7 +8,8 @@ import {doors} from './world.js'
 const full=Math.PI*2
 const wall='#c1ceca',walk='#52676b',solid='#233335',gold='#ffc260',mint='#72e4c9'
 export function miniView(p){
- if(p.city)return {radius:180}
+ if(p.house!=null)return {radius:13}
+ if(p.city)return {radius:126}
  if(p.plan!=null)return {radius:17}
  const machines=p.site&&p.x>=west&&p.x<=east&&p.z>=front&&p.z<=back
  const tower=!p.site&&isTower(p.x,p.z)
@@ -42,7 +43,7 @@ export function createMinimap(canvas){
    g.textAlign='center';g.textBaseline='middle';g.fillText(s,x,y)
  }
  return function update(p,barriers,open,plots,era,now){
-   const key=[p.x,p.z,p.y,p.yaw,!!p.site,p.plan,p.city,era,...open].join('|')
+   const key=[p.x,p.z,p.y,p.yaw,!!p.site,p.plan,p.city,p.house,p.floor,era,...open].join('|')
    if(key===previous||now-last<15)return
    last=now;previous=key
    const {h,machines,radius}=miniView(p)
@@ -75,7 +76,18 @@ export function createMinimap(canvas){
        else segment(p.x-radius,v,p.x+radius,v,'#a4c7c018',px)
      }
    }
-   if(p.city){
+   if(p.house!=null){
+    const m=barriers.plan
+    for(const c of m.rooms)rect(c.l,c.t,c.r,c.b,'aisle stair hall foyer'.includes(c.k)?'#405356':walk)
+    for(const a of barriers.obstacles)rect(...a,solid)
+    for(const a of barriers.walls)segment(...a,wall,1.63*px)
+    m.doors.forEach(({a,x,z,free,half},i)=>{
+       const u=a?0:half,v=a?half:0
+       segment(x-u,z-v,x+u,z+v,free||Math.abs(open[i])>.8?mint:gold,3.5*px)
+    })
+    if(m.stairs){const {l,t,r,b,x,z}=m.stairs;steps(l,t,r,b,13,true);mark(x,z,'↕')}
+    if(!p.floor)mark(m.gate.x,m.gate.z,'↔',gold)
+   }else if(p.city){
     cityMini(g,p)
     places.forEach((a,i)=>mark(a.x,a.z,i+1))
    }else if(p.plan!=null){

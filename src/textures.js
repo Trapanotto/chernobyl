@@ -150,5 +150,77 @@ export function atlas(){
  cell(100,'#274543');frame();txt('КОРИДОР',93,132,white)
  cell(101,'#35655f');frame();txt('МСЧ   № 126',94,134,white)
  cell(102,'#241e17');txt('ПРИПЯТЬ',88,134,white)
+ // Woven medallions, bulletin boards, exhibition graphics and shop signs.
+ for(const [id,col] of ['#732f28','#3b5a58','#523844'].entries()){
+   cell(103+id,col)
+   for(let i=0;i<6;i++)frame(i%2?'#cca568':'#41312b',6+i*5)
+   for(let i=0;i<19;i++)for(let j=0;j<9;j++){
+     const x=40+24*i,y=36+23*j
+     disc(x,y,7,'#aa8455');disc(x,y,4,col)
+   }
+   if(id===0){
+     for(let k=0;k<16;k++){
+       g.save();g.translate(256,128);g.scale(1.61,.85);g.rotate(k*TAU/16)
+       for(let j=0;j<3;j++){
+         g.beginPath();g.ellipse(54,0,55-6*j,17-5*j,0,0,TAU)
+         g.fillStyle=[ink,'#b99052',col][j];g.fill()
+       }
+       g.restore()
+     }
+     disc(256,128,26,'#caab69');disc(256,128,19,col)
+   }else for(let i=0;i<3;i++){
+     g.save();g.translate(126+i*130,128);g.scale(1,.91);g.rotate(.7854)
+     for(let j=0;j<7;j++){const r=61-7*j;rect(-r,-r,2*r,2*r,[col,'#d6b679','#392d25',col,'#a55c3f','#dabf91',col][j])}
+     g.restore()
+   }
+   for(let i=0;i<16000;i++)rect(rand()*512,rand()*256,1.5,1,rand()<.5?'#e4d7b926':'#170c0f32')
+ }
+ cell(106,'#234138');frame('#d2cbb2')
+ txt('25 апреля 1986 г.',23,34,white)
+ txt('A² + B² = C²',39,96,white)
+ txt('144 + 25 = 169',30,151,white)
+ txt('√169 = 13',30,208,white)
+ for(let i=0;i<1300;i++)rect(rand()*512,rand()*256,2,1,'#c6c7ab24')
+ cell(107,'#7e352b');frame('#dbac67',5);txt('ОБЪЯВЛЕНИЯ',39,34,gold)
+ for(let i=0;i<6;i++){
+   rect(18+i*81,60+rand()*8,67,151,white)
+   for(let j=0;j<15;j++)rect(23+i*81,77+j*8,37+rand()*17,j===0?5:2,ink)
+ }
+ cell(108,'#dbd3b6');txt('АПРЕЛЬ',42,36,red);txt('25',133,125,ink);txt('ПЯТНИЦА   1986',33,223,red)
+ cell(109,'#303737');frame(ink,8)
+ for(let i=0;i<13;i++)for(let j=0;j<6;j++)rect(20+i*37,22+j*37,31,29,i%5===0?'#d2b476':'#bdb6a4')
+ cell(110,'#b7cbcd')
+ for(let j=0;j<8;j++)for(let i=0;i<116;i++){
+   const color=['#9eb7ae','#718d82','#465f51','#354933','#254131','#333a2c','#363525','#1f2721'][j]
+   const x=i*4.6,y=138+Math.sin(i*.053+j)*23+j*11-rand()*23
+   rect(x,y,7,256-y,color)
+ }
+ disc(386,75,33,'#f6dc9f')
+ for(const [i,label] of ['РЕГИСТРАТУРА','БАССЕЙН','СЦЕНА','БУФЕТ','КАССЫ','ВЕСТИБЮЛЬ','ПРИПЯТЬ','ПОЧТА','ГАРДЕРОБ','ГОСТИНИЦА   ПОЛЕСЬЕ','МАГАЗИН','ЗАЛ ОЖИДАНИЯ','ЧИТАЛЬНЫЙ ЗАЛ','РАЗДЕВАЛКА','УЧЕБНЫЙ КЛАСС'].entries()){
+   cell(111+i,'#413632');frame('#ac9762')
+   txt(label,96,133,'#f4d597')
+ }
+ // Two original leaded glass panels for the riverside café.
+ for(let j=0;j<2;j++){
+   cell(126+j)
+   const color=['#064978','#228bab','#74ced3','#d3e7c7','#fab535','#cb3f20','#ef6d29','#fdee96']
+   g.save()
+   g.beginPath();g.rect(0,0,512,256);g.clip()
+   g.translate(j?304:215,j?152:104);g.scale(1.22,1)
+   const n=19,angle=TAU/n
+   const ring=(k,i)=>[0,39,61,88+12*sin(i*.8),148+32*cos(i),246,460][k]
+   for(let k=0;k<6;k++)for(let i=0;i<n;i++){
+     if(k>2&&rand()<.245)continue
+     g.beginPath()
+     for(const [m,a] of [[k,i],[k+1,i],[k+1,i+1],[k,i+1]]){
+       const d=angle*a+m*.104
+       g.lineTo(ring(m,a)*cos(d),ring(m,a)*sin(d))
+     }
+     g.closePath()
+     g.fillStyle=color[(k<2||k===2&&i%3?4:0)+Math.floor(rand()*4)]
+     g.fill();g.strokeStyle='#181d20';g.lineWidth=3;g.stroke()
+   }
+   g.restore()
+ }
  return canvas
 }
