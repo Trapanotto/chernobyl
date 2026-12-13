@@ -3,7 +3,8 @@ import {sin,cos,PI,rot,rng,norm,clamp} from './math.js'
 import {blocks,segments} from './prypjat.js'
 import {roads} from './city-data.js'
 import {study,roomType,roomAt,visitHome} from './town-plans.js'
-import {furnish,auditorium,bathhouse} from './town-objects.js'
+import {bathhouse,learnerPool,showers} from './azure.js'
+import {furnish,auditorium} from './town-objects.js'
 
 const H=PI/2
 const iron=s(0x474748,2,.48,.54,.34),brass=s(0xc0975c,2,.34,.66,.5),black=s(0x252626,9,.46,.29,.31)
@@ -96,13 +97,16 @@ function district(b,m,f,late){
  const road=s(0x64615e,6,.69,.065,.156),lawn=s(0x788254,25,.93,.05,.163),panel=s(0xd3cbbc,19,.58,.15,.28)
  const B=b.box.bind(b)
  // Leave a cutout through the ground for the tiled basin below the deck.
- const pool=m.rooms.find(c=>c.k==='pool')
- if(pool){
-   for(const j of [-1,1]){
-     B(pool.x+j*288,Y-.34,pool.z,550,.65,1120,lawn)
-     B(pool.x,Y-.34,pool.z+j*282,26,.65,550,lawn)
-   }
- }else B(0,Y-.34,0,1100,.65,1100,lawn)
+ const holes=m.rooms.filter(c=>c.k==='pool'||c.k==='learner')
+ let start=-550
+ for(const c of holes.sort((a,b)=>a.z-b.z)){
+   const [u,v]=c.k==='pool'?[12.7,6.4]:[3.84,2.44]
+   const end=c.z-v
+   B(0,Y-.34,(start+end)/2,1100,.65,end-start,lawn)
+   for(const j of [-1,1])B(c.x+j*(u+280),Y-.34,c.z,560,.65,2*v,lawn)
+   start=c.z+v
+ }
+ B(0,Y-.34,(start+550)/2,1100,.65,550-start,lawn)
  b.group(-x*cos(a)+z*sin(a),Y,-x*sin(a)-z*cos(a),rot(-a),()=>{
   for(const [w,p] of roads)segments(p,(l,t,r,u,L,A)=>{
    if(Math.hypot((l+r)/2-x,(t+u)/2-z)<186)B((l+r)/2,-.044,(t+u)/2,L,.16,w,w>3?road:stone,rot(A))
@@ -119,7 +123,13 @@ function district(b,m,f,late){
     const X=x+(R()-.5)*263,Z=z+(R()-.5)*263,h=4+R()*(late?16:7)
     if(X>m.b.l-4&&X<m.b.r+4&&Z>m.b.t-4&&Z<m.b.b+4)continue
     b.cyl(X,h*.34,Z,.133,h*.68,wood,undefined,'pipe')
-    for(let k=0;k<5;k++)b.sign(X+cos(k)*h*.095,h*(.57+.047*k),Z+sin(k)*h*.11,h*.61,h*.769,28+(j+k)%4,rot(k*1.31))
+    for(let k=0;k<6;k++){
+      const turn=k*2.4+j*1.824
+      const xx=X+cos(turn)*h*.139,zz=Z+sin(turn)*h*.139
+      const y=h*(.48+.064*k)
+      if(Math.hypot(X-x,Z-z)<78)b.link([X,h*.27,Z],[xx,y,zz],.083,wood,0,'twig')
+      b.sign(xx,y,zz,h*(k<4?.53:.412),h*.539,28+(j+k)%4,rot(turn))
+    }
   }
  })
 }
@@ -135,11 +145,11 @@ export function buildHome(key,f,era){
  const colour=[0x588782,0x70888a,0x648982,0x817f63,0x89977c][key%5]
  const finishes=[0xc5b592,0xb5bfad,0xd0b598,0xc4b49d,0xbebdb4]
  const panes=late?s(0x817c72,7,.62,.15,.4):enamel
- const spec={b,B,S,L,C,R,m,f,era,h,late,obstacles,lamp,receivers}
+ const spec={b,B,S,L,C,R,m,f,era,h,late,obstacles,lamp,receivers,lamps}
  const floors=new Map()
  for(const c of m.rooms){
    const k=roomType(m,c,f),domestic=['flat','bed','hotel','lounge','nursery','music','reading','office'].includes(k)
-   const full=k==='pool'||k==='cinema',base=full?-f*h:0,Y=full?m.b.n*h-.18:h-.18
+   const full=k==='pool'||k==='cinema',base=full?-f*h:0,Y=k==='pool'?10.56:full?m.b.n*h-.18:h-.18
    const plaster=late?stains:domestic?s(finishes[(c.i+f+key)%5],29,.73,.04,.4):paper
    const paint=domestic?plaster:s(late?0x6b7064:colour,late?7:3,.578,.127,.34)
    const floor=late&&k!=='pool'?s(0x77746a,23,.567,.09,.233):domestic||['gym','class','cinema'].includes(k)?rug:k==='pool'||k==='bath'?cold:['work','store'].includes(k)?stone:tile
@@ -154,9 +164,15 @@ export function buildHome(key,f,era){
    }
    const shaft=t&&t.room===c
    if(shaft&&f)around(0,floor,t)
-   else if(k!=='pool')slab(base,floor,l,top,r,bottom)
+   else if(k!=='pool'&&k!=='learner')slab(base,floor,l,top,r,bottom)
    if(shaft&&f<m.b.n-1)around(h,ceiling,t)
    else slab(base+Y+.18,ceiling,l,top,r,bottom)
+   if(k==='pool'){
+     lamps.sun=norm([-.39,.5,-.79])
+     lamps.basin=[x,base-.16,z,1]
+     lamps.windows.push({room:c,pos:[x,base+5.1,c.t,22]})
+     continue
+   }
    if(full&&f){
      const u={l:l+1.7,r:r-1.7,t:top+1.7,b:bottom-1.7}
      around(0,tile,u)
@@ -186,7 +202,7 @@ export function buildHome(key,f,era){
        for(let j of [-1,1])B(u,y-.136,v+j*.078,Math.min(w*.6,1.244),.061,.083,lamp)
      }
    }
-   if(late){
+   if(late&&k!=='learner'){
     const debris=rng(key*1986+c.i+f*45)
     for(let i=0;i<Math.min(230,w*d*.56);i++){
       const u=l+debris()*w,v=top+debris()*d
@@ -232,12 +248,13 @@ export function buildHome(key,f,era){
 
  for(const w of m.walls){
    const {c,len:W,a}=w,{k,base,Y,domestic,plaster,paint}=floors.get(c)
+   if(k==='pool'&&w.side!==2)continue
    const large=k==='pool'||k==='foyer'||k==='station'||k==='cafe'||k==='shop'
    const window=w.outer&&W>1.73&&k!=='cinema'&&k!=='bath'&&k!=='store'&&k!=='hall'&&(w!==g||f>0)
    if(window)lamps.windows.push({room:c,pos:[w.x,base+Y*.57,w.z,Math.min(11,3.7+W*.58)]})
    b.group(w.x,base,w.z,rot(a),()=>{
-    const band=domestic?.097:1.173
-    const lining=domestic?oak:paint
+    const band=k==='pool'?3.28:domestic?.097:1.173
+    const lining=k==='pool'?s(0xc6cec8,31,.36,.09,.3):domestic?oak:paint
     function wall(u,len){
       B(u,Y/2,.045,len,Y,.09,plaster)
       B(u,band/2,.093,len,band,.019,lining)
@@ -258,6 +275,8 @@ export function buildHome(key,f,era){
        }
        if(m.b.id===209878496&&k==='cafe'&&w.side===0&&i!==0&&i!==count-1){
          S(x,(top+bottom)/2,.024,width,top-bottom,i%2?126:127,undefined,late?.38:1.07)
+       }else if(!late||(i+m.b.key+f)%3!==0){
+         b.shape('pane',x,(top+bottom)/2,.043,width,top-bottom,.001,s(0x91b1b8,33,.16,.31,.46))
        }
        B(x,bottom,.142,width+.136,.07,.354,panes)
        B(x,(top+bottom)/2,.046,.05,top-bottom,.092,panes)
@@ -317,6 +336,8 @@ export function buildHome(key,f,era){
    const {k,Y,base}=floors.get(c)
    if(k==='cinema')lamps.stage=[c.x,base,c.t+4.11,c.w*.345]
    if(k==='pool')bathhouse(spec,c,Y,base)
+   else if(k==='learner')learnerPool(spec,c)
+   else if(k==='showers')showers(spec,c)
    else if(k==='cinema')auditorium(spec,c,Y,base)
    else furnish(spec,c,k)
  }
@@ -334,11 +355,12 @@ export function homeSpawn(b,f=0,c=null){
  if(c.k==='flat'&&c.unit){
     p.yaw=PI*.352;p.pitch=-.21
  }
+ if(c.k==='learner'){p.x=c.l+1;p.z=c.b-.94;p.yaw=.94;p.pitch=-.24}
  if(c.k==='ward'){p.yaw=.84;p.pitch=-.153}
  if(c.k==='foyer'&&b.id===357266685&&!f){p.yaw=.051;p.pitch=-.084;p.z=c.b-2.23}
  if(c.k==='pool'||c.k==='cinema'){
     p.x=c.x;p.z=c.b-1.03;p.yaw=0;p.pitch=f?-.32:.111
-    if(c.k==='pool'){p.x=c.l+2.26;p.yaw=.819}
+    if(c.k==='pool'){p.x=c.l+1.67;p.z=c.b-(f?2.15:3.73);p.yaw=f?.957:1.222;p.pitch=f?-.368:-.058}
  }
  return p
 }

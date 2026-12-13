@@ -49,6 +49,7 @@ export async function createRenderer(canvas,progress,look){
  }
  const programs={}
  for(const name of ['depth','material','air','bloom','adapt','final','present'])programs[name]=program(['depth','material'].includes(name)?shader.vertex:shader.quad,shader[name])
+ programs.rain=program(shader.rainVertex,shader.rainFrag)
  programs.specks=program(shader.speckVertex,shader.speckFrag)
  const geo={}
  for(const [name,points] of Object.entries(meshes())){
@@ -75,7 +76,7 @@ export async function createRenderer(canvas,progress,look){
        for(let j=4;j<9;j++){
          gl.enableVertexAttribArray(j);gl.vertexAttribPointer(j,4,gl.FLOAT,false,80,g.start*4+(j-4)*16);gl.vertexAttribDivisor(j,1)
        }
-       parts.push({buf:g.start===0?buf:null,vao,count,instances:g.size,box:grouped?g:null})
+       parts.push({glass:name==='pane',buf:g.start===0?buf:null,vao,count,instances:g.size,box:grouped?g:null})
      }
      gl.bindVertexArray(null)
    }
@@ -84,8 +85,9 @@ export async function createRenderer(canvas,progress,look){
  function release(parts){
    for(const p of parts){if(p.buf)gl.deleteBuffer(p.buf);gl.deleteVertexArray(p.vao)}
  }
- function draw(parts,vp){
-  for(const {vao,count,instances,box} of parts){
+ function draw(parts,vp,glass=false){
+  for(const {vao,count,instances,box,glass:pane} of parts){
+   if(pane!==glass)continue
    if(box&&!visible(box,vp))continue
    gl.bindVertexArray(vao);gl.drawArraysInstanced(gl.TRIANGLES,0,count,instances)
   }
@@ -108,7 +110,10 @@ export async function createRenderer(canvas,progress,look){
    return tex
  })
  let done=0,bytes
- const total=materials.length*3+3
+ const offline=!!globalThis.embeddedTextures
+ const total=materials.length*(offline?3:1)+3
+ let mapsReady=offline
+ canvas.dataset.detail=offline?'ready':'loading'
  const skyRequest=fetch(globalThis.embeddedTextures?.[panorama]??'assets/'+panorama).then(async response=>{
    if(!response.ok)throw Error('HDR-Himmel konnte nicht geladen werden.')
    const hdr=globalThis.embeddedTextures?.[panorama]?.startsWith('data:application/gzip;')
@@ -123,16 +128,43 @@ export async function createRenderer(canvas,progress,look){
    gl.texSubImage3D(A,0,0,0,materials.length,1024,1024,1,gl.RGBA,gl.UNSIGNED_BYTE,parquet)
    progress(++done/total)
  })
- await Promise.all([woodRequest,skyRequest,finishPrograms().then(()=>progress(++done/total)),...materials.flatMap((id,k)=>sources.map(async(key,j)=>{
+ async function layer(k,j){
    const img=new Image()
-   const filename=id+'_'+key+'.jpg'
+   const filename=materials[k]+'_'+sources[j]+'.jpg'
    img.src=globalThis.embeddedTextures?.[filename]??'assets/'+filename
    await img.decode()
+   gl.activeTexture(gl.TEXTURE0)
    gl.bindTexture(A,loaded[j])
    gl.texSubImage3D(A,0,0,0,k,1024,1024,1,j===2?gl.RED:gl.RGBA,gl.UNSIGNED_BYTE,img)
-   progress(++done/total)
- }))])
- for(const tex of loaded){gl.bindTexture(A,tex);gl.generateMipmap(A)}
+   if(!j||offline)progress(++done/total)
+ }
+ const firstMaps=offline?[0,1,2]:[0]
+ await Promise.all([woodRequest,skyRequest,finishPrograms().then(()=>progress(++done/total)),
+   ...materials.flatMap((_,k)=>firstMaps.map(j=>layer(k,j)))])
+ for(const i of firstMaps){gl.bindTexture(A,loaded[i]);gl.generateMipmap(A)}
+ // Start with neutral micro-normals and scalar roughness. Limit simultaneous
+ // decodes and publish both complete mip chains atomically.
+ async function refine(){
+   let next=0
+   async function worker(){
+     while(next<materials.length*2){
+       const i=next++
+       await layer(i>>1,1+i%2)
+     }
+   }
+   try{
+     await Promise.all(Array.from({length:3},worker))
+     for(const tex of loaded.slice(1)){
+       await new Promise(requestAnimationFrame)
+       gl.activeTexture(gl.TEXTURE0);gl.bindTexture(A,tex);gl.generateMipmap(A)
+     }
+     mapsReady=true;samples=0;canvas.dataset.detail='ready'
+   }catch(error){
+     canvas.dataset.detail='reduced'
+     console.warn('Feinstruktur nicht verfügbar',error)
+   }
+ }
+ if(!offline)requestAnimationFrame(()=>requestAnimationFrame(refine))
  const signs=texture(D,gl.LINEAR_MIPMAP_LINEAR)
  gl.texImage2D(D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,atlas());gl.generateMipmap(D)
  const horizon=texture(D,gl.LINEAR_MIPMAP_LINEAR)
@@ -202,10 +234,10 @@ export async function createRenderer(canvas,progress,look){
  }
  function mipmap(t){gl.bindTexture(D,t.tex);gl.generateMipmap(D)}
  function full(){gl.drawArrays(gl.TRIANGLES,0,3)}
- function render(eye,front,era,torch,time,dt,bodycam=false,roll=0,site=false,day=false,zone=0,lights=null){
+ function render(eye,front,era,torch,time,dt,bodycam=false,roll=0,site=false,day=false,zone=0,lights=null,rainfall=0){
   resize()
   const {frame,mirror,atmos,blur,soft}=targets
-  const mirrorY=site||zone?0:closestFloor(eye[1]-1.57).y
+  const mirrorY=lights?.basin?.[1]??(site||zone?0:closestFloor(eye[1]-1.57).y)
   const lens=bodycam?look.lens:0
   const fovy=lens*.239+Math.min(1.50,Math.max(1.235,1.722/Math.sqrt(w/h)))
   const fy=Math.tan(fovy/2),fx=fy*w/h,proj=site?perspective(fovy,w/h,.145,5100):perspective(fovy,w/h,.06,1080)
@@ -276,8 +308,11 @@ export async function createRenderer(canvas,progress,look){
   if(torch)levels.set(product(perspective(1.175,1,.065,55),view(eye,front)),48)
   function setup(name,cam=eye){
    const {l,sampler}=use(name)
+   gl.uniform1f(l.rainfall,rainfall)
+   gl.uniform1i(l.mapsReady,+mapsReady)
    gl.uniform1i(l.zone,zone);gl.uniform3fv(l.roomSun,roomSun)
    gl.uniform4fv(l.dayWindow,windowLight||[0,0,0,0])
+   gl.uniform4fv(l.basin,lights?.basin||[0,0,0,0])
    gl.uniform4fv(l.tvSet,lights?.screen||[0,0,0,0])
    gl.uniform4fv(l.stage,lights?.stage||[0,0,0,0])
    gl.uniform4f(l.optics,lens,look.ev,look.sun,look.shafts)
@@ -295,6 +330,7 @@ export async function createRenderer(canvas,progress,look){
   if(bake||torch||relight){
    const {l,sampler}=use('depth')
    sampler('signs',signs)
+   gl.uniform1f(l.rainfall,rainfall);gl.uniform1f(l.time,time)
    gl.bindFramebuffer(FB,shadows);gl.viewport(0,0,shadowSize,shadowSize)
    gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.6,2)
    for(let i=0;i<5;i++){
@@ -319,6 +355,20 @@ export async function createRenderer(canvas,progress,look){
    gl.cullFace(i?gl.FRONT:gl.BACK)
    gl.clearColor(.031,.046,.062,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
    draw(scene,mat);draw(dynamic)
+   if(zone===3){
+    gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)
+    gl.depthMask(false);draw(scene,mat,true)
+    gl.depthMask(true);gl.disable(gl.BLEND)
+   }
+   if(!i&&site&&rainfall>.01){
+    const fx=setup('rain')
+    gl.uniformMatrix4fv(fx.l.vp,false,mat)
+    gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)
+    gl.depthMask(false);gl.colorMask(true,true,true,false)
+    gl.drawArrays(gl.LINES,0,2*Math.floor(5200*rainfall))
+    gl.colorMask(true,true,true,true)
+    gl.depthMask(true);gl.disable(gl.BLEND)
+   }
    if(!site&&!zone&&!i&&eye[2]<22.5&&eye[1]>0.){
     const fx=setup('specks')
     gl.uniformMatrix4fv(fx.l.vp,false,mat)
@@ -352,7 +402,7 @@ export async function createRenderer(canvas,progress,look){
   const {sampler,l}=setup('final')
   sampler('history',targets.previous.tex)
   gl.uniform1f(l.blend,samples/(samples+1))
-  samples=Math.min(era===1?3:10,samples+1)
+  samples=Math.min(site&&rainfall>.04?1:era===1?3:10,samples+1)
   sampler('frame',frame.tex);sampler('ztex',frame.depth);sampler('atmos',atmos.tex)
   sampler('soft',soft.tex);sampler('exposure',exposure[0].tex)
   full()

@@ -1,3 +1,4 @@
+import {fieldbook,recordAt} from './fieldbook.js'
 import {createComparison} from './comparison.js'
 import {buildHome,homeSpawn,homeLeaves,homeAction,crossFlight,receiverInView} from './homes.js'
 import {named,study,floorTitle,featured} from './town-plans.js'
@@ -28,6 +29,16 @@ async function start(){
  const renderer=await createRenderer(canvas,p=>$('#loading i').style.width=p*100+'%',look)
  const map=$('#plan'),mini=$('#mini'),updateMini=createMinimap($('#radar'))
  const sound=new Soundscape(),keys=new Set()
+ let weatherMode=0,rainfall=0,weatherAt=0
+ const weatherNames=['Trocken','Regen','Wechselnd']
+ const weatherButtons=panel.querySelectorAll('[data-weather]')
+ function weather(i){
+   weatherMode=i;weatherAt=elapsed
+   weatherButtons.forEach((b,k)=>b.setAttribute('aria-pressed',k===i))
+   note('Außenwetter · '+weatherNames[i])
+ }
+ weatherButtons.forEach((b,i)=>b.onclick=()=>weather(i))
+ $('#resetLook').addEventListener('click',()=>weather(0))
  let tv=null
  let plots,day=true,player=spawn(),era=0,barriers,torch=false,lastLocation='',statusTimer,noticeTimer,last=0,elapsed=0
  const rememberedDoors=new Map()
@@ -38,7 +49,21 @@ async function start(){
  const activeLeaves=(n=era)=>indoors()?homeLeaves(study(home(),player.floor),open,n):player.site?{sets:{}}:player.plan!=null?leaves(levels[player.plan],open,n):doorLeaves(open,n)
  const stage=n=>renderer.world(()=>indoors()?buildHome(player.house,player.floor,n):player.city?buildCity(n):player.site?buildSite(n):player.plan!=null?buildBlock(player.plan,n):buildWorld(n),player.city?n===2:null)
  const zone=()=>indoors()?3:player.plan!=null?1:player.city?2:0
- const dialog=$('#compare')
+ const dialog=$('#compare'),archive=$('#archive')
+ const showRecord=fieldbook(archive,id=>{
+   const at=id==='fensterfront'?2:era,slug=id+(at===2?'-2019':'')
+   arrival(slug)
+   if(era!==at)change(at)
+   try{history.replaceState(null,'','#'+slug)}catch{}
+ })
+ function notes(){
+   if(archive.open)return archive.close()
+   panel.hidden=guide.hidden=map.hidden=true
+   if(playing())document.exitPointerLock()
+   keys.clear()
+   showRecord(indoors()?recordAt(player,barriers.plan):0)
+ }
+ $('#openNotes').onclick=notes
  function photograph(left,right){
    // Freeze the actual viewpoint, including the height on stairs. Rebuild
    // only render data. Walk state, lamp switch, open doors and audio stay live.
@@ -49,7 +74,7 @@ async function start(){
        if(tv&&n===0)data.barriers.lamps.screen=[...tv.position,1]
        renderer.doors(activeLeaves(n),true)
        renderer.resetExposure()
-       for(let j=0;j<4;j++)renderer.render(eye,dir,n,torch,elapsed,1/60,look.bodycam,roll,!!player.site,true,zone(),data.barriers.lamps)
+       for(let j=0;j<4;j++)renderer.render(eye,dir,n,torch,elapsed,1/60,look.bodycam,roll,!!player.site,true,zone(),data.barriers.lamps,rainfall)
        picture.width=canvas.width;picture.height=canvas.height
        picture.getContext('2d').drawImage(canvas,0,0)
      }
@@ -76,7 +101,16 @@ async function start(){
    if(indoors()){
      const set=receiverInView(player,barriers.receivers)
      if(set)return era===2?'deadTV':tv===set?'tvOff':'tvOn'
-     return homeAction(player)
+     const action=homeAction(player)
+     if(action)return action
+     if(home().kind==='pool'&&!player.floor){
+       const c=barriers.plan.rooms.find(r=>r.k==='pool')
+       const atClock=Math.hypot(player.x-c.l,player.z-c.z-c.d*.202)<2.4&&Math.sin(player.yaw)<-.4
+       const atTower=Math.hypot(player.x-c.x-14,player.z-c.z)<2.28&&
+         (c.x+13.5-player.x)*Math.sin(player.yaw)-(c.z-player.z)*Math.cos(player.yaw)>.23
+       if(atClock||atTower)return 'poolHistory'
+     }
+     return ''
    }
    if(player.plan!=null){
      if(player.plan===9&&player.x>-19.65&&player.x< -18&&Math.abs(player.z+3.55)<1.48&&Math.sin(player.yaw)>.2)return 'toHall'
@@ -175,16 +209,19 @@ async function start(){
  // Share a viewpoint without overriding camera preferences or acquiring the mouse.
  function arrival(slug=location.hash.slice(1)){
   if(dialog.open)dialog.close()
-  const landmark={'prypjat':1,'prypjat-2019':1,zentrum:0,busbahnhof:10,stadion:5}
+  if(archive.open)archive.close()
+  const landmark={'prypjat':1,'prypjat-2019':1,zentrum:0,'zentrum-2019':0,busbahnhof:10,stadion:5}
   const dest=Object.hasOwn(landmark,slug)?places[landmark[slug]]:null
   player=spawn()
-  const homes={schwimmbad:[0,0,'pool'],energetik:[1,0,'cinema'],polissja:[2,0,'foyer'],wohnung:[3,3,'flat'],fernseher:[3,3,'flat'],kino:[4,0,'cinema'],cafe:[5,0,'cafe'],klinik:[6,1,'ward'],schule:[7,1,'class']}
+  const homes={schwimmbad:[0,0,'pool'],sprungturm:[0,0,'pool'],fensterfront:[0,0,'pool'],badegalerie:[0,1,'pool'],lehrbecken:[0,0,'learner'],turnhalle:[0,0,'gym'],duschen:[0,0,'showers'],energetik:[1,0,'cinema'],polissja:[2,0,'foyer'],wohnung:[3,3,'flat'],fernseher:[3,3,'flat'],kino:[4,0,'cinema'],cafe:[5,0,'cafe'],klinik:[6,1,'ward'],schule:[7,1,'class']}
   const room=homes[slug.replace(/-2019$/,'')]
   if(Array.isArray(room)){
     const b=named(featured[room[0]])
     const list=study(b,room[1]).rooms.filter(c=>c.k===room[2])
     const c=room[2]==='flat'?list[1]:list[0]
     Object.assign(player,homeSpawn(b,room[1],c))
+    if(c?.k==='pool'&&slug.startsWith('sprungturm'))Object.assign(player,{x:c.r-1.37,z:c.z-4.88,yaw:-1.84,pitch:-.09})
+    if(c?.k==='pool'&&slug.startsWith('fensterfront'))Object.assign(player,{x:c.l+1.57,z:c.z+3.45,yaw:1.313,pitch:-.084})
     if(c?.k==='cafe')Object.assign(player,{x:c.x,z:c.b-.91,yaw:-.581,pitch:-.097})
     if(slug==='fernseher')Object.assign(player,{yaw:-2.045,pitch:-.4})
     else if(c?.k==='flat')Object.assign(player,{x:c.l+.72,z:c.t+.72,yaw:2.17,pitch:-.208})
@@ -208,9 +245,10 @@ async function start(){
    sound.start()
    try{await canvas.requestPointerLock()}catch{note('Erneut klicken, um die Maus zu aktivieren')}
  }
- const actions={tvOff:'Fernseher ausschalten',tvOn:'Fernseher einschalten',deadTV:'Fernseher · kein Strom',street:'Zurück auf die Straße',storeys:'Etage wählen',house:'Gebäude betreten',toPlans:'Block 4 · Zum Transportgang',toHall:'Zur Reaktorhalle',archive:'Aufzug · Planebene wählen',works:'Zum Kraftwerk',town:'Nach Prypjat',main:'Zum Goldenen Korridor',forecourt:'Zum Vorplatz',gate:'Eingang · Block 3',outside:'Zum Gelände',machines:'Zur Maschinenhalle',turbine:'Zum Goldenen Korridor',lift:'Aufzug · Etage wählen'}
+ const actions={poolHistory:'Lasurnyj · Historische Angaben',tvOff:'Fernseher ausschalten',tvOn:'Fernseher einschalten',deadTV:'Fernseher · kein Strom',street:'Zurück auf die Straße',storeys:'Etage wählen',house:'Gebäude betreten',toPlans:'Block 4 · Zum Transportgang',toHall:'Zur Reaktorhalle',archive:'Aufzug · Planebene wählen',works:'Zum Kraftwerk',town:'Nach Prypjat',main:'Zum Goldenen Korridor',forecourt:'Zum Vorplatz',gate:'Eingang · Block 3',outside:'Zum Gelände',machines:'Zur Maschinenhalle',turbine:'Zum Goldenen Korridor',lift:'Aufzug · Etage wählen'}
  function door(){
    const action=interaction()
+   if(action==='poolHistory')return notes()
    if(action==='deadTV')return note('Das Gerät hat keinen Strom.')
    if(action==='tvOn'||action==='tvOff'){
      const set=receiverInView(player,barriers.receivers)
@@ -270,6 +308,10 @@ async function start(){
   player.pitch=clamp(player.pitch-e.movementY*.002,-1.5,1.5)
  })
  document.addEventListener('keydown',e=>{
+  if(archive.open){
+    if(e.code==='KeyQ'&&!e.repeat)archive.close()
+    return
+  }
   if(dialog.open){
     if(e.code==='KeyX'&&!e.repeat)comparison.close()
     return
@@ -283,8 +325,10 @@ async function start(){
     return
   }
   if(e.altKey||e.ctrlKey||e.metaKey||e.repeat)return
+  if(e.code==='KeyQ'){e.preventDefault();notes();return}
   if(e.code==='KeyX'){e.preventDefault();compare();return}
   if(e.code==='KeyI'){optics();return}
+  if(e.key.toLowerCase()==='z'){weather((weatherMode+1)%3);return}
   if(!panel.hidden){
     if(e.code==='Escape')panel.hidden=true
     return
@@ -336,12 +380,15 @@ async function start(){
  document.addEventListener('keyup',e=>keys.delete(e.code))
  let lastMapFrame=-Infinity
  function tick(now){
-  if(dialog.open){last=now;requestAnimationFrame(tick);return}
+  if(dialog.open||archive.open){last=now;requestAnimationFrame(tick);return}
   // No active controls behind a modal. Only refresh the obscured view at 8 Hz.
   if((!map.hidden||!guide.hidden)&&now-lastMapFrame<125){requestAnimationFrame(tick);return}
   lastMapFrame=now
   const dt=clamp((now-last)/1000,.0001,.08)
   elapsed+=dt;last=now
+  const targetRain=weatherMode===2?clamp(.48+.73*Math.sin((elapsed-weatherAt)*.088),0,1):weatherMode
+  rainfall+=(targetRain-rainfall)*(1-Math.exp(-dt*.91))
+  if(rainfall<.001)rainfall=0
   let changed=false
   for(let i=0;i<activeDoors.length;i++){
     if(open[i]===target[i])continue
@@ -358,7 +405,7 @@ async function start(){
   }
   player.lean=(player.lean||0)*Math.exp(-dt*9)
   const [eye,dir,roll=0]=camera(player,look.bodycam,look.motion)
-  sound.update(eye,dir,player.site)
+  sound.update(eye,dir,player.site,rainfall)
   const name=locationName(player,era)
   const sector=indoors()||player.city?'PRYPJAT':player.plan!=null?(levels[player.plan].cells[0].x>0?'BLOCK 03 / 04':'BLOCK 04'):player.site?'GELÄNDE':player.x>690?'HAUPTEINGANG':player.x>410?'BLOCK 01':player.x>215?'BLOCK 02':player.x>80?'BLOCK 03':'BLOCK 04'
   if(name!==lastLocation||$('#sector').textContent!==sector){
@@ -372,7 +419,7 @@ async function start(){
   $('#use').hidden=!(action||facing)||!guide.hidden||!map.hidden||!panel.hidden
   if(action||i>=0)$('#use span').textContent=action==='house'?nearbyHouse(player).title+' · Eintreten':action?actions[action]:target[i]?'Tür schließen':indoors()||player.plan!=null?'Tür öffnen':i===2?'Goldener Korridor':i===0?(player.z<22?'Zum Treppenhaus':'Zur Reaktorhalle'):'Tür öffnen'
   if(!mini.hidden&&map.hidden&&guide.hidden)updateMini(player,barriers,open,plots,era,now)
-  renderer.render(eye,dir,era,torch,elapsed,dt,look.bodycam,roll,!!player.site,day,zone(),lights)
+  renderer.render(eye,dir,era,torch,elapsed,dt,look.bodycam,roll,!!player.site,day,zone(),lights,rainfall)
   requestAnimationFrame(tick)
  }
  tick(performance.now())

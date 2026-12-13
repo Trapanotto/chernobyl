@@ -65,7 +65,7 @@ Für den gesamten Ausschnitt liegen dem Projekt keine vollständigen, bemaßten 
 
 | Ort | Beleg und Umsetzung |
 | --- | --- |
-| Schwimmhalle Lasurnyj | [FindWay](https://www.find-way.com.ua/oblast/chornobylska-zona/prypiat/basein-lazurnyi-pryp-iat) beschreibt ein 25-m-Becken mit fünf Bahnen und zwei Sprungplattformen. Das Modell übernimmt die Länge und die Zahl der Bahnen. Die Gestaltung von Fensterwand und Sprungturm orientiert sich auch an einer [späteren Innenaufnahme](https://commons.wikimedia.org/wiki/File:Azure_Swimming_Pool_in_Pripyat,_Ukraine.jpg). Beckenbreite, Tiefe, Nebenzonen und Galerien sind geschätzt. Das Kinderbecken fehlt. |
+| Schwimmhalle Lasurnyj | [FindWay](https://www.find-way.com.ua/oblast/chornobylska-zona/prypiat/basein-lazurnyi-pryp-iat) nennt 25 m Länge, fünf Bahnen, etwa 1,2 m Tiefe am flachen Ende und bis zu 4 m bei den Sprungplattformen. Der Bericht beschreibt außerdem ein Kinderbecken, Räume für Gymnastik und Basketball sowie die Nutzung bis 1998. [Geometki](https://geometki.com/places/65f535a64178f-basseyn-lazurnyy-pripyat) beschreibt ebenfalls fünf Bahnen und zwei Sprunghöhen. Das sind Ortsbeschreibungen. Ein bemaßter Bestandsplan lag für den Abgleich nicht vor. |
 | Kulturpalast Energetik | [DomoPhoto](https://xn--d1aqfbaa1ao.xn--p1ai/building/80424/) ordnet Kurtschatowa 10 der Reihe 2С-06-9 bzw. 2С-06-9/70 zu. Das [Typenverzeichnis](https://photobuildings.com/projects/2736/) nennt 800 Plätze. Die Verteilung auf 20 Reihen, die Bühne und ihre Beleuchtung sind Modellentscheidungen. |
 | Café Prypjat | Das [ukrainische Mosaikarchiv](https://sovietmosaicsinukraine.org/en/mosaic/820) und [Innenaufnahmen auf Wikimedia Commons](https://commons.wikimedia.org/wiki/Category:Stained-glass_window_in_Cafe_Pripyat) dokumentieren die Farbverglasung. Die beiden grafischen Motive des Modells sind eigene Entwürfe. |
 | Wohnblöcke | Die [Grundrisstypen der Serie 111-96](https://neagent.org.ua/planuvannia-kvartyr/seriia-96/) geben Anhaltspunkte zur Gliederung in Wohnräume, Küche, Diele und Bad. Es fehlt die Zuordnung eines konkreten Planblatts zu jeder Adresse. Auch die Beispielwohnung am Prospekt Budivelnykiv 15 ist eine freie Aufteilung. |
@@ -111,3 +111,18 @@ Die Ansichten vom 25. und 26. April 1986 sowie von 2019 sind ausgewählte Vergle
 5. **Änderungen je Zeitstand belegen.** Datierte Fotos aus vergleichbaren Blickrichtungen über das Modell legen. Bauzustände, Schäden und spätere Umbauten einzeln erfassen. Die bisherige Einordnung der Gebäude auf einzelne Räume und Bauteile erweitern.
 
 Die automatischen Tests prüfen die Umsetzung der gewählten Modellmaße und die Laufwege. Historische Übereinstimmung muss mit unabhängigen Unterlagen nachgewiesen werden.
+
+## Lasurnyj im Detail
+
+Die [Aufnahme mit Blick zum Sprungturm](https://commons.wikimedia.org/wiki/File:Azure_Swimming_Pool_in_Pripyat,_Ukraine.jpg) zeigt das Tragwerk der Decke, die Plattform mit schräger Stütze, die Fenster hinter dem Turm und die Galerie an einer Längsseite. Im [Gegenblick der Chernobyl Gallery](https://www.chernobylgallery.com/galleries/swimming-pool-azure/) sind die Uhr, die zweite Stirnseite, fünf Markierungen und die Heizkörper zu sehen. Die Fotos dienen dem visuellen Abgleich. Die [entsprechende Kameraposition im Modell](https://trapanotto.github.io/chernobyl/#fensterfront-2019) ist angenähert. Die Fotos sind weder als Texturen noch als Hintergrund eingebaut.
+
+Der [Modellschnitt](src/azure.js) verläuft auf 25 m Länge über die folgenden Punkte. Die Höhen beziehen sich auf den Wasserspiegel. **Q** zeichnet den Schnitt aus denselben Daten.
+
+| Abstand vom flachen Ende | Tiefe | Herkunft |
+| ---: | ---: | --- |
+| 0 m | 1,20 m | gerundete Beschreibung bei FindWay |
+| 10,50 m | 1,62 m | geschätzter Beginn der steileren Schräge |
+| 17,10 m | 4,00 m | geschätzter Beginn des tiefsten Bereichs |
+| 25 m | 4,00 m | beschriebene Maximaltiefe am Turm |
+
+Aus dem angenommenen Bahnabstand von 2,50 m folgt eine Modellbreite von 12,50 m. Ebenfalls geschätzt sind der Höhenversatz zwischen Umgang und Wasser von 16 cm, die beiden Sprunghöhen von rund 3 und 5 m, die Höhe des Hallenraums von 10,56 m, die Galeriebreite von 2,56 m und das Lehrbecken von 7,50 × 4,50 m. Die Platzierung der Nebenräume und die Verteilung über vier Modellebenen sind interpretativ. Die zwei Aprilansichten verwenden eine gefüllte Halle. Die konkreten Schäden von 2019, die Bäume und das wählbare Wetter sind inszeniert.

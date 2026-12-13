@@ -6,6 +6,19 @@
 
 [Analyse von Grafik, Bedienung und Leistung](ANALYSE.md)
 
+## Lasurnyj und die Quellenansicht
+
+[Am Beckenrand starten](https://trapanotto.github.io/chernobyl/#schwimmbad) · [Galerie](https://trapanotto.github.io/chernobyl/#badegalerie) · [Lehrbecken](https://trapanotto.github.io/chernobyl/#lehrbecken) · [Am Sprungturm](https://trapanotto.github.io/chernobyl/#sprungturm) · [Fotoblick 2019](https://trapanotto.github.io/chernobyl/#fensterfront-2019)
+
+Mit **Q** öffnest du die Quellenansicht. Sie zeigt einen Längsschnitt des Beckens und trennt veröffentlichte Angaben von geschätzten Maßen. Über die Reiter gelangst du zu weiteren Räumen, zum Kulturpalast und ins Café. Am Sprungturm und unter der Uhr kannst du die Angaben auch mit **E** aufrufen, wenn du zum Objekt blickst. Die Quellenlinks benötigen Internet. Texte und Zeichnung funktionieren offline.
+
+| [Modellgrundriss](dist/Lasurnyj-Plan.jpg) | [Öffentliche Angaben und Annahmen](SOURCES.md#lasurnyj-im-detail) |
+| --- | --- |
+| ![Beide Becken im Erdgeschoss](dist/Lasurnyj-Plan.jpg) | ![Schnitt des Schwimmbeckens](dist/Quellen.jpg) |
+| ![Blick von der Galerie](dist/Badegalerie.jpg) | ![Lehrschwimmbecken](dist/Lehrbecken.jpg) |
+
+Am [Zentralplatz](https://trapanotto.github.io/chernobyl/#zentrum) schaltet **Z** zwischen trockenem Wetter, [Regen](dist/Regen.jpg) und einem langsamen Wechsel um. Unter **I** lässt sich das Wetter direkt wählen. Der Ton startet nach dem ersten Klick ins Bild. Der Wetterwechsel ist eine gestalterische Option.
+
 ## Zeitvergleich und Fototour
 
 Öffne die [Schwimmhalle](https://trapanotto.github.io/chernobyl/#schwimmbad) und drücke **X**. Ziehe die Trennlinie mit der Maus oder verschiebe sie mit den Pfeiltasten. Beide Bilder verwenden dieselbe Kameraposition und Blickrichtung bei Tageslicht. Links siehst du den 25. April 1986, rechts das Modell von 2019. Mit **X** oder **Esc** kehrst du zu deinem vorherigen Zeitstand zurück.
@@ -75,7 +88,9 @@ Die Minimap oben links dreht sich mit dem Blick. Der gelbe Pfeil zeigt deinen St
 
 | Taste | Aktion |
 | --- | --- |
-| I | Kamera und Licht einstellen |
+| I | Kamera, Licht, Wetter und Auflösung einstellen |
+| Z | Außenwetter wechseln |
+| Q | Quellen, Beckenschnitt und zugehörige Orte |
 | B | Bodycam oder Augenhöhe |
 | O | Planstudie von Block 4 und Zwischenbau öffnen |
 | J | Stadtplan von Prypjat |
@@ -131,6 +146,8 @@ Der [Zentralplatz](dist/Zentralplatz.jpg), das Riesenrad, das Stadion und weiter
 
 **Leistung** · Bei niedrigeren Bildraten kannst du unter **I** die Renderauflösung zunächst auf 75 % setzen. Das reduziert die Anzahl der Bildpunkte um etwa 44 %. Die Bedienelemente bleiben in voller Auflösung. Für feinere Kanten sind bis zu 125 % möglich. 100 % entspricht der Standardauflösung der Engine mit höchstens rund 2,41 Millionen Bildpunkten.
 
+Online lädt die Engine zuerst die Farbtexturen und den HDR-Himmel. Sobald du gehen kannst, folgen die Normalen- und Rauheitskarten mit bis zu drei parallelen Ladevorgängen. Bis dahin verwendet die Engine die Grundwerte der Materialien. Die Offline-Datei enthält alle Karten direkt.
+
 Die Engine fasst nahe Instanzen räumlich zusammen und prüft ihre Sichtbarkeit pro Kamera und Schattenkarte. Sie speichert die beiden statischen Varianten von Prypjat nach dem ersten Besuch im Grafikspeicher. Das beschleunigt die Rückkehr aus Innenräumen und den Zeitwechsel und belegt zusätzlichen Grafikspeicher. Hinter Karte und Hilfe wird die 3D-Ansicht auf höchstens acht Bilder pro Sekunde begrenzt. Im Zeitvergleich ruht die laufende 3D-Ansicht.
 
 Die eigene WebGL2-Engine verwendet instanzierte Geometrie, Materialien mit Normalen- und Rauheitskarten, Schattenkarten, eine Spiegelkamera für horizontale Flächen und eine Tiefenkarte für die Umgebungsverdeckung. Lichtstreuung und Rauch werden entlang des Sichtstrahls berechnet. Die Kamera passt die Belichtung anhand der Bildhelligkeit an. Die Bodycam sitzt auf 1,49 m, die Augenhöhe auf 1,65 m. Die Bodycam startet mit 29 % Objektiveffekt, 28 % Schrittbewegung und 14 % Bildkorn. In der intakten Halle fällt warmes Seitenlicht durch die hohen Fenster. Eine gerichtete Schattenkarte berücksichtigt dabei Maschinen, Stege und Einbauten. Die Lichtstimmung orientiert sich am [Afterlight-Rundgang](https://afterlight-piscine-des-ormes.openai.chatgpt.site/). Bei ruhiger Kamera werden versetzte Abtastungen über mehrere Bilder kombiniert. Der Ton wird mit Web Audio synthetisiert.
@@ -142,6 +159,7 @@ Die eigene WebGL2-Engine verwendet instanzierte Geometrie, Materialien mit Norma
 - `src/textures.js` zeichnet Schilder, Instrumente und Bepflanzung in einen Texturatlas.
 - `src/walk.js` steuert Bewegung, Höhe und Kollisionen. Kleinere Trümmer und lose Leitungen sind nicht einzeln kollidierbar.
 - `src/audio.js` erzeugt Geräusche, räumliche Quellen und Nachhall.
+- `src/azure.js` erzeugt die beiden Becken, den Turm, die Glasfassaden, die Galerie und die Duschen. `src/fieldbook.js` zeigt Schnitt und öffentliche Belege.
 - `src/optics.js` verwaltet die Regler, Standardwerte und gespeicherten Kameraeinstellungen.
 - `src/blueprints.js` und `src/block.js` enthalten die Grundrisse und die Szenen der Planstudie. `src/atlas.js` verbindet die Karten.
 - `src/town-plans.js` erzeugt die Modellgrundrisse, `src/homes.js` die Innenräume mit Treppen und Fenstern, `src/town-objects.js` die Einrichtung und `src/house-map.js` die Raumwahl.

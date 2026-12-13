@@ -37,7 +37,7 @@ export const featured=[84141808,9198635,357266685,84141647,84141486,209878496,77
 export const named=id=>houses.find(b=>b.id===id)
 export const roomNames={aisle:'Flur',stair:'Treppenhaus',foyer:'Foyer',flat:'Wohnzimmer',bed:'Schlafzimmer',bath:'Bad',kitchen:'Küche',hall:'Diele',
  class:'Klassenraum',nursery:'Gruppenraum',gym:'Turnhalle',ward:'Krankenzimmer',clinic:'Sprechzimmer',office:'Büro',cafe:'Speisesaal',hotel:'Gästezimmer',
- shop:'Verkaufsraum',post:'Schalterhalle',station:'Wartehalle',cinema:'Zuschauersaal',pool:'Schwimmhalle',work:'Werkstatt',store:'Lager',garden:'Pflanzenhaus',
+ shop:'Verkaufsraum',post:'Schalterhalle',station:'Wartehalle',cinema:'Zuschauersaal',pool:'Schwimmhalle',learner:'Lehrschwimmbecken',showers:'Duschen',work:'Werkstatt',store:'Lager',garden:'Pflanzenhaus',
  reading:'Lesesaal',locker:'Umkleide',gallery:'Galerie',lounge:'Aufenthaltsraum',music:'Musikzimmer'}
 export const levelName=i=>i===0?'EG':i+'. OG'
 const box=(l,t,r,b)=>({l,t,r,b,w:r-l,d:b-t,x:(r+l)/2,z:(t+b)/2})
@@ -127,7 +127,7 @@ const main=c=>['aisle','foyer','hall','stair','gallery'].includes(c.k)
 export const projected=new Map()
 export function study(b,f=0){
  const lobby=b.id===357266685&&f===0
- const key=lobby?'polissja-lobby':b.key
+ const key=lobby?'polissja-lobby':b.kind==='pool'?'azure-'+f:b.key
  if(projected.has(key))return projected.get(key)
  const E=envelope(b),parts=wings(b,E),wing=parts[0]
  const h=b.kind==='flat'?2.8:b.kind==='hotel'?3.05:['work','store','garden'].includes(b.kind)?3.8:3.45
@@ -153,6 +153,17 @@ export function study(b,f=0){
   const {l,r,t,b:m,w,d,x,z}=p,kind=b.kind
   const small=Math.min(w,d)<3.6||w*d<25
   const primary=!index
+  // One high hall with a single walkway along the long side.
+  if(primary&&kind==='pool'){
+    const deck=t+19.75,back=deck+3.89,divider=r-2.3
+    if(f<2)add(l,t,divider,deck,'pool')
+    add(l,deck,divider,back,'stair')
+    add(divider,t,r,back,'aisle')
+    add(l,back,l+11.7,m,!f?'learner':f===1?'gym':'locker')
+    add(l+11.7,back,r-14.3,m,!f?'foyer':'lounge')
+    add(r-14.3,back,r,m,f<2?'gym':'office')
+    continue
+  }
   if(lobby&&primary){
     add(-17,t,-4.56,m,'foyer')
     add(l,t,-17,z,'office');add(l,z,-17,m,'lounge')
@@ -174,6 +185,10 @@ export function study(b,f=0){
       }else add(l,t,r,m-depth,kind)
       add(l,m-depth,r,m,'foyer')
     }
+    continue
+  }
+  if(kind==='pool'&&index===1&&w>5&&d>10){
+    add(l,t,r,z,'locker');add(l,z,r,m,'showers')
     continue
   }
   if(small){add(l,t,r,m,Math.min(w,d)<2.4?'aisle':kind==='flat'?'bed':'store');continue}
@@ -218,6 +233,7 @@ export function study(b,f=0){
  const edges=[]
  for(const a of rooms)for(const b of rooms){
   if(a.i>=b.i)continue
+  if(a.k==='pool'&&b.k!=='stair')continue
   const e=edge(a,b)
   if(!e)continue
   const family=a.unit&&b.unit&&a.unit===b.unit

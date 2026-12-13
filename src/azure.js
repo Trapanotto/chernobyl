@@ -1,0 +1,326 @@
+// Length and number of lanes follow published descriptions. Depths are
+// approximate. Width, breakpoints and platform elevations are estimates.
+import {PI,rot,sin,cos,rng} from './math.js'
+import {surface as s,lit} from './geometry.js'
+const H=PI/2
+export const pool={half:12.5,side:6.25,lane:2.5,water:-.16,balcony:2.56}
+export const grade=[[-12.5,1.2],[-2,1.62],[4.6,4],[12.5,4]]
+export function depth(x){
+ for(let i=1;i<grade.length;i++){
+   const [a,u]=grade[i-1],[b,v]=grade[i]
+   if(x<=b)return u+(v-u)*Math.max(0,(x-a)/(b-a))
+ }
+ return 4
+}
+const ivory=s(0xe1e2d8,31,.38,.04,.27),ceramic=s(0xc9dcda,31,.29,.08,.29)
+const cobalt=s(0x223746,31,.29,.19,.38),white=s(0xe7e5d8,3,.61,.074,.54)
+const blue=s(0x437c93,9,.43,.32,.53),iron=s(0x7b8382,2,.31,.66,.57)
+const tile=s(0xaaa89b,17,.48,.11,.22),rubber=s(0x343739,2,.54,.14,.41)
+const rust=s(0x774930,22,.69,.39,.31),stone=s(0x868076,23,.87,.06,.26)
+const shell=s(0x9cb7ba,3,.64,.13,.52),glass=s(0x91b1b8,33,.16,.31,.46)
+const water=s(0x207790,32,.068,.38,.36)
+
+function walkway(B,w,d,a,b){
+ for(const k of [-1,1]){
+   B(0,-.116,k*(b+d/2)/2,w,.232,d/2-b,tile)
+   B(k*(a+w/2)/2,-.116,0,w/2-a,.232,b*2,tile)
+   B(0,.028,k*(b+.09),2*a+.36,.086,.18,ivory)
+   B(k*(a+.09),.028,0,.18,.086,2*b,ivory)
+   for(let i=0;i<4;i++){
+     B(0,.007,k*(b+.247+i*.031),2*a+.81,.013,.017,rubber)
+     B(k*(a+.247+i*.031),.007,0,.017,.013,b*2+.38,rubber)
+   }
+ }
+}
+function ladder({C,L,B,late},u,v,d){
+ const metal=late?rust:iron
+ for(const k of [-1,1]){
+   const x=u+.31*k
+   C(x,(.53-d)/2,v,.023,.53+d,metal)
+   let p=[x,.53,v]
+   for(let i=1;i<=12;i++){
+     const a=i*PI/12,q=[x,.53+.287*sin(a),v+Math.sign(v)*.287*(1-cos(a))]
+     L(p,q,.048,metal);p=q
+   }
+   C(x,.265,p[2],.023,.53,metal)
+   C(x,.04,p[2],.077,.077,metal)
+ }
+ for(let y=-.17;y> -d;y-=.295)B(u,y,v,.651,.048,.093,metal)
+}
+function glazing({B,b,late,L},span,num,Y){
+ const bay=span/num,top=Y-1.71,low=1.04
+ const jamb=late?s(0x585752,22,.76,.35,.49):s(0x829b9b,9,.586,.34,.52)
+ const post=late?s(0x869497,7,.79,.088,.49):shell
+ B(0,low/2,.09,span,low,.18,ivory)
+ B(0,low,.134,span,.112,.47,post)
+ B(0,(top+Y)/2,.123,span,Y-top,.246,post)
+ for(let i=0;i<num;i++){
+   const x=(i+.5)*bay-span/2
+   B(x-bay/2+.14,top/2,.156,.302,top,.352,post)
+   B(x-bay/2+.162,low+.283,.329,.167,.491,.052,jamb)
+   for(let j=0;j<=4;j++){
+     const u=x-bay/2+.29+j*(bay-.29)/4
+     B(u,(top+low)/2,.09,j===2?.088:.058,top-low,.092,jamb)
+   }
+   for(let j=0;j<2;j++)B(x+.13,low+(top-low)*(j+1)/2,.118,bay-.22,.074,.113,jamb)
+   // A separate thin glass pass retains the full view through the panes.
+   for(let j=0;j<4;j++)for(let k=0;k<2;k++){
+     if(late&&(i*3+j*5+k)%4)continue
+     const x0=x-bay/2+.29+(j+.5)*(bay-.29)/4
+     b.shape('pane',x0,low+(top-low)*(k+.5)/2,.104,(bay-.29)/4,(top-low)/2,.001,glass)
+   }
+   const metal=late?rust:jamb
+   for(let k=0;k<26;k++)B(x-bay*.421+k*bay*.033,.58,.257,.084,.672,.122,metal)
+   for(const y of [.317,.858])B(x,y,.289,bay,.058,.056,metal)
+   if(i%2)for(let j=0;j<8;j++)L([x-bay*.45,low+j*.34,.17],[x-bay*.45+.36,low+j*.34,.17],.023,metal)
+ }
+}
+
+function roof({B,C,L,late,lamps},w,d,Y,c,base){
+ const metal=late?rust:iron,beam=late?stone:white,seed=rng(153)
+ const truss=Y-1.46
+ const z0=-d/2+.18
+ for(let i=0;i<=6;i++){
+   const x=(i-3)*(w-.6)/6
+   B(x,Y-.17,0,.276,.277,d,beam)
+   B(x,truss,0,.241,.19,d,beam)
+   for(let j=0;j<10;j++){
+    const z=z0+j*(d-.36)/10
+    L([x,truss,z],[x,Y-.21,z],.109,metal,.114)
+    L([x,truss,z],[x,Y-.21,z+(d-.36)/10],.128,metal,.101)
+   }
+ }
+ for(let j=0;j<17;j++)B(0,truss-.126,(j-8)*d/17,w,.071,.057,metal)
+ for(let j=0;j<35;j++){
+   B((j-17)*w/35,truss-.176,0,.043,.078,d,metal)
+   if(!late)B((j-17)*w/35,truss-.082,0,w/35-.026,.043,d,white)
+ }
+ for(let i=-3;i<=3;i++)for(let j=0;j<3;j++){
+   const x=i*4.52,z=-6.3+j*5.92
+   if(late&&seed()<.49){
+     const drop=seed()*1.24+.38
+     L([x,truss,z],[x-.077,truss-drop,z+.23],.016,iron)
+     B(x,truss-drop,z+.23,.58,.043,.52,stone,rot(.2,seed()-.55,1.21))
+   }else{
+     B(x,truss-.201,z,1.32,.119,.371,metal)
+     for(const k of [-1,1])B(x,truss-.286,z+k*.106,1.27,.057,.061,late?stone:lit(0xfff6dc,3.85))
+     if(!late)lamps.push([x+c.x,base+truss-.325,z+c.z])
+   }
+ }
+ // A run of torn acoustic lining along the window wall.
+ if(late)for(let i=0;i<33;i++){
+   const x=seed()*w- w/2,z=-d/2+seed()*4.4
+   let end=truss-.2
+   for(let j=0;j<2+seed()*4;j++){
+     B(x+sin(end*6)*.08,end-.192,z,.267+seed()*.171,.431,.041,stone,rot(seed()*.87,.26*sin(i),.26*cos(j)))
+     end-=.38
+   }
+ }
+}
+
+// A nearby belt of deciduous trees seen through the tall glazing.
+// Branch nodes are shared by the stems, fine twigs and sparse leaf clusters.
+function treeline({b,S},w,d){
+ const random=rng(4244)
+ const bark=s(0x504436,27,.91,.03,.63)
+ function fork(p,heading,pitch,len,r,level){
+   const a=len*sin(pitch)
+   const end=[p[0]+cos(heading)*a,p[1]+len*cos(pitch),p[2]+sin(heading)*a]
+   b.link(p,end,r,bark,0,'twig')
+   if(!level){
+     if(random()>.952)S(...end,.421,.317,28+Math.floor(random()*4),rot(heading))
+     return
+   }
+   fork(end,heading+.81*random()-.4,pitch*.81+random()*.27-.11,len*.797,r*.71,level-1)
+   for(let j=0;j<2;j++){
+     fork(end,heading+(j?1:-1)*(.39+random()*1.95),.44+random()*.91,len*(.39+.42*random()),r*.49,level-1)
+   }
+ }
+ for(let i=0;i<28;i++){
+   const u=(random()-.5)*w,v=-d/2-6.3-9*random()
+   const pos=i<18?[u,0,v]:[-w/2-6-random()*9,0,(random()-.5)*d]
+   const length=1.73+random()*2.13
+   fork(pos,random()*6,.057+random()*.176,length,.052*length,5)
+   for(let j=0;j<5;j++)S(pos[0]+random()*3-1.5,.62,pos[2]+random()*2,1.7,1.27,96+(j%4),rot(j*.96))
+ }
+}
+
+function diving({B,L,C,late}){
+ const finish=late?s(0xbdb9a8,7,.86,.06,.34):white,bar=late?rust:iron
+ // Forked cantilever and its return. Heights here are relative to water.
+ L([13.13,-.09,0],[10.36,4.76,0],.63,finish,1.26)
+ L([12.48,1.02,0],[14.31,2.66,0],.46,finish,1.04)
+ for(const [u,y,w] of [[10.84,4.78,4.48],[13.73,2.76,2.72]]){
+   B(u,y,0,w,.187,1.58,finish)
+   B(u,y+.109,0,w-.081,.036,1.525,late?stone:blue)
+   for(const side of [-1,1]){
+     const z=side*.749
+     for(let j=0;j<4;j++)C(u+w*.45-j*.62,y+.58,z,.021,.92,bar)
+     for(const v of [.57,1.03])B(u+w*.45-.936,y+v,z,1.89,.041,.041,bar)
+   }
+ }
+ for(let j=0;j<18;j++){
+   const u=14.741-.127*j,y=.179+j*.263
+   B(u,y,.023,.224,.044,.784,bar)
+ }
+ for(let k of [-1,1]){
+   L([14.786,.104,k*.4],[12.517,4.799,k*.4],.058,bar)
+   L([14.786,.86,k*.4],[12.517,5.62,k*.4],.04,bar)
+ }
+ // Low springboard to the right of the platform.
+ B(13.59,.34,2.93,1.69,.68,.673,finish)
+ B(11.92,.799,2.93,4.94,.128,.538,late?stone:blue)
+}
+
+export function bathhouse(spec,c,Y,base){
+ const {B,b,S,C,L,f,h,late,obstacles}=spec
+ const {x,z,w,d}=c,{half,side,balcony,water:level}=pool
+ const rim=d/2-balcony
+ const metal=late?rust:iron,post=late?stone:white
+ const rand=rng(532)
+ if(!f){
+   obstacles.push([x-half,z-side,x+half,z+side],[x+half,z-.85,x+14.9,z+.85],[x+half,z+2.54,x+14.5,z+3.26])
+   for(let j=-2;j<=2;j++)for(const k of [-1,1]){
+     const u=x+k*13.02
+     obstacles.push([u-.34,z+j*2.5-.34,u+.34,z+j*2.5+.34])
+   }
+ }else obstacles.push([c.l,c.t,c.r,z+rim])
+ b.group(x,base,z,rot(),()=>{
+   walkway(B,w,d,half,side)
+   // Tiled surfaces sit outside the clear 25 m swimming length.
+   for(const k of [-1,1]){
+     const D=depth(k*half)-level+.12
+     B(k*(half+.06),-D/2,0,.12,D,2*side,ceramic)
+     B(0,-2.116,k*(side+.067),2*half,4.232,.134,ceramic)
+     B(0,-.193,k*(side-.005),2*half,.15,.013,cobalt)
+     for(let i=-2;i<=2;i++){
+       const v=i*pool.lane
+       B(k*(half-.008),-D/2,v,.02,D,.232,cobalt)
+       B(k*(half-.02),-.72,v,.023,.208,.641,cobalt)
+     }
+     ladder(spec,k*9.36,-side+.144,1.58)
+   }
+   for(let j=1;j<grade.length;j++){
+     const [a,da]=grade[j-1],[u,du]=grade[j],W=Math.hypot(u-a,du-da)
+     b.group((a+u)/2,level-(da+du)/2,0,rot(0,0,-Math.atan2(du-da,u-a)),()=>{
+       B(0,-.093,0,W+.016,.186,side*2,ceramic)
+       for(let i=-2;i<=2;i++){
+         const start=-W/2+(j===1?1.05:0),end=W/2-(j===3?1.05:0)
+         B((start+end)/2,.005,i*pool.lane,end-start,.01,.226,cobalt)
+         if(j!==2)B(j===1?start:end,.009,i*pool.lane,.223,.016,1.21,cobalt)
+       }
+     })
+   }
+   for(let i=-2;i<=2;i++){
+     const v=i*pool.lane
+     for(let k of [-1,1]){
+       const u=k*(half+.52)
+       if(late&&k<0){
+         B(u,.077,v,.481,.156,.478,stone)
+         for(const side of [-1,1])B(u,.176,v+.16*side,.075,.053,.079,rust)
+         continue
+       }
+       B(u,.331,v,.461,.652,.465,ivory)
+       B(u,.688,v,.706,.081,.671,post)
+       B(u,.736,v,.658,.02,.628,late?stone:blue)
+       S(u+.239*k,.354,v,.244,.262,67+i,rot(k*H))
+       B(u-k*.295,.537,v,.086,.043,.574,metal)
+     }
+   }
+   if(!late){
+     B(0,level-.02,0,25,.04,12.5,water)
+     for(let i=-2;i<=1;i++)for(let j=0;j<100;j++){
+       const float=j<8||j>=92?blue:j%8<4?white:blue
+       C(-12.375+j*.25,level+.012,i*2.5+1.25,.054,.241,float,rot(0,0,H),'pipe')
+     }
+   }else{
+     for(let j=0;j<3320;j++){
+       const u=rand()*24.91-12.455,v=rand()*12.31-6.155,size=.037+rand()**3*.204
+       b.shape('stone'+j%3,u,level-depth(u)+.016,v,size,.014+.31*size,size*.69,j%8===0?ceramic:j%5?stone:rust,rot(rand()*PI))
+     }
+     for(let j=0;j<32;j++){
+       const u=-10+rand()*6,v=rand()*10.8-5.4
+       B(u,level-depth(u)+.04,v,rand()*2.71+.2,.015,.045,j%2?metal:post,rot(rand()*PI,.04))
+     }
+     for(let i=0;i<430;i++){
+       const u=(rand()-.5)*(w-.7),v=(rand()-.5)*(d-.79)
+       if(Math.abs(u)<half+.27&&Math.abs(v)<side+.2)continue
+       const a=rand()*.247
+       b.shape('stone'+i%3,u,.017,v,a,.036,a*.7,i%4===0?white:stone,rot(rand()*PI))
+     }
+   }
+   if(late)treeline(spec,w,d)
+   diving(spec)
+   // Steel glazing, ribbed convectors, one-sided viewing balcony.
+   b.group(0,0,-d/2,rot(),()=>glazing(spec,w,6,Y))
+   b.group(-w/2,0,-d*.174,rot(H),()=>glazing(spec,d*.652,3,Y))
+   B(-w/2+.054,Y/2,d*.326,.109,Y,d*.348,late?stone:shell)
+   B(w/2-.058,Y/2,0,.116,Y,d,late?stone:shell)
+   B(w/2-.143,1.32,0,.055,2.64,d,ivory)
+   // Diffusing panes above the service wing. Keep the backdrop consistent
+   // when only the occupied storey of the neighbouring rooms is loaded.
+   const span=d*.65,bay=span/3,lo=2.68,hi=Y-1.71,Hg=hi-lo
+   const light=s(0xb2bfc1,34,.21,.14,.5)
+   for(let i=0;i<3;i++){
+     const v=-d/2+bay*(i+.5)
+     B(w/2-.216,lo+Hg/2,v,.112,Hg,bay,light)
+     B(w/2-.32,lo+Hg/2,v-bay/2,.289,Hg,.26,post)
+     for(let j=1;j<4;j++)B(w/2-.32,lo+Hg/2,v-bay/2+bay*j/4,.077,Hg,.069,metal)
+     for(let j=0;j<=2;j++)B(w/2-.325,lo+Hg*j/2,v,.095,.085,bay,metal)
+   }
+   B(w/2-.342,lo,-d/2+span/2,.29,.137,span,post)
+   S(-w/2+.183,4.14,d*.202,1.58,1.58,7,rot(H),late?0:.184)
+   B(0,h-.174,d/2-balcony*.5,w,.348,balcony,post)
+   for(let i=0;i<5;i++){
+     const u=(i-2)*w/5
+     for(const y of [2.93,3.045])B(u,y,d/2-.19,w/5+.01,.064,.075,metal)
+     for(const y of [4.05,6.84])B(u,y,d/2-.185,w/5,.096,.141,post)
+     B(u,2.85,rim+.54,1.21,.132,.39,metal)
+     for(const k of [-1,1])B(u,2.77,rim+.54+k*.114,1.14,.069,.063,late?stone:lit(0xfff2d4,2.76))
+     for(const k of [-1,1])B(u+k*.39,2.97,rim+.54,.029,.259,.029,metal)
+   }
+   B(0,h-.083,rim,.999*w,.396,.115,post)
+   for(let j=0;j<4;j++)B(0,h+.133+j*.29,rim,w,.043,.043,metal)
+   for(let i=0;i<27;i++)B((i-13)*(w-.43)/26,h+.46,rim,.042,1.18,.048,metal)
+   for(let i=0;i<6;i++){
+     const u=(i-2.5)*w/6
+     B(u,h/2,rim+.258,.216,h,.248,post)
+     if(!f)obstacles.push([x+u-.11,z+rim+.134,x+u+.11,z+rim+.382])
+     for(let j=0;j<2;j++)B(u,h*.52,d/2-.124,.041,h,.046,metal)
+   }
+   // Close the part of the double-height doorway which is on the other level.
+   const lintel=(f+1)*h
+   B(0,(Y+lintel)*.5,d/2-.041,1.15,Y-lintel,.095,late?stone:shell)
+   if(f)B(0,h/2,d/2-.106,1.18,h,.092,ivory)
+   roof(spec,w,d,Y,c,base)
+ })
+}
+export function learnerPool(spec,c){
+ const {b,B,late,obstacles}=spec,{x,z,w,d}=c,a=3.75,r=2.25
+ obstacles.push([x-a,z-r,x+a,z+r])
+ b.group(x,0,z,rot(),()=>{
+   walkway(B,w,d,a,r)
+   B(0,-1.04,0,2*a,.18,2*r,ceramic)
+   for(const side of [-1,1]){
+     B(0,-.5,side*(r+.04),2*a,1,.08,ivory)
+     B(side*(a+.04),-.5,0,.08,1,r*2,ivory)
+     B(0,-.923,side*.82,a*2-.2,.042,.113,blue)
+   }
+   if(!late)B(0,-.18,0,2*a,.04,2*r,water)
+   ladder(spec,-1.69,-r+.15,.8)
+ })
+}
+export function showers({b,B,C,late},c){
+ const metal=late?rust:iron
+ for(const k of [-1,1])for(let j=0;j<4;j++){
+   b.group(c.x+k*(c.w/2-.17),0,c.t+1.15+j*(c.d-2.3)/3,rot(-k*H),()=>{
+     B(0,1.136,.02,1.56,2.272,.085,ivory)
+     C(0,1.52,.153,.019,1.444,metal)
+     C(0,2.18,.312,.019,.344,metal,rot(0,H))
+     C(0,2.136,.479,.087,.058,metal)
+     B(0,.899,.175,.365,.08,.114,metal)
+     for(let s of [-1,1])C(s*.149,.905,.246,.048,.093,s>0?blue:iron,rot(0,H))
+     B(0,.017,.65,.137,.023,.14,rubber)
+   })
+ }
+}

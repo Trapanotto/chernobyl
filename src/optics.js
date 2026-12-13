@@ -24,6 +24,7 @@ export function setupOptics(node){
  const look=getSettings(stored)
  node.innerHTML='<div class="title"><b>KAMERA &amp; LICHT</b><button aria-label="Schließen" id="closeLight">×</button></div>'+
   '<div class="modes" role="group" aria-label="Kameramodus"><button id="lensMode">Dezente Bodycam</button><button id="eyeMode">Augenhöhe</button></div>'+
+  '<div class="modes" role="group" aria-label="Außenwetter (Z)"><button data-weather aria-pressed="true">Trocken</button><button data-weather>Regen</button><button data-weather>Wechselnd</button></div>'+
   controls.map(([k,label,min,max,step])=>'<label for="opt-'+k+'">'+label+'<output></output><input type="range" id="opt-'+k+'" min="'+min+'" max="'+max+'" step="'+step+'"></label>').join('')+
   '<small>75 % entlastet die Grafikkarte. Über 100 % verfeinert Kanten. Objektiv und Korn aktivieren die Bodycam.</small><div class="actions"><button id="resetLook">Zurücksetzen</button><button id="backToView">Weitergehen</button></div>'
  function save(){try{localStorage.setItem(key,JSON.stringify(look))}catch{}}

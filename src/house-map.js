@@ -8,6 +8,17 @@ const escapeText=t=>t.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll(
 const numbers=b=>String(b.key+1).padStart(3,'0')
 const label=(m,c,f)=>c.unit?'Whg. '+(f*Math.max(...m.rooms.map(q=>q.unit))+c.unit)+' · '+roomNames[c.k]:
  f&&['pool','cinema'].includes(c.k)?'Galerie · '+roomNames[c.k]:roomNames[roomType(m,c,f)]
+function poolPlan(c,f){
+ if(c.k!=='pool'&&c.k!=='learner')return ''
+ const large=c.k==='pool'
+ const a=large?12.5:3.75,b=large?6.25:2.25
+ const lanes=large?[-3.75,-1.25,1.25,3.75].map(y=>'M-12.5 '+y+'h25').join(' '):''
+ const rail=f?'M'+(-c.w/2)+' '+(c.d/2-2.56)+'h'+c.w:''
+ return `<g pointer-events="none" transform="translate(${c.x} ${c.z})">
+  <path fill="#3693b4" opacity="${f?.19:.45}" d="M${-a} ${-b}h${a*2}v${b*2}h${-a*2}Z"/>
+  <path d="${lanes}" stroke="#9fddd5" opacity=".6" stroke-width=".09"/>
+  <path d="${rail}" stroke="#f5bd63" stroke-width=".18"/></g>`
+}
 export function showHomes(root,p,travel,open,state){
  const b=state?.b||blocks[p.house]||(p.city&&nearbyHouse(p))||sorted[0]
  const old=root.querySelector('#houseSearch')
@@ -17,7 +28,7 @@ export function showHomes(root,p,travel,open,state){
  const current=p.house===b.key&&p.floor===f
  const rects=m.rooms.map(c=>{
     const size=Math.min(c.w*.38,c.d*.61,Math.max(1.13,m.E.w*.022))
-    return `<g class="lot kind-${c.k}" data-room-key="${c.i}"><rect x="${c.l}" y="${c.t}" width="${c.w}" height="${c.d}"/><text x="${c.x}" y="${c.z+size*.31}" style="font-size:${size}px">${c.i+1}</text></g>`
+    return `<g class="lot kind-${c.k}" data-room-key="${c.i}"><rect x="${c.l}" y="${c.t}" width="${c.w}" height="${c.d}"/>${poolPlan(c,f)}<text x="${c.x}" y="${c.z+size*.31}" style="font-size:${size}px">${c.i+1}</text></g>`
  }).join('')
  const doors=m.doors.map(e=>`<path d="M${e.x-(e.a?0:e.half)} ${e.z-(e.a?e.half:0)} ${e.a?'v':'h'}${2*e.half}" stroke="${e.free?'#74d7b8':'#ffbf69'}" stroke-width=".23"/>`).join('')
  const g=m.gate,t=m.stairs

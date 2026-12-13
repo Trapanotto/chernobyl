@@ -1,0 +1,49 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {depth,grade,pool} from './src/azure.js'
+import {buildHome,homeSpawn,homeBlocked} from './src/homes.js'
+import {named,study} from './src/town-plans.js'
+import {recordAt} from './src/fieldbook.js'
+const house=named(84141808)
+const room=(f,k)=>study(house,f).rooms.find(c=>c.k===k)
+const c=room(0,'pool')
+function instances(batch,shape,kind){
+ const points=batch.sets[shape]||[],out=[]
+ for(let i=0;i<points.length;i+=20)if(points[i+3]===kind)out.push(points.slice(i,i+20))
+ return out
+}
+test('Lasurnyj has a 25 m bath with a continuous, monotonic depth profile',()=>{
+ assert.equal(2*pool.half,25)
+ assert.equal(2*pool.side/pool.lane,5)
+ assert.equal(depth(-12.5),1.2)
+ assert.equal(depth(12.5),4)
+ for(const [x,y] of grade)assert.ok(Math.abs(depth(x)-y)<1e-6)
+ for(let j=-125;j<125;j++)assert.ok(depth(j*.1)<=depth((j+1)*.1))
+})
+test('Lasurnyj has one viewing gallery and an accessible sports wing',()=>{
+ assert.ok(room(1,'pool'))
+ for(const f of [2,3])assert.equal(room(f,'pool'),undefined)
+ for(const k of ['gym','learner','locker','showers','foyer'])assert.ok(room(0,k))
+ const gallery=homeSpawn(house,1,room(1,'pool'))
+ assert.equal(recordAt(gallery,study(house,1)),1)
+ assert.equal(recordAt(homeSpawn(house,0,room(0,'learner')),study(house,0)),2)
+})
+test('Modelled pools, starting blocks and deck are consistent across the three eras',()=>{
+ for(const era of [0,1,2]){
+   const {batch,barriers}=buildHome(house.key,0,era)
+   const water=instances(batch,'box',32)
+   assert.deepEqual(water.map(t=>[t[0],t[10]]).sort((a,b)=>b[0]-a[0]),era===2?[]:[[25,12.5],[7.5,4.5]])
+   assert.ok(instances(batch,'pane',33).length>10)
+   assert.deepEqual(barriers.lamps.basin,[c.x,pool.water,c.z,1])
+   const p=homeSpawn(house,0,c),blocked=(x,z)=>homeBlocked(barriers,x,z,[],p)
+   assert.ok(!blocked(p.x,p.z))
+   assert.ok(!blocked(c.r-1.37,c.z-4.88))
+   assert.ok(!blocked(c.l+1.57,c.z+3.45))
+   assert.ok(blocked(c.x,c.z))
+   for(const k of [-1,1])for(let i=-2;i<=2;i++)assert.ok(blocked(c.x+k*13.02,c.z+2.5*i))
+   const {barriers:balcony}=buildHome(house.key,1,era)
+   const q=homeSpawn(house,1,room(1,'pool'))
+   assert.ok(!homeBlocked(balcony,q.x,q.z,[],q))
+   assert.ok(homeBlocked(balcony,c.x,c.z,[],q))
+ }
+})

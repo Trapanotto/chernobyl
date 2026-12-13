@@ -40,6 +40,14 @@ export class Soundscape {
    mod.frequency.value=.29;amp.gain.value=52;mod.connect(amp).connect(siren.frequency);mod.start()
    this.hiss(wind,230,.075);this.hiss(wind,1010,.024,[-7,13,-4])
    this.hiss(wind,147,.1,[2,1,43])
+   this.shower=c.createGain()
+   this.shower.gain.value=0
+   this.shower.connect(bus)
+   this.hiss(this.shower,3070,.159)
+   this.hiss(this.shower,835,.127)
+   this.gust=this.spatial([0,0,0])
+   this.gust.connect(this.shower)
+   this.hiss(this.gust,259,.198)
    this.outdoor=c.createGain()
    this.outdoor.connect(bus)
    this.hiss(this.outdoor,282,.127);this.hiss(this.outdoor,1530,.027)
@@ -95,8 +103,20 @@ export class Soundscape {
    noise.buffer=this.noise;noise.loop=true;filter.type='bandpass';filter.frequency.value=freq
    noise.connect(filter).connect(this.node(out,amount,at));noise.start(0,Math.random()*3)
  }
- update(eye,dir,site){
+ update(eye,dir,site,rainfall=0){
   const c=this.ctx;if(!c)return
+  const sheltered=this.scene==='yard'&&eye[2]>53&&eye[2]<104&&eye[0]>-124&&eye[0]<626
+  const mix=rainfall*(sheltered?.22:site?1:this.scene.startsWith('house')?.29:0)
+  if(Math.abs(mix-(this.rainLevel||0))>.004||(!mix&&this.rainLevel)){
+    this.rainLevel=mix
+    this.shower.gain.setTargetAtTime(mix,c.currentTime,.16)
+  }
+  if(mix>0){
+    const t=c.currentTime
+    this.gust.positionX.setTargetAtTime(eye[0]-4,t,.075)
+    this.gust.positionY.setTargetAtTime(eye[1]+1,t,.075)
+    this.gust.positionZ.setTargetAtTime(eye[2]+5*Math.sin(t*.26),t,.075)
+  }
   const l=c.listener
   for(let i=0;i<3;i++){
    l['position'+'XYZ'[i]].setTargetAtTime(eye[i],c.currentTime,.024)

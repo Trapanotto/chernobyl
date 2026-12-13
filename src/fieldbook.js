@@ -1,0 +1,82 @@
+// The section is plotted at the same horizontal and vertical scale as the mesh.
+import {grade,pool} from './azure.js'
+
+const swim='https://www.find-way.com.ua/oblast/chornobylska-zona/prypiat/basein-lazurnyi-pryp-iat'
+const photo='https://commons.wikimedia.org/wiki/File:Azure_Swimming_Pool_in_Pripyat,_Ukraine.jpg'
+const gallery='https://www.chernobylgallery.com/galleries/swimming-pool-azure/'
+const files=[
+ {
+  title:'Schwimmhalle Lasurnyj',tab:'Becken',places:[['schwimmbad','Beckenrand'],['sprungturm','Am Sprungturm'],['fensterfront','Fotoblick 2019']],
+  known:'Fünf Bahnen auf 25 Metern. Am flachen Ende wird eine Wassertiefe von ungefähr 1,2 Metern beschrieben, am Sprungturm bis zu 4 Meter. Nach dem Unfall nutzten Aufräumkräfte das Bad noch bis 1998.',
+  model:'Die fünf Bahnen sind hier je 2,50 m breit. Die beiden Knicke im Beckenboden und die Höhen der Plattformen sind geschätzt. Für den Zeitvergleich bleibt das Becken im April 1986 gefüllt.',
+  links:[['Beschreibung · FindWay',swim],['Foto · Wikimedia Commons',photo]]
+ },
+ {
+  title:'Die Fensterwand',tab:'Galerie',places:[['badegalerie','Auf die Galerie'],['sprungturm','Blick zur Uhr']],
+  known:'Von der Galerie blickst du über das Becken zur hohen Fensterfront. Auf Fotos sind die Heizkörper darunter, das Raster der Decke und die Uhr am flachen Ende zu erkennen.',
+  model:'Die Fotos zeigen spätere Zustände. Die Höhe der Galerie, das Fensterraster, die Farbgebung von 1986 und die Verteilung der Schäden im Modell von 2019 sind Annäherungen.',
+  links:[['Fensterfront · Wikimedia Commons',photo],['Gegenblick · Chernobyl Gallery',gallery]]
+ },
+ {
+  title:'Schwimmen lernen',tab:'Nebenräume',places:[['lehrbecken','Zum Lehrbecken'],['turnhalle','Zur Turnhalle'],['duschen','Zu den Duschen']],
+  known:'Zum Sportkomplex gehörten auch ein kleineres Kinderbecken und Räume für Gymnastik und Basketball.',
+  model:'Die Position der Nebenräume, Wege durch die Umkleiden und Etagen folgen einem Modellgrundriss. Für das Lehrbecken wurden 7,50 × 4,50 m angenommen. Ein bemaßter Originalplan fehlt.',
+  links:[['Sportkomplex · FindWay',swim],['Fotoreihe · Chernobyl Gallery',gallery]]
+ },
+ {
+  title:'Kulturpalast Energetik',tab:'Energetik',places:[['energetik','In den Saal'],['zentrum','Auf den Zentralplatz']],
+  known:'Ein Gebäudeverzeichnis ordnet das Haus dem Entwurf 2С-06-9 und seiner Variante zu. Der Typenkatalog nennt 800 Plätze.',
+  model:'Die Aufteilung auf 20 Sitzreihen, die Ausführung der Bühne und die Lichtstimmung sind freie Ergänzungen. Der Katalog beschreibt einen Gebäudetyp.',
+  links:[['Gebäudeverzeichnis', 'https://xn--d1aqfbaa1ao.xn--p1ai/building/80424/'],['Typenkatalog','https://photobuildings.com/projects/2736/']]
+ },
+ {
+  title:'Die Glasbilder im Café',tab:'Café Prypjat',places:[['cafe','Ins Café']],
+  known:'Das ukrainische Mosaikarchiv dokumentiert die farbige Verglasung des Cafés. Auch die späteren Fotos zeigen noch Fragmente der Glasbilder.',
+  model:'Die beiden farbigen Motive im Rundgang sind eigene Entwürfe. Ein Wechsel mit X zeigt, wie die Fensterelemente im Modell das Licht verändern.',
+  links:[['Mosaikarchiv','https://sovietmosaicsinukraine.org/en/mosaic/820'],['Fotoreihe · Wikimedia Commons','https://commons.wikimedia.org/wiki/Category:Stained-glass_window_in_Cafe_Pripyat']]
+ }
+]
+function section(){
+ const line=grade.map(([x,y])=>'L'+(380+x*24)+' '+(58+y*24)).join('')
+ return `<svg viewBox="0 0 760 195" aria-label="Modellschnitt des Beckens von der flachen Seite zum Sprungturm" role="img">
+   <defs><pattern id="millimetre" width="24" height="24" x="80" y="58" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#9dd1cf" stroke-opacity=".23"/></pattern></defs>
+   <rect width="760" height="195" fill="url(#millimetre)"/>
+   <path d="M80 58${line}V58Z" fill="#407f88" fill-opacity=".4" stroke="#87cac9"/>
+   <path d="M80 58${line}V58" fill="none" stroke="#ffc070" stroke-width="2.4"/>
+   <path d="M12 54H80V30M746 54H680V30M80 34H342M418 34H680M75 39l10 -10M675 39l10 -10M56 58v29M48 58h16M48 87h16M707 58v96M699 58h16M699 154h16" stroke="#acd6d3" fill="none"/>
+   <g font-size="17" text-anchor="middle" fill="#eff4ea"><text x="380" y="39">${pool.half*2} m</text><text x="107" y="114">≈ 1,2 m</text><text x="643" y="140">bis 4 m</text></g>
+   <g font-size="13" fill="#aac6c7" letter-spacing="1.1"><text x="24" y="176">FLACHES ENDE</text><text x="736" y="176" text-anchor="end">SPRUNGTURM</text></g>
+ </svg>`
+}
+export function recordAt(player,plan){
+ const c=plan.rooms.find(c=>player.x>=c.l&&player.x<=c.r&&player.z>=c.t&&player.z<=c.b)
+ if(plan.b.id===84141808){
+   if(c?.k==='pool')return player.floor?1:0
+   return 2
+ }
+ if(plan.b.id===9198635)return 3
+ if(plan.b.id===209878496)return 4
+ return 0
+}
+export function fieldbook(root,go){
+ const show=(index=0)=>{
+   const file=files[index]
+   root.innerHTML=`<div class="title"><b>PRYPJAT &nbsp; / &nbsp; QUELLEN</b><button aria-label="Schließen" id="closeNotes">×</button></div>
+    <nav>${files.map((f,i)=>`<button data-file="${i}" aria-pressed="${i===index}">${f.tab}</button>`).join('')}</nav>
+    <article>
+      <h2>${file.title}</h2>
+      ${index===0?section():''}
+      <div class="provenance">
+       <div><b>ÖFFENTLICHE QUELLEN</b>${file.known}</div>
+       <div><b>ANNAHMEN IM MODELL</b>${file.model}</div>
+      </div>
+      <div class="citations">${file.links.map(([text,url])=>`<a target="_blank" rel="noopener noreferrer" href="${url}">${text} ↗</a>`).join('')}</div>
+    </article>
+    <footer>${file.places.map(([id,text])=>`<button data-visit="${id}">${text} →</button>`).join('')}</footer>`
+   if(!root.open)root.showModal()
+   root.querySelector('#closeNotes').onclick=()=>root.close()
+   for(const button of root.querySelectorAll('[data-file]'))button.onclick=()=>{show(+button.dataset.file);root.querySelector('[aria-pressed=true]').focus()}
+   for(const button of root.querySelectorAll('[data-visit]'))button.onclick=()=>{root.close();go(button.dataset.visit)}
+ }
+ return show
+}

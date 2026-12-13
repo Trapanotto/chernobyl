@@ -76,6 +76,7 @@ export function meshes(){
  shapes.box=cube()
  shapes.sheet=shapes.box.slice(2*66,3*66)
  shapes.trunk=round(12,-1,false);shapes.twig=round(6,-1,false)
+ shapes.pane=shapes.sheet
  shapes.pipe=round(10);shapes.tube=round(26);shapes.drum=round(72)
  shapes.rim=round(144,.97);shapes.ring=round(32,.85)
  return shapes
