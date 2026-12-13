@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101414">
+  <title>Tschernobyl · Block 04</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="Begehbare 3D-Rekonstruktion von Block 4"></canvas>
+<div id="loading">BLOCK 04<div><i></i></div></div>
+<div id="hud" hidden>
+  <button id="mini" aria-label="Geländeplan öffnen" title="Geländeplan (K) · Minimap ein- oder ausblenden (N)"><canvas id="radar" width="440" height="440"></canvas></button>
+  <header>
+    <div class="site">
+      <svg viewBox="-22 -22 44 44" aria-hidden="true"><g id="blade"><path d="M-18 0A18 18 0 0 1-9-15.59L-3-5.2A6 6 0 0 0-6 0Z"/></g><use href="#blade" transform="rotate(120)"/><use href="#blade" transform="rotate(240)"/><circle r="3.55"/></svg>
+      <div><b>TSCHERNOBYL <span>/</span> <strong id="sector">BLOCK 04</strong></b><small id="location"></small></div>
+    </div>
+    <button id="time" title="Zeit wechseln (T)"><div><b id="date"></b><small id="state"></small></div><kbd>T</kbd></button>
+  </header>
+  <div id="dot"></div>
+  <div id="use" hidden><kbd>E</kbd> <span></span></div>
+  <div id="buttons">
+    <button id="enter"><svg viewBox="0 0 20 26" aria-hidden="true"><rect x="2" y="1.5" width="16" height="23" rx="8"/><path d="M10 6v5"/></svg>Klicken zum Erkunden</button>
+    <button id="openPlan"><kbd>K</kbd>Geländeplan</button>
+    <button id="openLevels"><kbd>P</kbd>Etagen</button>
+    <button id="help"><kbd>H</kbd>Steuerung</button>
+  </div>
+  <section id="guide" hidden>
+    <div class="title"><b>STEUERUNG</b><button id="close" aria-label="Schließen">×</button></div>
+    <p>Geländeplan <kbd>K</kbd></p>
+    <p>Minimap ein / aus <kbd>N</kbd></p>
+    <p>Etagen und Räume <kbd>P</kbd></p>
+    <p>Direkt zu Block 4 im Freien <kbd>G</kbd></p>
+    <p>Bodycam / Augenhöhe <kbd>B</kbd></p>
+    <p>Tag / Nacht im Freien <kbd>L</kbd></p>
+    <p>Gehen <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span></p>
+    <p>Umsehen <kbd>Maus / Pfeiltasten</kbd></p>
+    <p>Schneller gehen <kbd>Umschalt</kbd></p>
+    <p>Tür oder Aufzug bedienen <kbd>E</kbd></p>
+    <p>Taschenlampe <kbd>F</kbd></p>
+    <p>Zeit wechseln <span><kbd>T</kbd> oder <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd></span></p>
+    <p>Ton <kbd>M</kbd></p>
+    <p>Zurück zur Galerie <kbd>R</kbd></p>
+    <p>Vollbild <kbd>V</kbd></p>
+    <p>Steuerung ausblenden <kbd>H</kbd></p>
+    <p>Maus freigeben <kbd>Esc</kbd></p>
+  </section>
+  <section id="plan" hidden aria-label="Geländeplan"></section>
+  <div id="notice" role="status"></div>
+</div>
+<script type="module" src="src/main.js"></script>
+<script>if(location.protocol==='file:')location.replace('./dist/Block-04.html')</script>
+</body>
+</html>

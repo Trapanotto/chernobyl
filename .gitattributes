@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.jpg binary
+*.cmd text eol=crlf
+dist/Block-04.html -text

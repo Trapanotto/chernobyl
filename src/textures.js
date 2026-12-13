@@ -1,0 +1,120 @@
+import {floors} from './levels.js'
+import {rng,PI,TAU,cos,sin} from './math.js'
+export const materials=['concrete_wall_004','hangar_concrete_floor','metal_plate','painted_plaster_wall','rusty_painted_metal','concrete_debris','asphalt_02','peeling_painted_wall','dirty_tiles','blue_metal_plate','grass_path_2','concrete_panels']
+export const names={unit:0,crane:1,warn:2,hazard:3,exit:4,main:5,console:6,clock:7,grill:8,door:9,number:10,plate:11,room:12,sign:13,diagram:14,caution:15,banner:16,facade:17,meter:18,poster:19,levels:20,cable:21,channel:22,glass:23,vent:24}
+// Cyrillic stencil work and instrument faces share a single mipmapped decal atlas.
+export function atlas(){
+ const canvas=document.createElement('canvas')
+ canvas.width=4096;canvas.height=2048
+ const g=canvas.getContext('2d'),rand=rng(545)
+ function cell(id,bg){
+   g.setTransform(1,0,0,1,id%8*512,Math.floor(id/8)*256)
+   g.clearRect(0,0,512,256)
+   if(bg){g.fillStyle=bg;g.fillRect(0,0,512,256)}
+ }
+ function rect(x,y,w,h,c){g.fillStyle=c;g.fillRect(x,y,w,h)}
+ function txt(s,size,y,c='#eee9d5',x=256,weight='bold',max=480){
+   g.fillStyle=c;g.font=weight+' '+size+'px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText(s,x,y,max)
+ }
+ function disc(x,y,r,c){g.beginPath();g.arc(x,y,r,0,TAU);g.fillStyle=c;g.fill()}
+ function frame(c='#dadbc8',n=9){g.strokeStyle=c;g.lineWidth=4;g.strokeRect(n,n,512-2*n,256-2*n)}
+ const ink='#212725',white='#e8eadc',red='#a42e1f',gold='#eab434'
+ cell(0);txt('4',274,147,red)
+ cell(1,'#c38622');frame(ink,6);txt('РЗМ – 4',101,96,ink);txt('ЧАЭС     № 04',39,182,ink)
+ cell(2,'#ecbc2b');frame(ink);disc(256,126,21,ink)
+ for(let i=0;i<3;i++){let a=TAU*i/3;g.beginPath();g.arc(256,126,106,a,a+PI/3);g.arc(256,126,35,a+PI/3,a,true);g.fillStyle=ink;g.fill()}
+ cell(3,'#ecb730')
+ for(let i=-3;i<10;i++){g.beginPath();g.moveTo(i*72,0);g.lineTo(i*72+36,0);g.lineTo(i*72-30,256);g.lineTo(i*72-66,256);g.fillStyle=ink;g.fill()}
+ cell(4,'#24674c');frame();txt('ВЫХОД',108,133)
+ cell(5);txt('ЦЕНТРАЛЬНЫЙ ЗАЛ',89,142,ink)
+ for(let i=0;i<4;i++){
+  cell([6,25,26,27][i],['#656d65','#474f4d','#83908a','#62726f'][i])
+  frame('#24292a',2)
+  for(let x=0;x<10;x++){
+   for(let y=0;y<4;y++){
+    const cx=x*49+35,cy=y*57+37
+    rect(cx-15,cy-23,30,6,'#d7d5c6');rect(cx-7,cy-21,15,2,'#555')
+    if(i===1||(!y && i!==2)){
+     rect(cx-20,cy-12,40,33,'#272b29');rect(cx-17,cy-9,34,20,'#ede9d6')
+     g.lineWidth=2;g.strokeStyle=ink;g.beginPath();g.arc(cx,12+cy,17,-2.3,-.9);g.stroke()
+     g.beginPath();g.moveTo(cx,cy+10);g.lineTo(cx+15*rand()-7,cy-7);g.stroke()
+    }else if(i===2){
+     rect(cx-21,cy-10,42,24,'#34332c')
+     rect(cx-19,cy-8,38,20,rand()<.14?'#e2bc61':'#61645a')
+    }else{
+     disc(cx,cy,13,'#bcbdb3');disc(cx,cy,11,ink)
+     disc(cx,cy-1,8,rand()<.13?'#cf3f1b':'#373733')
+     rect(cx-2,cy-7,4,9,'#e8e5d9')
+    }
+   }
+  }
+ }
+ cell(7);disc(256,128,126,ink);disc(256,128,116,white)
+ for(let i=0;i<60;i++){g.save();g.translate(256,128);g.rotate(i*TAU/60);rect(-2,-109,4,i%5?6:14,ink);g.restore()}
+ for(let i=1;i<=12;i++)txt(i+'',25,129-81*cos(i*TAU/12),ink,256+81*sin(i*TAU/12))
+ g.save();g.translate(256,128);g.rotate(.69);rect(-4,-65,8,76,ink);g.rotate(1.4);rect(-3,-95,6,110,ink);g.rotate(.4);rect(-1,-102,2,130,red);g.restore()
+ cell(8,'#242a28');frame('#62685f')
+ for(let i=0;i<20;i++){rect(12,11+12*i,488,7,'#4c524d');rect(12,11+12*i,488,2,'#86887e')}
+ for(let i=1;i<6;i++)rect(84*i,12,5,232,'#383c39')
+ cell(9,'#e1debf');frame(ink);txt('БЩУ – 4',100,105,ink);txt('ПОСТОРОННИМ ВХОД ЗАПРЕЩЁН',26,187,red)
+ cell(10);txt('04',268,147,'#edefd9')
+ cell(11,'#242d2d');frame();txt('ОПАСНО',74,73,gold);txt('ВЫСОКОЕ',42,146);txt('НАПРЯЖЕНИЕ',42,198)
+ cell(12,'#325452');frame();txt('ЦЗ – 4',135,132)
+ cell(13,'#e2e3d5');frame(red);txt('ВНИМАНИЕ!',66,67,red);txt('РАДИАЦИОННАЯ',44,137,ink);txt('ОПАСНОСТЬ',44,194,ink)
+ cell(14,'#38423e');frame(ink)
+ for(let x=-18;x<=18;x++)for(let y=-18;y<=18;y++)if(x*x+y*y<342)rect(253+x*6,125+y*6,5,5,rand()<.07?'#f1b947':'#a6bea0')
+ for(let x of [30,400])for(let y=32;y<240;y+=23){rect(x,y,77,3,'#b2c1ae');disc(x+39,y,6,rand()<.5?red:gold)}
+ cell(15);txt('ОСТОРОЖНО',69,128,white)
+ cell(16,'#ac2820');frame('#e9ba72');txt('СЛАВА ТРУДУ!',96,136,white)
+ cell(17);txt('ЧЕРНОБЫЛЬСКАЯ АЭС',85,130,'#9e281d')
+ cell(18);txt('+35.500',100,125,ink)
+ cell(19,'#e6e3d0');frame(red);txt('ИНСТРУКЦИЯ',32,35,red)
+ for(let i=0;i<16;i++)for(let j=0;j<2;j++)rect(30+j*235,64+i*10,130+rand()*88,4,'#585755')
+ cell(20);txt('+41.900',100,125,ink)
+ cell(21,'#c8c7b8');for(let i=0;i<32;i++)rect(16*i,0,4,256,'#454340')
+ cell(22);txt('4А',176,132,white)
+ cell(23,'#46595a')
+ for(let i=0;i<64;i++)rect(8*i,0,rand()*6,256,rand()<.5?'#3d484a':'#627472')
+ cell(24,'#3a4742');frame('#62685f')
+ for(let i=0;i<24;i++)rect(10,13+i*10,492,6,'#212723')
+ // Crossed cutout foliage, with a distinct branching pattern for each layer.
+ for(let layer=0;layer<4;layer++){
+   cell(28+layer)
+   for(let i=0;i<61;i++){
+    const a=rand()*TAU,d=Math.sqrt(rand()),x=256+185*cos(a)*d,y=128+84*sin(a)*d
+    const brightness=Math.floor(32+rand()*34+28*(1-d))
+    for(let j=0;j<90;j++){
+     const angle=rand()*TAU,len=Math.sqrt(rand()),v=brightness+Math.floor(rand()*23)
+     const lx=x+52*len*cos(angle),ly=y+29*len*sin(angle)
+     g.fillStyle='rgb('+v+','+Math.floor(v*1.19)+','+Math.floor(v*.61)+')'
+     g.beginPath();g.ellipse(lx,ly,3+rand()*6,1+rand()*3,angle,0,TAU);g.fill()
+    }
+   }
+ }
+ cell(32,'#ccc9ac');frame(ink);txt('БЛОК',62,66,ink);txt('№ 4',142,165,red)
+ cell(33,ink);frame('#8c8f82');txt('РЗМ',46,55);txt('01   02   03   04   05',28,131);txt('06   07   08   09   10',28,194)
+ cell(34);txt('ЦЗ – 4',134,123,white)
+ cell(35);disc(256,128,121,ink);disc(256,128,109,'#b2b3a2');disc(256,128,101,white)
+ for(let i=-20;i<=20;i++){
+   g.save();g.translate(256,128);g.rotate(i*.109);rect(-2,-91,4,i%5?6:16,ink);g.restore()
+ }
+ g.save();g.translate(256,128);g.rotate(-.93);rect(-3,-80,6,84,red);g.restore();disc(256,128,8,ink)
+ txt('МПа',19,174,ink)
+ cell(36,'#c9bf9f');frame(ink);txt('СЕКТОР',52,57,ink);txt('04',146,162,ink)
+ cell(37,'#2c4444');frame();txt('ГЦН',138,133)
+ for(let i=0;i<4;i++){cell(38+i,'#2a4348');frame();txt('ГЦН – '+(i+1),103,131)}
+ cell(42,'#22514b');frame();txt('СПУСК    →',93,136)
+ cell(43,'#303e3d');frame();txt('ЛИФТ',110,134)
+ for(let i=1;i<=6;i++){cell(43+i);txt(String(i),275,147,'#bc3123')}
+ cell(50,'#1a3433');frame();txt('ЦЗ – 4',98,90);txt('+35.500',50,183)
+ cell(51,'#dedacb');frame(red);txt('МАШИННЫЙ ЗАЛ',68,130,red)
+ cell(52,'#203b37');frame();txt('Ч А Э С',131,141)
+ cell(53,'#e7dcb8');frame(red);txt('ПК – 24',107,132,red)
+ for(const f of floors){
+   cell(f.id,'#21454a');frame('#e0d8ba')
+   txt((f.h>0?'+':f.h===0?'±':'')+f.h.toFixed(3),112,101,white)
+   txt(f.ru,46,199,gold)
+ }
+ cell(63,'#705025');frame('#eedba2');txt('КОРИДОР',83,88);txt('БЛОК  3     →',50,184)
+ return canvas
+}

@@ -1,0 +1,111 @@
+
+// Synthesized mechanical sources. All distances are relative to the listener in metres.
+export class Soundscape {
+ constructor(){this.muted=false;this.era=0}
+ start(){
+   if(this.ctx){this.ctx.resume();return}
+   const c=this.ctx=new AudioContext()
+   const bus=this.bus=c.createGain()
+   const limiter=c.createDynamicsCompressor()
+   bus.connect(limiter).connect(c.destination)
+   bus.gain.value=0
+   this.noise=c.createBuffer(1,c.sampleRate*4,c.sampleRate)
+   const noise=this.noise.getChannelData(0)
+   for(let i=0;i<noise.length;i++)noise[i]=Math.random()*2-1
+   const verb=c.createConvolver(),impulse=c.createBuffer(2,Math.floor(c.sampleRate*3.45),c.sampleRate)
+   for(let k=0;k<2;k++){
+     const data=impulse.getChannelData(k)
+     for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*Math.exp(-i/(c.sampleRate*.62))*(i>c.sampleRate*.047?1:0)
+   }
+   verb.buffer=impulse
+   this.reverb=c.createGain();this.reverb.gain.value=.29
+   this.reverb.connect(verb).connect(bus)
+   this.layers=[0,1,2].map(()=>{const l=c.createGain();l.gain.value=0;l.connect(bus);l.connect(this.reverb);return l})
+   const [plant,fire,wind]=this.layers
+   this.tone(plant,50,.063);this.tone(plant,100,.021)
+   this.tone(plant,57.5,.025,[-5,5,-4]);this.tone(plant,151,.014,[9,4,8])
+   this.tone(plant,84,.058,[-8,-23.5,34]);this.hiss(plant,412,.14,[-16,-24.5,41])
+   this.tone(plant,249,.018,[-14,2,2]);this.tone(plant,75,.026,[12,-24.5,38])
+   this.hiss(plant,327,.109,[-5,2,-4]);this.hiss(plant,1800,.031,[12,-22.5,38])
+   this.hiss(plant,753,.08,[-15,2,-11]);this.hiss(plant,134,.17,[10,5,1])
+   this.tone(plant,72,.06,[-4.57,-8.1,32.4])
+   this.hiss(plant,382,.24,[4.57,-8.5,38])
+   this.tone(plant,94,.064,[1,-39,45])
+   this.hiss(plant,252,.21,[-2,-38,68])
+   this.hiss(wind,470,.128,[1,-39,57])
+   this.hiss(fire,183,.34,[1,2,1]);this.hiss(fire,793,.13,[2,1,4])
+   this.tone(fire,38,.071)
+   const siren=this.tone(fire,430,.016,[0,3,22])
+   const mod=c.createOscillator(),amp=c.createGain()
+   mod.frequency.value=.29;amp.gain.value=52;mod.connect(amp).connect(siren.frequency);mod.start()
+   this.hiss(wind,230,.075);this.hiss(wind,1010,.024,[-7,13,-4])
+   this.hiss(wind,147,.1,[2,1,43])
+   this.outdoor=c.createGain()
+   this.outdoor.connect(bus)
+   this.hiss(this.outdoor,282,.127);this.hiss(this.outdoor,1530,.027)
+   for(const x of [0,100,310,440])this.tone(this.outdoor,66+x/80,.049,[x,10,88])
+   this.switch(this.era,this.site);this.volume()
+ }
+ spatial(at){
+  const p=this.ctx.createPanner()
+  p.panningModel='HRTF';p.distanceModel='inverse';p.refDistance=3.8;p.rolloffFactor=.81
+  p.positionX.value=at[0];p.positionY.value=at[1];p.positionZ.value=at[2]
+  return p
+ }
+ node(out,amount,at){
+   const g=this.ctx.createGain();g.gain.value=amount
+   if(at)g.connect(this.spatial(at)).connect(out)
+   else g.connect(out)
+   return g
+ }
+ tone(out,freq,amount,at){
+   const osc=this.ctx.createOscillator()
+   osc.frequency.value=freq;osc.connect(this.node(out,amount,at));osc.start()
+   return osc
+ }
+ hiss(out,freq,amount,at){
+   const c=this.ctx,noise=c.createBufferSource(),filter=c.createBiquadFilter()
+   noise.buffer=this.noise;noise.loop=true;filter.type='bandpass';filter.frequency.value=freq
+   noise.connect(filter).connect(this.node(out,amount,at));noise.start(0,Math.random()*3)
+ }
+ update(eye,dir,site){
+  const c=this.ctx;if(!c)return
+  const l=c.listener
+  for(let i=0;i<3;i++){
+   l['position'+'XYZ'[i]].setTargetAtTime(eye[i],c.currentTime,.024)
+   l['forward'+'XYZ'[i]].setTargetAtTime(dir[i],c.currentTime,.024)
+  }
+  this.reverb.gain.setTargetAtTime(site?.035:eye[1]< -36?.46:eye[1]<0||eye[2]>22?.17:.29,c.currentTime,.13)
+ }
+ volume(){
+  if(this.ctx)this.bus.gain.setTargetAtTime(this.muted?0:.77,this.ctx.currentTime,.09)
+ }
+ switch(era,site=false){
+  this.era=era;this.site=site
+  if(this.outdoor)this.outdoor.gain.setTargetAtTime(site?1:0,this.ctx.currentTime,.18)
+  if(this.ctx)this.layers.forEach((g,i)=>g.gain.setTargetAtTime(i===era?(site?.22:1):0,this.ctx.currentTime,.22))
+ }
+ burst(freq,duration,volume,delay=0,at){
+   const c=this.ctx;if(!c)return
+   const src=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain()
+   src.buffer=this.noise
+   f.type='lowpass';f.frequency.value=freq;f.Q.value=1.4
+   const start=c.currentTime+delay
+   g.gain.setValueAtTime(.0001,start)
+   g.gain.exponentialRampToValueAtTime(volume,start+.009)
+   g.gain.exponentialRampToValueAtTime(.0001,start+duration)
+   src.connect(f).connect(g)
+   const dest=at?g.connect(this.spatial(at)):g
+   dest.connect(this.bus);dest.connect(this.reverb)
+   src.start(start,Math.random()*2);src.stop(start+duration+.05)
+ }
+ step(steel){
+  this.burst(steel?315:152,.32,.62)
+  this.burst(steel?2100:940,.21,.084,.043)
+ }
+ door(at){
+   this.burst(730,.2,.38,0,at)
+   this.burst(335,1.09,.47,.045,at)
+   this.burst(145,.44,.82,.66,at)
+ }
+}

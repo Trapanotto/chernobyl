@@ -1,0 +1,101 @@
+# Tschernobyl · Block 04
+
+[Rundgang auf GitHub Pages starten](https://trapanotto.github.io/chernobyl/) und ins Bild klicken. Für den Offline-Betrieb [Block-04.html herunterladen](https://github.com/Trapanotto/chernobyl/raw/refs/heads/main/dist/Block-04.html) und lokal im Browser öffnen. Die einzelne Datei enthält die Engine, Geometrie, Beschriftungen und Texturen. Sie kann auf einen anderen Rechner kopiert werden. Benötigt werden ein Desktop-Browser mit WebGL2, aktiviertem Hardware-Rendering und der Erweiterung `EXT_color_buffer_float` sowie Tastatur und Maus. Getestet wurde mit Microsoft Edge und einer GeForce RTX 3080.
+
+## Rundgang
+
+Du startest auf der Galerie. **B** wechselt zwischen Bodycam und ruhiger Augenhöhe. Mit **P** öffnest du die [Etagenübersicht](dist/Etagen.jpg). Du kannst neun Ebenen und acht weitere Ziele anwählen. Klicke anschließend wieder ins Bild.
+
+Die Minimap oben links dreht sich mit dem Blick. Der gelbe Pfeil zeigt deinen Standort, **N** am Rand die Nordrichtung. Goldene Striche markieren geschlossene Türen, türkise Striche geöffnete Türen. **↕** steht für den Aufzug und **↔** für einen Szenenwechsel. Die Minimap zeigt die aktive Etage und zoomt im Treppenhaus näher heran. Ein Klick darauf öffnet die große Karte, sobald die Maus freigegeben ist.
+
+![Rundgang mit Minimap](dist/Minimap.jpg)
+
+### Zu Fuß von Block 4 zum Haupteingang
+
+1. Geh rechts die Galerietreppe hinunter und um den Treppenfuß herum. Geh zurück zur Wand unter der Galerie. Öffne die mittlere Doppeltür mit **E**.
+2. Hinter der Tür beginnt das Treppenhaus. In Blickrichtung vom Hallenboden aus liegt der Abstieg rechts und der Aufzug links. Geh über die Zwischenpodeste bis +10 m oder wähle mit **E** am Aufzug die Etage. Der Aufzug bringt dich direkt auf das Podest.
+3. Durch den Gang auf +10 m erreichst du links die Leitwarte und rechts die Pumpenhalle. Die Tür geradeaus führt in den Goldenen Korridor. Nach links geht es in Richtung Block 3. Eine kurze Treppe rechts im Korridor führt vor Block 3 zur Maschinenhalle.
+4. Folge dem Korridor vorbei an den Zugängen zur Leitwarte von Block 3, zum Schulungsraum in Block 2 und zum Messraum in Block 1. Am Ende geht es rechts die Treppe hinunter zum Haupteingang. **E** wechselt auf den Vorplatz.
+
+Über das Erdgeschoss des Treppenhauses erreichst du einen zweiten Ausgang. Geh dafür im Werksgang nach links und am Ende erneut nach links bis zur Außentür an Block 3. Die Ebene −5 m führt in den Rohrstollen.
+
+**G** führt direkt zur Nordseite von Block 4. Mit **K** öffnest du den [Geländeplan](dist/Gelaendeplan.jpg). Wähle einen der zwölf Standorte, dann klicke wieder ins Bild. Bei „Strecke messen“ setzt du zwei Punkte auf die Karte. Unter [„Maße & Belege“](dist/Masse.jpg) zeigt ein Klick auf markierte Gebäude, wie die Abmessungen hergeleitet wurden. Die Strecke ist die Luftlinie im Modell.
+
+| Taste | Aktion |
+| --- | --- |
+| B | Bodycam oder Augenhöhe |
+| P | Etagen und Räume direkt auswählen |
+| K | Karte, Standortwahl, Messwerkzeug und Quellen |
+| N | Minimap ein- und ausblenden |
+| G | Zur Nordseite von Block 4 |
+| L | Draußen zwischen Tag und Nacht wechseln |
+| W A S D | Gehen |
+| Maus oder Pfeiltasten | Umsehen |
+| Umschalt | Schneller gehen |
+| E | Tür bedienen, Etage am Aufzug wählen oder Gebäude wechseln |
+| F | Taschenlampe umschalten |
+| T | Zum nächsten Zeitstand wechseln |
+| 1 · 2 · 3 | 25. April 1986, 26. April 1986 oder 2019 |
+| H | Steuerung einblenden oder schließen |
+| R | Zur Galerie zurückkehren |
+| M | Ton umschalten |
+| V | Vollbild umschalten |
+| Esc | Maus freigeben |
+
+Die horizontale Position und Blickrichtung bleiben beim Zeitwechsel erhalten. Die Augenhöhe folgt dem Untergrund, auch auf der gekippten Platte. Die räumliche Geräuschkulisse beginnt nach dem ersten Klick.
+
+| 25. April 1986 | 26. April 1986 | 2019 |
+| --- | --- | --- |
+| ![Blick von der Galerie](dist/Galerie.jpg) | ![Rauch und Trümmer](dist/Unfallnacht.jpg) | ![Späte Innenansicht](dist/Jahrzehnte-spaeter.jpg) |
+
+| Treppenhaus | Goldener Korridor | Leitwarte von Block 3 |
+| --- | --- | --- |
+| ![Treppenpodest](dist/Treppenhaus.jpg) | ![Goldener Korridor](dist/Goldener-Korridor.jpg) | ![Gebogene Instrumentenwand](dist/Leitwarte-3.jpg) |
+
+| Rohrstollen 1986 | Rohrstollen 2019 |
+| --- | --- |
+| ![Stollen und Reflexionen](dist/Rohrstollen.jpg) | ![Späte Innenansicht](dist/Rohrstollen-2019.jpg) |
+
+## Einordnung
+
+| Außengelände 1986 | Maschinenhalle | Schutzhülle 2019 |
+| --- | --- | --- |
+| ![Block 4 im Freien](dist/Gelaende.jpg) | ![Blick entlang der Turbogeneratoren](dist/Maschinenhalle.jpg) | ![Außenansicht der Schutzhülle](dist/Schutzhuelle.jpg) |
+
+Der Rundgang verbindet eine begehbare Reaktorhalle und ausgewählte Räume mit einem weitläufigen Außenmodell. Du kannst die Maschinenhalle durchqueren, über die Kanäle gehen und die Baustelle der Blöcke 5 und 6 erkunden. Die meisten Nebengebäude sind Außenmodelle. Die neun Modellhöhen und der Abschnitt des Goldenen Korridors bilden einen begehbaren Ausschnitt. Die Nebenräume und der Rohrstollen sind gestalterische Ergänzungen. Die Lage vieler Gebäude, Innenräume, Aufzug, Zugänge, Unfallfolgen und späte Innenansicht sind angenähert oder frei gestaltet. Der Kühlteich ist nur teilweise dargestellt. Die Anzeigen sind Kulisse. Eine physikalische Reaktorsimulation ist nicht enthalten.
+
+[Quellen, Grenzen des Maßstabs und nächste Ausbauschritte](SOURCES.md) dokumentieren die Maßangaben und einen Vergleich der Gebäudeabmessungen mit dem schematischen Lageplan.
+
+Als visuelle Vorlagen dienten die [Fotogalerie des Kraftwerks](https://chnpp.gov.ua/en/infocenter/photos/category/26-chornobilska-aes-3), Aufnahmen der [Halle und Leitwarte von Block 2](https://carlwillis.wordpress.com/2017/01/18/chernobyl-unit-2-november-2016-part-2/) und der [Pumpenhallen](https://carlwillis.wordpress.com/tag/chernobyl/). Die Aufnahmen aus anderen Blöcken sind Vergleichsmaterial. Es wurden keine Fotos in die Räume projiziert.
+
+## Technik
+
+Die eigene WebGL2-Engine verwendet instanzierte Geometrie, Materialien mit Normalen- und Rauheitskarten, Schattenkarten, eine Spiegelkamera für horizontale Flächen und eine Tiefenkarte für die Umgebungsverdeckung. Lichtstreuung und Rauch werden entlang des Sichtstrahls berechnet. Die Kamera passt die Belichtung anhand der Bildhelligkeit an. Die Bodycam sitzt auf 1,49 m, die Augenhöhe auf 1,65 m. Im Bodycam-Modus kommen ein Weitwinkel mit Verzeichnung, seitliche Neigung, Randabdunklung und stärkeres Sensorrauschen in dunklen Bereichen hinzu. Bei ruhiger Kamera werden versetzte Abtastungen über mehrere Bilder kombiniert. Der Ton wird mit Web Audio synthetisiert.
+
+- `src/survey.js` enthält die Maße, Planumrechnung und Ziele. `src/site.js` erzeugt das Außengelände. `src/map.js` und `src/evidence.js` zeigen Karte, Messung und Quellenlage. `src/minimap.js` zeichnet den drehbaren Ausschnitt zur Laufzeit.
+- `src/world.js` modelliert die Räume und Zeitstände. `src/geometry.js` erzeugt die Meshes und Instanzen.
+- `src/levels.js` beschreibt die Ebenen, Treppen und Übergänge. `src/rooms.js` und `src/east.js` erzeugen Treppenhaus, Räume und Korridor. `src/directory.js` steuert die Etagenwahl.
+- `src/engine.js` und `src/shaders.js` berechnen unter anderem eine etagenabhängige Spiegelung, Schatten der jeweils nahen Leuchte und eine Annäherung an reflektiertes Streulicht anhand der sichtbaren Oberflächen.
+- `src/textures.js` zeichnet Schilder, Instrumente und Bepflanzung in einen Texturatlas.
+- `src/walk.js` steuert Bewegung, Höhe und Kollisionen. Kleinere Trümmer und lose Leitungen sind nicht einzeln kollidierbar.
+- `src/audio.js` erzeugt Geräusche, räumliche Quellen und Nachhall.
+- `src/main.js` verbindet Eingabe, Szene, Ton und Bedienung.
+
+Für die Entwicklung genügt Node.js. `npm start` startet den lokalen Server auf dem in der Konsole genannten Port. Unter Windows öffnet `Start.cmd` die lokale Fassung im Browser. `npm test` prüft die Instanzdaten, Modellmaße, Kartenebenen und die Laufwege einschließlich Treppen und Brücken in allen drei Zeitständen. `npm run build` erzeugt die Offline-Datei neu. Es sind keine npm-Pakete erforderlich.
+
+## Materialien
+
+Die lokal mitgelieferten Texturkarten stammen von [Poly Haven](https://polyhaven.com/license) und stehen unter CC0. Für jedes Material sind diffuse Farbe, OpenGL-Normalen und Rauheit in 1K enthalten.
+
+- [concrete_wall_004](https://polyhaven.com/a/concrete_wall_004)
+- [hangar_concrete_floor](https://polyhaven.com/a/hangar_concrete_floor)
+- [metal_plate](https://polyhaven.com/a/metal_plate)
+- [painted_plaster_wall](https://polyhaven.com/a/painted_plaster_wall)
+- [rusty_painted_metal](https://polyhaven.com/a/rusty_painted_metal)
+- [concrete_debris](https://polyhaven.com/a/concrete_debris)
+- [asphalt_02](https://polyhaven.com/a/asphalt_02)
+- [peeling_painted_wall](https://polyhaven.com/a/peeling_painted_wall)
+- [dirty_tiles](https://polyhaven.com/a/dirty_tiles)
+- [blue_metal_plate](https://polyhaven.com/a/blue_metal_plate)
+- [grass_path_2](https://polyhaven.com/a/grass_path_2)
+- [concrete_panels](https://polyhaven.com/a/concrete_panels)

@@ -1,0 +1,96 @@
+import {canWalkFloor,isTower,interiorHeight,floorName} from './levels.js'
+import {ground,zone} from './survey.js'
+import {doors} from './world.js'
+import {PI,sin,cos,rot,clamp,mix} from './math.js'
+const box=(x,z,l,t,r,b)=>x>=l&&x<=r&&z>=t&&z<=b
+const onStairs=(x,z)=>box(x,z,8.67,.99,10.63,13.31)
+export const atDoor=(p,{x,z,a})=>{
+ const dx=p.x-x,dz=p.z-z
+ return [dx*cos(a)-dz*sin(a),dx*sin(a)+dz*cos(a)]
+}
+export function nearest(p){
+ if(p.site)return -1
+ return doors.findIndex(d=>{
+  const [x,z]=atDoor(p,d)
+  return Math.abs(p.y-d.y)<.95&&Math.abs(x)<(d.z===29||d.z===23?1.66:2.24)&&Math.abs(z)<2.57
+ })
+}
+export function spawn(){return {x:5.78,z:13.27,y:6.4,yaw:-.412,pitch:-.282,pace:0,vx:0,vz:0,bob:0}}
+export function locationName(p,era=0){
+ if(p.site)return zone(p.x,p.z,era)
+ if(p.y< -1||p.z>=22.86)return floorName(p)
+ if(p.y>5.95&&p.z>12)return 'Reaktorhalle · Galerie'
+ if(onStairs(p.x,p.z))return 'Galerietreppe'
+ return 'Reaktorhalle'
+}
+function blocked(p,x,z,barriers,open){
+ if(p.site)return barriers.blocked(p,x,z)
+ const below=p.y< -1||isTower(x,z)||isTower(p.x,p.z)
+ if(!below){
+   if((p.y>5.9&&p.z>=13.24)||onStairs(p.x,p.z)){
+     if(box(x,z,-9.15,13.26,10.94,16.28)||onStairs(x,z))return false
+     if(!(onStairs(p.x,p.z)&&z<=1&&p.z<1.6))return true
+   }
+   if(onStairs(x,z))return p.z>1.1
+   if(box(x,z,8.21,1.06,11.07,13))return true
+ }
+ for(const [i,d] of doors.entries()){
+   if(Math.abs(p.y-d.y)>1.)continue
+   const [u,v]=atDoor({x,z},d)
+   if(Math.abs(v)>.98||Math.abs(u)>1.75)continue
+   if(Math.abs(u)>1.02||Math.abs(open[i]||0)<.85)return true
+ }
+ const walkable=below?canWalkFloor(p,x,z):box(x,z,-11,-57,11,21.2)||box(x,z,-1.01,21,1.01,23.36)
+ if(!walkable)return true
+ for(const [l,t,r,b,y] of barriers)if(Math.abs(p.y-y)<1.4&&box(x,z,l-.23,t-.23,r+.23,b+.23)){
+   // An era change can put a moved machine at the viewer's coordinates.
+   // Let the viewer step out without snapping the camera to another room.
+   if(!box(p.x,p.z,l-.23,t-.23,r+.23,b+.23))return true
+ }
+ return false
+}
+// In the damaged hall, follow the sloped top of the fallen shield at the same plan coordinates.
+export function height(p,era){
+ if(p.site)return ground(p.x,p.z)
+ if(p.y< -1||isTower(p.x,p.z))return interiorHeight(p.x,p.z,p.y)
+ if(onStairs(p.x,p.z))return clamp((p.z-1)*6.4/12+.07,0,6.4)
+ if(p.y>5.9&&p.z>12.96&&p.z<16.51)return 6.4
+ let d=Math.hypot(p.x,p.z-1)
+ if(d>8.52)return 0
+ if(!era)return d<7.42?.25:.16
+ const n=rot(-.57,-.69,.23)[1],x=p.x+1,z=p.z
+ const h=(1.57-n[0]*x-n[2]*z)/n[1]
+ const dist=Math.sqrt(Math.max(0,x*x+z*z+h*h-1.57*1.57))
+ return mix(.29,Math.max(.85,.71+h),clamp((7.15-dist)*1.5,0,1))
+}
+export function advance(p,keys,dt,barriers,open,era,footstep){
+ const ax=+keys.has('KeyD')-keys.has('KeyA'),az=+keys.has('KeyW')-keys.has('KeyS')
+ const speed=(keys.has('ShiftLeft')||keys.has('ShiftRight')?4.9:2.83)/Math.max(1,Math.hypot(ax,az))
+ const k=1-Math.exp(-dt*17)
+ p.vx=mix(p.vx,(ax*cos(p.yaw)+az*sin(p.yaw))*speed,k)
+ p.vz=mix(p.vz,(ax*sin(p.yaw)-az*cos(p.yaw))*speed,k)
+ const dx=p.vx*dt,dz=p.vz*dt,ox=p.x,oz=p.z
+ const steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.055))
+ for(let i=0;i<steps;i++){
+   const x=p.x+dx/steps,z=p.z+dz/steps
+   if(!blocked(p,x,p.z,barriers,open))p.x=x
+   if(!blocked(p,p.x,z,barriers,open))p.z=z
+ }
+ p.y=mix(p.y,height(p,era),1-Math.exp(-dt*24))
+ const moved=Math.hypot(p.x-ox,p.z-oz)
+ p.bob=mix(p.bob,clamp(moved/(dt*2.83),0,1),1-Math.exp(-dt*10))
+ const before=Math.floor(p.pace/PI)
+ p.pace+=moved*PI/.84
+ if(Math.floor(p.pace/PI)!==before)footstep(p.y>.11||p.y< -1&&isTower(p.x,p.z))
+}
+export function camera(p,bodycam=false){
+ if(bodycam){
+   const gait=Math.sin(p.pace)*p.bob,impact=Math.cos(2*p.pace)*p.bob
+   const pitch=clamp(p.pitch+.007*impact,-1.51,1.51),yaw=p.yaw+.009*gait
+   const side=.044*gait
+   return [[p.x+cos(yaw)*side,p.y+1.49-.047*impact,p.z+sin(yaw)*side],
+    [sin(yaw)*cos(pitch),sin(pitch),-cos(yaw)*cos(pitch)],.016*gait+(p.lean||0)]
+ }
+ const side=sin(p.pace)*.019*p.bob,y=p.y+1.65-.023*cos(2*p.pace)*p.bob
+ return [[p.x+cos(p.yaw)*side,y,p.z+sin(p.yaw)*side],[sin(p.yaw)*cos(p.pitch),sin(p.pitch),-cos(p.yaw)*cos(p.pitch)]]
+}

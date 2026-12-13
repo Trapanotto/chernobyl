@@ -1,0 +1,129 @@
+*{box-sizing:border-box}body{margin:0;background:#0b1012;color:#f5f3ec;font:14px "Segoe UI",Arial,sans-serif;overflow:hidden;user-select:none}
+#view,#hud{width:100%;height:100%;position:fixed;inset:0;outline:none}
+#hud{pointer-events:none;text-shadow:0 1px 5px #000,0 0 16px #0008}
+#hud:before{content:"";position:absolute;inset:0;background:linear-gradient(#04080875,transparent 145px,transparent 82%,#03050655);transition:opacity .6s}
+[hidden]{display:none!important}
+#loading{position:absolute;top:48%;width:100%;text-align:center;font-size:12px;letter-spacing:5px}
+#loading div{margin:15px auto;height:1px;width:135px;background:#fff2}
+#loading i{display:block;width:0;background:#dfb65e;height:100%;transition:width .2s}
+header,.site,#buttons,button,.title,p{display:flex;align-items:center}
+header{justify-content:space-between;position:absolute;top:clamp(20px,4vh,45px);left:3vw;right:3vw;transition:opacity .65s}
+.site svg{width:36px;fill:#f2bd56;filter:drop-shadow(1px 2px 4px #0008);margin-right:14px}
+b{font:600 12px/1.2 "Bahnschrift","Arial",sans-serif;letter-spacing:2.1px}
+b span{color:#efb84f;margin:0 3px}
+small{display:block;font-size:13px;font-weight:400;letter-spacing:.45px;opacity:.83;margin-top:4px}
+button{border:0;cursor:pointer;color:inherit;pointer-events:auto;background:transparent;font:inherit;text-shadow:inherit;gap:11px;padding:0}
+button:hover{color:#ffd176}
+#time{text-align:right;gap:16px}
+#time b{letter-spacing:1.6px}
+kbd{display:inline-flex;align-items:center;justify-content:center;font:500 12px "Segoe UI",sans-serif;line-height:1;min-width:24px;height:24px;padding:0 6px;background:#11181b3d;border:1px solid #fffa;border-radius:4px;margin-left:3px}
+#buttons,#guide,#use,#notice{position:absolute;left:50%;transform:translateX(-50%);background:#0b1013b8;backdrop-filter:blur(12px);border:1px solid #ffffff24;box-shadow:0 5px 25px #0002;border-radius:6px;white-space:nowrap}
+#buttons{bottom:5%;padding:0 4px;letter-spacing:.3px;font-size:13px;font-weight:500}
+#buttons button{height:50px;padding:0 18px;position:relative}
+#buttons svg{width:15px;fill:none;stroke:currentColor;stroke-width:1.8}
+#help:before{content:"";height:18px;border-left:1px solid #fff4;position:absolute;left:0}
+#dot{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:3px;height:3px;background:#fffe;box-shadow:0 0 3px #000;border-radius:50%;opacity:0}
+#use,#notice{top:57%;padding:9px 14px;font-size:13px}
+#use kbd{margin:0 8px 0 0}
+#notice{top:auto;bottom:15%;opacity:0;transition:opacity .2s}
+#notice.show,.playing #dot{opacity:1}
+.playing #buttons{display:none}
+.playing:not(.status) header,.playing:before{opacity:0}
+.playing button{pointer-events:none}
+#guide{top:48%;transform:translate(-50%,-50%);width:min(355px,96%);padding:16px 23px 20px;background:#101718ea;max-height:80%;overflow:auto}
+.title,p{justify-content:space-between}
+.title{color:#efbe6c;padding-bottom:9px;border-bottom:1px solid #fff2}
+#close{font-size:23px;color:white}
+p{font-size:13px;margin:11px 0 0}
+@media(max-width:620px){.site svg{width:24px;margin-right:6px}b{font-size:10px;letter-spacing:1px}small{font-size:11px}#time kbd{display:none}#buttons button{padding:0 11px}}
+
+#sector{font-weight:inherit}
+#guide,#plan{pointer-events:auto}
+#plan{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(1080px,94vw,147vh);max-height:94vh;overflow:auto;background:rgba(13,22,24,.962);border:1px solid #c1e0da40;border-radius:7px;padding:16px 24px;box-shadow:0 32px 92px #0009;backdrop-filter:blur(14px)}
+#plan .title{padding:0 0 7px}
+#closeMap{font-size:24px}
+#plan svg{width:100%;display:block;background:#152123;overflow:hidden;margin:12px 0;text-shadow:none}
+#plan .house,#plan .tank{fill:#71817f;stroke:#a7b5ae;stroke-width:2}
+#plan .water{fill:#25444f}
+#plan .road{stroke:#adb8af59;stroke-width:11;fill:none}
+#plan .rail{stroke:#d8c3a396;stroke-dasharray:14 7;fill:none;stroke-width:4}
+#plan .confinement{fill:#bdc7c97d;stroke:#dee3df;stroke-width:2}
+#plan .machines{fill:#949f99}
+#plan .towers,#plan .switchyard{fill:#536261;stroke:#a4b3af;stroke-width:4}
+#plan text{text-anchor:middle;font:bold 33px "Bahnschrift",sans-serif;letter-spacing:3px}
+#plan .labels{fill:#d6e0de}
+#plan .pin{fill:#152020;cursor:pointer}
+#plan .pin circle{stroke:#bed0d2;stroke-width:3}
+#plan .pin text{fill:#f6fcfb;font-size:35px}
+#plan .pin.marked{fill:#ad7420}
+#plan .places{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+#plan .places button{padding:5px 3px;font-size:13px;text-align:left}
+#plan .places button span{font:12px monospace;color:#efbe6c;min-width:19px}
+#plan .places button.marked{color:#efbe6c}
+#plan .legend{display:flex;justify-content:space-between;color:#b8c4c1;border-top:1px solid #ffffff24;margin-top:13px;padding-top:11px;font-size:12px}
+#plan .legend span:first-child{color:#efbe6c}
+#plan:not([hidden])~#notice{display:none}
+#hud:has(#plan:not([hidden])) #buttons,#hud:has(#plan:not([hidden])) header{display:none}
+@media(max-width:820px){#plan .places{grid-template-columns:repeat(2,1fr)}#plan{padding:10px 14px}#buttons button{padding:0 9px;gap:5px}#buttons{font-size:12px}}
+@media(max-width:450px){#buttons svg{display:none}#buttons button{padding:0 6px}#buttons kbd{min-width:18px;padding:0 3px}}
+
+
+#plan .legend{align-items:center}
+#measure{font-size:12px;padding:4px 10px;border:1px solid #fff4;border-radius:4px}
+#plan svg.measuring,#plan svg.measuring .pin{cursor:crosshair}
+@media(max-width:700px){#plan .legend{gap:8px;flex-wrap:wrap}#plan .legend span:last-child{display:none}}
+
+#sources{font-size:12px;padding:4px 10px;border:1px solid #fff4;border-radius:4px}
+#plan #sources:hover,#plan #measure:hover{border-color:#efbe6c;color:#efbe6c}
+#evidence,#plan svg.evidence .pin{display:none}
+#plan svg.evidence #evidence{display:block}
+#plan svg.measuring #evidence{pointer-events:none}
+#evidence rect{cursor:help;stroke-width:2.8}
+#evidence rect.size{fill:#167d83a6;stroke:#9af2ea}
+#evidence rect.trace{fill:#bd8839a6;stroke:#ffca77;stroke-dasharray:6 2}
+#evidence rect.active{stroke:#fff;stroke-width:5;stroke-dasharray:none}
+#record{min-height:86px;line-height:1.45;padding:2px 5px}
+#record small:last-child{color:#c4d1d2;letter-spacing:0}
+#record .size{color:#9af2ea}
+#record .trace{color:#ffca77}
+#record:before{content:'Gebäude wählen   ·   Türkis = einzelne Maße belegt   /   Ocker = Planumriss   /   Grau = geschätzt';float:right;color:#b8c4c1;font-size:12px}
+@media(max-width:990px){#record:before{float:none;display:block;margin-bottom:5px}}
+@media(max-width:820px){#plan .legend{gap:6px;flex-wrap:wrap}#plan .legend span:last-child{display:none}}
+
+#plan:has(.sections){width:min(730px,94vw);padding:16px 22px}
+#showLevels,#toPlan{margin-left:auto;margin-right:19px;font-size:13px;color:#e0eceb}
+#showLevels:hover,#toPlan:hover,#plan .rooms button:hover{color:#efbe6c}
+#plan .sections{display:grid;grid-template-columns:34% 1fr;gap:17px;margin:13px 0}
+#plan .sections svg{height:100%;position:absolute;inset:0;width:34%;margin:0}
+#plan .sections{position:relative}
+#plan .floorLine{stroke:#8c9d99;fill:#aab9b2}
+#plan .floorLine text{font:14px monospace;letter-spacing:0;text-anchor:start;stroke:none}
+#plan .floorLine.here{stroke:#fabe5f;fill:#fabe5f}
+#plan .levels{grid-column:2;display:grid;gap:3px}
+#plan .levels button{background:#213032;min-height:47px;text-align:left;padding:6px 13px;font-weight:600}
+#plan .levels button.here{box-shadow:inset 3px 0 #efbe6c;background:#313b35}
+#plan .levels button:hover{background:#475854}
+#plan .levels button span{font:13px monospace;color:#efbe6c;min-width:74px}
+#plan .levels button span:last-child{margin-left:auto;text-align:right;min-width:0;font:21px Arial}
+#plan .levels small{opacity:.8;font-size:12px;font-weight:400;letter-spacing:.25px;margin-top:2px}
+#plan .rooms{display:flex;flex-wrap:wrap;justify-content:space-between;gap:5px}
+#plan .rooms button{font-size:13px;padding:7px 12px;border:1px solid #fffa;border-radius:4px}
+@media(max-width:580px){#plan .sections{display:block}#plan .sections svg{display:none}#plan .levels button{padding:5px}#showLevels,#toPlan{margin-right:8px;font-size:11px}}
+
+
+#plan .rooms{display:grid;grid-template-columns:repeat(4,1fr)}
+#plan .rooms button{justify-content:center;font-size:12px;border-color:#ffffff47;min-height:34px;padding:5px 2px}
+@media(max-width:700px){#plan .rooms{grid-template-columns:1fr 1fr}#buttons{display:grid;grid-template-columns:1fr 1fr}#buttons button{height:36px}#buttons #help:before{display:none}.playing #buttons{display:none}}
+@media(max-height:740px){#plan .levels button{min-height:36px;padding:4px 9px}#plan .levels small{font-size:11px}#plan .sections{margin:8px 0}#plan .legend{margin-top:7px;padding-top:6px}#plan:has(.sections){padding:9px 16px}#plan .rooms button{min-height:26px}}
+
+
+#hud{--diameter:clamp(130px,19.4vh,202px);--inset:clamp(14px,2.1vw,36px)}
+#mini{position:absolute;left:var(--inset);top:clamp(13px,2.7vh,32px);border-radius:50%;filter:drop-shadow(0 3px 8px #0007);width:var(--diameter);height:var(--diameter)}
+#radar{width:100%;height:100%;display:block}
+#mini:not([hidden])~header{left:calc(var(--inset) + var(--diameter) + 17px)}
+#hud:has(#plan:not([hidden])) #mini,#hud:has(#guide:not([hidden])) #mini{display:none}
+@media(max-width:740px){#hud{--diameter:clamp(94px,19vw,130px)}
+#mini:not([hidden])~header{left:calc(var(--inset) + var(--diameter) + 7px)}
+#mini:not([hidden])~header .site svg{display:none}}
+@media(max-width:540px){#mini:not([hidden])~header{flex-direction:column;align-items:flex-end;gap:10px;text-align:right}#mini:not([hidden])~header .site{max-width:100%;justify-content:flex-end}}
+
