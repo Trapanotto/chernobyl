@@ -4,7 +4,9 @@
 
 ## Rundgang
 
-Du startest auf der Galerie. **B** wechselt zwischen Bodycam und ruhiger Augenhöhe. Mit **P** öffnest du die [Etagenübersicht](dist/Etagen.jpg). Du kannst neun Ebenen und acht weitere Ziele anwählen. Klicke anschließend wieder ins Bild.
+Du startest auf der Galerie. **I** öffnet [Kamera und Licht](dist/Kamera.jpg). Hier kannst du Bildwinkel, Schrittbewegung, Korn, Belichtung, Seitenlicht, Lichtstrahlen, indirektes Licht und Lichtschein einstellen. Der Browser speichert die Einstellungen lokal, sofern lokaler Speicher verfügbar ist. „Zurücksetzen“ stellt die Ausgangswerte wieder her.
+
+Mit **B** wechselst du zwischen einer dezenten Bodycam und ruhiger Augenhöhe. Für einen ganz ruhigen Blick wähle „Augenhöhe“ und setze „Schrittbewegung“ auf 0 %. Mit **P** öffnest du die [Etagenübersicht](dist/Etagen.jpg). Du kannst neun Ebenen und acht weitere Ziele anwählen. Klicke anschließend wieder ins Bild.
 
 Die Minimap oben links dreht sich mit dem Blick. Der gelbe Pfeil zeigt deinen Standort, **N** am Rand die Nordrichtung. Goldene Striche markieren geschlossene Türen, türkise Striche geöffnete Türen. **↕** steht für den Aufzug und **↔** für einen Szenenwechsel. Die Minimap zeigt die aktive Etage und zoomt im Treppenhaus näher heran. Ein Klick darauf öffnet die große Karte, sobald die Maus freigegeben ist.
 
@@ -23,6 +25,7 @@ Die Minimap oben links dreht sich mit dem Blick. Der gelbe Pfeil zeigt deinen St
 
 | Taste | Aktion |
 | --- | --- |
+| I | Kamera und Licht einstellen |
 | B | Bodycam oder Augenhöhe |
 | P | Etagen und Räume direkt auswählen |
 | K | Karte, Standortwahl, Messwerkzeug und Quellen |
@@ -70,7 +73,7 @@ Als visuelle Vorlagen dienten die [Fotogalerie des Kraftwerks](https://chnpp.gov
 
 ## Technik
 
-Die eigene WebGL2-Engine verwendet instanzierte Geometrie, Materialien mit Normalen- und Rauheitskarten, Schattenkarten, eine Spiegelkamera für horizontale Flächen und eine Tiefenkarte für die Umgebungsverdeckung. Lichtstreuung und Rauch werden entlang des Sichtstrahls berechnet. Die Kamera passt die Belichtung anhand der Bildhelligkeit an. Die Bodycam sitzt auf 1,49 m, die Augenhöhe auf 1,65 m. Im Bodycam-Modus kommen ein Weitwinkel mit Verzeichnung, seitliche Neigung, Randabdunklung und stärkeres Sensorrauschen in dunklen Bereichen hinzu. Bei ruhiger Kamera werden versetzte Abtastungen über mehrere Bilder kombiniert. Der Ton wird mit Web Audio synthetisiert.
+Die eigene WebGL2-Engine verwendet instanzierte Geometrie, Materialien mit Normalen- und Rauheitskarten, Schattenkarten, eine Spiegelkamera für horizontale Flächen und eine Tiefenkarte für die Umgebungsverdeckung. Lichtstreuung und Rauch werden entlang des Sichtstrahls berechnet. Die Kamera passt die Belichtung anhand der Bildhelligkeit an. Die Bodycam sitzt auf 1,49 m, die Augenhöhe auf 1,65 m. Die Bodycam startet mit 29 % Objektiveffekt, 28 % Schrittbewegung und 14 % Bildkorn. In der intakten Halle fällt warmes Seitenlicht durch die hohen Fenster. Eine gerichtete Schattenkarte berücksichtigt dabei Maschinen, Stege und Einbauten. Die Lichtstimmung orientiert sich am [Afterlight-Rundgang](https://afterlight-piscine-des-ormes.openai.chatgpt.site/). Bei ruhiger Kamera werden versetzte Abtastungen über mehrere Bilder kombiniert. Der Ton wird mit Web Audio synthetisiert.
 
 - `src/survey.js` enthält die Maße, Planumrechnung und Ziele. `src/site.js` erzeugt das Außengelände. `src/map.js` und `src/evidence.js` zeigen Karte, Messung und Quellenlage. `src/minimap.js` zeichnet den drehbaren Ausschnitt zur Laufzeit.
 - `src/world.js` modelliert die Räume und Zeitstände. `src/geometry.js` erzeugt die Meshes und Instanzen.
@@ -79,6 +82,7 @@ Die eigene WebGL2-Engine verwendet instanzierte Geometrie, Materialien mit Norma
 - `src/textures.js` zeichnet Schilder, Instrumente und Bepflanzung in einen Texturatlas.
 - `src/walk.js` steuert Bewegung, Höhe und Kollisionen. Kleinere Trümmer und lose Leitungen sind nicht einzeln kollidierbar.
 - `src/audio.js` erzeugt Geräusche, räumliche Quellen und Nachhall.
+- `src/optics.js` verwaltet die Regler, Standardwerte und gespeicherten Kameraeinstellungen.
 - `src/main.js` verbindet Eingabe, Szene, Ton und Bedienung.
 
 Für die Entwicklung genügt Node.js. `npm start` startet den lokalen Server auf dem in der Konsole genannten Port. Unter Windows öffnet `Start.cmd` die lokale Fassung im Browser. `npm test` prüft die Instanzdaten, Modellmaße, Kartenebenen und die Laufwege einschließlich Treppen und Brücken in allen drei Zeitständen. `npm run build` erzeugt die Offline-Datei neu. Es sind keine npm-Pakete erforderlich.

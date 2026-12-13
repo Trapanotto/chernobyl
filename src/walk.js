@@ -83,14 +83,14 @@ export function advance(p,keys,dt,barriers,open,era,footstep){
  p.pace+=moved*PI/.84
  if(Math.floor(p.pace/PI)!==before)footstep(p.y>.11||p.y< -1&&isTower(p.x,p.z))
 }
-export function camera(p,bodycam=false){
+export function camera(p,bodycam=false,motion=.28){
  if(bodycam){
-   const gait=Math.sin(p.pace)*p.bob,impact=Math.cos(2*p.pace)*p.bob
+   const gait=Math.sin(p.pace)*p.bob*motion,impact=Math.cos(2*p.pace)*p.bob*motion
    const pitch=clamp(p.pitch+.007*impact,-1.51,1.51),yaw=p.yaw+.009*gait
    const side=.044*gait
    return [[p.x+cos(yaw)*side,p.y+1.49-.047*impact,p.z+sin(yaw)*side],
-    [sin(yaw)*cos(pitch),sin(pitch),-cos(yaw)*cos(pitch)],.016*gait+(p.lean||0)]
+    [sin(yaw)*cos(pitch),sin(pitch),-cos(yaw)*cos(pitch)],.012*gait+(p.lean||0)*motion]
  }
- const side=sin(p.pace)*.019*p.bob,y=p.y+1.65-.023*cos(2*p.pace)*p.bob
+ const side=sin(p.pace)*.014*p.bob*motion,y=p.y+1.65-.019*cos(2*p.pace)*p.bob*motion
  return [[p.x+cos(p.yaw)*side,y,p.z+sin(p.yaw)*side],[sin(p.yaw)*cos(p.pitch),sin(p.pitch),-cos(p.yaw)*cos(p.pitch)]]
 }

@@ -2,6 +2,8 @@
 
 **Stand des Modells** · Ein lokales Koordinatensystem in Metern verbindet das Außengelände und die Karte. Einige Hauptmaße sind veröffentlicht, andere stammen aus einer schematischen Zeichnung. Für eine historisch maßgenaue Rekonstruktion fehlen noch bemaßte Bestandspläne für viele Gebäude und unabhängige Kontrollmaße. Die Karte zeigt Modellstrecken.
 
+Die beiden hoch liegenden Fensterreihen, der Sonnenstand und die Lichtstimmung der Halle am 25. April 1986 sind gestalterisch gewählt. Die angegebenen Daten bezeichnen die Zeitstände des Modells. Wetter und Lichtverhältnisse wurden nicht für eine bestimmte Uhrzeit rekonstruiert.
+
 ## Welche Maße sind belegt?
 
 | Bauteil | Übernommene Größe | Quelle und Grenze |

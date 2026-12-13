@@ -4,7 +4,7 @@ import {materials,atlas} from './textures.js'
 import {PI,view,perspective,ortho,product,mul,add,norm,cross,sub} from './math.js'
 import * as shader from './shaders.js'
 
-export async function createRenderer(canvas,progress){
+export async function createRenderer(canvas,progress,look){
  const gl=canvas.getContext('webgl2',{powerPreference:'high-performance',antialias:false,alpha:false,depth:false,stencil:false})
  if(!gl||!gl.getExtension('EXT_color_buffer_float'))throw Error('WebGL2 mit HDR-Unterstützung wird benötigt. Bitte Hardwarebeschleunigung aktivieren.')
  const {TEXTURE_2D:D,TEXTURE_2D_ARRAY:A,FRAMEBUFFER:FB,ARRAY_BUFFER:BUF,DEPTH_ATTACHMENT:DEP,COLOR_ATTACHMENT0:RGB}=gl
@@ -134,7 +134,7 @@ export async function createRenderer(canvas,progress){
  levels.set(product(perspective(1.68,1,.45,64),view([-3.9,19.85,5],[.22,-1,-.22])),0)
  levels.set(product(perspective(2.16,1,.5,82),view([10.3,18.8,-11.7],[-.79,-1,.62])),16)
  let lastSun='',lastLamp=''
- const sun=norm([-.58,1,-.32])
+ const sun=norm([-.58,1,-.32]),yardSun=norm([-.58,.72,-.32]),westLight=norm([-1,1.065,-.718])
  levels.set(product(ortho(56,.4,205),view(add([0,0,21],mul(sun,97)),mul(sun,-1))),32)
  function resize(){
    const scale=Math.min(devicePixelRatio,Math.sqrt(2410000/(innerWidth*innerHeight)))
@@ -158,10 +158,11 @@ export async function createRenderer(canvas,progress){
   resize()
   const {frame,mirror,atmos,blur,soft}=targets
   const mirrorY=site?0:closestFloor(eye[1]-1.57).y
-  const fovy=(bodycam?.305:0)+Math.min(1.52,Math.max(1.26,1.755/Math.sqrt(w/h)))
+  const lens=bodycam?look.lens:0
+  const fovy=lens*.239+Math.min(1.50,Math.max(1.235,1.722/Math.sqrt(w/h)))
   const fy=Math.tan(fovy/2),fx=fy*w/h,proj=site?perspective(fovy,w/h,.145,5100):perspective(fovy,w/h,.06,1080)
   // A stationary camera converges to subpixel samples without smearing the view during movement.
-  const pose=[...eye,...front,era,+torch,+bodycam,roll,+site,+day]
+  const pose=[...eye,...front,era,+torch,+bodycam,roll,+site,+day,...Object.values(look)]
   if(pose.some((v,i)=>Math.abs(v-lastPose[i])>.000009)||!lastPose.length)samples=0
   lastPose=pose
   const jitter=[[.125,-.375],[-.125,.375],[.375,.125],[-.375,-.125],[-.25,.25],[.25,-.25],[-.45,.45],[.45,-.45],[0,0]]
@@ -173,12 +174,16 @@ export async function createRenderer(canvas,progress){
    const ix=Math.round(eye[0]/66),iz=Math.round(eye[2]/66),hash=ix+','+iz
    if(hash!==lastSun||bake){
     const center=[66*ix,0,66*iz]
-    levels.set(product(ortho(245,.4,760),view(add(center,mul(sun,365)),mul(sun,-1))),32)
+    levels.set(product(ortho(245,.4,760),view(add(center,mul(yardSun,365)),mul(yardSun,-1))),32)
     lastSun=hash;bake=true
    }
-  }else if(lastSun){
-   levels.set(product(ortho(56,.4,205),view(add([0,0,21],mul(sun,97)),mul(sun,-1))),32)
-   lastSun='';bake=true
+  }else{
+   const name=era===0?'window':'roof'
+   if(lastSun!==name||bake){
+     const dir=era===0?westLight:sun
+     levels.set(product(ortho(48,.4,205),view(add([0,9,-11],mul(dir,97)),mul(dir,-1))),32)
+     lastSun=name;bake=true
+   }
   }
   // Cache one overhead shadow cone near the viewer. Only refresh it when
   // moving to another fixture or when a door changes the silhouettes.
@@ -204,6 +209,8 @@ export async function createRenderer(canvas,progress){
   if(torch)levels.set(product(perspective(1.175,1,.065,55),view(eye,front)),48)
   function setup(name,cam=eye){
    const {l,sampler}=use(name)
+   gl.uniform4f(l.optics,lens,look.ev,look.sun,look.shafts)
+   gl.uniform2f(l.lightMix,look.bounce,look.glow)
    gl.uniform3fv(l.localLamp,lamp||[0,-200,0]);gl.uniform1f(l.mirrorY,mirrorY);gl.uniform3fv(l.eye,cam);gl.uniform3fv(l.front,front);gl.uniform1f(l.time,time)
    gl.uniform1i(l.site,+site);gl.uniform1i(l.day,+day);gl.uniform1i(l.bodycam,+bodycam)
    gl.uniform1i(l.era,era);gl.uniform1i(l.torch,+torch)
@@ -221,6 +228,7 @@ export async function createRenderer(canvas,progress){
    gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.6,2)
    for(let i=0;i<5;i++){
     if(i===4?!relight:i===3?!torch:!bake||(site&&i<2))continue
+    gl.uniform1i(l.daylight,+(!site&&era===0&&i===2))
     gl.framebufferTextureLayer(FB,DEP,maps,0,i);gl.clear(gl.DEPTH_BUFFER_BIT)
     gl.uniformMatrix4fv(l.vp,false,levels.subarray(i*16,i*16+16))
     draw(scene);draw(dynamic)
@@ -280,7 +288,7 @@ export async function createRenderer(canvas,progress){
   bind(null)
   const show=use('present')
   show.sampler('source',targets.next.tex)
-  gl.uniform1i(show.l.bodycam,+bodycam)
+  gl.uniform1i(show.l.bodycam,+bodycam);gl.uniform1f(show.l.noiseLevel,look.grain)
   gl.uniform2f(show.l.pixel,1/w,1/h)
   gl.uniform1f(show.l.time,time)
   full()

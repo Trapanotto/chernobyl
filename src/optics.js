@@ -1,0 +1,51 @@
+// Defaults are specific to this scene. All relative strengths are linear.
+export const defaults=Object.freeze({bodycam:true,lens:.29,motion:.28,grain:.14,ev:0,sun:1,shafts:.87,bounce:1,glow:.73})
+export const controls=[
+ ['ev','Belichtung',-1.5,1.5,.05],
+ ['lens','Weitwinkel und Verzeichnung',0,1,.01],
+ ['motion','Schrittbewegung',0,1,.01],
+ ['grain','Bildkorn',0,1,.01],
+ ['sun','Seitenlicht der Halle',0,1.5,.01],
+ ['shafts','Lichtstrahlen',0,1.5,.01],
+ ['bounce','Indirektes Licht',0,1.5,.01],
+ ['glow','Lichtschein',0,1.5,.01]
+]
+export function getSettings(values={}){
+ const out={...defaults}
+ if(typeof values?.bodycam==='boolean')out.bodycam=values.bodycam
+ for(const [k,,min,max] of controls)if(Number.isFinite(values?.[k]))out[k]=Math.max(min,Math.min(max,values[k]))
+ return out
+}
+export function setupOptics(node){
+ const key='block04.optics.v1'
+ let stored
+ try{stored=JSON.parse(localStorage.getItem(key))}catch{}
+ const look=getSettings(stored)
+ node.innerHTML='<div class="title"><b>KAMERA &amp; LICHT</b><button aria-label="Schließen" id="closeLight">×</button></div>'+
+  '<div class="modes" role="group" aria-label="Kameramodus"><button id="lensMode">Dezente Bodycam</button><button id="eyeMode">Augenhöhe</button></div>'+
+  controls.map(([k,label,min,max,step])=>'<label for="opt-'+k+'">'+label+'<output></output><input type="range" id="opt-'+k+'" min="'+min+'" max="'+max+'" step="'+step+'"></label>').join('')+
+  '<small>Seitenlicht wirkt in der intakten Reaktorhalle. Die Regler für Objektiv und Korn aktivieren die Bodycam.</small><div class="actions"><button id="resetLook">Zurücksetzen</button><button id="backToView">Weitergehen</button></div>'
+ function save(){try{localStorage.setItem(key,JSON.stringify(look))}catch{}}
+ function sync(){
+  node.querySelector('#lensMode').setAttribute('aria-pressed',look.bodycam)
+  node.querySelector('#eyeMode').setAttribute('aria-pressed',!look.bodycam)
+  for(const [k] of controls){
+    const input=node.querySelector('#opt-'+k)
+    input.value=look[k]
+    input.previousElementSibling.textContent=k==='ev'?(look[k]>0?'+':'')+look[k].toFixed(2).replace('.',',')+' EV':Math.round(look[k]*100)+' %'
+  }
+ }
+ for(const [k] of controls){
+  node.querySelector('#opt-'+k).oninput=e=>{
+    look[k]=Number(e.target.value)
+    if(k==='lens'||k==='grain')look.bodycam=true
+    sync();save()
+  }
+ }
+ function setCamera(enabled){look.bodycam=enabled;sync();save()}
+ node.querySelector('#lensMode').onclick=()=>setCamera(true)
+ node.querySelector('#eyeMode').onclick=()=>setCamera(false)
+ node.querySelector('#resetLook').onclick=()=>{Object.assign(look,defaults);sync();save()}
+ sync()
+ return {look,toggleCamera:()=>setCamera(!look.bodycam)}
+}

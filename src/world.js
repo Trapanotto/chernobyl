@@ -4,6 +4,7 @@ import {dimensions} from './survey.js'
 import {Batch,surface as s,tint,lit} from './geometry.js'
 import {rng,rot,PI,TAU,sin,cos,mul,add} from './math.js'
 const H=PI/2,up=rot(0,-H),side=rot(H),flip=rot(PI),right=rot(-H)
+const sunGlass=s(0xffedd1,18,.26,.07,.45)
 const metal=s(0x8a9390,2,.33,.71,.68),iron=s(0x434b4c,9,.42,.64,1.7),black=s(0x202525,2,.54,.39,1.4),chrome=s(0xcad1cc,2,.23,.83,.6)
 const ochre=s(0xe8a234,4,.44,.36,.5),gold=s(0xf4b731,2,.4,.24,.79),red=s(0xb93824,4,.5,.27,.45)
 const white=s(0xdad6bf,3,.56,.08,.68),green=s(0x477c73,3,.54,.12,.6),navy=s(0x2e5458,2,.45,.45,.65)
@@ -143,9 +144,15 @@ export function buildWorld(epoch){
      B(shift,15.3,.47,step-1.27,3.1,.13,iron)
      for(let j=0;j<7;j++){
       const w=(step-1.49)/7
-      B(shift+w*(j-3),15.3,.56,w-.046,2.89,.051,broken?glass:shifted(navy,rnd()))
+      const pane=broken?glass:shifted(navy,rnd())
+      B(shift+w*(j-3),15.3,.56,w-.046,2.89,.051,!broken&&x< -12?sunGlass:pane)
+      if(!broken&&x< -12){
+        B(shift+w*(j-3),21.72,.565,w-.046,4.74,.071,sunGlass)
+        if(j===0)for(let k of [-1,1])B(shift+k*2.154,21.72,.631,.104,4.89,.147,iron)
+      }
      }
      for(let k of [-1,1])B(shift,15.3+k*.63,.64,step-1.26,.04,.13,iron)
+     if(!broken&&x< -12)for(let y of [19.35,20.53,21.72,22.91,24.09])B(shift,y,.64,step-1.26,.066,.13,iron)
      if(i%2===0)S(shift,10.1,.47,step-1.35,1.03,8)
      for(const y of [5.5,12.25,18.45,26.2]){
        B(shift,y,.74,1.76,.42,.49,iron)

@@ -80,16 +80,29 @@ export function atlas(){
  // Crossed cutout foliage, with a distinct branching pattern for each layer.
  for(let layer=0;layer<4;layer++){
    cell(28+layer)
-   for(let i=0;i<61;i++){
-    const a=rand()*TAU,d=Math.sqrt(rand()),x=256+185*cos(a)*d,y=128+84*sin(a)*d
-    const brightness=Math.floor(32+rand()*34+28*(1-d))
-    for(let j=0;j<90;j++){
-     const angle=rand()*TAU,len=Math.sqrt(rand()),v=brightness+Math.floor(rand()*23)
-     const lx=x+52*len*cos(angle),ly=y+29*len*sin(angle)
-     g.fillStyle='rgb('+v+','+Math.floor(v*1.19)+','+Math.floor(v*.61)+')'
-     g.beginPath();g.ellipse(lx,ly,3+rand()*6,1+rand()*3,angle,0,TAU);g.fill()
+   g.save()
+   g.beginPath();g.rect(6,4,500,248);g.clip()
+   const twigs=[]
+   for(let i=0;i<46;i++){
+    const a=rand()*TAU,d=Math.sqrt(rand()),x=256+186*cos(a)*d,y=123+86*sin(a)*d
+    const bend=x+(256-x)*.44+rand()*44-22
+    g.beginPath();g.moveTo(256,242);g.quadraticCurveTo(bend,y+39,x,y)
+    g.strokeStyle='#453e32';g.lineWidth=1+rand()*2.2;g.stroke()
+    for(let j=0;j<4;j++){
+      const t=rand()*TAU,l=rand(),tx=x+41*l*cos(t),ty=y+21*l*sin(t)
+      g.beginPath();g.moveTo(x,y);g.lineTo(tx,ty);g.lineWidth=1;g.stroke()
+      twigs.push([tx,ty,34+rand()*46+33*(1-ty/230)])
     }
    }
+   for(const [x,y,mid] of twigs){
+    for(let j=0;j<34;j++){
+     const angle=rand()*TAU,len=Math.sqrt(rand()),v=(mid*(.61+.87*rand())-12*sin(angle)*len)|0
+     const lx=x+29*len*cos(angle),ly=y+14*len*sin(angle)
+     g.fillStyle='rgb('+v+','+Math.floor(v*1.18)+','+Math.floor(v*.65)+')'
+     g.beginPath();g.ellipse(lx,ly,2.2+rand()*4.6,1.18+rand()*1.5,angle*.48,0,TAU);g.fill()
+    }
+   }
+   g.restore()
  }
  cell(32,'#ccc9ac');frame(ink);txt('БЛОК',62,66,ink);txt('№ 4',142,165,red)
  cell(33,ink);frame('#8c8f82');txt('РЗМ',46,55);txt('01   02   03   04   05',28,131);txt('06   07   08   09   10',28,194)

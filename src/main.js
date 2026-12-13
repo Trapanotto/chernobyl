@@ -1,3 +1,4 @@
+import {setupOptics} from './optics.js'
 import {createMinimap} from './minimap.js'
 import {createRenderer} from './engine.js'
 import {buildWorld,doorLeaves,doors} from './world.js'
@@ -15,10 +16,11 @@ const canvas=$('#view'),hud=$('#hud'),guide=$('#guide'),loading=$('#loading')
 const dates=[['25. APR 1986','Vor dem Unfall'],['26. APR 1986','Nach dem Unfall'],['2019','Neue Schutzhülle']]
 
 async function start(){
- const renderer=await createRenderer(canvas,p=>$('#loading i').style.width=p*100+'%')
+ const panel=$('#optics'),{look,toggleCamera}=setupOptics(panel)
+ const renderer=await createRenderer(canvas,p=>$('#loading i').style.width=p*100+'%',look)
  const map=$('#plan'),mini=$('#mini'),updateMini=createMinimap($('#radar'))
  const sound=new Soundscape(),keys=new Set()
- let plots,day=true,bodycam=true,player=spawn(),era=0,barriers,torch=false,lastLocation='',statusTimer,noticeTimer,last=0,elapsed=0
+ let plots,day=true,player=spawn(),era=0,barriers,torch=false,lastLocation='',statusTimer,noticeTimer,last=0,elapsed=0
  const open=doors.map(()=>0),target=doors.map(()=>0)
  const playing=()=>document.pointerLockElement===canvas
  function status(){
@@ -59,6 +61,7 @@ async function start(){
    keys.clear();map.hidden=guide.hidden=true;note(title);status()
  }
  function directory(ride=false){
+  panel.hidden=true
   if(!map.hidden&&map.querySelector('.sections')){map.hidden=true;return}
   guide.hidden=true;keys.clear()
   if(playing())document.exitPointerLock()
@@ -69,6 +72,7 @@ async function start(){
   map.hidden=false
  }
  function plan(){
+  panel.hidden=true
   if(!map.hidden&&map.querySelector('.places')){map.hidden=true;return}
   guide.hidden=true;keys.clear()
   if(playing())document.exitPointerLock()
@@ -78,7 +82,7 @@ async function start(){
  }
  change(0)
  async function enter(){
-   guide.hidden=map.hidden=true
+   guide.hidden=map.hidden=panel.hidden=true
    sound.start()
    try{await canvas.requestPointerLock()}catch{note('Erneut klicken, um die Maus zu aktivieren')}
  }
@@ -97,7 +101,14 @@ async function start(){
    target[i]=target[i]?0:v>0?1:-1
    sound.door([x,1.47+doors[i].y,z])
  }
- function help(){map.hidden=true;guide.hidden=!guide.hidden;keys.clear()}
+ function optics(){
+   guide.hidden=map.hidden=true;keys.clear()
+   panel.hidden=!panel.hidden
+   if(!panel.hidden&&playing())document.exitPointerLock()
+ }
+ $('#openLight').onclick=$('#closeLight').onclick=optics
+ $('#backToView').onclick=enter
+ function help(){map.hidden=panel.hidden=true;guide.hidden=!guide.hidden;keys.clear()}
  $('#openPlan').onclick=plan;mini.onclick=plan
  $('#openLevels').onclick=()=>directory()
  canvas.onclick=enter;$('#enter').onclick=enter;$('#help').onclick=help;$('#close').onclick=help
@@ -108,13 +119,18 @@ async function start(){
    if(playing())status()
  })
  document.addEventListener('mousemove',e=>{
-  if(!playing()||!guide.hidden)return
-  player.lean=clamp((player.lean||0)+e.movementX*.00021,-.043,.043)
+  if(!playing()||!guide.hidden||!panel.hidden)return
+  player.lean=clamp((player.lean||0)+e.movementX*.000088,-.021,.021)
   player.yaw+=e.movementX*.002
   player.pitch=clamp(player.pitch-e.movementY*.002,-1.5,1.5)
  })
  document.addEventListener('keydown',e=>{
   if(e.altKey||e.ctrlKey||e.metaKey||e.repeat)return
+  if(e.code==='KeyI'){optics();return}
+  if(!panel.hidden){
+    if(e.code==='Escape')panel.hidden=true
+    return
+  }
   if(e.code==='KeyK'){plan();return}
   if(e.code==='KeyN'){mini.hidden=!mini.hidden;return}
   if(e.code==='KeyP'){directory();return}
@@ -129,7 +145,7 @@ async function start(){
   if(!guide.hidden)return
   if(e.code==='KeyT')change((era+1)%3)
   if(/^Digit[123]$/.test(e.code))change(+e.code.slice(-1)-1)
-  if(e.code==='KeyB'){bodycam=!bodycam;note(bodycam?'Bodycam · Weitwinkel':'Augenhöhe · Ruhige Kamera')}
+  if(e.code==='KeyB'){toggleCamera();note(look.bodycam?'Bodycam':'Augenhöhe · Ruhige Kamera')}
   if(e.code==='KeyR')jump(0)
   if(e.code==='KeyG')jump(1)
   if(e.code==='KeyL'&&player.site){day=!day;note(day?'Tageslicht · Ansicht':'Nacht · Ansicht')}
@@ -163,7 +179,7 @@ async function start(){
   player.pitch=clamp(player.pitch+(Number(keys.has('ArrowUp'))-Number(keys.has('ArrowDown')))*dt*1.21,-1.5,1.5)
   advance(player,keys,dt,barriers,open,era,m=>sound.step(m))
   player.lean=(player.lean||0)*Math.exp(-dt*9)
-  const [eye,dir,roll=0]=camera(player,bodycam)
+  const [eye,dir,roll=0]=camera(player,look.bodycam,look.motion)
   sound.update(eye,dir,player.site)
   const name=locationName(player,era)
   const sector=player.site?'GELÄNDE':player.x>690?'HAUPTEINGANG':player.x>410?'BLOCK 01':player.x>215?'BLOCK 02':player.x>80?'BLOCK 03':'BLOCK 04'
@@ -175,10 +191,10 @@ async function start(){
   const action=transfer(player),i=player.site?-1:nearest(player)
   const d=doors[i]
   const facing=i>=0&&((d.x-player.x)*dir[0]+(d.z-player.z)*dir[2])>-.1
-  $('#use').hidden=!(action||facing)||!guide.hidden||!map.hidden
+  $('#use').hidden=!(action||facing)||!guide.hidden||!map.hidden||!panel.hidden
   if(action||i>=0)$('#use span').textContent=action?actions[action]:target[i]?'Tür schließen':i===2?'Goldener Korridor':i===0?(player.z<22?'Zum Treppenhaus':'Zur Reaktorhalle'):'Tür öffnen'
   if(!mini.hidden&&map.hidden&&guide.hidden)updateMini(player,barriers,open,plots,era,now)
-  renderer.render(eye,dir,era,torch,elapsed,dt,bodycam,roll,!!player.site,day)
+  renderer.render(eye,dir,era,torch,elapsed,dt,look.bodycam,roll,!!player.site,day)
   requestAnimationFrame(tick)
  }
  tick(performance.now())

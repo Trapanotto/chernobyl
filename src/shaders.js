@@ -35,7 +35,11 @@ precision highp float;
 in vec2 uv;
 flat in vec4 mat;
 uniform sampler2D signs;
+in vec3 P;
+uniform bool daylight;
 void main(){
+ // The light travels through the glazed bays only in the directional pass.
+ if(daylight&&P.x< -11.55&&P.y>13.55&&P.y<24.41)discard;
  if(mat.x<0.){
    float id=-1.-mat.x;
    vec2 u=(vec2(mod(id,8.),floor(id/8.))+mix(vec2(.003),vec2(.997),vec2(uv.x,1.-uv.y)))/8.;
@@ -52,6 +56,8 @@ uniform vec3 eye,front;
 uniform mat4 lightVP[5];
 uniform sampler2DArrayShadow maps;
 uniform bool torch,bodycam,site,day;
+uniform vec4 optics;
+uniform vec2 lightMix;
 uniform vec2 screen;
 uniform mat3 axes;
 uniform vec2 fov;
@@ -68,7 +74,7 @@ vec3 sky(vec3 D){
 }
 float fire(){return 1.+.095*sin(time*9.)+.076*sin(time*19.3)+.04*sin(time*27.3);}
 vec3 fogColor(){
- return era==2?vec3(.175,.221,.252):era==1?vec3(.06,.029,.019):vec3(.073,.115,.135);
+ return era==2?vec3(.175,.221,.252):era==1?vec3(.06,.029,.019):vec3(.046,.067,.095);
 }
 float shadow(int i,vec3 p,bool soft){
  vec4 q=lightVP[i]*vec4(p,1.);
@@ -82,7 +88,23 @@ float shadow(int i,vec3 p,bool soft){
 float spot(vec3 L,vec3 direction,float start,float end){
  return smoothstep(start,end,dot(normalize(L),normalize(direction)));
 }
-vec3 sunDir(){return normalize(vec3(-.58,1.,-.32));}
+vec3 sunDir(){return normalize(site?vec3(-.58,.72,-.32):vec3(-.58,1.,-.32));}
+const vec3 westRay=vec3(-1.,1.065,-.718);
+// Project the two rows of clerestory glazing onto the opposing surfaces.
+// The depth map then removes light intercepted by machinery and railings.
+float windowLight(vec3 p,float penumbra){
+ vec3 pt=p+westRay*(p.x+11.88);
+ float u=pt.z+18.;
+ float bay=u-5.714286*round(u/5.714286);
+ float xFade=1.-smoothstep(2.042,2.14+penumbra,abs(bay));
+ float zFade=1.-smoothstep(36.,37.,abs(u));
+ float low=1.-smoothstep(1.32,1.48+penumbra,abs(pt.y-15.3));
+ float high=1.-smoothstep(2.19,2.37+penumbra,abs(pt.y-21.72));
+ float mull=1.-smoothstep(.22,.298,abs(fract(bay/.6035+.5)-.5)*.6035);
+ float frame=mix(.65+.35*mull,1.,sat(penumbra*3.));
+ float pane=.7+.3*hash(vec2(round(u/5.714286),step(18.,pt.y)));
+ return zFade*xFade*pane*(low+.72*high)*frame;
+}
 `
 export const material=`#version 300 es
 `+common+`
@@ -127,11 +149,22 @@ void main(){
    vec4 signColor=texture(signs,u);
    if(signColor.a<.34)discard;
    base=signColor.rgb;
-   if(era==2)base*=.64;
+   if(site&&id>=28.&&id<=31.){
+     // Recover the leaf colour in filtered, partially covered texels.
+     base=min(vec3(.77),vec3(.76,.83,.92)*base/max(.59,signColor.a));
+     vec2 q=uv*2.-1.;
+     n=normalize(vec3(0.,.22+.67*q.y,0.)+T*q.x+ng*sqrt(max(.05,1.-dot(q,q))));
+     rough=.91;
+   }else if(era==2)base*=.64;
  }else if(kind>12.5){
    vec2 surf=abs(ng.y)>.6?P.xz:vec2(P.x+P.z,P.y);
    float patina=texture(albedo,vec3(surf*.04,0.)).r;
-   if(kind>16.5){
+   if(kind>17.5){
+     float f=.68+.42*patina+.13*hash(floor(P.zy*vec2(1.63,1.)));
+     float glow=pow(sat(dot(-v,normalize(westRay))),10.);
+     vec3 color=vec3(1.,.746,.433)*(4.5+glow*13.)*optics.z*f;
+     result=vec4(color+vec3(.018,.041,.062),1.);return;
+   }else if(kind>16.5){
      vec2 g=P.xz*3.05;
      vec2 v=abs(fract(g)-.5);
      float seam=smoothstep(.475,.494,max(v.x,v.y));
@@ -231,6 +264,12 @@ void main(){
        incoming+=direct(normalize(l),vec3(5400.,800.,135.)*fire()/(dot(l,l)+180.));
       }
    }
+   if(kind<=-29.&&kind>=-32.){
+     float through=pow(sat(dot(-v,sunDir())),3.);
+     ambient*=.7+.51*uv.y;
+     if(day)incoming+=base*vec3(1.13,.93,.61)*(.07+outsideShadow*(.22+.76*through));
+     env*=.076;
+   }
    if(kind==10.)ambient*=.76;
    if(kind>14.5)env=sky(normalize(r+vec3(0.,.14,0.)))*1.81;
    if(kind==14.&&day)env*=.46+.15*outsideShadow;
@@ -262,6 +301,15 @@ void main(){
      ambient*=1.-.62*under*sat(1.-y*.2);
      ambient*=1.-.51*smoothstep(11.5,14.7,P.z)*sat((7.-y)*.56);
      env+=vec3(.32,.35,.35)*pow(sat(r.y),5.);
+     ambient*=vec3(.28,.30,.36);
+     env*=.38;
+     incoming*=vec3(.176,.161,.163);
+     float beam=windowLight(P,.047)*shadow(2,P+ng*.028,true);
+     vec3 dusk=vec3(1.,.592,.252);
+     incoming+=direct(normalize(westRay),dusk*(8.71*optics.z*beam));
+     float bounce=sat(1.-abs(P.x-2.68)*.099)*sat(1.-abs(y)*.063);
+     ambient+=vec3(.081,.042,.017)*bounce*lightMix.x*optics.z;
+     env+=dusk*pow(sat(dot(r,normalize(westRay))),15.)*beam*1.47*optics.z;
    }else if(era==1){
      ambient*=.33;env*=.17;
      incoming+=local(vec3(1.8,3.06,3.4),vec3(38.,5.3,.54)*fire(),21.);
@@ -403,9 +451,11 @@ void main(){
       c*=.71+.29*smoothstep(.1,2.8,P.y);
     }
  }
- c+=base*mat.z*(site&&day?.057:1.);
+ c+=base*mat.z*(site&&day?.057:hall&&era==0?.39:1.);
+ if(!site&&!hall)c*=vec3(.78,.78,.84);
+ if(site&&day)c*=vec3(1.04,.938,.841);
  float dist=distance(eye,P);
- float density=era==1?.016:era==0?.0065:.008;
+ float density=era==1?.016:era==0?.0044:.008;
  if(!hall&&!outside)density*=.36;
  if(site)density=day?.00043:.00169;
 
@@ -461,12 +511,15 @@ void main(){
   if(era==0){
     vec3 l=vec3(-3.9,19.85,5.)-p;
     float a=spot(l,vec3(-.22,1.,.22),.905,.985);
-    if(a>0.)haze+=vec3(.60,.79,1.)*stepLength*(a*1.63*shadow(0,p,false)/(39.+dot(l,l)));
+    float shaft=windowLight(p,.18)*shadow(2,p,false);
+    float phase=.55+1.65*pow(sat(dot(d,normalize(westRay))),5.);
+    haze+=vec3(1.,.594,.257)*shaft*phase*optics.z*optics.w*.023*stepLength;
+    if(a>0.)haze+=vec3(.60,.79,1.)*stepLength*(a*.32*shadow(0,p,false)/(39.+dot(l,l)));
     l=vec3(10.3,18.8,-11.7)-p;
     a=spot(l,vec3(.79,1.,-.62),.93,.997);
-    if(a>0.)haze+=vec3(1.,.695,.35)*stepLength*(a*1.47*shadow(1,p,false)/(39.+dot(l,l)));
+    if(a>0.)haze+=vec3(1.,.695,.35)*stepLength*(a*.29*shadow(1,p,false)/(39.+dot(l,l)));
   }else if(era==2){
-    haze+=vec3(.012,.011,.009)*stepLength*shadow(2,p,false);
+    haze+=vec3(.012,.011,.009)*optics.w*stepLength*shadow(2,p,false);
   }else{
     vec3 q=p-vec3(2.,0.,3.);
     q.x+=.17*q.y;
@@ -553,11 +606,11 @@ void main(){
  vec2 q=uv*2.-1.;
  float rr=dot(q,q);
  // Barrel distortion on the overscanned body camera. Corners remain inside the render target.
- vec2 u=.5+q*(bodycam?(.392+.037*rr+.008*rr*rr):(.494+.003*rr));
+ vec2 u=.5+q*mix(.499,.422+.031*rr+.003*rr*rr,optics.x);
  vec3 p=viewPos(u);
  vec3 bounce;
  float occlusion=ao(u,p,bounce);
- vec2 ab=q*rr*(bodycam?.00097:.00032);
+ vec2 ab=q*rr*(.00005+.00048*optics.x);
  vec3 c=texture(frame,u).rgb;
  c.r=texture(frame,u+ab).r;
  c.b=texture(frame,u-ab).b;
@@ -582,13 +635,13 @@ void main(){
    vec2 duv=(vec2(i%2,i/2)*2.-1.)*delta;
    fog+=texture(atmos,u+duv)*.15;
  }
- c=(c*occlusion+.125*sqrt(max(c,vec3(0.)))*bounce)*fog.a+fog.rgb;
- c+=bloomLight*.28+textureLod(soft,u,2.8).rgb*.161;
+ c=(c*occlusion+.125*lightMix.x*sqrt(max(c,vec3(0.)))*bounce)*fog.a+fog.rgb;
+ c+=(bloomLight*.22+textureLod(soft,u,2.8).rgb*.117)*lightMix.y;
  float gain=texture(exposure,vec2(.5)).r;
  if(site&&day)gain*=.82;
- c*=gain*(bodycam?1.11-.215*rr-.093*rr*rr:1.024-.21*rr);
+ c*=gain*exp2(optics.y)*(1.027-(.087+.105*optics.x)*rr-.025*rr*rr);
  c=film(c*vec3(.958,1.,1.035));
- c=mix(vec3(dot(c,vec3(.23,.69,.08))),c,.884);
+ c=mix(vec3(dot(c,vec3(.23,.69,.08))),c,.94);
  c=pow(c,vec3(.466));
  c*=vec3(1.018,1.003,.974);
  result=vec4(mix(c,texture(history,uv).rgb,blend),1.);
@@ -601,6 +654,7 @@ uniform sampler2D source;
 uniform float time;
 uniform vec2 pixel;
 uniform bool bodycam;
+uniform float noiseLevel;
 float sensor(vec2 v){
   vec3 h=fract(vec3(v.xyx)*vec3(.1031,.1030,.0973));
   h+=dot(h,h.yzx+33.33);
@@ -611,7 +665,7 @@ void main(){
  vec3 c=texture(source,uv).rgb;
  vec3 d=.25*(texture(source,uv+vec2(pixel.x,0.)).rgb+texture(source,uv-vec2(pixel.x,0.)).rgb+
   texture(source,uv+vec2(0.,pixel.y)).rgb+texture(source,uv-vec2(0.,pixel.y)).rgb);
- c+=.36*(c-d);
+ c+=.26*(c-d);
  float grain=fract(52.982*fract(dot(gl_FragCoord.xy+fract(time)*74.28,vec2(.06711056,.00583715))))-.5;
  if(bodycam){
    float tick=floor(time*30.);
@@ -621,12 +675,12 @@ void main(){
    float coarse=sensor(floor(p*.5)-seed.yx);
    float fixedPattern=sensor(floor(p*.63));
    float lum=dot(c,vec3(.22,.68,.1));
-   float iso=mix(.16,.064,smoothstep(.06,.88,lum));
+   float iso=mix(.16,.064,smoothstep(.06,.88,lum))*noiseLevel;
    vec3 chroma=vec3(sensor(floor(p*.35)+seed),0.,sensor(seed.yx+floor(p*.44)));
-   c=mix(vec3(lum),c,.91)*vec3(.971,1.012,1.024);
+   c=mix(vec3(lum),c,.97)*vec3(.995,1.,1.004);
    c+=iso*(.74*fine+.48*coarse+.18*fixedPattern+.145*chroma);
-   c+=.012*sensor(vec2(seed.x,floor(p.y)));
- }else c+=.026*grain;
+   c+=.012*noiseLevel*sensor(vec2(seed.x,floor(p.y)));
+ }else c+=.005*grain;
  result=vec4(c,1.);
 }`
 
