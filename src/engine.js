@@ -85,7 +85,9 @@ export async function createRenderer(canvas,progress,look){
  const total=materials.length*3+1
  const skyRequest=fetch(globalThis.embeddedTextures?.[panorama]??'assets/'+panorama).then(async response=>{
    if(!response.ok)throw Error('HDR-Himmel konnte nicht geladen werden.')
-   bytes=new Uint8Array(await response.arrayBuffer())
+   const hdr=globalThis.embeddedTextures?.[panorama]?.startsWith('data:application/gzip;')
+     ?new Response(response.body.pipeThrough(new DecompressionStream('gzip'))):response
+   bytes=new Uint8Array(await hdr.arrayBuffer())
    progress(++done/total)
  })
  await Promise.all([skyRequest,...materials.flatMap((id,k)=>sources.map(async(key,j)=>{
