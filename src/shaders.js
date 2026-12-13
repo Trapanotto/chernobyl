@@ -25,7 +25,7 @@ void main(){
  N=normalize(m*normal);
  T=normalize(m*tangent);
  vec3 bitan=cross(normal,tangent);
- uv=a.w<0.?texco:(texco-.5)*vec2(length(m*tangent),length(m*bitan))*d.w+vec2(dot(d.xyz,vec3(.49,.12,.54)),dot(d.xyz,vec3(.36,-.52,.77)));
+ uv=a.w<0.||a.w==30.?texco:(texco-.5)*vec2(length(m*tangent),length(m*bitan))*d.w+vec2(dot(d.xyz,vec3(.49,.12,.54)),dot(d.xyz,vec3(.36,-.52,.77)));
  mat=vec4(a.w,b.w,c.w,d.w);
  col=paint;
  gl_Position=vp*vec4(P,1.);
@@ -55,7 +55,7 @@ uniform int era,zone;
 uniform sampler2D horizon;
 uniform float time;
 uniform vec3 eye,front,roomSun;
-uniform vec4 stage;
+uniform vec4 stage,tvSet,dayWindow;
 uniform mat4 lightVP[5];
 uniform sampler2DArrayShadow maps;
 uniform bool torch,bodycam,site,day;
@@ -169,7 +169,26 @@ void main(){
  }else if(kind>25.5){
    vec2 q=abs(ng.y)>.6?P.xz:vec2(P.x+P.z,P.y);
    float dirt=texture(albedo,vec3(q*.22,7.)).g;
-   if(kind==26.){
+   if(kind==30.){
+     vec2 pos=2.*uv-1.;
+     float radius=dot(pos,pos);
+     vec2 warp=pos*(.97+.072*radius);
+     vec2 mask=abs(warp);
+     float fade=1.-smoothstep(.94,1.02,max(mask.x,mask.y)+.041*radius);
+     if(tvSet.w>.5&&distance(P,tvSet.xyz)<.375&&abs(dot(P-tvSet.xyz,ng))<.004&&fade>.01){
+       float interference=hash(floor(vec2(uv.x*388.,uv.y*286.+time*93.)));
+       float line=sin(uv.y*861.)/(1.+556.*fwidth(uv.y));
+       vec3 bars[8]=vec3[8](vec3(.92),vec3(.92,.77,.094),vec3(.055,.78,.83),vec3(.04,.71,.18),vec3(.73,.069,.65),vec3(.91,.12,.07),vec3(.041,.17,.81),vec3(.085));
+       int band=int(clamp(floor((warp.x+1.)*4.),0.,7.));
+       vec3 rgb=bars[band];
+       if(warp.y<-.49)rgb=vec3(.094+float(band)*.114);
+       if(length(warp*vec2(1.32,1.))<.39)rgb=vec3((abs(warp.y)<.016||abs(warp.x)<.012)?.058:.79);
+       rgb=mix(rgb,vec3(interference),.156)*(.91+.42*line+.084*sin(time*21.+warp.y*4.));
+       result=vec4(rgb*fade*1.67,1.);return;
+     }
+     base*=.67+.33*fade;
+     n=normalize(ng+vec3(.12*pos.x,.128*pos.y,.07*pos.x));
+   }else if(kind==26.){
      vec3 wood=texture(albedo,vec3(q*mat.w,17.)).rgb;
      base*=wood*1.62;
      n=normalize(ng+vec3(.028,0.,.014)*(wood.g-.46));
@@ -252,13 +271,24 @@ void main(){
      vec3 color=vec3(1.,.746,.433)*(4.5+glow*13.)*optics.z*f;
      result=vec4(color+vec3(.018,.041,.062),1.);return;
    }else if(kind>16.5){
-     vec2 g=P.xz*3.05;
+     vec2 g=(zone==3?surf:P.xz)*3.05;
      vec2 v=abs(fract(g)-.5);
      float seam=smoothstep(.475,.494,max(v.x,v.y));
      float oct=smoothstep(.83,.87,v.x+v.y);
      base*=.76+.22*patina+.19*hash(floor(g));
      base*=1.-.38*max(seam,oct)/(1.+fwidth(g.x)*1.5);
      rough+=.13*seam;
+     if(zone==3){
+       float worn=texture(albedo,vec3(surf*.43,8.)).r;
+       float dust=texture(albedo,vec3(surf*.22,5.)).r;
+       base*=.88+.24*worn;
+       rough+=.24*(dust-.5);
+       if(era==2){
+         float loss=smoothstep(.81,.87,hash(floor(g))*.26+dust*.94+worn*.36);
+         base=mix(base,vec3(.35,.295,.229)*(.45+dust),loss*.84);
+         rough+=.29*loss;
+       }
+     }
    }else if(kind>15.5){
      float x=abs(ng.x)>.7?P.z:P.x;
      float ripple=x*165.;
@@ -299,7 +329,7 @@ void main(){
    vec2 puv=abs(ng.y)>.6?P.xz:vec2(P.x+P.z,P.y);
    float dirt=texture(albedo,vec3(puv*.133,7.)).r;
    base*=mix(.59,1.24,dirt);
-   if((!site&&era>0)||(site&&era==2&&kind!=10.)){
+   if((!site&&era>0&&(zone!=3||era==2))||(site&&era==2&&kind!=10.)){
     float grime=texture(albedo,vec3(puv*.22,4.)).g;
     float mask=1.-smoothstep(.095,.33,grime);
     base=mix(base,vec3(.245,.171,.112)*(.45+dirt),mask*(era==2?.69:.36));
@@ -392,6 +422,7 @@ void main(){
      float vis=mix(.16,shadow(4,P+ng*.026,true),smoothstep(.24,.51,normalize(l).y));
      incoming+=local(localLamp,glow*(day?2.38:4.2)*(.129+.871*vis),10.);
    }
+   if(tvSet.w>.5)incoming+=local(tvSet.xyz+vec3(0.,.05,0.),vec3(.24,.41,.58),2.42);
    if(stage.w>0.&&alive>.5){
      vec3 q=P-stage.xyz;
      if(abs(q.x)<stage.w*1.26&&q.z> -2.3&&q.z<12.&&q.y<8.7){
@@ -403,11 +434,26 @@ void main(){
      }
    }
    if(kind==15.)env=sky(normalize(r+vec3(0.,.12,0.)))*1.88;
+   if(day&&distance(P,eye)<35.){
+     // Indirect skylight through the nearest window in the current room.
+     vec3 toWindow=dayWindow.xyz-P;
+     float falloff=sat(1.-length(toWindow)/max(dayWindow.w,.02));
+     if(falloff>0.&&dayWindow.w>.5){
+       float facing=.42+.58*sat(dot(n,normalize(toWindow)));
+       ambient+=vec3(.26,.33,.42)*facing*falloff*falloff*lightMix.x;
+     }
+   }
    if(era==2&&kind>=0.&&abs(ng.y)<.64){
      vec2 wall=vec2(P.x+P.z,P.y);
      float wallPatch=texture(albedo,vec3(wall*.22,7.)).r;
      float detail=texture(albedo,vec3(wall*.4,4.)).g;
      float grime=smoothstep(.667,.84,wallPatch+detail*.38+.17*(1.-smoothstep(0.,.72,abs(P.y))));
+     if(kind==7.||kind==3.){
+       float streak=texture(albedo,vec3(wall*vec2(.36,.053),5.)).r;
+       float runoff=smoothstep(.58,.81,.42*streak+.62*wallPatch+.35*detail);
+       vec3 deposit=mix(vec3(.21,.13,.074),vec3(.099,.132,.091),detail);
+       base=mix(base,deposit*base,.66*runoff);
+     }
      ambient*=1.-.53*grime;
      incoming*=1.-.37*grime;
    }

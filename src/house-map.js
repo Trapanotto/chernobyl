@@ -10,6 +10,8 @@ const label=(m,c,f)=>c.unit?'Whg. '+(f*Math.max(...m.rooms.map(q=>q.unit))+c.uni
  f&&['pool','cinema'].includes(c.k)?'Galerie · '+roomNames[c.k]:roomNames[roomType(m,c,f)]
 export function showHomes(root,p,travel,open,state){
  const b=state?.b||blocks[p.house]||(p.city&&nearbyHouse(p))||sorted[0]
+ const old=root.querySelector('#houseSearch')
+ const filter=old?.value||'',scroll=old?root.querySelector('#catalogue').scrollTop:0
  const f=state?.f??(p.house===b.key?p.floor:0),m=study(b,f)
  const initial=[-m.E.w*.5-1.1,-m.E.d*.5-1.1,m.E.w+2.2,m.E.d+2.2].join(' ')
  const current=p.house===b.key&&p.floor===f
@@ -43,15 +45,14 @@ export function showHomes(root,p,travel,open,state){
    list.innerHTML=sorted.filter(a=>(numbers(a)+' '+a.title+' '+a.address).toLocaleLowerCase().includes(text)).map(a=>
     `<button data-entry="${a.key}" class="${a===b?'chosen':''}"><strong>${numbers(a)}</strong><span>${a.title}<small>${escapeText(a.address)||a.n+(a.n===1?' Etage':' Etagen')}</small></span></button>`).join('')||'<small>Keine Treffer</small>'
  }
+ query.value=filter
  entries()
+ if(old)list.scrollTop=scroll
  query.oninput=entries
  list.onclick=e=>{
    const el=e.target.closest('[data-entry]')
    if(!el)return
-   const b=blocks[el.dataset.entry],value=query.value,top=list.scrollTop
-   open(b,0)
-   const field=root.querySelector('#houseSearch')
-   field.value=value;field.oninput();root.querySelector('#catalogue').scrollTop=top
+   open(blocks[el.dataset.entry],0)
  }
  root.querySelector('#street').onclick=()=>travel(b.entry.out,b.title+' · Eingang')
  root.querySelectorAll('[data-storey]').forEach(el=>el.onclick=()=>open(b,+el.dataset.storey))
@@ -75,5 +76,5 @@ export function showHomes(root,p,travel,open,state){
    if(a)enter(room(a))
  },initial)
  const chosen=list.querySelector('.chosen')
- if(chosen)requestAnimationFrame(()=>{if(chosen.isConnected&&chosen.offsetTop>list.clientHeight)list.scrollTop=chosen.offsetTop-80})
+ if(chosen&&!old)requestAnimationFrame(()=>{if(chosen.isConnected&&chosen.offsetTop>list.clientHeight)list.scrollTop=chosen.offsetTop-80})
 }

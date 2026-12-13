@@ -1,0 +1,70 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {Batch,meshes,surface} from './src/geometry.js'
+import {norm,product,perspective,view,rot} from './src/math.js'
+import {partition,visible} from './src/visibility.js'
+import {motif,stops,nextStop} from './src/comparison.js'
+import {places} from './src/prypjat.js'
+import {spawn} from './src/walk.js'
+import {named,study} from './src/town-plans.js'
+import {homeSpawn,receiverInView,buildHome} from './src/homes.js'
+import {getSettings} from './src/optics.js'
+
+test('Packed instance groups enclose all transformed box corners and preserve record offsets',()=>{
+ const batch=new Batch()
+ for(let j=0;j<200;j++)batch.box((j%30)-15,3,j-100,7,2,3,surface(0x777777),rot(j*.53,j*.12))
+ const {groups,data}=partition(batch.sets.box,24)
+ const seen=new Set()
+ for(const g of groups){
+  for(let i=g.start;i<g.start+g.size*20;i+=20){
+   seen.add(data[i+14])
+   for(const s of [-.5,.5])for(const t of [-.5,.5])for(const u of [-.5,.5])for(let j=0;j<3;j++){
+     const x=data[i+12+j]+s*data[i+j]+t*data[i+4+j]+u*data[i+8+j]
+     assert.ok(g.min[j]<=x&&g.max[j]>=x)
+   }
+  }
+ }
+ assert.equal(seen.size,200)
+ const vp=product(perspective(1,1,.1,200),view([0,0,0],norm([0,0,-1])))
+ assert.ok(visible({min:[-1,-1,-6],max:[1,1,-5]},vp))
+ assert.ok(visible({min:[-1,-1,-2],max:[200,1,2]},vp))
+ assert.ok(!visible({min:[-1,-1,1],max:[1,1,20]},vp))
+ assert.ok(!visible({min:[6,1,-3],max:[15,4,-1]},vp))
+})
+test('Render scale remains bounded and added meshes have valid positions and normals',()=>{
+ assert.equal(getSettings({scale:4}).scale,1.25)
+ assert.equal(getSettings({scale:-1}).scale,.6)
+ const g=meshes()
+ for(const key of ['pillow','twig','trunk']){
+   const a=g[key]
+   assert.equal(a.length%33,0)
+   for(let i=0;i<a.length;i+=11){
+      assert.ok(a.slice(i,i+3).every(x=>Math.abs(x)<=.500001))
+      assert.ok(Math.abs(Math.hypot(...a.slice(i+3,i+6))-1)<1e-5)
+   }
+ }
+})
+test('Photographic route covers each motif once and respects the current room',()=>{
+ const stamps=new Set()
+ let item=motif(spawn())
+ assert.equal(item.slug,'galerie')
+ for(const p of [places[0],places[1],places[10]])assert.ok(motif(p))
+ for(let i=0;i<stops.length;i++){
+   stamps.add(item.slug)
+   item=nextStop(item,stamps)
+ }
+ assert.equal(item,undefined)
+ assert.equal(stamps.size,10)
+ const b=named(84141647),m=study(b,3)
+ const at=k=>homeSpawn(b,3,m.rooms.find(r=>r.k===k))
+ assert.equal(motif(at('flat')).slug,'wohnung')
+ assert.equal(motif(at('kitchen')),undefined)
+})
+test('Television interaction checks sight direction, range and room',()=>{
+ const b=named(84141647),c=study(b,3).rooms.filter(r=>r.k==='flat')[1]
+ const p={...homeSpawn(b,3,c),yaw:-2.045,pitch:-.4}
+ const receivers=buildHome(b.key,3,0).barriers.receivers
+ assert.equal(receiverInView(p,receivers)?.room,c)
+ assert.equal(receiverInView({...p,yaw:p.yaw+Math.PI},receivers),undefined)
+ assert.equal(receiverInView({...p,x:c.r+1},receivers),undefined)
+})

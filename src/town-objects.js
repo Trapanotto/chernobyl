@@ -1,6 +1,6 @@
 // Instanced period furnishings. Placement stays deterministic across epochs.
 import {surface as s,lit,tint} from './geometry.js'
-import {sin,cos,PI,rot,rng} from './math.js'
+import {sin,cos,PI,rot,rng,add,transform} from './math.js'
 const H=PI/2
 const wood=s(0x693d27,27,.43,.18,.284),oak=s(0xb18353,27,.41,.19,.446)
 const paper=s(0xe7e2cd,3,.719,.056,.58),ink=s(0x292a26,2,.54,.33,.4)
@@ -11,6 +11,7 @@ const textile=s(0xb59f80,28,.83,.051,.78),velvet=s(0x711e21,28,.83,.06,.71)
 const fabric=[0x8d5434,0x53655d,0x7c3f2c,0x836e47,0x496974,0x946a42,0x954940].map(c=>s(c,28,.78,.04,.33))
 export function furnish(ctx,c,kind){
  const {B,S,C,b,h,m,f,late,obstacles,lamp}=ctx
+ const padded=(...args)=>b.shape('pillow',...args)
  const {w,d,x,z,l,r,t,b:end}=c
  const rnd=rng(m.b.id+c.i*131+f*1131),choice=arr=>arr[Math.floor(rnd()*arr.length)]
  const sofa=choice(fabric),linen=choice([textile,paper,cream]),timber=choice([wood,oak])
@@ -67,7 +68,7 @@ export function furnish(ctx,c,kind){
    B(0,.355,.611,1.947,.106,.932,wood)
    B(0,.477,.611,1.907,.203,.912,paper)
    B(-.994,.585,.611,.088,.661,.952,timber)
-   B(-.69,.638,.611,.449,.155,.71,linen,rot(0,.064,-.116))
+   if(!late)padded(-.69,.638,.611,.449,.155,.71,linen,rot(0,.064,-.116))
    B(.263,.595,.611,1.343,.087,.963,sofa)
    for(let k of [-1,1])B(.267,.491,.611+k*.469,1.337,.213,.054,sofa)
    for(let i=0;i<7;i++)B(.177+i*.079,.64,.611,.031,.012,.945,linen)
@@ -87,15 +88,22 @@ export function furnish(ctx,c,kind){
  function couch(){
    legs(0,.168,.571,1.964,.787)
    B(0,.221,.543,2,.196,.779,wood)
-   B(0,.638,.258,1.971,.703,.174,sofa,rot(0,-.118))
+   const cover=late?textile:sofa
    for(let i of [-1,1]){
-    B(.45*i,.405,.63,.88,.179,.668,sofa)
-    B(.915*i,.56,.61,.159,.284,.741,sofa)
+    padded(.461*i,.688,.272,.977,.679,.28,cover,rot(0,-.118))
+    if(!late||i<0)padded(.45*i,.405,.633,.909,.211,.681,cover)
+    else for(let j=0;j<7;j++)B(.45,.329,.396+j*.083,.817,.033,.048,wood)
+    padded(.915*i,.56,.61,.159,.284,.741,cover)
     B(.91*i,.718,.61,.18,.047,.76,timber)
    }
-   B(-.543,.694,.481,.449,.443,.157,linen,rot(.11,-.319,.16))
+   if(late){
+     B(.413,.168,.967,.648,.026,.24,oak,rot(-.25,.63))
+     for(let j=0;j<7;j++)B(j*.235-.796,1.978,.108,.022,.027,.032,ink)
+     return
+   }
+   padded(-.543,.706,.571,.469,.439,.191,linen,rot(.11,-.319,.16))
    S(0,1.683,.131,2.152,1.109,103+c.i%3)
-   B(.632,.676,.512,.389,.381,.181,tint(sofa,1.4),rot(.085,-.273,-.22))
+   padded(.622,.697,.555,.409,.381,.211,tint(sofa,1.4),rot(.085,-.273,-.22))
    for(let j=0;j<24;j++)B(j*.083-.951,1.106,.134,.017,.055,.02,linen)
  }
  function tv(){
@@ -103,7 +111,11 @@ export function furnish(ctx,c,kind){
    B(0,.48,.474,1.283,.215,.568,wood)
    B(0,.853,.474,.796,.544,.507,oak)
    B(0,.854,.743,.771,.508,.055,ink)
-   B(-.063,.851,.783,.562,.426,.04,s(0x424e48,2,.175,.58,.224))
+   const position=add(b.origin,transform(b.axes,[-.063,.851,.803]))
+   ctx.receivers.push({position,normal:b.axes[2],room:c})
+   B(-.063,.851,.783,.562,.426,.04,s(0x394747,30,.175,.47,.224))
+   for(let j=0;j<5;j++)B(.308,.659+j*.018,.786,.102,.006,.024,iron)
+   B(.31,1.035,.781,.084,.022,.013,brass)
    for(let i of [-1,1])C(.306,.845+i*.097,.782,.043,.041,brass,rot(0,H))
    for(let i of [-1,1])b.link([.1,1.12,.438],[.119+i*.28,1.523,.4],.012,iron)
  }
@@ -285,9 +297,15 @@ export function furnish(ctx,c,kind){
    }
  }
  if(['flat','bed','hotel'].includes(kind)&&w>2.4&&d>2.52){
-    S(x,.009,z,Math.min(w*.49,2.147),Math.min(d*.61,1.62),103+(1+f%2+c.i)%3,rot(0,-H))
+    if(!late)S(x,.009,z,Math.min(w*.49,2.147),Math.min(d*.61,1.62),103+(1+f%2+c.i)%3,rot(0,-H))
     for(const w of wall)if(w.window&&w.len>2){
       b.group(w.x,0,w.z,rot(w.a),()=>{
+       if(late){
+          b.group(-.295,.968,.173,rot(.51,0,H),()=>{
+            C(0,0,0,.077,.117,wood);C(0,.059,0,.089,.022,oak)
+          })
+          return
+       }
        if(kind==='flat'){
          const spines=[red,blue,oak]
          for(let j=0;j<3;j++){

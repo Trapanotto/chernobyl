@@ -1,4 +1,5 @@
-import {buildHome,homeSpawn,homeLeaves,homeAction,crossFlight} from './homes.js'
+import {createComparison} from './comparison.js'
+import {buildHome,homeSpawn,homeLeaves,homeAction,crossFlight,receiverInView} from './homes.js'
 import {named,study,floorTitle,featured} from './town-plans.js'
 import {showHomes} from './house-map.js'
 import {drawBlock,drawCity,navigation} from './atlas.js'
@@ -27,14 +28,56 @@ async function start(){
  const renderer=await createRenderer(canvas,p=>$('#loading i').style.width=p*100+'%',look)
  const map=$('#plan'),mini=$('#mini'),updateMini=createMinimap($('#radar'))
  const sound=new Soundscape(),keys=new Set()
+ let tv=null
  let plots,day=true,player=spawn(),era=0,barriers,torch=false,lastLocation='',statusTimer,noticeTimer,last=0,elapsed=0
+ const rememberedDoors=new Map()
  let open=[],target=[],activeDoors=[],lights,previous=''
  const indoors=()=>player.house!=null
  const home=()=>blocks[player.house]
  const scene=()=>indoors()?'house'+player.house+'-'+player.floor:player.city?'city':player.site?'yard':player.plan!=null?'floor'+player.plan:'route'
- const activeLeaves=()=>indoors()?homeLeaves(study(home(),player.floor),open,era):player.site?{sets:{}}:player.plan!=null?leaves(levels[player.plan],open,era):doorLeaves(open,era)
+ const activeLeaves=(n=era)=>indoors()?homeLeaves(study(home(),player.floor),open,n):player.site?{sets:{}}:player.plan!=null?leaves(levels[player.plan],open,n):doorLeaves(open,n)
+ const stage=n=>renderer.world(()=>indoors()?buildHome(player.house,player.floor,n):player.city?buildCity(n):player.site?buildSite(n):player.plan!=null?buildBlock(player.plan,n):buildWorld(n),player.city?n===2:null)
+ const zone=()=>indoors()?3:player.plan!=null?1:player.city?2:0
+ const dialog=$('#compare')
+ function photograph(left,right){
+   // Freeze the actual viewpoint, including the height on stairs. Rebuild
+   // only render data. Walk state, lamp switch, open doors and audio stay live.
+   const [eye,dir,roll=0]=camera(player,look.bodycam,look.motion)
+   try{
+     for(const [n,picture] of [[0,left],[2,right]]){
+       const data=stage(n)
+       if(tv&&n===0)data.barriers.lamps.screen=[...tv.position,1]
+       renderer.doors(activeLeaves(n),true)
+       renderer.resetExposure()
+       for(let j=0;j<4;j++)renderer.render(eye,dir,n,torch,elapsed,1/60,look.bodycam,roll,!!player.site,true,zone(),data.barriers.lamps)
+       picture.width=canvas.width;picture.height=canvas.height
+       picture.getContext('2d').drawImage(canvas,0,0)
+     }
+   }finally{
+     stage(era)
+     renderer.doors(activeLeaves(),true)
+     renderer.resetExposure()
+   }
+ }
+ const comparison=createComparison(dialog,photograph,item=>{
+   arrival(item.slug)
+   try{history.replaceState(null,'','#'+item.slug)}catch{}
+   note(item.name+' · X für den Zeitvergleich')
+ })
+ function compare(){
+   if(dialog.open)return comparison.close()
+   panel.hidden=guide.hidden=map.hidden=true
+   if(playing())document.exitPointerLock()
+   keys.clear()
+   comparison.open(player,locationName(player,era))
+ }
+ $('#openCompare').onclick=compare
  function interaction(){
-   if(indoors())return homeAction(player)
+   if(indoors()){
+     const set=receiverInView(player,barriers.receivers)
+     if(set)return era===2?'deadTV':tv===set?'tvOff':'tvOn'
+     return homeAction(player)
+   }
    if(player.plan!=null){
      if(player.plan===9&&player.x>-19.65&&player.x< -18&&Math.abs(player.z+3.55)<1.48&&Math.sin(player.yaw)>.2)return 'toHall'
      const c=roomAt(player)
@@ -59,22 +102,24 @@ async function start(){
  function change(n,resetLight=true){
   era=n
   if(resetLight)day=era!==1
-  const world=indoors()?buildHome(player.house,player.floor,era):player.city?buildCity(era):player.site?buildSite(era):player.plan!=null?buildBlock(player.plan,era):buildWorld(era)
+  const world=stage(n)
   if(scene()!==previous){
+    if(previous.startsWith('house'))rememberedDoors.set(previous,target.slice())
     previous=scene()
     activeDoors=indoors()?study(home(),player.floor).doors:player.plan!=null?levels[player.plan].openings:player.site?[]:doors
-    open=activeDoors.map(d=>d.free?1:0);target=open.slice()
+    open=rememberedDoors.get(previous)?.slice()||activeDoors.map(d=>d.free?1:0);target=open.slice()
   }
   $('#credit').hidden=!player.city&&!indoors()
   $('#openLevels').innerHTML=player.city||indoors()?'<kbd>U</kbd>Gebäude':'<kbd>P</kbd>Rundgang'
+  tv=null;sound.television(null)
   lights=world.barriers.lamps
   plots=world.plots
-  renderer.world(world.batch);barriers=world.barriers
+  barriers=world.barriers
   renderer.doors(activeLeaves(),true)
   player.y=height(player,era)
   sound.switch(era,player.site,scene())
   lastLocation=''
-  $('#date').textContent=dates[era][0];$('#state').textContent=dates[era][1]
+  $('#date').textContent=dates[era][0];$('#state').textContent=era===2&&(indoors()||player.city)?'Prypjat · 33 Jahre später':dates[era][1]
   status()
  }
  function jump(i){
@@ -128,12 +173,12 @@ async function start(){
    showAtlas(indoors()?'homes':player.city?'city':player.plan!=null?'block':'yard')
  }
  // Share a viewpoint without overriding camera preferences or acquiring the mouse.
- function arrival(){
-  const slug=location.hash.slice(1)
+ function arrival(slug=location.hash.slice(1)){
+  if(dialog.open)dialog.close()
   const landmark={'prypjat':1,'prypjat-2019':1,zentrum:0,busbahnhof:10,stadion:5}
   const dest=Object.hasOwn(landmark,slug)?places[landmark[slug]]:null
   player=spawn()
-  const homes={schwimmbad:[0,0,'pool'],energetik:[1,0,'cinema'],polissja:[2,0,'foyer'],wohnung:[3,3,'flat'],kino:[4,0,'cinema'],cafe:[5,0,'cafe'],klinik:[6,1,'ward'],schule:[7,1,'class']}
+  const homes={schwimmbad:[0,0,'pool'],energetik:[1,0,'cinema'],polissja:[2,0,'foyer'],wohnung:[3,3,'flat'],fernseher:[3,3,'flat'],kino:[4,0,'cinema'],cafe:[5,0,'cafe'],klinik:[6,1,'ward'],schule:[7,1,'class']}
   const room=homes[slug.replace(/-2019$/,'')]
   if(Array.isArray(room)){
     const b=named(featured[room[0]])
@@ -141,7 +186,8 @@ async function start(){
     const c=room[2]==='flat'?list[1]:list[0]
     Object.assign(player,homeSpawn(b,room[1],c))
     if(c?.k==='cafe')Object.assign(player,{x:c.x,z:c.b-.91,yaw:-.581,pitch:-.097})
-    if(c?.k==='flat')Object.assign(player,{x:c.l+.72,z:c.t+.72,yaw:2.17,pitch:-.208})
+    if(slug==='fernseher')Object.assign(player,{yaw:-2.045,pitch:-.4})
+    else if(c?.k==='flat')Object.assign(player,{x:c.l+.72,z:c.t+.72,yaw:2.17,pitch:-.208})
   }else if(dest)Object.assign(player,dest)
   else if(slug==='pumpensaal'){
    const deck=levels.findIndex(f=>f.h===12.5)
@@ -156,15 +202,24 @@ async function start(){
   if(slug==='gelaende')showAtlas('yard')
  }
  arrival()
- window.addEventListener('hashchange',arrival)
+ window.addEventListener('hashchange',()=>arrival())
  async function enter(){
    guide.hidden=map.hidden=panel.hidden=true
    sound.start()
    try{await canvas.requestPointerLock()}catch{note('Erneut klicken, um die Maus zu aktivieren')}
  }
- const actions={street:'Zurück auf die Straße',storeys:'Etage wählen',house:'Gebäude betreten',toPlans:'Block 4 · Zum Transportgang',toHall:'Zur Reaktorhalle',archive:'Aufzug · Planebene wählen',works:'Zum Kraftwerk',town:'Nach Prypjat',main:'Zum Goldenen Korridor',forecourt:'Zum Vorplatz',gate:'Eingang · Block 3',outside:'Zum Gelände',machines:'Zur Maschinenhalle',turbine:'Zum Goldenen Korridor',lift:'Aufzug · Etage wählen'}
+ const actions={tvOff:'Fernseher ausschalten',tvOn:'Fernseher einschalten',deadTV:'Fernseher · kein Strom',street:'Zurück auf die Straße',storeys:'Etage wählen',house:'Gebäude betreten',toPlans:'Block 4 · Zum Transportgang',toHall:'Zur Reaktorhalle',archive:'Aufzug · Planebene wählen',works:'Zum Kraftwerk',town:'Nach Prypjat',main:'Zum Goldenen Korridor',forecourt:'Zum Vorplatz',gate:'Eingang · Block 3',outside:'Zum Gelände',machines:'Zur Maschinenhalle',turbine:'Zum Goldenen Korridor',lift:'Aufzug · Etage wählen'}
  function door(){
    const action=interaction()
+   if(action==='deadTV')return note('Das Gerät hat keinen Strom.')
+   if(action==='tvOn'||action==='tvOff'){
+     const set=receiverInView(player,barriers.receivers)
+     tv=tv===set?null:set
+     lights.screen=tv?[...tv.position,1]:null
+     sound.television(tv?.position)
+     sound.burst(740,.104,.42,0,set.position)
+     return
+   }
    if(action==='house'){
      const b=nearbyHouse(player)
      sound.door([player.x,1.36,player.z])
@@ -196,7 +251,7 @@ async function start(){
  }
  $('#openLight').onclick=$('#closeLight').onclick=optics
  $('#backToView').onclick=enter
- function help(){map.hidden=panel.hidden=true;guide.hidden=!guide.hidden;keys.clear()}
+ function help(){if(playing())document.exitPointerLock();map.hidden=panel.hidden=true;guide.hidden=!guide.hidden;keys.clear()}
  $('#openBlock').onclick=()=>showAtlas('block')
  $('#openCity').onclick=()=>showAtlas('city')
  $('#openPlan').onclick=plan;mini.onclick=plan
@@ -215,11 +270,20 @@ async function start(){
   player.pitch=clamp(player.pitch-e.movementY*.002,-1.5,1.5)
  })
  document.addEventListener('keydown',e=>{
+  if(dialog.open){
+    if(e.code==='KeyX'&&!e.repeat)comparison.close()
+    return
+  }
   if(e.target.tagName==='INPUT'&&e.target.type==='search'){
-    if(e.code==='Escape')e.target.blur()
+    if(e.code==='Escape'){
+      e.preventDefault()
+      if(e.target.value){e.target.value='';e.target.oninput()}
+      else{e.target.blur();map.hidden=true}
+    }
     return
   }
   if(e.altKey||e.ctrlKey||e.metaKey||e.repeat)return
+  if(e.code==='KeyX'){e.preventDefault();compare();return}
   if(e.code==='KeyI'){optics();return}
   if(!panel.hidden){
     if(e.code==='Escape')panel.hidden=true
@@ -270,7 +334,12 @@ async function start(){
    else sound.ctx?.resume()
  })
  document.addEventListener('keyup',e=>keys.delete(e.code))
+ let lastMapFrame=-Infinity
  function tick(now){
+  if(dialog.open){last=now;requestAnimationFrame(tick);return}
+  // No active controls behind a modal. Only refresh the obscured view at 8 Hz.
+  if((!map.hidden||!guide.hidden)&&now-lastMapFrame<125){requestAnimationFrame(tick);return}
+  lastMapFrame=now
   const dt=clamp((now-last)/1000,.0001,.08)
   elapsed+=dt;last=now
   let changed=false
@@ -303,7 +372,7 @@ async function start(){
   $('#use').hidden=!(action||facing)||!guide.hidden||!map.hidden||!panel.hidden
   if(action||i>=0)$('#use span').textContent=action==='house'?nearbyHouse(player).title+' · Eintreten':action?actions[action]:target[i]?'Tür schließen':indoors()||player.plan!=null?'Tür öffnen':i===2?'Goldener Korridor':i===0?(player.z<22?'Zum Treppenhaus':'Zur Reaktorhalle'):'Tür öffnen'
   if(!mini.hidden&&map.hidden&&guide.hidden)updateMini(player,barriers,open,plots,era,now)
-  renderer.render(eye,dir,era,torch,elapsed,dt,look.bodycam,roll,!!player.site,day,indoors()?3:player.plan!=null?1:player.city?2:0,lights)
+  renderer.render(eye,dir,era,torch,elapsed,dt,look.bodycam,roll,!!player.site,day,zone(),lights)
   requestAnimationFrame(tick)
  }
  tick(performance.now())

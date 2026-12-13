@@ -542,13 +542,13 @@ export function buildCity(era){
    const close=Math.abs(x)<320&&z> -540&&z<150
    const w=.45+scatter()*.334,dx=(scatter()-.5)*.147*h,dz=(scatter()-.5)*.137*h
    const mat=scatter()<.23?concrete:bark
-   L([x,-.1,z],[x+dx,h*.77,z+dz],.118+h*.023,mat)
+   L([x,-.1,z],[x+dx,h*.77,z+dz],.118+h*.023,mat,0,'trunk')
    if(close){
      for(let j=0;j<6;j++){
       const a=j*2.398+scatter()*.61,t=.21+scatter()*.176,up=.47+(.46*j/6)+scatter()*.09
       const u=cos(a)*h*w*t,v=sin(a)*h*w*t
-      L([x+dx*.49,h*(up-.26),z+dz*.49],[x+dx+u,up*h,z+dz+v],.067+.009*h,mat)
-      L([x+dx*.88+u*.73,h*(up-.077),z+dz*.88+v*.73],[x+dx+u*1.51,h*(up+.025),z+dz+v*1.51],.052,bark)
+      L([x+dx*.49,h*(up-.26),z+dz*.49],[x+dx+u,up*h,z+dz+v],.067+.009*h,mat,0,'twig')
+      L([x+dx*.88+u*.73,h*(up-.077),z+dz*.88+v*.73],[x+dx+u*1.51,h*(up+.025),z+dz+v*1.51],.052,bark,0,'twig')
       const size=(.343+scatter()*.319)*h
       S(x+dx+u,up*h,z+dz+v,w*size*1.33,size,28+(j%4),rot(a+.236,.51*scatter()-.253))
      }

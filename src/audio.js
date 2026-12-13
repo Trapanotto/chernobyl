@@ -56,6 +56,14 @@ export class Soundscape {
    this.hiss(this.dwelling,322,.037)
    this.hiss(this.dwelling,1650,.015,[3,1.1,-3])
    this.hiss(this.dwelling,480,.027,[-8,1.3,8])
+   this.signal=c.createGain()
+   this.signal.gain.value=0
+   this.speaker=this.spatial([0,0,0])
+   this.signal.connect(this.speaker).connect(bus)
+   this.hiss(this.signal,2410,.082)
+   this.tone(this.signal,100,.027)
+   this.tone(this.signal,993,.006)
+   this.television(this.activeTV)
    this.motors=c.createGain()
    this.motors.connect(bus);this.motors.connect(this.reverb)
    for(const z of [-30.5,30.5])for(let i=0;i<4;i++){
@@ -95,6 +103,12 @@ export class Soundscape {
    l['forward'+'XYZ'[i]].setTargetAtTime(dir[i],c.currentTime,.024)
   }
   this.reverb.gain.setTargetAtTime(site?.035:this.scene.startsWith('house')?.115:eye[1]< -36?.46:eye[1]<0||eye[2]>22?.17:.29,c.currentTime,.13)
+ }
+ television(at){
+   this.activeTV=at
+   if(!this.ctx)return
+   if(at)for(let i=0;i<3;i++)this.speaker['position'+'XYZ'[i]].value=at[i]
+   this.signal.gain.setTargetAtTime(at?1:0,this.ctx.currentTime,.041)
  }
  volume(){
   if(this.ctx)this.bus.gain.setTargetAtTime(this.muted?0:.77,this.ctx.currentTime,.09)

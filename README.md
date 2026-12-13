@@ -4,6 +4,18 @@
 
 **Direkte Einstiege** · [Block 4](https://trapanotto.github.io/chernobyl/#block-4) · [Pumpensaal](https://trapanotto.github.io/chernobyl/#pumpensaal) · [Kraftwerksgelände](https://trapanotto.github.io/chernobyl/#gelaende) · [Stadtplan](https://trapanotto.github.io/chernobyl/#stadtplan) · [Riesenrad 1986](https://trapanotto.github.io/chernobyl/#prypjat) · [Riesenrad 2019](https://trapanotto.github.io/chernobyl/#prypjat-2019)
 
+[Analyse von Grafik, Bedienung und Leistung](ANALYSE.md)
+
+## Zeitvergleich und Fototour
+
+Öffne die [Schwimmhalle](https://trapanotto.github.io/chernobyl/#schwimmbad) und drücke **X**. Ziehe die Trennlinie mit der Maus oder verschiebe sie mit den Pfeiltasten. Beide Bilder verwenden dieselbe Kameraposition und Blickrichtung bei Tageslicht. Links siehst du den 25. April 1986, rechts das Modell von 2019. Mit **X** oder **Esc** kehrst du zu deinem vorherigen Zeitstand zurück.
+
+[![Geteilter Blick auf das Schwimmbecken in zwei Zeitständen](dist/Zeitvergleich.jpg)](https://trapanotto.github.io/chernobyl/#schwimmbad)
+
+Über die Bildleiste kannst du zehn Orte ansteuern. Gehe dort frei umher, suche dir einen Bildausschnitt und drücke **X**. **Ins Album** speichert ein kleines Vorschaubild pro Motiv im lokalen Browserspeicher, sofern dieser verfügbar ist. Ein Klick auf den Eintrag führt zum Ausgangspunkt des Motivs. **Bild speichern** lädt den gewählten Bildvergleich in Renderauflösung mit Ortsangabe als JPEG herunter. Es werden keine Bilder an einen Server übertragen.
+
+Probiere auch den [Röhrenfernseher](https://trapanotto.github.io/chernobyl/#fernseher). Schau auf das Gerät und drücke **E**. Das [Testbild](dist/Fernseher.jpg) und der Ton sind szenische Ergänzungen. 2019 ist das Gerät im Modell stromlos.
+
 ## Prypjat von innen
 
 [Gebäude und Etagen durchsuchen](https://trapanotto.github.io/chernobyl/#gebaeude) · [Schwimmhalle](https://trapanotto.github.io/chernobyl/#schwimmbad) · [Kulturpalast Energetik](https://trapanotto.github.io/chernobyl/#energetik) · [Hotel Polissja](https://trapanotto.github.io/chernobyl/#polissja) · [Wohnung](https://trapanotto.github.io/chernobyl/#wohnung) · [Schule](https://trapanotto.github.io/chernobyl/#schule) · [Poliklinik](https://trapanotto.github.io/chernobyl/#klinik) · [Café](https://trapanotto.github.io/chernobyl/#cafe) · [Kino Prometej](https://trapanotto.github.io/chernobyl/#kino)
@@ -20,7 +32,7 @@ Das Stadtmodell enthält 702 geschlossene Gebäudeumrisse mit insgesamt 1.966 be
 | --- | --- |
 | ![Große Schwimmhalle mit Sprungturm](dist/Schwimmhalle.jpg) | ![Leeres Schwimmbecken](dist/Schwimmhalle-2019.jpg) |
 | ![Kulturpalast Energetik](dist/Energetik.jpg) | ![Rezeption im Hotel Polissja](dist/Polissja.jpg) |
-| ![Wohnzimmer](dist/Wohnung.jpg) | ![Klassenzimmer](dist/Schule.jpg) |
+| [![Wohnzimmer](dist/Wohnung.jpg)](dist/Wohnung-2019.jpg) | ![Klassenzimmer](dist/Schule.jpg) |
 | ![Café Prypjat](dist/Cafe.jpg) | ![Krankenzimmer](dist/Poliklinik.jpg) |
 
 ## Orientierung
@@ -42,7 +54,7 @@ Unter der Galerie führt die mit „КОРИДОР“ beschriftete Tür neben de
 
 ## Rundgang
 
-Du startest auf der Galerie. **I** öffnet [Kamera und Licht](dist/Kamera.jpg). Hier kannst du Bildwinkel, Schrittbewegung, Korn, Belichtung, Seitenlicht, Lichtstrahlen, indirektes Licht und Lichtschein einstellen. Der Browser speichert die Einstellungen lokal, sofern lokaler Speicher verfügbar ist. „Zurücksetzen“ stellt die Ausgangswerte wieder her.
+Du startest auf der Galerie. **I** öffnet [Kamera und Licht](dist/Kamera.jpg). Hier kannst du Renderauflösung, Bildwinkel, Schrittbewegung, Korn, Belichtung, Seitenlicht, Lichtstrahlen, indirektes Licht und Lichtschein einstellen. Der Browser speichert die Einstellungen lokal, sofern lokaler Speicher verfügbar ist. „Zurücksetzen“ stellt die Ausgangswerte wieder her.
 
 Mit **B** wechselst du zwischen einer dezenten Bodycam und ruhiger Augenhöhe. Für einen ganz ruhigen Blick wähle „Augenhöhe“ und setze „Schrittbewegung“ auf 0 %. Mit **P** öffnest du die [Etagenübersicht](dist/Etagen.jpg). Du kannst neun Ebenen und acht weitere Ziele anwählen. Klicke anschließend wieder ins Bild.
 
@@ -72,11 +84,12 @@ Die Minimap oben links dreht sich mit dem Blick. Der gelbe Pfeil zeigt deinen St
 | K | Karte, Standortwahl, Messwerkzeug und Quellen |
 | N | Minimap ein- und ausblenden |
 | G | Zur Nordseite von Block 4 |
-| L | Draußen zwischen Tag und Nacht wechseln |
+| L | In Prypjat und auf dem Kraftwerksgelände zwischen Tag und Nacht wechseln |
 | W A S D | Gehen |
 | Maus oder Pfeiltasten | Umsehen |
 | Umschalt | Schneller gehen |
-| E | Tür bedienen, Etage am Aufzug wählen oder Gebäude wechseln |
+| E | Tür, Aufzug, Gebäudeeingang oder Fernseher bedienen |
+| X | Bildvergleich und Fototour öffnen oder schließen |
 | F | Taschenlampe umschalten |
 | T | Zum nächsten Zeitstand wechseln |
 | 1 · 2 · 3 | 25. April 1986, 26. April 1986 oder 2019 |
@@ -115,6 +128,10 @@ Als visuelle Vorlagen dienten die [Fotogalerie des Kraftwerks](https://chnpp.gov
 Der [Zentralplatz](dist/Zentralplatz.jpg), das Riesenrad, das Stadion und weitere markante Bauten haben eigene Modelle. Der übrige Stadtraum nutzt 755 Umrisse und 628 Weg- und Straßenabschnitte aus [OpenStreetMap](https://www.openstreetmap.org/copyright) mit vereinfachten Fassaden. Die drei Zeitstände teilen sich dieselbe heutige Kartengrundlage.
 
 ## Technik
+
+**Leistung** · Bei niedrigeren Bildraten kannst du unter **I** die Renderauflösung zunächst auf 75 % setzen. Das reduziert die Anzahl der Bildpunkte um etwa 44 %. Die Bedienelemente bleiben in voller Auflösung. Für feinere Kanten sind bis zu 125 % möglich. 100 % entspricht der Standardauflösung der Engine mit höchstens rund 2,41 Millionen Bildpunkten.
+
+Die Engine fasst nahe Instanzen räumlich zusammen und prüft ihre Sichtbarkeit pro Kamera und Schattenkarte. Sie speichert die beiden statischen Varianten von Prypjat nach dem ersten Besuch im Grafikspeicher. Das beschleunigt die Rückkehr aus Innenräumen und den Zeitwechsel und belegt zusätzlichen Grafikspeicher. Hinter Karte und Hilfe wird die 3D-Ansicht auf höchstens acht Bilder pro Sekunde begrenzt. Im Zeitvergleich ruht die laufende 3D-Ansicht.
 
 Die eigene WebGL2-Engine verwendet instanzierte Geometrie, Materialien mit Normalen- und Rauheitskarten, Schattenkarten, eine Spiegelkamera für horizontale Flächen und eine Tiefenkarte für die Umgebungsverdeckung. Lichtstreuung und Rauch werden entlang des Sichtstrahls berechnet. Die Kamera passt die Belichtung anhand der Bildhelligkeit an. Die Bodycam sitzt auf 1,49 m, die Augenhöhe auf 1,65 m. Die Bodycam startet mit 29 % Objektiveffekt, 28 % Schrittbewegung und 14 % Bildkorn. In der intakten Halle fällt warmes Seitenlicht durch die hohen Fenster. Eine gerichtete Schattenkarte berücksichtigt dabei Maschinen, Stege und Einbauten. Die Lichtstimmung orientiert sich am [Afterlight-Rundgang](https://afterlight-piscine-des-ormes.openai.chatgpt.site/). Bei ruhiger Kamera werden versetzte Abtastungen über mehrere Bilder kombiniert. Der Ton wird mit Web Audio synthetisiert.
 

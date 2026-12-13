@@ -108,6 +108,10 @@ export function drawBlock(root,p,era,travel,select,index,ride=false){
 const lines=(list,cls)=>'<path class="'+cls+'" d="'+list.map(p=>'M'+p.join(' ')+'Z').join('')+'"/>'
 const format=p=>p.map(Math.round).join(' ')
 const offset=(p,a,b)=>p.map((n,i)=>n+(i%2?b:a))
+const miniRoads=roads.map(([width,q])=>{
+ const xs=q.filter((_,i)=>!(i%2)),zs=q.filter((_,i)=>i%2)
+ return {width,q,l:Math.min(...xs),r:Math.max(...xs),t:Math.min(...zs),b:Math.max(...zs)}
+})
 export function cityMini(g,p){
  const draw=(q,fill,line,w=1)=>{
    g.beginPath();g.moveTo(q[0],q[1]);for(let i=2;i<q.length;i+=2)g.lineTo(q[i],q[i+1])
@@ -115,7 +119,7 @@ export function cityMini(g,p){
    if(line){g.strokeStyle=line;g.lineWidth=w;g.stroke()}
  }
  for(const q of water)draw(q,'#265062')
- for(const [width,q] of roads)draw(q,null,'#6e817e',Math.max(width,2))
+ for(const {width,q,l,r,t,b} of miniRoads)if(l<p.x+156&&r>p.x-156&&t<p.z+156&&b>p.z-156)draw(q,null,'#6e817e',Math.max(width,2))
  for(const a of blocks)if(a.l<p.x+215&&a.r>p.x-215&&a.t<p.z+215&&a.b>p.z-215){
    draw(a.p,'#879893','#afbfb5')
    if(a.entry){

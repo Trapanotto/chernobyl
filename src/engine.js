@@ -1,3 +1,4 @@
+import {partition,visible} from './visibility.js'
 import {radiance,panorama} from './sky.js'
 import {closestFloor} from './levels.js'
 import {meshes} from './geometry.js'
@@ -10,22 +11,41 @@ export async function createRenderer(canvas,progress,look){
  if(!gl||!gl.getExtension('EXT_color_buffer_float'))throw Error('WebGL2 mit HDR-Unterstützung wird benötigt. Bitte Hardwarebeschleunigung aktivieren.')
  const {TEXTURE_2D:D,TEXTURE_2D_ARRAY:A,FRAMEBUFFER:FB,ARRAY_BUFFER:BUF,DEPTH_ATTACHMENT:DEP,COLOR_ATTACHMENT0:RGB}=gl
  const anis=gl.getExtension('EXT_texture_filter_anisotropic')
+ // Queue the entire shader graph first. Waiting on each individual
+ // compile here used to delay the first texture request.
+ const parallel=gl.getExtension('KHR_parallel_shader_compile')
+ const pending=[]
  function program(v,f){
-  const program=gl.createProgram()
-  for(const [type,src] of [[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){
-   const sh=gl.createShader(type)
-   gl.shaderSource(sh,src);gl.compileShader(sh)
-   if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh))
-   gl.attachShader(program,sh);gl.deleteShader(sh)
-  }
-  gl.linkProgram(program)
-  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program))
-  const loc={}
-  for(let i=0;i<gl.getProgramParameter(program,gl.ACTIVE_UNIFORMS);i++){
-   const n=gl.getActiveUniform(program,i).name
-   loc[n.replace('[0]','')]=gl.getUniformLocation(program,n)
-  }
-  return {program,loc}
+   const program=gl.createProgram(),shaders=[],loc={}
+   for(const [type,src] of [[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){
+     const sh=gl.createShader(type)
+     gl.shaderSource(sh,src);gl.compileShader(sh)
+     gl.attachShader(program,sh);shaders.push(sh)
+   }
+   gl.linkProgram(program)
+   pending.push({program,shaders,loc})
+   return {program,loc}
+ }
+ async function finishPrograms(){
+   if(parallel){
+     while(pending.some(({program})=>!gl.getProgramParameter(program,parallel.COMPLETION_STATUS_KHR))){
+       if(gl.isContextLost())throw Error('Die Verbindung zur Grafikkarte wurde unterbrochen.')
+       await new Promise(resolve=>setTimeout(resolve,12))
+     }
+   }
+   for(const {program,shaders,loc} of pending){
+     if(!gl.getProgramParameter(program,gl.LINK_STATUS)){
+       const details=shaders.map(sh=>gl.getShaderInfoLog(sh)).filter(Boolean)
+       throw Error(details.join('\n')||gl.getProgramInfoLog(program))
+     }
+     for(const sh of shaders)gl.deleteShader(sh)
+     const count=gl.getProgramParameter(program,gl.ACTIVE_UNIFORMS)
+     for(let i=0;i<count;i++){
+       const n=gl.getActiveUniform(program,i).name
+       loc[n.replace('[0]','')]=gl.getUniformLocation(program,n)
+     }
+   }
+   pending.length=0
  }
  const programs={}
  for(const name of ['depth','material','air','bloom','adapt','final','present'])programs[name]=program(['depth','material'].includes(name)?shader.vertex:shader.quad,shader[name])
@@ -36,31 +56,37 @@ export async function createRenderer(canvas,progress,look){
   gl.bindBuffer(BUF,buffer);gl.bufferData(BUF,new Float32Array(points),gl.STATIC_DRAW)
   geo[name]={buffer,count:points.length/11}
  }
- function upload(batch){
+ function upload(batch,tile=0){
    const parts=[]
    for(const [name,arr] of Object.entries(batch.sets)){
-    const vao=gl.createVertexArray(),buf=gl.createBuffer()
-    gl.bindVertexArray(vao)
-    const {buffer,count}=geo[name]
-    gl.bindBuffer(BUF,buffer)
-    for(let j=0;j<4;j++){
-      gl.enableVertexAttribArray(j)
-      gl.vertexAttribPointer(j,j===3?2:3,gl.FLOAT,false,44,j*12)
-    }
-    gl.bindBuffer(BUF,buf);gl.bufferData(BUF,new Float32Array(arr),gl.STATIC_DRAW)
-    for(let j=4;j<9;j++){
-     gl.enableVertexAttribArray(j);gl.vertexAttribPointer(j,4,gl.FLOAT,false,80,(j-4)*16);gl.vertexAttribDivisor(j,1)
-    }
-    gl.bindVertexArray(null)
-    parts.push({buf,vao,count,instances:arr.length/20})
+     const grouped=tile&&arr.length>50000&&name!=='patch'&&!name.startsWith('stone')
+     const {data,groups}=grouped?partition(arr,tile):{data:new Float32Array(arr),groups:[{start:0,size:arr.length/20}]}
+     const buf=gl.createBuffer(),{buffer,count}=geo[name]
+     gl.bindBuffer(BUF,buf);gl.bufferData(BUF,data,gl.STATIC_DRAW)
+     for(const g of groups){
+       const vao=gl.createVertexArray()
+       gl.bindVertexArray(vao)
+       gl.bindBuffer(BUF,buffer)
+       for(let j=0;j<4;j++){
+         gl.enableVertexAttribArray(j)
+         gl.vertexAttribPointer(j,j===3?2:3,gl.FLOAT,false,44,j*12)
+       }
+       gl.bindBuffer(BUF,buf)
+       for(let j=4;j<9;j++){
+         gl.enableVertexAttribArray(j);gl.vertexAttribPointer(j,4,gl.FLOAT,false,80,g.start*4+(j-4)*16);gl.vertexAttribDivisor(j,1)
+       }
+       parts.push({buf:g.start===0?buf:null,vao,count,instances:g.size,box:grouped?g:null})
+     }
+     gl.bindVertexArray(null)
    }
    return parts
  }
  function release(parts){
-   for(const p of parts){gl.deleteBuffer(p.buf);gl.deleteVertexArray(p.vao)}
+   for(const p of parts){if(p.buf)gl.deleteBuffer(p.buf);gl.deleteVertexArray(p.vao)}
  }
- function draw(parts){
-  for(const {vao,count,instances} of parts){
+ function draw(parts,vp){
+  for(const {vao,count,instances,box} of parts){
+   if(box&&!visible(box,vp))continue
    gl.bindVertexArray(vao);gl.drawArraysInstanced(gl.TRIANGLES,0,count,instances)
   }
   gl.bindVertexArray(null)
@@ -82,7 +108,7 @@ export async function createRenderer(canvas,progress,look){
    return tex
  })
  let done=0,bytes
- const total=materials.length*3+2
+ const total=materials.length*3+3
  const skyRequest=fetch(globalThis.embeddedTextures?.[panorama]??'assets/'+panorama).then(async response=>{
    if(!response.ok)throw Error('HDR-Himmel konnte nicht geladen werden.')
    const hdr=globalThis.embeddedTextures?.[panorama]?.startsWith('data:application/gzip;')
@@ -97,7 +123,7 @@ export async function createRenderer(canvas,progress,look){
    gl.texSubImage3D(A,0,0,0,materials.length,1024,1024,1,gl.RGBA,gl.UNSIGNED_BYTE,parquet)
    progress(++done/total)
  })
- await Promise.all([woodRequest,skyRequest,...materials.flatMap((id,k)=>sources.map(async(key,j)=>{
+ await Promise.all([woodRequest,skyRequest,finishPrograms().then(()=>progress(++done/total)),...materials.flatMap((id,k)=>sources.map(async(key,j)=>{
    const img=new Image()
    const filename=id+'_'+key+'.jpg'
    img.src=globalThis.embeddedTextures?.[filename]??'assets/'+filename
@@ -159,7 +185,7 @@ export async function createRenderer(canvas,progress,look){
  const sun=norm([-.58,1,-.32]),yardSun=norm([-.91,.335,-.414]),westLight=norm([-1,1.065,-.718])
  levels.set(product(ortho(56,.4,205),view(add([0,0,21],mul(sun,97)),mul(sun,-1))),32)
  function resize(){
-   const scale=Math.min(devicePixelRatio,Math.sqrt(2410000/(innerWidth*innerHeight)))
+   const scale=Math.min(devicePixelRatio,Math.sqrt(2410000/(innerWidth*innerHeight)))*look.scale
    const W=Math.max(16,Math.floor(innerWidth*scale)),H=Math.max(16,Math.floor(innerHeight*scale))
    if(W===w&&H===h)return
    for(const t of Object.values(targets)){
@@ -234,6 +260,15 @@ export async function createRenderer(canvas,progress,look){
       if(d<dist){dist=d;lamp=a}
     }
   }
+  let windowLight=null
+  if(zone===3){
+    let best=Infinity
+    for(const {room,pos} of lights.windows){
+      if(u<room.l||u>room.r||v<room.t||v>room.b)continue
+      const d=(pos[0]-u)**2+(pos[2]-v)**2
+      if(d<best){windowLight=pos;best=d}
+    }
+  }
   const key=lamp?.join('/')??''
   const relight=lamp&&(bake||lastLamp!==key)
   if(relight)levels.set(product(perspective(2.54,1,.095,19),view(lamp,[0,-1,0],[0,0,-1])),64)
@@ -242,6 +277,8 @@ export async function createRenderer(canvas,progress,look){
   function setup(name,cam=eye){
    const {l,sampler}=use(name)
    gl.uniform1i(l.zone,zone);gl.uniform3fv(l.roomSun,roomSun)
+   gl.uniform4fv(l.dayWindow,windowLight||[0,0,0,0])
+   gl.uniform4fv(l.tvSet,lights?.screen||[0,0,0,0])
    gl.uniform4fv(l.stage,lights?.stage||[0,0,0,0])
    gl.uniform4f(l.optics,lens,look.ev,look.sun,look.shafts)
    gl.uniform2f(l.lightMix,look.bounce,look.glow)
@@ -265,7 +302,7 @@ export async function createRenderer(canvas,progress,look){
     gl.uniform1i(l.daylight,+(!site&&zone===0&&era===0&&i===2))
     gl.framebufferTextureLayer(FB,DEP,maps,0,i);gl.clear(gl.DEPTH_BUFFER_BIT)
     gl.uniformMatrix4fv(l.vp,false,levels.subarray(i*16,i*16+16))
-    draw(scene);draw(dynamic)
+    draw(scene,levels.subarray(i*16,i*16+16));draw(dynamic)
    }
    gl.disable(gl.POLYGON_OFFSET_FILL);bake=false
   }
@@ -281,7 +318,7 @@ export async function createRenderer(canvas,progress,look){
    bind(i?mirror:frame)
    gl.cullFace(i?gl.FRONT:gl.BACK)
    gl.clearColor(.031,.046,.062,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
-   draw(scene);draw(dynamic)
+   draw(scene,mat);draw(dynamic)
    if(!site&&!zone&&!i&&eye[2]<22.5&&eye[1]>0.){
     const fx=setup('specks')
     gl.uniformMatrix4fv(fx.l.vp,false,mat)
@@ -329,5 +366,21 @@ export async function createRenderer(canvas,progress,look){
   ;[targets.next,targets.previous]=[targets.previous,targets.next]
   exposure.reverse()
  }
- return {render,world(batch){samples=0;release(scene);scene=upload(batch);bake=true},doors(batch,settled){samples=0;release(dynamic);dynamic=upload(batch);if(settled)bake=true}}
+ // The city has two static variants. Retain only their GPU buffers, so a
+ // return from any interior needs neither city generation nor another upload.
+ const towns=new Map()
+ let cached=false
+ function world(build,city){
+   if(!cached)release(scene)
+   cached=city!=null
+   let item=towns.get(city)
+   if(!item){
+     const {batch,barriers,plots}=build()
+     item={parts:upload(batch,cached?320:24),barriers,plots}
+     if(cached)towns.set(city,item)
+   }
+   samples=0;scene=item.parts;bake=true
+   return item
+ }
+ return {render,world,resetExposure(){first=true;samples=0},doors(batch,settled){samples=0;release(dynamic);dynamic=upload(batch);if(settled)bake=true}}
 }

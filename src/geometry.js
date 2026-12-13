@@ -17,7 +17,7 @@ export function meshes(){
    }
    return out
  }
- function round(steps,inner=-1){
+ function round(steps,inner=-1,caps=true){
    const out=[]
    for(let i=0;i<steps;i++){
      const v=(j,y=1,r=1,side=0)=>{
@@ -25,6 +25,7 @@ export function meshes(){
        return vertex([x*r*.5,y*.5,z*r*.5],side?[x*side,0,z*side]:[0,y,0],side?[z,0,-x]:[1,0,0],side?j/steps*PI:x*r*.5+.5,side?y*.5+.5:.5-y*z*r*.5)
      }
      out.push(...quad(v(i,-1,1,1),v(i+1,-1,1,1),v(i+1,1,1,1),v(i,1,1,1)))
+     if(!caps)continue
      for(const y of [-1,1]){
        const j=y>0?i:i+1,k=y>0?i+1:i
        if(inner<0) out.push(...v(j,y,0),...v(j,y),...v(k,y))
@@ -55,8 +56,26 @@ export function meshes(){
  }
  for(let i=0;i<3;i++)shapes['stone'+i]=fracture(29+i*907)
  shapes.patch=[[0,0,0],[0,0,1],[1,0,0]].flatMap(p=>vertex(p,[0,1,0],[1,0,0],p[0],p[2]))
+ // A rounded surface with the same unit bounds as the box. Its six
+ // patches meet at shared positions and carry smooth edge normals.
+ shapes.pillow=[]
+ for(const n of [...identity,...identity.map(v=>mul(v,-1))]){
+   const t=n[1]?[1,0,0]:cross([0,1,0],n),b=cross(n,t)
+   function corner(u,v){
+     const q=add(n,add(mul(t,u),mul(b,v)))
+     const a=q.map(x=>Math.max(-.71,Math.min(.71,x)))
+     const normal=norm(sub(q,a))
+     return vertex(add(mul(a,.5),mul(normal,.145)),normal,t,u*.5+.5,v*.5+.5)
+   }
+   const steps=[-1,-.892,-.71,.71,.892,1]
+   for(let i=1;i<steps.length;i++)for(let j=1;j<steps.length;j++){
+     const l=steps[i-1],r=steps[i],a=steps[j-1],z=steps[j]
+     shapes.pillow.push(...quad(corner(l,a),corner(r,a),corner(r,z),corner(l,z)))
+   }
+ }
  shapes.box=cube()
  shapes.sheet=shapes.box.slice(2*66,3*66)
+ shapes.trunk=round(12,-1,false);shapes.twig=round(6,-1,false)
  shapes.pipe=round(10);shapes.tube=round(26);shapes.drum=round(72)
  shapes.rim=round(144,.97);shapes.ring=round(32,.85)
  return shapes
@@ -85,18 +104,23 @@ export class Batch {
    })
  }
  shape(mesh,x,y,z,w,h,d,m,r=identity){
-   const pos=add(this.origin,transform(this.axes,[x,y,z])),basis=this.axes===identity?r:r.map(v=>transform(this.axes,v))
-   const list=this.sets[mesh]??=[]
-   list.push(...mul(basis[0],w),m[4],...mul(basis[1],h),m[5],...mul(basis[2],d),m[6],...pos,m[7],m[0],m[1],m[2],m[3])
+   if(this.axes!==identity){
+     const a=this.axes,o=this.origin
+     const X=o[0]+(a[0][0]*x+a[1][0]*y+a[2][0]*z),Y=o[1]+(a[0][1]*x+a[1][1]*y+a[2][1]*z)
+     z=o[2]+(a[0][2]*x+a[1][2]*y+a[2][2]*z);x=X;y=Y
+     r=r===identity?a:r.map(v=>transform(a,v))
+   }
+   const list=this.sets[mesh]??=[],a=r[0],b=r[1],c=r[2]
+   list.push(a[0]*w,a[1]*w,a[2]*w,m[4],b[0]*h,b[1]*h,b[2]*h,m[5],c[0]*d,c[1]*d,c[2]*d,m[6],x,y,z,m[7],m[0],m[1],m[2],m[3])
  }
  box(...args){this.shape('box',...args)}
  sign(x,y,z,w,h,id,r=identity,power=0){this.shape('sheet',x,y,z,w,h,.001,label(id,power),r)}
  cyl(x,y,z,r,h,m,a,mesh=r<.11?'pipe':r>.8?'drum':'tube'){this.shape(mesh,x,y,z,2*r,h,2*r,m,a)}
- link(p,q,w,m,d=0){
+ link(p,q,w,m,d=0,mesh=null){
    const v=sub(q,p),len=Math.hypot(...v)
    if(len<.00001)return
    const y=mul(v,1/len),x=norm(cross(y,Math.abs(y[2])>.97?[1,0,0]:[0,0,1]))
-   this.shape(d?'box':w<.22?'pipe':'tube',...mul(add(p,q),.5),w,len,d||w,m,[x,y,cross(x,y)])
+   this.shape(mesh||(d?'box':w<.22?'pipe':'tube'),...mul(add(p,q),.5),w,len,d||w,m,[x,y,cross(x,y)])
  }
  wire(p,q,sag,w,m,n=14){
    let a=p

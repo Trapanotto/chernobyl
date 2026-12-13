@@ -43,6 +43,16 @@ export function crossFlight(p,oldX){
  p.floor+=delta;p.y=0;p.flight=0
  return !!delta
 }
+export function receiverInView(p,receivers){
+ for(const item of receivers){
+   const {room:r,position:[x,y,z],normal:n}=item
+   if(p.x<r.l||p.z<r.t||p.x>r.r||p.z>r.b)continue
+   const dx=x-p.x,dz=z-p.z,dy=y-1.56,d=Math.hypot(dx,dy,dz)
+   if(d>2.62||dx*n[0]+dz*n[2]>-.07)continue
+   const dot=(dx*sin(p.yaw)-dz*cos(p.yaw))*cos(p.pitch)+dy*sin(p.pitch)
+   if(dot>.854*d)return item
+ }
+}
 export function homeDoor(p){
  const m=study(blocks[p.house],p.floor)
  let d=1.98,index=-1
@@ -116,7 +126,8 @@ function district(b,m,f,late){
 export function buildHome(key,f,era){
  const m=study(blocks[key],f),{h,stairs:t,gate:g}=m
  const b=new Batch(),B=b.box.bind(b),S=b.sign.bind(b),C=b.cyl.bind(b),L=b.link.bind(b)
- const late=era===2,R=rng(m.b.id+f*8731),walls=m.walls.map(w=>w.line),obstacles=[],lamps=[]
+ const late=era===2,R=rng(m.b.id+f*8731),walls=m.walls.map(w=>w.line),obstacles=[],lamps=[],receivers=[]
+ lamps.windows=[]
  lamps.sun=norm([-.91*cos(m.E.a)+.414*sin(m.E.a),.335,-.91*sin(m.E.a)-.414*cos(m.E.a)])
  const lamp=lit(late?0x737064:0xffe2ad,late?.036:3.44)
  const stains=s(0x948674,7,.76,.03,.3)
@@ -124,7 +135,7 @@ export function buildHome(key,f,era){
  const colour=[0x588782,0x70888a,0x648982,0x817f63,0x89977c][key%5]
  const finishes=[0xc5b592,0xb5bfad,0xd0b598,0xc4b49d,0xbebdb4]
  const panes=late?s(0x817c72,7,.62,.15,.4):enamel
- const spec={b,B,S,L,C,R,m,f,era,h,late,obstacles,lamp}
+ const spec={b,B,S,L,C,R,m,f,era,h,late,obstacles,lamp,receivers}
  const floors=new Map()
  for(const c of m.rooms){
    const k=roomType(m,c,f),domestic=['flat','bed','hotel','lounge','nursery','music','reading','office'].includes(k)
@@ -223,6 +234,7 @@ export function buildHome(key,f,era){
    const {c,len:W,a}=w,{k,base,Y,domestic,plaster,paint}=floors.get(c)
    const large=k==='pool'||k==='foyer'||k==='station'||k==='cafe'||k==='shop'
    const window=w.outer&&W>1.73&&k!=='cinema'&&k!=='bath'&&k!=='store'&&k!=='hall'&&(w!==g||f>0)
+   if(window)lamps.windows.push({room:c,pos:[w.x,base+Y*.57,w.z,Math.min(11,3.7+W*.58)]})
    b.group(w.x,base,w.z,rot(a),()=>{
     const band=domestic?.097:1.173
     const lining=domestic?oak:paint
@@ -254,7 +266,10 @@ export function buildHome(key,f,era){
        if(!large&&width>1.09){
         for(let q=-4;q<5;q++)B(x+q*.104,.426,.153,.078,.513,.168,panes)
         for(let j of [-1,1])C(x,.441+j*.203,.173,.047,1.22,iron,rot(0,0,H))
-        if(domestic&&c.d>2.6){
+        if(domestic&&late&&c.d>2.6){
+          B(x,top+.06,.207,width+.42,.028,.036,iron,rot(0,0,-.073))
+          for(let j=0;j<4;j++)B(x-width*.48+.068*j,Y*.668+.067*j,.246+j*.016,.084,Y*.55-.143*j,.042,stains,rot(.17*j,.028*j,.089))
+        }else if(domestic&&c.d>2.6){
           B(x,top+.095,.24,width+.54,.034,.04,brass)
           for(let side of [-1,1])for(let i=0;i<5;i++)B(x+side*(width/2+.072-i*.086),Y*.502,.251+i%2*.047,.12,Y-.42,.067,i%2?paper:tint(paper,.816),rot(side*.23))
         }
@@ -306,7 +321,7 @@ export function buildHome(key,f,era){
    else furnish(spec,c,k)
  }
  district(b,m,f,late)
- return {batch:b,barriers:{plan:m,walls,obstacles,lamps}}
+ return {batch:b,barriers:{plan:m,walls,obstacles,lamps,receivers}}
 }
 export function homeSpawn(b,f=0,c=null){
  const m=study(b,f)

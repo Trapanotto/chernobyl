@@ -223,3 +223,44 @@ p{font-size:13px;margin:11px 0 0}
 #plan .home text{text-anchor:middle;pointer-events:none}
 #plan .indoor .drawing{background-color:#172327;background-image:linear-gradient(#93a39c0d 1px,transparent 1px),linear-gradient(90deg,#93a39c0d 1px,transparent 1px);background-size:22px 22px}
 @media(max-width:680px){.houseLevels{max-height:55px;overflow:auto}#plan .houseLevels button{padding:4px}#street{font-size:11px;padding:4px}}
+
+/* Keep the view unobstructed until the visitor opens the comparison. */
+#compare{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;background:#081112;color:#f9f7eb;--margin:clamp(16px,3.4vw,76px)}
+#compare::backdrop{background:#081112}
+#compare button{padding:10px 15px;border:1px solid #f2e6ce47;background:#152022cc;border-radius:5px;font-weight:500;justify-content:center;white-space:nowrap}
+#compare button:hover{border-color:#efc07e}
+#compare :focus-visible{outline:2px solid #ffcc74;outline-offset:-3px}
+#pair,#pair canvas,#curtain,#develop{position:absolute;inset:0;width:100%;height:100%}
+#earlyView{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+#seam{position:absolute;left:var(--split);height:100%;width:2px;background:#ffefcf;box-shadow:0 0 8px #141312a3}
+#seam span{position:absolute;top:46%;transform:translate(-50%,-50%);background:#101a1ddd;border:2px solid #ffefcf;color:#ffefcf;padding:0 9px 4px;white-space:pre;border-radius:100%;font-size:23px;line-height:33px}
+#curtain{margin:0;opacity:0;cursor:ew-resize;touch-action:none;-webkit-appearance:none}
+#curtain::-webkit-slider-thumb{appearance:none;width:1px;height:100vh}
+#pair .year{position:absolute;top:18%;font:600 clamp(12px,1.14vw,20px) "Bahnschrift",sans-serif;letter-spacing:2.3px;text-shadow:0 1px 9px #000;pointer-events:none;background:#0d1418ad;border:1px solid #ffffff38;border-radius:3px;padding:9px 13px}
+#pair .left{left:var(--margin)}
+#pair .right{right:var(--margin)}
+#compare .plate,#compare .film{position:absolute;left:0;right:0;padding:clamp(14px,2.7vh,40px) var(--margin)}
+#compare .plate{pointer-events:none;top:0;display:flex;justify-content:space-between;align-items:center;background:linear-gradient(#081113db,transparent);text-shadow:0 1px 8px #000}
+#compare b{color:#ffd18b;font-size:11px}
+#caption{font-size:clamp(17px,1.65vw,34px);font-weight:550;display:block;line-height:1.3;margin-top:4px}
+#compare .film{bottom:0;background:linear-gradient(0deg,#0a1416 0%,#0a1416f7 54%,#0a1416d4 79%,transparent);padding-top:62px;pointer-events:none}
+#compare .captionRow,.photoButtons,.photoFoot,#contactSheet{display:flex;gap:10px;align-items:center;justify-content:space-between}
+#compare .captionRow{text-shadow:0 1px 5px #000}
+#compare .photoButtons{font-size:13px}
+#compare #nextPicture{color:#1c211e;background:#f3c57e;font-weight:600}
+#compare #saveMotif{background:#223637}
+#hint{margin-top:6px;font-size:clamp(13px,1.03vw,17px);line-height:1.3}
+#compare #contactSheet{margin:18px 0 12px;gap:6px;overflow:auto;pointer-events:auto}
+#compare #contactSheet button{position:relative;text-align:left;justify-content:flex-start;align-items:flex-end;flex:1;min-width:96px;height:clamp(60px,8.4vh,104px);padding:8px;border-color:#6f89884d;background:#18282af5 center/cover no-repeat;color:#b5c6c5;font-size:12px}
+#compare #contactSheet span{position:absolute;top:8px;left:9px;font:12px monospace;color:#91a3a2}
+#compare #contactSheet button:is(:hover,[aria-current=true]){color:#ffdb9e;background-color:#483d2c;border-color:#f1c680}
+#compare #contactSheet button.recorded{color:white;text-shadow:0 0 5px #000}
+#compare #contactSheet .recorded span{background:#a3ddcc;color:#0f2725;padding:1px 5px;border-radius:10px}
+.photoFoot,.photoFoot a{pointer-events:auto;color:#a6b8b7;font-size:11px}
+#develop{display:none}
+#compare.busy #develop{display:grid;place-items:center;background:#0b1417;color:#f5c584;letter-spacing:1px}
+#compare.busy>:not(#develop){visibility:hidden}
+@media(min-width:1031px) and (max-width:1200px){#buttons button{padding:0 9px;gap:6px}}
+@media(max-width:1060px){#compare .captionRow{align-items:start;flex-direction:column}#compare .film{padding-bottom:12px}#compare #contactSheet{margin:11px 0}#compare button{padding:8px 10px}}
+@media(max-width:650px),(max-height:580px){#compare .film{padding-top:35px}#compare #contactSheet button{height:48px;font-size:11px;min-width:92px;padding:4px}#compare .photoButtons{flex-wrap:wrap;gap:5px;font-size:11px}#compare .photoFoot{flex-wrap:wrap;gap:3px}#caption{font-size:14px}#compare button{padding:6px}#compare .plate{align-items:start}#compare #contactSheet span{top:4px}#pair .year{top:22%;font-size:10px}#seam span{top:37%}}
+@media(max-height:490px){#hint,#photoStatus{display:none}#compare .captionRow{flex-direction:row}#compare .plate{padding-top:7px}}

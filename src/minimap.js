@@ -43,8 +43,9 @@ export function createMinimap(canvas){
    g.textAlign='center';g.textBaseline='middle';g.fillText(s,x,y)
  }
  return function update(p,barriers,open,plots,era,now){
+   if(now-last<32)return
    const key=[p.x,p.z,p.y,p.yaw,!!p.site,p.plan,p.city,p.house,p.floor,era,...open].join('|')
-   if(key===previous||now-last<15)return
+   if(key===previous)return
    last=now;previous=key
    const {h,machines,radius}=miniView(p)
    const scale=88/radius,px=1/scale,tags=[]

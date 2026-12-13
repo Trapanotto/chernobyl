@@ -1,6 +1,7 @@
 // Defaults are specific to this scene. All relative strengths are linear.
-export const defaults=Object.freeze({bodycam:true,lens:.29,motion:.28,grain:.14,ev:0,sun:1,shafts:.87,bounce:1,glow:.73})
+export const defaults=Object.freeze({bodycam:true,lens:.29,motion:.28,grain:.14,ev:0,sun:1,shafts:.87,bounce:1,glow:.73,scale:1})
 export const controls=[
+ ['scale','Renderauflösung',.6,1.25,.05],
  ['ev','Belichtung',-1.5,1.5,.05],
  ['lens','Weitwinkel und Verzeichnung',0,1,.01],
  ['motion','Schrittbewegung',0,1,.01],
@@ -24,7 +25,7 @@ export function setupOptics(node){
  node.innerHTML='<div class="title"><b>KAMERA &amp; LICHT</b><button aria-label="Schließen" id="closeLight">×</button></div>'+
   '<div class="modes" role="group" aria-label="Kameramodus"><button id="lensMode">Dezente Bodycam</button><button id="eyeMode">Augenhöhe</button></div>'+
   controls.map(([k,label,min,max,step])=>'<label for="opt-'+k+'">'+label+'<output></output><input type="range" id="opt-'+k+'" min="'+min+'" max="'+max+'" step="'+step+'"></label>').join('')+
-  '<small>Seitenlicht wirkt in der intakten Reaktorhalle. Die Regler für Objektiv und Korn aktivieren die Bodycam.</small><div class="actions"><button id="resetLook">Zurücksetzen</button><button id="backToView">Weitergehen</button></div>'
+  '<small>75 % entlastet die Grafikkarte. Über 100 % verfeinert Kanten. Objektiv und Korn aktivieren die Bodycam.</small><div class="actions"><button id="resetLook">Zurücksetzen</button><button id="backToView">Weitergehen</button></div>'
  function save(){try{localStorage.setItem(key,JSON.stringify(look))}catch{}}
  function sync(){
   node.querySelector('#lensMode').setAttribute('aria-pressed',look.bodycam)
