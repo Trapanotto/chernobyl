@@ -90,7 +90,7 @@ p{font-size:13px;margin:11px 0 0}
 @media(max-width:990px){#record:before{float:none;display:block;margin-bottom:5px}}
 @media(max-width:820px){#plan .legend{gap:6px;flex-wrap:wrap}#plan .legend span:last-child{display:none}}
 
-#plan:has(.sections){width:min(730px,94vw);padding:16px 22px}
+#plan:has(.sections){width:min(840px,94vw);padding:16px 22px}
 #showLevels,#toPlan{margin-left:auto;margin-right:19px;font-size:13px;color:#e0eceb}
 #showLevels:hover,#toPlan:hover,#plan .rooms button:hover{color:#efbe6c}
 #plan .sections{display:grid;grid-template-columns:34% 1fr;gap:17px;margin:13px 0}
@@ -146,3 +146,59 @@ p{font-size:13px;margin:11px 0 0}
 
 @media(max-height:740px){#optics label{margin-top:10px}#optics .modes{margin:8px 0 12px}#optics input{margin-top:6px}#optics small{margin-top:12px}}
 @media(max-width:430px){#buttons{width:94vw;font-size:12px}#buttons button{justify-content:center;gap:5px;padding:0 4px}}
+
+#credit{position:fixed;right:10px;bottom:8px;padding:3px 7px;color:white;background:#071315bc;border-radius:3px;font-size:11px;text-decoration:none;pointer-events:auto}
+#plan{scrollbar-width:thin;scrollbar-color:#5e7575 #111d20}
+#plan[data-mode=city],#plan[data-mode=block]{width:min(1160px,96vw);padding:16px 22px}
+.atlas-nav{display:flex;align-items:stretch;gap:6px;margin:0 0 12px;padding:0 0 11px;border-bottom:1px solid #afbec13b}
+.atlas-nav button{justify-content:center;padding:7px;font-size:13px;flex:1;color:#d2dcda;white-space:nowrap;background:#ffffff07;border-radius:4px;gap:6px}
+.atlas-nav button:nth-child(3){flex:1.32}
+.atlas-nav [aria-pressed=true],.atlas-nav button:hover{background:#354342;color:#f5c578}
+.atlas-nav kbd{font-size:11px;height:19px;min-width:19px;margin:0;border-color:#97a4a177}
+#plan .floorAtlas,#plan .townAtlas{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.72fr) minmax(0,1.05fr);gap:18px;margin-top:11px;height:clamp(340px,100vh - 248px,680px)}
+#plan .townAtlas{grid-template-columns:minmax(0,2.5fr) minmax(0,1fr);height:clamp(368px,100vh - 219px,698px)}
+.drawing{min-height:0;position:relative;background:#142124}
+.drawing .zoom{display:flex;position:absolute;gap:4px;bottom:9px;right:9px}
+.drawing .zoom button{background:#091417de;border:1px solid #aec9ce59;border-radius:4px;font:18px monospace;justify-content:center;width:30px;height:30px}
+#plan .drawing svg{width:100%;height:100%;margin:0;touch-action:none;cursor:grab;background:radial-gradient(ellipse at 40% 40%,#223134,#101b1f)}
+#plan .sheet text{font:1.49px monospace;letter-spacing:0;fill:#fffdf0}
+#plan .axes text{font-size:1.72px;fill:#bfc9bc}
+.cell rect{fill:#42575a;stroke:#b0c4be;stroke-width:.178}
+.cell{cursor:pointer}
+.cell.void{cursor:default}
+.cell.void rect{fill:url(#void)}
+.cell.aisle rect{fill:#28655f}
+.cell.linkHall rect{fill:#986131}
+.cell.current rect{fill:#407772}
+.cell.hover:not(.void) rect{fill:#996625;stroke:#fdd68e}
+#plan .town .trees{fill:#233b32}
+#plan .town .field{fill:#37584d}
+#plan .town .water{fill:#1a4452;stroke:#386573}
+#plan .town .footprints{fill:#b8c1bc;stroke:#182022;stroke-width:.83}
+#plan .town .square{fill:#596359}
+#plan .town .marked circle{stroke:#fcd380}
+.deckList,.unitList,.townList{display:flex;flex-direction:column;min-height:0}
+.floorAtlas b,.townAtlas b{color:#d3dfde;letter-spacing:1.15px;line-height:1.55}
+.unitList small{font-size:12px}
+.scrollList{position:relative;flex:1;overflow:auto;margin-top:8px;scrollbar-width:thin;scrollbar-color:#6d8884 #142022}
+.scrollList button{font-size:13px;padding:9px 6px;text-align:left;width:100%;line-height:1.3;border-bottom:1px solid #d6deda1c}
+.scrollList strong{min-width:54px;font:12px monospace;color:#ecc174}
+.deckList strong{min-width:69px}
+.townList strong{min-width:22px;text-align:center}
+.scrollList button:is(:hover,.hover,.marked,.chosen){color:#ffda99;background:#e6ad571e}
+.scrollList button.here{border-left:3px solid #79cfbb}
+.unitList .primary{padding:10px;justify-content:center;background:#f0c27a;color:#142324;font-weight:600;text-shadow:none;border-radius:4px;margin-top:8px}
+#cityHint,.detail,.atlas-foot{font-size:12px;line-height:1.5;color:#b9c5c2;margin-top:10px}
+.detail{display:flex;justify-content:space-between;color:#dbded4;flex-wrap:wrap}
+.detail strong,#cityHint,.atlas-foot a{color:#f6cb85}
+.atlas-foot{border-top:1px solid #ffffff21;padding-top:9px}
+@media(max-width:940px){.atlas-nav{display:grid;grid-template-columns:1fr 1fr;gap:3px}.atlas-nav button{font-size:12px;padding:5px}.scrollList button{font-size:12px;gap:3px;padding:8px 3px}
+#plan .floorAtlas{grid-template-columns:1fr 2.2fr 1.3fr;gap:8px}.deckList button,.unitList .scrollList button{display:block}.deckList strong,.unitList strong{display:block}
+#buttons button{padding:0 7px;font-size:12px}}
+@media(max-width:680px){#plan[data-mode=block],#plan[data-mode=city]{padding:9px;width:96vw}.atlas-nav kbd{display:none}.atlas-nav button{white-space:normal}
+#plan .floorAtlas,#plan .townAtlas{display:grid;grid-template-columns:1fr 1fr;height:auto;grid-template-rows:46vh 28vh}
+.drawing{grid-column:1/-1;grid-row:1}.townList{grid-column:1/-1}.unitList small,.detail span{display:none}
+#buttons #help{grid-column:auto}}
+
+
+@media(min-width:821px) and (max-width:1030px){#buttons button{padding:0 8px;gap:5px;font-size:12px}}

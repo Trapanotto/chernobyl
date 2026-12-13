@@ -1,3 +1,7 @@
+import {drawBlock,drawCity,navigation} from './atlas.js'
+import {levels,roomAt,visit} from './blueprints.js'
+import {buildBlock,leaves} from './block.js'
+import {buildCity,places} from './prypjat.js'
 import {setupOptics} from './optics.js'
 import {createMinimap} from './minimap.js'
 import {createRenderer} from './engine.js'
@@ -21,7 +25,20 @@ async function start(){
  const map=$('#plan'),mini=$('#mini'),updateMini=createMinimap($('#radar'))
  const sound=new Soundscape(),keys=new Set()
  let plots,day=true,player=spawn(),era=0,barriers,torch=false,lastLocation='',statusTimer,noticeTimer,last=0,elapsed=0
- const open=doors.map(()=>0),target=doors.map(()=>0)
+ let open=[],target=[],activeDoors=[],lights,previous=''
+ const scene=()=>player.city?'city':player.site?'yard':player.plan!=null?'floor'+player.plan:'route'
+ const activeLeaves=()=>player.site?{sets:{}}:player.plan!=null?leaves(levels[player.plan],open,era):doorLeaves(open,era)
+ function interaction(){
+   if(player.plan!=null){
+     if(player.plan===9&&player.x>-19.65&&player.x< -18&&Math.abs(player.z+3.55)<1.48&&Math.sin(player.yaw)>.2)return 'toHall'
+     const c=roomAt(player)
+     return c?.kind==='l'&&player.z<c.z+1?'archive':''
+   }
+   if(!player.site&&Math.abs(player.x+3.55)<1.34&&player.z>19.39&&player.z<21.5&&Math.abs(player.y)<.1)return 'toPlans'
+   if(player.city)return Math.hypot(player.x-1433,player.z-1969)<39?'works':''
+   if(player.site&&Math.hypot(player.x+239,player.z-3)<10)return 'town'
+   return transfer(player)
+ }
  const playing=()=>document.pointerLockElement===canvas
  function status(){
    hud.classList.add('status')
@@ -35,29 +52,36 @@ async function start(){
  function change(n,resetLight=true){
   era=n
   if(resetLight)day=era!==1
-  const world=player.site?buildSite(era):buildWorld(era)
+  const world=player.city?buildCity(era):player.site?buildSite(era):player.plan!=null?buildBlock(player.plan,era):buildWorld(era)
+  if(scene()!==previous){
+    previous=scene()
+    activeDoors=player.plan!=null?levels[player.plan].openings:player.site?[]:doors
+    open=activeDoors.map(d=>d.free?1:0);target=open.slice()
+  }
+  $('#credit').hidden=!player.city
+  lights=world.barriers.lamps
   plots=world.plots
   renderer.world(world.batch);barriers=world.barriers
-  renderer.doors(player.site?{sets:{}}:doorLeaves(open,era),true)
+  renderer.doors(activeLeaves(),true)
   player.y=height(player,era)
-  sound.switch(era,player.site)
+  sound.switch(era,player.site,scene())
   lastLocation=''
   $('#date').textContent=dates[era][0];$('#state').textContent=dates[era][1]
   status()
  }
  function jump(i){
   const p=stops[i]
-  const prevSite=!!player.site
+  const prevSite=scene()
   player=spawn()
   if(!p.inside)Object.assign(player,{site:true,x:p.x,z:p.z,yaw:Math.atan2(p.tx-p.x,p.z-p.tz),pitch:p.pitch})
   player.y=height(player,era)
-  if(prevSite!==!!player.site)change(era,false)
+  if(prevSite!==scene())change(era,false)
   keys.clear();map.hidden=guide.hidden=true;status()
  }
  function travel(dest,title){
-   const prevSite=!!player.site
+   const prevSite=scene()
    player={...spawn(),...dest}
-   if(prevSite!==!!player.site)change(era,false)
+   if(prevSite!==scene())change(era,false)
    keys.clear();map.hidden=guide.hidden=true;note(title);status()
  }
  function directory(ride=false){
@@ -68,27 +92,63 @@ async function start(){
   drawLevels(map,player,ride,(dest,title)=>{
     if(ride){sound.burst(210,.67,.42);sound.burst(1200,.17,.14,.48)}
     travel(dest,title)
-  },plan)
+  },()=>showAtlas('yard'))
+  navigation(map,'route',showAtlas)
   map.hidden=false
+ }
+ function showAtlas(page,index,ride=false){
+  panel.hidden=guide.hidden=true;keys.clear()
+  if(playing())document.exitPointerLock()
+  map.hidden=true
+  if(page==='route')return directory()
+  if(page==='city')drawCity(map,player,era,travel)
+  else if(page==='block'){
+    drawBlock(map,player,era,travel,(i,r)=>showAtlas('block',i,r),index??player.plan??9,ride)
+  }else{
+    if(!plots)plots=buildSite(era).plots
+    drawPlan(map,player,plots,era,jump,()=>directory())
+  }
+  navigation(map,page,showAtlas)
+  map.hidden=false
+  map.scrollTop=0
  }
  function plan(){
-  panel.hidden=true
-  if(!map.hidden&&map.querySelector('.places')){map.hidden=true;return}
-  guide.hidden=true;keys.clear()
-  if(playing())document.exitPointerLock()
-  if(!plots)plots=buildSite(era).plots
-  drawPlan(map,player,plots,era,jump,()=>directory())
-  map.hidden=false
+   if(!map.hidden){map.hidden=true;return}
+   showAtlas(player.city?'city':player.plan!=null?'block':'yard')
  }
- change(0)
+ // Share a viewpoint without overriding camera preferences or acquiring the mouse.
+ function arrival(){
+  const slug=location.hash.slice(1)
+  const landmark={'prypjat':1,'prypjat-2019':1,zentrum:0,busbahnhof:10,stadion:5}
+  const dest=Object.hasOwn(landmark,slug)?places[landmark[slug]]:null
+  player=spawn()
+  if(dest)Object.assign(player,dest)
+  else if(slug==='pumpensaal'){
+   const deck=levels.findIndex(f=>f.h===12.5)
+   Object.assign(player,visit(deck,levels[deck].cells.find(c=>c.id==='402/4').idx))
+  }
+  keys.clear()
+  map.hidden=guide.hidden=panel.hidden=true
+  change(slug==='prypjat-2019'?2:0)
+  if(slug==='block-4')showAtlas('block')
+  if(slug==='stadtplan')showAtlas('city')
+  if(slug==='gelaende')showAtlas('yard')
+ }
+ arrival()
+ window.addEventListener('hashchange',arrival)
  async function enter(){
    guide.hidden=map.hidden=panel.hidden=true
    sound.start()
    try{await canvas.requestPointerLock()}catch{note('Erneut klicken, um die Maus zu aktivieren')}
  }
- const actions={main:'Zum Goldenen Korridor',forecourt:'Zum Vorplatz',gate:'Eingang · Block 3',outside:'Zum Gelände',machines:'Zur Maschinenhalle',turbine:'Zum Goldenen Korridor',lift:'Aufzug · Etage wählen'}
+ const actions={toPlans:'Block 4 · Zum Transportgang',toHall:'Zur Reaktorhalle',archive:'Aufzug · Planebene wählen',works:'Zum Kraftwerk',town:'Nach Prypjat',main:'Zum Goldenen Korridor',forecourt:'Zum Vorplatz',gate:'Eingang · Block 3',outside:'Zum Gelände',machines:'Zur Maschinenhalle',turbine:'Zum Goldenen Korridor',lift:'Aufzug · Etage wählen'}
  function door(){
-   const action=transfer(player)
+   const action=interaction()
+   if(action==='toPlans')return travel({plan:9,x:-19.5,z:-3.55,y:0,yaw:0,pitch:0},'Transportgang · +35,50 m')
+   if(action==='toHall')return travel({x:-3.55,z:18.92,y:0,yaw:0,pitch:.05},'Reaktorhalle')
+   if(action==='archive'){showAtlas('block',player.plan,true);return}
+   if(action==='works')return jump(11)
+   if(action==='town')return travel(places[17],'Prypjat · Ortseinfahrt')
    if(action==='lift'){directory(true);return}
    if(action){
      const [x,z,y,yaw,site,title]=crossings[action]
@@ -96,10 +156,10 @@ async function start(){
    }
    const i=player.site?-1:nearest(player)
    if(i<0)return note('Näher an eine Tür gehen')
-   const {x,z}=doors[i],v=atDoor(player,doors[i])[1]
+   const {x,z}=activeDoors[i],v=atDoor(player,activeDoors[i])[1]
    if(Math.abs(v)<.91&&target[i])return note('Einen Schritt zurücktreten')
    target[i]=target[i]?0:v>0?1:-1
-   sound.door([x,1.47+doors[i].y,z])
+   sound.door([x,1.47+activeDoors[i].y,z])
  }
  function optics(){
    guide.hidden=map.hidden=true;keys.clear()
@@ -109,6 +169,8 @@ async function start(){
  $('#openLight').onclick=$('#closeLight').onclick=optics
  $('#backToView').onclick=enter
  function help(){map.hidden=panel.hidden=true;guide.hidden=!guide.hidden;keys.clear()}
+ $('#openBlock').onclick=()=>showAtlas('block')
+ $('#openCity').onclick=()=>showAtlas('city')
  $('#openPlan').onclick=plan;mini.onclick=plan
  $('#openLevels').onclick=()=>directory()
  canvas.onclick=enter;$('#enter').onclick=enter;$('#help').onclick=help;$('#close').onclick=help
@@ -132,6 +194,12 @@ async function start(){
     return
   }
   if(e.code==='KeyK'){plan();return}
+  if(e.code==='KeyO'||e.code==='KeyJ'){
+    const page=e.code==='KeyJ'?'city':'block'
+    if(!map.hidden&&map.dataset.mode===page)map.hidden=true
+    else showAtlas(page)
+    return
+  }
   if(e.code==='KeyN'){mini.hidden=!mini.hidden;return}
   if(e.code==='KeyP'){directory();return}
   if(!map.hidden){
@@ -169,12 +237,12 @@ async function start(){
   const dt=clamp((now-last)/1000,.0001,.08)
   elapsed+=dt;last=now
   let changed=false
-  for(let i=0;i<doors.length;i++){
+  for(let i=0;i<activeDoors.length;i++){
     if(open[i]===target[i])continue
     const delta=clamp(target[i]-open[i],-1.45*dt,1.45*dt)
     open[i]+=delta;changed=true
   }
-  if(changed&&!player.site)renderer.doors(doorLeaves(open,era),open.every((a,i)=>a===target[i]))
+  if(changed&&!player.site)renderer.doors(activeLeaves(),open.every((a,i)=>a===target[i]))
   player.yaw+=(Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft')))*dt*1.65
   player.pitch=clamp(player.pitch+(Number(keys.has('ArrowUp'))-Number(keys.has('ArrowDown')))*dt*1.21,-1.5,1.5)
   advance(player,keys,dt,barriers,open,era,m=>sound.step(m))
@@ -182,19 +250,19 @@ async function start(){
   const [eye,dir,roll=0]=camera(player,look.bodycam,look.motion)
   sound.update(eye,dir,player.site)
   const name=locationName(player,era)
-  const sector=player.site?'GELÄNDE':player.x>690?'HAUPTEINGANG':player.x>410?'BLOCK 01':player.x>215?'BLOCK 02':player.x>80?'BLOCK 03':'BLOCK 04'
+  const sector=player.city?'PRYPJAT':player.plan!=null?(levels[player.plan].cells[0].x>0?'BLOCK 03 / 04':'BLOCK 04'):player.site?'GELÄNDE':player.x>690?'HAUPTEINGANG':player.x>410?'BLOCK 01':player.x>215?'BLOCK 02':player.x>80?'BLOCK 03':'BLOCK 04'
   if(name!==lastLocation||$('#sector').textContent!==sector){
     $('#location').textContent=lastLocation=name
     $('#sector').textContent=sector
     status()
   }
-  const action=transfer(player),i=player.site?-1:nearest(player)
-  const d=doors[i]
+  const action=interaction(),i=player.site?-1:nearest(player)
+  const d=activeDoors[i]
   const facing=i>=0&&((d.x-player.x)*dir[0]+(d.z-player.z)*dir[2])>-.1
   $('#use').hidden=!(action||facing)||!guide.hidden||!map.hidden||!panel.hidden
-  if(action||i>=0)$('#use span').textContent=action?actions[action]:target[i]?'Tür schließen':i===2?'Goldener Korridor':i===0?(player.z<22?'Zum Treppenhaus':'Zur Reaktorhalle'):'Tür öffnen'
+  if(action||i>=0)$('#use span').textContent=action?actions[action]:target[i]?'Tür schließen':player.plan!=null?'Tür öffnen':i===2?'Goldener Korridor':i===0?(player.z<22?'Zum Treppenhaus':'Zur Reaktorhalle'):'Tür öffnen'
   if(!mini.hidden&&map.hidden&&guide.hidden)updateMini(player,barriers,open,plots,era,now)
-  renderer.render(eye,dir,era,torch,elapsed,dt,look.bodycam,roll,!!player.site,day)
+  renderer.render(eye,dir,era,torch,elapsed,dt,look.bodycam,roll,!!player.site,day,player.plan!=null?1:player.city?2:0,lights)
   requestAnimationFrame(tick)
  }
  tick(performance.now())

@@ -12,7 +12,8 @@
 <canvas id="view" tabindex="0" aria-label="Begehbare 3D-Rekonstruktion von Block 4"></canvas>
 <div id="loading">BLOCK 04<div><i></i></div></div>
 <div id="hud" hidden>
-  <button id="mini" aria-label="Geländeplan öffnen" title="Geländeplan (K) · Minimap ein- oder ausblenden (N)"><canvas id="radar" width="440" height="440"></canvas></button>
+  <button id="mini" aria-label="Karte öffnen" title="Karte (K) · Minimap ein- oder ausblenden (N)"><canvas id="radar" width="440" height="440"></canvas></button>
+  <a id="credit" hidden href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap-Mitwirkende · ODbL</a>
   <header>
     <div class="site">
       <svg viewBox="-22 -22 44 44" aria-hidden="true"><g id="blade"><path d="M-18 0A18 18 0 0 1-9-15.59L-3-5.2A6 6 0 0 0-6 0Z"/></g><use href="#blade" transform="rotate(120)"/><use href="#blade" transform="rotate(240)"/><circle r="3.55"/></svg>
@@ -24,18 +25,22 @@
   <div id="use" hidden><kbd>E</kbd> <span></span></div>
   <div id="buttons">
     <button id="enter"><svg viewBox="0 0 20 26" aria-hidden="true"><rect x="2" y="1.5" width="16" height="23" rx="8"/><path d="M10 6v5"/></svg>Klicken zum Erkunden</button>
-    <button id="openPlan"><kbd>K</kbd>Geländeplan</button>
-    <button id="openLevels"><kbd>P</kbd>Etagen</button>
+    <button id="openPlan"><kbd>K</kbd>Karte</button>
+    <button id="openBlock"><kbd>O</kbd>Block 4</button>
+    <button id="openCity"><kbd>J</kbd>Prypjat</button>
+    <button id="openLevels"><kbd>P</kbd>Rundgang</button>
     <button id="openLight" title="Kamera und Licht (I)"><kbd>I</kbd>Kamera &amp; Licht</button>
     <button id="help"><kbd>H</kbd>Steuerung</button>
   </div>
   <section id="optics" hidden aria-label="Kamera und Licht"></section>
   <section id="guide" hidden>
     <div class="title"><b>STEUERUNG</b><button id="close" aria-label="Schließen">×</button></div>
-    <p>Geländeplan <kbd>K</kbd></p>
+    <p>Karte <kbd>K</kbd></p>
+    <p>Grundrisse Block 4 <kbd>O</kbd></p>
+    <p>Stadtplan Prypjat <kbd>J</kbd></p>
     <p>Minimap ein / aus <kbd>N</kbd></p>
     <p>Kamera und Licht <kbd>I</kbd></p>
-    <p>Etagen und Räume <kbd>P</kbd></p>
+    <p>Rundgang und Treppenhaus <kbd>P</kbd></p>
     <p>Direkt zu Block 4 im Freien <kbd>G</kbd></p>
     <p>Bodycam / Augenhöhe <kbd>B</kbd></p>
     <p>Tag / Nacht im Freien <kbd>L</kbd></p>

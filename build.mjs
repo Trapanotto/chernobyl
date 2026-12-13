@@ -11,6 +11,7 @@ for(const material of materials) for(const type of ['Diffuse','nor_gl','Rough'])
   const file=material+'_'+type+'.jpg'
   images[file]='data:image/jpeg;base64,'+readFileSync('assets/'+file).toString('base64')
 }
+images['evening_road_01_puresky_2k.hdr']='data:application/octet-stream;base64,'+readFileSync('assets/evening_road_01_puresky_2k.hdr').toString('base64')
 const html=text('index.html')
   .replace('<link rel="stylesheet" href="style.css">',()=>'<style>'+text('style.css')+'</style>')
   .replace(/<script type="module" src="src\/main.js"><\/script>[\s\S]*?<\/script>/,()=>

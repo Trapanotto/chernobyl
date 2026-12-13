@@ -1,11 +1,11 @@
 import {floors} from './levels.js'
 import {rng,PI,TAU,cos,sin} from './math.js'
-export const materials=['concrete_wall_004','hangar_concrete_floor','metal_plate','painted_plaster_wall','rusty_painted_metal','concrete_debris','asphalt_02','peeling_painted_wall','dirty_tiles','blue_metal_plate','grass_path_2','concrete_panels']
+export const materials=['concrete_wall_004','hangar_concrete_floor','metal_plate','painted_plaster_wall','rusty_painted_metal','concrete_debris','asphalt_02','peeling_painted_wall','dirty_tiles','blue_metal_plate','grass_path_2','concrete_panels','square_concrete_pavers','rusty_metal_04','concrete_floor_worn_02','concrete_tile_facade','sparse_grass']
 export const names={unit:0,crane:1,warn:2,hazard:3,exit:4,main:5,console:6,clock:7,grill:8,door:9,number:10,plate:11,room:12,sign:13,diagram:14,caution:15,banner:16,facade:17,meter:18,poster:19,levels:20,cable:21,channel:22,glass:23,vent:24}
 // Cyrillic stencil work and instrument faces share a single mipmapped decal atlas.
 export function atlas(){
  const canvas=document.createElement('canvas')
- canvas.width=4096;canvas.height=2048
+ canvas.width=4096;canvas.height=4096
  const g=canvas.getContext('2d'),rand=rng(545)
  function cell(id,bg){
    g.setTransform(1,0,0,1,id%8*512,Math.floor(id/8)*256)
@@ -129,5 +129,26 @@ export function atlas(){
    txt(f.ru,46,199,gold)
  }
  cell(63,'#705025');frame('#eedba2');txt('КОРИДОР',83,88);txt('БЛОК  3     →',50,184)
+ for(let i=0;i<=10;i++){cell(64+i);txt(i===10?'/':String(i),246,132,'#fff8d8')}
+ for(const [i,label] of ['ПОЛІССЯ','ЕНЕРГЕТИК','ПРИП’ЯТЬ','ГАСТРОНОМ','УНІВЕРМАГ','ЛАЗУРНИЙ','ПРОМЕТЕЙ','АВАНГАРД','ПОШТА','ЮПІТЕР','АВТОДРОМ','ШКОЛА','КАФЕ','АПТЕКА','ПРИПЯТЬ','АВТОСТАНЦИЯ','ПОЛЕСЬЕ','ЭНЕРГЕТИК'].entries()){
+   cell(75+i);txt(label,155,134,i===14?'#e15332':'#f3e9d2',256,700,500)
+ }
+ cell(93,'#265c67');frame('#fee3a6',7);txt('КАССА',114,134,'#ffe4ae')
+ cell(94,'#dbcea9');frame(ink,6);txt('БИЛЕТЫ',56,54,red);txt('КОЛЕСО',48,129,ink);txt('ОБОЗРЕНИЯ',48,195,ink)
+ cell(95,'#9d3826');frame('#efdfb4');txt('ВХОД',118,132,white)
+ // Irregular clumps of grasses and seed heads seen against paving.
+ for(let l=0;l<4;l++){
+  cell(96+l)
+  for(let i=0;i<192;i++){
+   const a=66+rand()*378,u=rand()-.5,h=(.28+rand()*.69)*(1-.62*Math.abs(a-256)/194),x=a+u*109,y=251-h*238
+   const v=64+Math.floor(rand()*64)
+   g.fillStyle='rgb('+(v+(l%2?34:0))+','+(v+18)+','+(v-28)+')'
+   g.beginPath();g.moveTo(a-3,255);g.quadraticCurveTo(a+u*24,y+31,x,y);g.quadraticCurveTo(a+u*31,y+32,a+3,255);g.fill()
+   if(rand()>.92)disc(x,y,3+rand()*2,l%2?'#e2cc8f':'#b1b571')
+  }
+ }
+ cell(100,'#274543');frame();txt('КОРИДОР',93,132,white)
+ cell(101,'#35655f');frame();txt('МСЧ   № 126',94,134,white)
+ cell(102,'#241e17');txt('ПРИПЯТЬ',88,134,white)
  return canvas
 }

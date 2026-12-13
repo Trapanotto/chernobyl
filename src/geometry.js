@@ -54,6 +54,7 @@ export function meshes(){
    return out
  }
  for(let i=0;i<3;i++)shapes['stone'+i]=fracture(29+i*907)
+ shapes.patch=[[0,0,0],[0,0,1],[1,0,0]].flatMap(p=>vertex(p,[0,1,0],[1,0,0],p[0],p[2]))
  shapes.box=cube()
  shapes.sheet=shapes.box.slice(2*66,3*66)
  shapes.pipe=round(10);shapes.tube=round(26);shapes.drum=round(72)
@@ -68,6 +69,20 @@ export class Batch {
    this.origin=add(o,transform(a,[x,y,z]));this.axes=r.map(v=>transform(a,v))
    build()
    this.origin=o;this.axes=a
+ }
+ // Double doors on either side of the transition between the two models.
+ hallDoor(x,z,angle,id){
+   const frame=surface(0x293736),paint=surface(0x407370,3,.53,.28,.27),handle=surface(0xd8d6c9,2,.31,.67)
+   this.group(x,0,z,rot(angle),()=>{
+    this.box(0,1.21,0,2.29,2.42,.17,frame)
+    for(const side of [-1,1]){
+      this.box(side*.528,1.164,.096,1.039,2.301,.077,paint)
+      this.box(side*.528,1.625,.14,.789,.582,.034,frame)
+      for(let i=-1;i<=1;i++)this.box(side*.528+i*.19,1.625,.173,.022,.574,.019,handle)
+      this.box(side*.146,1.028,.19,.048,.327,.114,handle)
+    }
+    this.sign(0,2.66,.108,1.57,.432,id,undefined,.65)
+   })
  }
  shape(mesh,x,y,z,w,h,d,m,r=identity){
    const pos=add(this.origin,transform(this.axes,[x,y,z])),basis=this.axes===identity?r:r.map(v=>transform(this.axes,v))

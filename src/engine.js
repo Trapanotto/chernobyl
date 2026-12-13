@@ -1,3 +1,4 @@
+import {radiance,panorama} from './sky.js'
 import {closestFloor} from './levels.js'
 import {meshes} from './geometry.js'
 import {materials,atlas} from './textures.js'
@@ -80,19 +81,31 @@ export async function createRenderer(canvas,progress,look){
    gl.texStorage3D(A,11,i===2?gl.R8:gl.RGBA8,1024,1024,materials.length)
    return tex
  })
- let done=0
- await Promise.all(materials.flatMap((id,k)=>sources.map(async(key,j)=>{
+ let done=0,bytes
+ const total=materials.length*3+1
+ const skyRequest=fetch(globalThis.embeddedTextures?.[panorama]??'assets/'+panorama).then(async response=>{
+   if(!response.ok)throw Error('HDR-Himmel konnte nicht geladen werden.')
+   bytes=new Uint8Array(await response.arrayBuffer())
+   progress(++done/total)
+ })
+ await Promise.all([skyRequest,...materials.flatMap((id,k)=>sources.map(async(key,j)=>{
    const img=new Image()
    const filename=id+'_'+key+'.jpg'
    img.src=globalThis.embeddedTextures?.[filename]??'assets/'+filename
    await img.decode()
    gl.bindTexture(A,loaded[j])
    gl.texSubImage3D(A,0,0,0,k,1024,1024,1,j===2?gl.RED:gl.RGBA,gl.UNSIGNED_BYTE,img)
-   progress(++done/(materials.length*3))
- })))
+   progress(++done/total)
+ }))])
  for(const tex of loaded){gl.bindTexture(A,tex);gl.generateMipmap(A)}
  const signs=texture(D,gl.LINEAR_MIPMAP_LINEAR)
  gl.texImage2D(D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,atlas());gl.generateMipmap(D)
+ const horizon=texture(D,gl.LINEAR_MIPMAP_LINEAR)
+ const skyData=radiance(bytes)
+ gl.bindTexture(D,horizon)
+ gl.texParameteri(D,gl.TEXTURE_WRAP_S,gl.REPEAT)
+ gl.texImage2D(D,0,gl.RGBA16F,skyData.w,skyData.h,0,gl.RGBA,gl.FLOAT,skyData.pixels)
+ gl.generateMipmap(D)
  const shadowSize=2048
  const maps=texture(A)
  gl.texStorage3D(A,1,gl.DEPTH_COMPONENT24,shadowSize,shadowSize,5)
@@ -134,7 +147,7 @@ export async function createRenderer(canvas,progress,look){
  levels.set(product(perspective(1.68,1,.45,64),view([-3.9,19.85,5],[.22,-1,-.22])),0)
  levels.set(product(perspective(2.16,1,.5,82),view([10.3,18.8,-11.7],[-.79,-1,.62])),16)
  let lastSun='',lastLamp=''
- const sun=norm([-.58,1,-.32]),yardSun=norm([-.58,.72,-.32]),westLight=norm([-1,1.065,-.718])
+ const sun=norm([-.58,1,-.32]),yardSun=norm([-.91,.335,-.414]),westLight=norm([-1,1.065,-.718])
  levels.set(product(ortho(56,.4,205),view(add([0,0,21],mul(sun,97)),mul(sun,-1))),32)
  function resize(){
    const scale=Math.min(devicePixelRatio,Math.sqrt(2410000/(innerWidth*innerHeight)))
@@ -154,15 +167,15 @@ export async function createRenderer(canvas,progress,look){
  }
  function mipmap(t){gl.bindTexture(D,t.tex);gl.generateMipmap(D)}
  function full(){gl.drawArrays(gl.TRIANGLES,0,3)}
- function render(eye,front,era,torch,time,dt,bodycam=false,roll=0,site=false,day=false){
+ function render(eye,front,era,torch,time,dt,bodycam=false,roll=0,site=false,day=false,zone=0,lights=null){
   resize()
   const {frame,mirror,atmos,blur,soft}=targets
-  const mirrorY=site?0:closestFloor(eye[1]-1.57).y
+  const mirrorY=site||zone?0:closestFloor(eye[1]-1.57).y
   const lens=bodycam?look.lens:0
   const fovy=lens*.239+Math.min(1.50,Math.max(1.235,1.722/Math.sqrt(w/h)))
   const fy=Math.tan(fovy/2),fx=fy*w/h,proj=site?perspective(fovy,w/h,.145,5100):perspective(fovy,w/h,.06,1080)
   // A stationary camera converges to subpixel samples without smearing the view during movement.
-  const pose=[...eye,...front,era,+torch,+bodycam,roll,+site,+day,...Object.values(look)]
+  const pose=[...eye,...front,era,+torch,+bodycam,roll,+site,+day,zone,...Object.values(look)]
   if(pose.some((v,i)=>Math.abs(v-lastPose[i])>.000009)||!lastPose.length)samples=0
   lastPose=pose
   const jitter=[[.125,-.375],[-.125,.375],[.375,.125],[-.375,-.125],[-.25,.25],[.25,-.25],[-.45,.45],[.45,-.45],[0,0]]
@@ -171,15 +184,17 @@ export async function createRenderer(canvas,progress,look){
   const up=[Math.sin(roll),Math.cos(roll),0]
   const x=norm(cross(front,up)),y=cross(x,front)
   if(site){
-   const ix=Math.round(eye[0]/66),iz=Math.round(eye[2]/66),hash=ix+','+iz
+   const ix=Math.round(eye[0]/28),iz=Math.round(eye[2]/28),hash=ix+','+iz
    if(hash!==lastSun||bake){
-    const center=[66*ix,0,66*iz]
+    const center=[28*ix,0,28*iz]
+    levels.set(product(ortho(61,.4,560),view(add(center,mul(yardSun,275)),mul(yardSun,-1))),16)
     levels.set(product(ortho(245,.4,760),view(add(center,mul(yardSun,365)),mul(yardSun,-1))),32)
     lastSun=hash;bake=true
    }
   }else{
    const name=era===0?'window':'roof'
    if(lastSun!==name||bake){
+     levels.set(product(perspective(2.16,1,.5,82),view([10.3,18.8,-11.7],[-.79,-1,.62])),16)
      const dir=era===0?westLight:sun
      levels.set(product(ortho(48,.4,205),view(add([0,9,-11],mul(dir,97)),mul(dir,-1))),32)
      lastSun=name;bake=true
@@ -202,6 +217,13 @@ export async function createRenderer(canvas,progress,look){
     else if(mirrorY===-35.5)lamp=v<29?[124,-31.77,grid(v,-34)]:[grid(u,-.1),-31.77,32]
     else if(mirrorY<0)lamp=[mirrorY===-40.5?0:4.95*Math.round(u/4.95),mirrorY+3.68,grid(v,v<23?20.9:31.1)]
   }
+  if(zone===1){
+    let dist=Infinity
+    for(const a of lights){
+      const d=(a[0]-u)**2+(a[2]-v)**2
+      if(d<dist){dist=d;lamp=a}
+    }
+  }
   const key=lamp?.join('/')??''
   const relight=lamp&&(bake||lastLamp!==key)
   if(relight)levels.set(product(perspective(2.54,1,.095,19),view(lamp,[0,-1,0],[0,0,-1])),64)
@@ -209,6 +231,7 @@ export async function createRenderer(canvas,progress,look){
   if(torch)levels.set(product(perspective(1.175,1,.065,55),view(eye,front)),48)
   function setup(name,cam=eye){
    const {l,sampler}=use(name)
+   gl.uniform1i(l.zone,zone)
    gl.uniform4f(l.optics,lens,look.ev,look.sun,look.shafts)
    gl.uniform2f(l.lightMix,look.bounce,look.glow)
    gl.uniform3fv(l.localLamp,lamp||[0,-200,0]);gl.uniform1f(l.mirrorY,mirrorY);gl.uniform3fv(l.eye,cam);gl.uniform3fv(l.front,front);gl.uniform1f(l.time,time)
@@ -217,7 +240,7 @@ export async function createRenderer(canvas,progress,look){
    gl.uniformMatrix4fv(l.lightVP,false,levels)
    gl.uniform2f(l.screen,w,h);gl.uniform2f(l.fov,fx,fy)
    gl.uniformMatrix3fv(l.axes,false,[...x,...y,...front])
-   sampler('maps',maps,A)
+   sampler('maps',maps,A);sampler('horizon',horizon)
    return {l,sampler}
   }
   gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK)
@@ -227,7 +250,7 @@ export async function createRenderer(canvas,progress,look){
    gl.bindFramebuffer(FB,shadows);gl.viewport(0,0,shadowSize,shadowSize)
    gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.6,2)
    for(let i=0;i<5;i++){
-    if(i===4?!relight:i===3?!torch:!bake||(site&&i<2))continue
+    if(i===4?!relight:i===3?!torch:!bake||(site&&i===0)||(zone===1&&i<3))continue
     gl.uniform1i(l.daylight,+(!site&&era===0&&i===2))
     gl.framebufferTextureLayer(FB,DEP,maps,0,i);gl.clear(gl.DEPTH_BUFFER_BIT)
     gl.uniformMatrix4fv(l.vp,false,levels.subarray(i*16,i*16+16))
@@ -248,7 +271,7 @@ export async function createRenderer(canvas,progress,look){
    gl.cullFace(i?gl.FRONT:gl.BACK)
    gl.clearColor(.031,.046,.062,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
    draw(scene);draw(dynamic)
-   if(!site&&!i&&eye[2]<22.5&&eye[1]>0.){
+   if(!site&&!zone&&!i&&eye[2]<22.5&&eye[1]>0.){
     const fx=setup('specks')
     gl.uniformMatrix4fv(fx.l.vp,false,mat)
     gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE)
@@ -295,5 +318,5 @@ export async function createRenderer(canvas,progress,look){
   ;[targets.next,targets.previous]=[targets.previous,targets.next]
   exposure.reverse()
  }
- return {render,world(batch){release(scene);scene=upload(batch);bake=true},doors(batch,settled){samples=0;release(dynamic);dynamic=upload(batch);if(settled)bake=true}}
+ return {render,world(batch){samples=0;release(scene);scene=upload(batch);bake=true},doors(batch,settled){samples=0;release(dynamic);dynamic=upload(batch);if(settled)bake=true}}
 }

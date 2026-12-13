@@ -195,6 +195,7 @@ export function buildWorld(epoch){
  beamWall(0,-58.45,0,24,false)
  beamWall(0,22.45,PI,24,true)
  portal(0,22,0,12)
+ b.hallDoor(-3.55,21.71,PI,100)
  // Large painted bay identification
  for(const [x,z,a] of [[6,-57.92,0],[-6,21.93,PI],[10.97,-14.3,-H]]){
    G(x,0,z,rot(a),()=>{

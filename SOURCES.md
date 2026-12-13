@@ -26,6 +26,37 @@ Der [Übersichtsplan der GRS](https://www.grs.de/sites/default/files/2024-03/GRS
 - **Maße & Belege** färbt in der Karte Gebäude mit einzelnen veröffentlichten Maßen türkis. Ocker kennzeichnet aus der Übersicht übernommene Grundrisse. Die übrigen grauen Gebäude sind freie Annäherungen. Die Farben bewerten keine historischen Raumdetails. Der Mauszeiger oder ein Klick auf einen markierten Umriss zeigt die Grundlage an.
 - Der aktive Messmodus auf der Karte zeigt die waagerechte Luftlinie zwischen zwei Punkten, auf ganze Meter gerundet. Höhenunterschiede und Umwege bleiben unberücksichtigt. Ein gerundeter Anzeigewert sagt nichts über die Genauigkeit des historischen Standorts aus.
 
+## Grundrisse von Block 4 und Zwischenbau
+
+Die mit **O** aufrufbare [Planstudie](dist/Blockplan.jpg) verwendet die öffentlich sichtbare Sammlung [Chernobyl Series 2, Blocks A, B & V (1981)](https://imgur.com/a/chernobyl-series-2-blocks-b-v-1981-zkPIzIk). Die Jahresangabe stammt aus dem Titel der Sammlung. Herkunft, Revisionsstand und Übereinstimmung mit dem Bauzustand am 25. April 1986 sind nicht unabhängig bestätigt. Die Blattnummern folgen der Reihenfolge der 15 Bilder. Das Projekt enthält eigene Modellgeometrie. Die Scans bleiben beim Anbieter.
+
+| Blätter | Modellhöhen in Metern | Begehbare Bereiche je Höhe |
+| --- | --- | --- |
+| 1 bis 5 | 0 · 3 · 6 · 9 · 12,50 | 36 · 38 · 42 · 47 · 32 |
+| 6 bis 10 | 19,50 · 22,30 · 27 · 31,50 · 35,50 | 32 · 35 · 32 · 21 · 24 |
+| 11 bis 13 | 39,50 · 43 · 49,95 | 16 · 10 · 16 |
+| 14, gemeinsamer Zwischenbau | 46,60 · 50,80 · 55 | 20 · 19 · 16 |
+| 15, gemeinsamer Zwischenbau | 61 · 67 | 17 · 9 |
+
+Im [Raummodell](src/blueprints.js) liegt der lokale Ursprung an Achse 47 / Л. Das Achsraster ist mit 6 m angesetzt. Die Grundrisse wurden von Hand als rechteckige Gruppen nachgezeichnet. Unklare Teilungen sind zusammengefasst oder ergänzt. Einzelne Funktionen und Raumnummern sind Lesarten der Scans und können falsch zugeordnet sein. +22,30 m beruht auf einer Interpretation von Höhenvermerken. Zwischenpodeste und Versprünge wie +29,50, +31,80 oder +41,10 m sind nicht als eigene Pläne erfasst. Die Zählung erfasst auch Erschließungsflächen und Modellräume ohne historische Nummer.
+
+Die [Vergleichszeichnung im CDC-Archiv, PDF-Seite 149](https://stacks.cdc.gov/view/cdc/218185/cdc_218185_DS1.pdf#page=149) hilft bei der Zuordnung der Säle 402/4 und 402/3 sowie benachbarter Raumgruppen. Für die Räume unter der Reaktorhalle dient eine [Abbildung bei Bogatov und Mitautoren, PDF-Seite 17](https://www.hwinfo.com/Chernobyl/Documents/post%20accident/half_an_hour_after_the_beginning_of_the_accident.pdf#page=17) zum Vergleich. Die [Fotodokumentation von Carl Willis](https://carlwillis.wordpress.com/tag/chernobyl/) gibt Anhaltspunkte für die Anordnung und Erscheinung der Pumpensäle. Die Ausstattung der Räume und die dargestellten Lichtverhältnisse sind Interpretationen.
+
+Die [Raumdarstellung](src/block.js) verwendet abgeleitete Wandabschnitte, Öffnungen und eine Auswahl wiederkehrender Einrichtungsgruppen. Der Aufzug und die Türen verbinden die modellierten Räume für die Erkundung. Der [Erreichbarkeitstest](atlas.test.js) untersucht in Schritten von 25 cm, ob die Raummitten bei geöffneten Türen erreichbar sind. Die Mittelpunkte hoher Säle werden auf darüberliegenden Schnitten als Lufträume behandelt. Das Verfahren prüft das Modell, ohne eine historische Türposition oder einen vollständigen Raumkatalog zu belegen.
+
+Die neun Ebenen unter **P** gehören zum älteren, schematischen Rundgang mit durchgehendem Treppenhaus. Die [Reaktorhalle](dist/Galerie.jpg) ist eine separate, längere Szene. Eine Tür auf +35,50 m und die gelbe Hallenfläche verbinden beide Modelle. Lage und Größe dieser Szene sind nur näherungsweise mit dem Blatt 10 verknüpft. Es wäre falsch, die neun Ebenen zu den 18 Planebenen zu addieren.
+
+## Stadtgebiet von Prypjat
+
+Die [Stadtkarte](dist/Stadtplan.jpg) verwendet einen aktuellen [OpenStreetMap-Ausschnitt](https://api.openstreetmap.org/api/0.6/map.json?bbox=30.024,51.387,30.086,51.425) von 30,024° bis 30,086° Ost und 51,387° bis 51,425° Nord. Als historische Orientierung zu den fünf Wohnvierteln dient das [Stadtszenario der IAEA-Arbeitsgruppe EMRAS](https://www-ns.iaea.org/downloads/rw/projects/emras/2nd-combined-meeting/scenario-urban-wg-ukr.pdf).
+
+**Kartendaten © [OpenStreetMap-Mitwirkende](https://www.openstreetmap.org/copyright).** Die aus OpenStreetMap abgeleitete Datenbank [src/city-data.js](src/city-data.js) wird unter der [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/) bereitgestellt. Der [Importer](import-city.mjs) verarbeitet einen lokal gespeicherten JSON-Ausschnitt mit `node import-city.mjs map.json`. Der Online-Bestand kann sich ändern.
+
+- Der Bezugspunkt liegt bei 30,056° Ost und 51,406° Nord. In der lokalen Näherung entspricht ein Grad Länge 69.580 m und ein Grad Breite 111.250 m. Die Daten sind auf Dezimeter gerundet. Die Rundung beschreibt die Speicherung und sagt nichts über die Vermessungsgenauigkeit aus.
+- Die Daten enthalten 755 Gebäudeumrisse, 628 Straßen- und Wegabschnitte, fünf Gleisabschnitte sowie Wasser-, Grün-, Platz- und Sportflächen. Ein Umriss kann einen Teil eines Gebäudes oder eine Überdachung darstellen. Der Import übernimmt ausgewählte Außenringe und lässt einzelne Dubletten sowie separat modellierte Objekte aus. Höfe, Geländeformen und Ufer sind vereinfacht.
+- Gebäudehöhen beruhen auf eingetragenen Geschosszahlen, geschätzten Höhen oder Ersatzwerten mit 3,05 m je Geschoss. Fassaden, Balkone, Beschriftungen, Fahrgeschäfte, Fahrzeuge und Bepflanzung sind modelliert. Die Stadt ist außen begehbar. Es gibt keine vollständige Innenrekonstruktion der Wohnhäuser.
+- Für 1986 und 2019 gilt derselbe Kartenausschnitt. Bewuchs, Alterung, Licht und einzelne Objekte ändern sich. Der heutige Grundriss kann spätere Umbauten enthalten und frühere Bauten auslassen. Kraftwerk und Stadt sind eigenständige Szenen. Die Verbindungsstrecke ist ausgelassen.
+
 ## Etagen, Korridor und Zeitvergleich
 
 Der [Gebäudeschnitt in INSAG-7](https://www.ilankelman.org/miscellany/chernobyl.pdf#page=95) ist die Grundlage für den Hallenboden bei +35,50 m und die Maschinenebene bei +12 m. Das [Transkript des Dokumentarfilms Chernobyl’s Café](https://www.journeyman.tv/film_documents/6658/transcript/) beschreibt den Goldenen Korridor in zehn Metern Höhe. Der [Kraftwerksbetreiber](https://www2.chnpp.gov.ua/en/infocenter/news/6594-eu-and-ebrd-representatives-visit-the-exclusion-zone-chornobyl-npp-and-csfsf-to-review-the-consequences-of-russian-attacks-on-nuclear-infrastructure-facilities) beschreibt die Verbindung entlang der Blöcke 1 bis 3 und die Besichtigung der Leitwarte 3.

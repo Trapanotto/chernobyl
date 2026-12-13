@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { resolve, sep, extname } from "node:path";
 import { execFile } from "node:child_process";
 const base = fileURLToPath(new URL(".",import.meta.url));
-const types = {".html":"text/html", ".css":"text/css", ".js":"text/javascript", ".jpg":"image/jpeg", ".svg":"image/svg+xml"};
+const types = {".html":"text/html", ".css":"text/css", ".js":"text/javascript", ".hdr":"application/octet-stream", ".jpg":"image/jpeg", ".svg":"image/svg+xml"};
 const server=http.createServer((req,res)=>{
   try {
     const path=decodeURIComponent(new URL(req.url,"http://localhost").pathname);

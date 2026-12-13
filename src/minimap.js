@@ -1,3 +1,6 @@
+import {levels,accessible} from './blueprints.js'
+import {cityMini} from './atlas.js'
+import {places} from './prypjat.js'
 import {closestFloor,isTower,wings} from './levels.js'
 import {dimensions,roads,waters,west,east,front,back,northEntrance} from './survey.js'
 import {doors} from './world.js'
@@ -5,6 +8,8 @@ import {doors} from './world.js'
 const full=Math.PI*2
 const wall='#c1ceca',walk='#52676b',solid='#233335',gold='#ffc260',mint='#72e4c9'
 export function miniView(p){
+ if(p.city)return {radius:180}
+ if(p.plan!=null)return {radius:17}
  const machines=p.site&&p.x>=west&&p.x<=east&&p.z>=front&&p.z<=back
  const tower=!p.site&&isTower(p.x,p.z)
  const h=!p.site&&p.x>777&&p.z>=49.9?10:closestFloor(p.y).h
@@ -37,7 +42,7 @@ export function createMinimap(canvas){
    g.textAlign='center';g.textBaseline='middle';g.fillText(s,x,y)
  }
  return function update(p,barriers,open,plots,era,now){
-   const key=[p.x,p.z,p.y,p.yaw,!!p.site,era,...open].join('|')
+   const key=[p.x,p.z,p.y,p.yaw,!!p.site,p.plan,p.city,era,...open].join('|')
    if(key===previous||now-last<15)return
    last=now;previous=key
    const {h,machines,radius}=miniView(p)
@@ -70,7 +75,22 @@ export function createMinimap(canvas){
        else segment(p.x-radius,v,p.x+radius,v,'#a4c7c018',px)
      }
    }
-   if(p.site){
+   if(p.city){
+    cityMini(g,p)
+    places.forEach((a,i)=>mark(a.x,a.z,i+1))
+   }else if(p.plan!=null){
+    const floor=levels[p.plan]
+    for(const c of floor.cells)if(accessible(c)){
+     room(c.l,c.t,c.r,c.b,'lgst'.includes(c.kind)?'#425759':'#607779')
+     if(c.kind==='l')mark(c.x,c.z,'↕')
+    }
+    for(const [l,t,r,b] of barriers.obstacles)rect(l,t,r,b,solid)
+    if(floor.h===35.5)mark(-18,-3.55,'↔')
+    floor.openings.forEach(({a,x,z,free},i)=>{
+     const u=a?0:.91,v=a?.91:0
+     segment(x-u,z-v,x+u,z+v,free||Math.abs(open[i])>.84?mint:gold,3.4*px)
+    })
+   }else if(p.site){
     for(const [x,z,w,d] of waters)rect(x-w/2,z-d/2,x+w/2,z+d/2,'#245467')
     for(const [x,z,a,b] of roads)segment(x,z,a,b,'#526164',11)
     for(const [x,z,u,v] of [[-237,-250,127,-108],[127,-108,885,-108],[387,-108,656,-206],[656,-206,851,-206],[-230,159,900,159]]){
@@ -100,6 +120,7 @@ export function createMinimap(canvas){
    }else{
     if(h===35.5){
       room(-12,-58,12,22)
+      mark(-3.55,21.5,'↔')
       circle(0,1,8.46,'#324849','#a3b9b4',1.5*px)
       circle(0,1,7.35,'#5e7778','#b3c5bc',px)
       for(let i=-6;i<=6;i+=1.5){

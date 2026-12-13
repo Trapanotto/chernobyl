@@ -1,0 +1,149 @@
+import {levels,accessible,visit,title,count,roomAt} from './blueprints.js'
+import {places,blocks,cityBlocked} from './prypjat.js'
+import {roads,rail,water,woods,fields,paving} from './city-data.js'
+import {levelText} from './levels.js'
+const pin=(x,z,a,scale=1)=>`<g pointer-events="none" transform="translate(${x} ${z}) rotate(${a*180/Math.PI}) scale(${scale})"><circle r="1.64" fill="#151e23" stroke="#ffd385" stroke-width=".17"/><path d="M0 -1.47 L1 1 L0 .52 L-1 1Z" fill="#ffb447"/></g>`
+const header=text=>'<div class="title"><b>'+text+'</b><button id="closeMap" aria-label="Schließen">×</button></div>'
+export function navigation(root,active,switchMap){
+ const nav=document.createElement('nav')
+ nav.className='atlas-nav'
+ const tabs=[['block','Block 4 · Grundrisse','O'],['route','Rundgang','P'],['yard','Kraftwerk & Außenbereiche','K'],['city','Prypjat','J']]
+ for(const [page,text,key] of tabs){
+  const btn=document.createElement('button')
+  btn.innerHTML='<kbd>'+key+'</kbd>'+text
+  btn.dataset.page=page
+  btn.setAttribute('aria-pressed',page===active)
+  btn.onclick=()=>switchMap(page)
+  nav.append(btn)
+ }
+ root.prepend(nav)
+ root.scrollTop=0
+ root.dataset.mode=active
+ root.querySelector('#closeMap').onclick=()=>root.hidden=true
+}
+function focus(list,item){
+ if(item)list.scrollTop=Math.max(0,item.offsetTop-list.offsetTop-list.clientHeight*.44)
+}
+function viewing(root,svg,go,initial){
+ const initialBox=initial.split(' ').map(Number)
+ let [x,z,w,d]=initialBox,drag,shifted=false
+ const draw=()=>svg.setAttribute('viewBox',[x,z,w,d].join(' '))
+ const point=e=>new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse())
+ function zoom(n,u=x+w/2,v=z+d/2){
+  const a=Math.max(initialBox[2]/40,Math.min(initialBox[2],w*n))/w
+  if(w*a>=initialBox[2]){[x,z,w,d]=initialBox;draw();return}
+  x=u+(x-u)*a;z=v+(z-v)*a;w*=a;d*=a;draw()
+ }
+ svg.onwheel=e=>{e.preventDefault();const p=point(e);zoom(e.deltaY>0?1.33:.75,p.x,p.y)}
+ svg.onpointerdown=e=>{shifted=false;drag=[e.clientX,e.clientY,x,z]}
+ svg.onpointermove=e=>{
+  if(!drag||!e.buttons)return
+  const dx=e.clientX-drag[0],dy=e.clientY-drag[1]
+  if(!shifted&&Math.hypot(dx,dy)<5)return
+  shifted=true;svg.setPointerCapture(e.pointerId)
+  const scale=svg.getScreenCTM().a
+  x=drag[2]-dx/scale;z=drag[3]-dy/scale;draw()
+ }
+ svg.onpointerup=svg.onpointercancel=()=>drag=null
+ svg.onclick=e=>{if(!shifted)go(e.target,point(e))}
+ const tools=document.createElement('div')
+ tools.className='zoom'
+ tools.innerHTML='<button aria-label="Vergrößern">+</button><button aria-label="Verkleinern">−</button><button aria-label="Übersicht">⌂</button>'
+ svg.parentElement.append(tools)
+ ;[.63,1.57,100].forEach((s,i)=>tools.children[i].onclick=()=>zoom(s))
+}
+export function drawBlock(root,p,era,travel,select,index,ride=false){
+ const floor=levels[index]
+ const current=p.plan===index?roomAt(p):null
+ const bridge=floor.h>43&&floor.h!==49.95
+ const x=bridge?27:-36
+ const hall=floor.h===35.5
+ const path=floor.cells.map(c=>{
+  const type=c.kind==='q'?'void':c.kind==='y'?'linkHall':'sgtl'.includes(c.kind)?'aisle':'room'
+  const fit=Math.min(1.49,(c.w-.4)/((c.id.length||2)*.65))
+  return `<g class="cell ${type} ${current===c?'current':''}" data-cell="${c.idx}"><title>${title(c)}</title><rect x="${c.l}" y="${c.t}" width="${c.w}" height="${c.d}"/><text x="${c.x}" y="${c.z+fit*.32}" style="font-size:${fit}px">${c.kind==='l'?'↕':c.kind==='y'?'914/2 · Zur Reaktorhalle':c.id||'·'}</text></g>`
+ }).join('')
+ const doors=floor.openings.map(e=>`<path transform="translate(${e.x} ${e.z}) rotate(${e.a?90:0})" d="M-.96 0h1.92" stroke="${e.free?'#73cebd':'#fdc46f'}" stroke-width=".51"/>`).join('')
+ const offset=bridge?30:-30
+ const axes=Array.from({length:bridge?7:10},(_,i)=>`<text x="${offset+i*6+6}" y="-38">${bridge?41-i:51-i}</text>`).join('')
+ const initial=x+' -42 '+(bridge?48:74)+' 89'
+ const marker=current?pin(p.x,p.z,p.yaw):hall&&!p.site&&p.plan==null&&p.y>=-.2&&p.z<22&&p.z>=-29?pin(1-p.z,p.x,p.yaw+Math.PI*.5):''
+ root.innerHTML=header((ride?'AUFZUG':'GRUNDRISSE')+' &nbsp; / &nbsp; '+(bridge?'ZWISCHENBAU 3 / 4':'BLOCK 4')+' &nbsp; / &nbsp; '+levelText(floor.h))+
+ `<div class="floorAtlas">
+ <div class="deckList"><b>${levels.length} EBENEN</b><div class="scrollList">${levels.map((f,i)=>`<button data-deck="${i}" class="${i===index?'chosen':''} ${p.plan===i?'here':''}"><strong>${levelText(f.h)}</strong><span>${f.label}</span></button>`).reverse().join('')}</div></div>
+ <div class="drawing"><svg class="sheet" viewBox="${initial}" aria-label="Grundriss ${floor.label}">
+ <defs><pattern id="grid" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M6 0H0V6" fill="none" stroke="#748786" stroke-width=".115"/></pattern><pattern id="void" width="1.4" height="1.4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V2" stroke="#708183" stroke-width=".3"/></pattern></defs>
+ <rect x="${x}" y="-42" width="80" height="89" fill="url(#grid)"/>
+ <g class="axes">${axes}<text x="${x+4}" y="-32">N</text><path d="M${x+4} -31l-1.12 4 1.12-.75 1.12.75z" fill="#ffbe61"/>
+ <path stroke="#e6e3cc" stroke-width=".31" fill="none" d="M${x+9} 42v1h12v-1"/><text x="${x+15}" y="45">12 m</text></g>
+ ${path}<g pointer-events="none">${doors}${hall?'<path stroke="#ffcb70" stroke-width=".65" d="M-18 -4.5v1.9"/>':''}</g>${marker}</svg></div>
+ <div class="unitList"><b>${floor.label}</b><small>Blatt ${floor.source} · ${floor.cells.filter(accessible).length} begehbare Bereiche</small><div class="scrollList">
+ ${floor.cells.filter(c=>c.kind!=='q').map(c=>`<button class="${c===current?'here':''}" data-cell="${c.idx}"><strong>${c.id||'–'}</strong>${c.name}</button>`).join('')}</div>
+ <button class="primary" id="arrive">${ride?'Zur Etage fahren':'Am Aufzug starten'} →</button></div></div>
+ <div class="detail"><strong id="hoverRoom">${current?title(current):'Raum wählen oder Grundriss anklicken'}</strong><span>Schraffiert · Luftraum &nbsp; / &nbsp; Gold · Tür</span></div>
+ <div class="atlas-foot">Planstudie · ${count} begehbare Bereiche einschließlich Gängen. Wandverlauf, Raumlesungen, Zugänge und Einrichtung angenähert. <a href="https://imgur.com/a/chernobyl-series-2-blocks-b-v-1981-zkPIzIk" target="_blank" rel="noopener">Planserie ↗</a></div>`
+ const enter=i=>{
+  const c=floor.cells[i]
+  if(!c||c.kind==='q')return
+  travel(visit(index,i),title(c)+' · '+levelText(floor.h))
+ }
+ root.querySelectorAll('[data-deck]').forEach(el=>el.onclick=()=>select(+el.dataset.deck,ride))
+ root.querySelector('#arrive').onclick=()=>enter(0)
+ const list=root.querySelector('.unitList .scrollList')
+ root.querySelectorAll('[data-cell]').forEach(el=>{
+  const i=+el.dataset.cell,c=floor.cells[i]
+  if(el.tagName==='BUTTON')el.onclick=()=>enter(i)
+  el.onmouseenter=()=>{
+    for(const item of root.querySelectorAll('.hover'))item.classList.remove('hover')
+    root.querySelectorAll('[data-cell="'+i+'"]').forEach(item=>item.classList.add('hover'))
+    root.querySelector('#hoverRoom').textContent=title(c)+' · '+c.w+' × '+c.d+' m im Modell'
+  }
+ })
+ requestAnimationFrame(()=>{focus(root.querySelector('.deckList .scrollList'),root.querySelector('.chosen'));focus(list,list.querySelector('.here'))})
+ viewing(root,root.querySelector('svg'),(el)=>{const h=el.closest('[data-cell]');if(h)enter(+h.dataset.cell)},initial)
+}
+const lines=(list,cls)=>'<path class="'+cls+'" d="'+list.map(p=>'M'+p.join(' ')+'Z').join('')+'"/>'
+const format=p=>p.map(Math.round).join(' ')
+const offset=(p,a,b)=>p.map((n,i)=>n+(i%2?b:a))
+export function cityMini(g,p){
+ const draw=(q,fill,line,w=1)=>{
+   g.beginPath();g.moveTo(q[0],q[1]);for(let i=2;i<q.length;i+=2)g.lineTo(q[i],q[i+1])
+   if(fill){g.fillStyle=fill;g.fill()}
+   if(line){g.strokeStyle=line;g.lineWidth=w;g.stroke()}
+ }
+ for(const q of water)draw(q,'#265062')
+ for(const [width,q] of roads)draw(q,null,'#6e817e',Math.max(width,2))
+ for(const a of blocks)if(a.l<p.x+215&&a.r>p.x-215&&a.t<p.z+215&&a.b>p.z-215)draw(a.p,'#879893','#afbfb5')
+}
+export function drawCity(root,p,era,travel){
+ const initial='-1970 -1500 3900 3500'
+ const roadsLayer=roads.map(([w,q])=>`<path d="M${q.join(' ')}" stroke-width="${Math.max(2.5,w)}"/>`).join('')
+ const shapes=lines(woods,'trees')+lines(water,'water')+lines(paving,'square')+lines(fields,'field')+`<g stroke="#98a6a1" fill="none">${roadsLayer}</g>`+lines(blocks.map(a=>a.p),'footprints')+
+ rail.map(q=>`<path d="M${q.join(' ')}" stroke="#9b8e78" fill="none" stroke-dasharray="10 6" stroke-width="4"/>`).join('')
+ const pins=places.map(({x,z,name},i)=>`<g class="pin" data-town="${i}" transform="translate(${x},${z})"><title>${name}</title><circle r="36"/><text y="12">${i+1}</text></g>`).join('')
+ root.innerHTML=header('PRYPJAT &nbsp; / &nbsp; '+(era===2?'2019':'1986')+' &nbsp; / &nbsp; STADTPLAN')+
+ `<div class="townAtlas"><div class="drawing"><svg class="town" viewBox="${initial}" aria-label="Prypjat mit Straßen, Stadtvierteln und Gebäuden">
+ ${shapes}${pins}${p.city?pin(p.x,p.z,p.yaw,23):''}
+ <g class="labels"><path d="M-1460 1300v28h500v-28" stroke="#ddd" stroke-width="6" fill="none"/><text x="-1210" y="1380">500 m</text><text x="1620" y="-1105">N</text><path d="M1620 -1082l-23 84 23-17 23 17z"/></g></svg></div>
+ <div class="townList"><b>STANDORT WÄHLEN</b><div class="scrollList">${places.map((a,i)=>`<button data-town="${i}"><strong>${i+1}</strong>${a.name}</button>`).join('')}</div>
+ <div id="cityHint">Mausrad zum Zoomen · Ziehen zum Verschieben · Auf freie Flächen klicken, um dort zu starten</div></div></div>
+ <div class="atlas-foot">${blocks.length} Gebäudeumrisse · ${roads.length} Wege und Straßenzüge · heutige Kartengrundlage, historische Ansicht angenähert &nbsp; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap-Mitwirkende · ODbL ↗</a></div>`
+ function go(i){travel(places[i],places[i].name)}
+ const list=root.querySelector('.townList .scrollList')
+ root.querySelectorAll('[data-town]').forEach(el=>{
+  const i=+el.dataset.town
+  if(el.tagName==='BUTTON')el.onclick=()=>go(i)
+  el.onmouseenter=()=>{
+    root.querySelectorAll('.marked').forEach(e=>e.classList.remove('marked'))
+    root.querySelectorAll('[data-town="'+i+'"]').forEach(e=>e.classList.add('marked'))
+    if(el.tagName!=='BUTTON')focus(list,list.querySelector('.marked'))
+    root.querySelector('#cityHint').textContent=places[i].name+' · Zum Erkunden anklicken'
+  }
+ })
+ viewing(root,root.querySelector('svg'),(el,{x,y:z})=>{
+   const stop=el.closest('[data-town]')
+   if(stop)return go(+stop.dataset.town)
+   if(cityBlocked(null,x,z,era)){root.querySelector('#cityHint').textContent='Bitte eine freie Fläche oder eine Straße wählen.';return}
+   travel({x,z,y:0,yaw:0,pitch:.043,site:true,city:true},'Prypjat')
+ },initial)
+}

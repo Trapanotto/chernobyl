@@ -1,3 +1,6 @@
+import {blockWall,passage} from './block.js'
+import {roomAt,title,levels} from './blueprints.js'
+import {cityName,cityGround} from './prypjat.js'
 import {canWalkFloor,isTower,interiorHeight,floorName} from './levels.js'
 import {ground,zone} from './survey.js'
 import {doors} from './world.js'
@@ -9,6 +12,7 @@ export const atDoor=(p,{x,z,a})=>{
  return [dx*cos(a)-dz*sin(a),dx*sin(a)+dz*cos(a)]
 }
 export function nearest(p){
+ if(p.plan!=null)return passage(levels[p.plan],p)
  if(p.site)return -1
  return doors.findIndex(d=>{
   const [x,z]=atDoor(p,d)
@@ -17,6 +21,11 @@ export function nearest(p){
 }
 export function spawn(){return {x:5.78,z:13.27,y:6.4,yaw:-.412,pitch:-.282,pace:0,vx:0,vz:0,bob:0}}
 export function locationName(p,era=0){
+ if(p.plan!=null){
+   const c=roomAt(p)
+   return (c?title(c):'Durchgang')+' · '+levels[p.plan].h.toFixed(2).replace('.',',')+' m'
+ }
+ if(p.city)return cityName(p)
  if(p.site)return zone(p.x,p.z,era)
  if(p.y< -1||p.z>=22.86)return floorName(p)
  if(p.y>5.95&&p.z>12)return 'Reaktorhalle · Galerie'
@@ -24,6 +33,7 @@ export function locationName(p,era=0){
  return 'Reaktorhalle'
 }
 function blocked(p,x,z,barriers,open){
+ if(p.plan!=null)return blockWall(barriers,x,z,open)
  if(p.site)return barriers.blocked(p,x,z)
  const below=p.y< -1||isTower(x,z)||isTower(p.x,p.z)
  if(!below){
@@ -51,6 +61,8 @@ function blocked(p,x,z,barriers,open){
 }
 // In the damaged hall, follow the sloped top of the fallen shield at the same plan coordinates.
 export function height(p,era){
+ if(p.city)return cityGround(p.x,p.z)
+ if(p.plan!=null)return 0
  if(p.site)return ground(p.x,p.z)
  if(p.y< -1||isTower(p.x,p.z))return interiorHeight(p.x,p.z,p.y)
  if(onStairs(p.x,p.z))return clamp((p.z-1)*6.4/12+.07,0,6.4)
@@ -65,7 +77,7 @@ export function height(p,era){
 }
 export function advance(p,keys,dt,barriers,open,era,footstep){
  const ax=+keys.has('KeyD')-keys.has('KeyA'),az=+keys.has('KeyW')-keys.has('KeyS')
- const speed=(keys.has('ShiftLeft')||keys.has('ShiftRight')?4.9:2.83)/Math.max(1,Math.hypot(ax,az))
+ const speed=(keys.has('ShiftLeft')||keys.has('ShiftRight')?(p.city?8:4.9):2.83)/Math.max(1,Math.hypot(ax,az))
  const k=1-Math.exp(-dt*17)
  p.vx=mix(p.vx,(ax*cos(p.yaw)+az*sin(p.yaw))*speed,k)
  p.vz=mix(p.vz,(ax*sin(p.yaw)-az*cos(p.yaw))*speed,k)

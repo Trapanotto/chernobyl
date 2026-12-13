@@ -11,7 +11,7 @@ export const shortcuts=[
  ['Haupteingang',780,70.61,-35.5,0,.31]
 ]
 export function drawLevels(root,player,ride,go,showMap){
- const current=player.site||player.x>775?null:closestFloor(player.y)
+ const current=player.site||player.plan!=null||player.x>775?null:closestFloor(player.y)
  const rows=floors.slice().reverse().map(f=>{
   const y=(35.5-f.h)*10+41
   const own=f===current
@@ -22,7 +22,7 @@ export function drawLevels(root,player,ride,go,showMap){
     '<text x="140" y="-10">'+levelText(f.h)+'</text></g>'
  }).join('')
  const section='<svg viewBox="0 0 234 470" aria-label="Schematischer Höhenschnitt"><rect x="0" y="396" width="234" height="74" fill="#48544f" opacity=".43"/><rect x="101" y="7" width="26" height="439" fill="#233539" stroke="#73807c"/>'+rows+'</svg>'
- root.innerHTML='<div class="title"><b>'+(ride?'AUFZUG':'ETAGEN')+' &nbsp; / &nbsp; BLOCK 04</b><button id="toPlan"><kbd>K</kbd> Geländeplan</button><button id="closeMap" aria-label="Schließen">×</button></div>'+
+ root.innerHTML='<div class="title"><b>'+(ride?'AUFZUG':'RUNDGANG')+' &nbsp; / &nbsp; BLOCK 04</b><button id="toPlan"><kbd>K</kbd> Geländeplan</button><button id="closeMap" aria-label="Schließen">×</button></div>'+
  '<div class="sections">'+section+'<div class="levels">'+floors.slice().reverse().map(f=>
   '<button data-level="'+f.h+'" class="'+(f===current?'here':'')+'"><span>'+levelText(f.h)+'</span><div>'+f.name+'<small>'+f.info+'</small></div><span>›</span></button>').join('')+'</div></div>'+
  (ride?'':'<div class="rooms">'+shortcuts.map(([name],i)=>'<button data-room="'+i+'">'+name+'</button>').join('')+'</div>')+

@@ -6,7 +6,7 @@ export function drawPlan(root,player,plots,era,jump,levels){
  const layers=waters.map(a=>rect(...a,'water')).join('')+
    roads.map(([x,z,u,v])=>`<path d="M${x} ${z} L${u} ${v}" class="road"/>`).join('')+
    plots.map(a=>rect(a.x,a.z,a.w,a.d,a.type)).join('')
- const point=[player.x,player.z]
+ const point=player.plan!=null?[0,0]:player.city?[-3000,-3000]:[player.x,player.z]
  const pins=stops.map((a,i)=>i===0?'':`<g class="pin" data-index="${i}" transform="translate(${a.x},${a.z})"><title>${a.name}</title><circle r="34"/><text y="11">${i}</text></g>`).join('')
  const arch=dimensions.arch
  const map=`<svg viewBox="-320 -455 2680 1290" role="img" aria-label="Schematischer Lageplan, Norden oben">
@@ -33,11 +33,11 @@ export function drawPlan(root,player,plots,era,jump,levels){
     <circle pointer-events="none" fill="none" r="47" stroke="#ffbd50" stroke-width="4"/>
     <path d="M0 -37L25 25L0 13L-25 25Z" stroke="#151a19" stroke-width="5" fill="#ffbd50"/>
   </g><g id="tape" pointer-events="none" fill="#ffbc47" stroke="#ffbc47" stroke-width="4"></g></svg>`
- root.innerHTML=`<div class="title"><b>GELÄNDEPLAN &nbsp; / &nbsp; ${era===2?'2019':'1986'}</b><button id="showLevels"><kbd>P</kbd> Etagen · Block 4</button><button id="closeMap" aria-label="Geländeplan schließen">×</button></div>
+ root.innerHTML=`<div class="title"><b>GELÄNDEPLAN &nbsp; / &nbsp; ${era===2?'2019':'1986'}</b><button id="showLevels"><kbd>P</kbd> Rundgang</button><button id="closeMap" aria-label="Geländeplan schließen">×</button></div>
  ${map}
  <div class="places">${stops.map((s,i)=>`<button data-index="${i}"><span>${i||'R'}</span>${s.name}</button>`).join('')}</div>
  <div id="record" hidden></div>
- <div class="legend"><span>▲ Standort${player.site?'':' · – – Modellwege'}</span><button id="sources">Maße &amp; Belege</button><button id="measure">Strecke messen</button><span>100-m-Raster · Lage und Wege angenähert</span></div>`
+ <div class="legend"><span>${player.city?'Standort in Prypjat':'▲ Standort'}${player.site?'':' · – – Modellwege'}</span><button id="sources">Maße &amp; Belege</button><button id="measure">Strecke messen</button><span>100-m-Raster · Lage und Wege angenähert</span></div>`
  const svg=root.querySelector('svg'),measure=root.querySelector('#measure'),tape=root.querySelector('#tape')
  installEvidence(root,era)
  let measuring=false,anchor=null

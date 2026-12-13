@@ -1,6 +1,25 @@
-# Tschernobyl · Block 04
+# Tschernobyl · Block 4 und Prypjat
 
 [Rundgang auf GitHub Pages starten](https://trapanotto.github.io/chernobyl/) und ins Bild klicken. Für den Offline-Betrieb [Block-04.html herunterladen](https://github.com/Trapanotto/chernobyl/raw/refs/heads/main/dist/Block-04.html) und lokal im Browser öffnen. Die einzelne Datei enthält die Engine, Geometrie, Beschriftungen und Texturen. Sie kann auf einen anderen Rechner kopiert werden. Benötigt werden ein Desktop-Browser mit WebGL2, aktiviertem Hardware-Rendering und der Erweiterung `EXT_color_buffer_float` sowie Tastatur und Maus. Getestet wurde mit Microsoft Edge und einer GeForce RTX 3080.
+
+**Direkte Einstiege** · [Block 4](https://trapanotto.github.io/chernobyl/#block-4) · [Pumpensaal](https://trapanotto.github.io/chernobyl/#pumpensaal) · [Kraftwerksgelände](https://trapanotto.github.io/chernobyl/#gelaende) · [Stadtplan](https://trapanotto.github.io/chernobyl/#stadtplan) · [Riesenrad 1986](https://trapanotto.github.io/chernobyl/#prypjat) · [Riesenrad 2019](https://trapanotto.github.io/chernobyl/#prypjat-2019)
+
+## Orientierung
+
+- **O** öffnet die [Grundrisse von Block 4 und dem Zwischenbau](dist/Blockplan.jpg). Wähle links eine Höhe und klicke im Plan oder rechts in der Liste auf einen Raum. Wähle für einen ersten Vergleich **+12,50 m → 402/4 · Pumpenmotoren Nord** und wechsle am selben Standort mit **1** und **3** die Zeit.
+- **J** öffnet den [Stadtplan von Prypjat](dist/Stadtplan.jpg). Wähle eines der 18 Ziele oder klicke auf eine freie Fläche. In beiden Karten kannst du am Mauszeiger zoomen und den Ausschnitt durch Ziehen verschieben.
+- **K** öffnet die Karte der aktiven Szene. Oben wechselst du zwischen Grundrissen, Rundgang, dem Kraftwerksgelände und Prypjat. Drücke **Esc**, um die Maus freizugeben. Klicke nach der Zielwahl wieder ins Bild.
+- **P** öffnet den Rundgang mit der Galerie und dem durchgehenden Treppenhaus. **R** bringt dich aus allen Szenen zur Galerie zurück.
+
+| Pumpensaal auf +12,50 m | Busbahnhof in Prypjat |
+| --- | --- |
+| ![Motorenhalle](dist/Pumpensaal.jpg) | ![Vorplatz mit Bussen](dist/Busbahnhof.jpg) |
+| Vergnügungspark im Modell von 1986 | Gleicher Blick im Modell von 2019 |
+| ![Riesenrad](dist/Prypjat.jpg) | ![Überwachsener Platz](dist/Prypjat-2019.jpg) |
+
+Die Planstudie enthält 381 begehbare Bereiche auf 13 Ebenen von Block 4 und 81 auf fünf Ebenen des gemeinsamen Zwischenbaus mit Block 3. Die Zählung schließt Gänge und Aufzugsvorräume ein. Schraffuren zeigen ausgesparte Volumen und hohe Säle auf anderen Ebenen. Die Karte verlinkt die große Halle auf +35,50 m mit dem Rundgang. Die Kombination der Szenen bildet keinen durchgehend vermessenen Gebäudekomplex. Die [Quellen und Modellgrenzen](SOURCES.md) beschreiben, welche Details rekonstruiert und welche ergänzt wurden.
+
+Unter der Galerie führt die mit „КОРИДОР“ beschriftete Tür neben der mittleren Doppeltür mit **E** zum Transportgang der Planstudie. Für den Rückweg schau die Tür „ЦЗ – 4“ an und drücke **E**. Am Aufzug öffnet **E** die Ebenenwahl. Auch der Wechsel zwischen dem westlichen Standort bei Block 4 und der Ortseinfahrt von Prypjat ist ein Szenenwechsel mit **E**. Die Strecke dazwischen ist ausgelassen.
 
 ## Rundgang
 
@@ -27,7 +46,9 @@ Die Minimap oben links dreht sich mit dem Blick. Der gelbe Pfeil zeigt deinen St
 | --- | --- |
 | I | Kamera und Licht einstellen |
 | B | Bodycam oder Augenhöhe |
-| P | Etagen und Räume direkt auswählen |
+| O | Planstudie von Block 4 und Zwischenbau öffnen |
+| J | Prypjat und seine fünf Wohnviertel erkunden |
+| P | Etagen und Räume des Rundgangs auswählen |
 | K | Karte, Standortwahl, Messwerkzeug und Quellen |
 | N | Minimap ein- und ausblenden |
 | G | Zur Nordseite von Block 4 |
@@ -71,6 +92,8 @@ Der Rundgang verbindet eine begehbare Reaktorhalle und ausgewählte Räume mit e
 
 Als visuelle Vorlagen dienten die [Fotogalerie des Kraftwerks](https://chnpp.gov.ua/en/infocenter/photos/category/26-chornobilska-aes-3), Aufnahmen der [Halle und Leitwarte von Block 2](https://carlwillis.wordpress.com/2017/01/18/chernobyl-unit-2-november-2016-part-2/) und der [Pumpenhallen](https://carlwillis.wordpress.com/tag/chernobyl/). Die Aufnahmen aus anderen Blöcken sind Vergleichsmaterial. Es wurden keine Fotos in die Räume projiziert.
 
+Der [Zentralplatz](dist/Zentralplatz.jpg), das Riesenrad, das Stadion und weitere markante Bauten haben eigene Modelle. Der übrige Stadtraum nutzt 755 Umrisse und 628 Weg- und Straßenabschnitte aus [OpenStreetMap](https://www.openstreetmap.org/copyright) mit vereinfachten Fassaden. Das Stadtmodell zeigt Außenansichten. Die drei Zeitstände teilen sich dieselbe heutige Kartengrundlage.
+
 ## Technik
 
 Die eigene WebGL2-Engine verwendet instanzierte Geometrie, Materialien mit Normalen- und Rauheitskarten, Schattenkarten, eine Spiegelkamera für horizontale Flächen und eine Tiefenkarte für die Umgebungsverdeckung. Lichtstreuung und Rauch werden entlang des Sichtstrahls berechnet. Die Kamera passt die Belichtung anhand der Bildhelligkeit an. Die Bodycam sitzt auf 1,49 m, die Augenhöhe auf 1,65 m. Die Bodycam startet mit 29 % Objektiveffekt, 28 % Schrittbewegung und 14 % Bildkorn. In der intakten Halle fällt warmes Seitenlicht durch die hohen Fenster. Eine gerichtete Schattenkarte berücksichtigt dabei Maschinen, Stege und Einbauten. Die Lichtstimmung orientiert sich am [Afterlight-Rundgang](https://afterlight-piscine-des-ormes.openai.chatgpt.site/). Bei ruhiger Kamera werden versetzte Abtastungen über mehrere Bilder kombiniert. Der Ton wird mit Web Audio synthetisiert.
@@ -83,6 +106,9 @@ Die eigene WebGL2-Engine verwendet instanzierte Geometrie, Materialien mit Norma
 - `src/walk.js` steuert Bewegung, Höhe und Kollisionen. Kleinere Trümmer und lose Leitungen sind nicht einzeln kollidierbar.
 - `src/audio.js` erzeugt Geräusche, räumliche Quellen und Nachhall.
 - `src/optics.js` verwaltet die Regler, Standardwerte und gespeicherten Kameraeinstellungen.
+- `src/blueprints.js` und `src/block.js` enthalten die Grundrisse und die Szenen der Planstudie. `src/atlas.js` verbindet die Karten.
+- `src/prypjat.js` baut die Stadt aus [den abgeleiteten Kartendaten](src/city-data.js) von © OpenStreetMap-Mitwirkenden ([ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)) auf.
+- `src/sky.js` dekodiert das HDR-Panorama für Außenlicht und Reflexionen.
 - `src/main.js` verbindet Eingabe, Szene, Ton und Bedienung.
 
 Für die Entwicklung genügt Node.js. `npm start` startet den lokalen Server auf dem in der Konsole genannten Port. Unter Windows öffnet `Start.cmd` die lokale Fassung im Browser. `npm test` prüft die Instanzdaten, Modellmaße, Kartenebenen und die Laufwege einschließlich Treppen und Brücken in allen drei Zeitständen. `npm run build` erzeugt die Offline-Datei neu. Es sind keine npm-Pakete erforderlich.
@@ -103,3 +129,10 @@ Die lokal mitgelieferten Texturkarten stammen von [Poly Haven](https://polyhaven
 - [blue_metal_plate](https://polyhaven.com/a/blue_metal_plate)
 - [grass_path_2](https://polyhaven.com/a/grass_path_2)
 - [concrete_panels](https://polyhaven.com/a/concrete_panels)
+- [square_concrete_pavers](https://polyhaven.com/a/square_concrete_pavers)
+- [rusty_metal_04](https://polyhaven.com/a/rusty_metal_04)
+- [concrete_floor_worn_02](https://polyhaven.com/a/concrete_floor_worn_02)
+- [concrete_tile_facade](https://polyhaven.com/a/concrete_tile_facade)
+- [sparse_grass](https://polyhaven.com/a/sparse_grass)
+
+Der fotografische Himmel [Evening Road 01 Pure Sky](https://polyhaven.com/a/evening_road_01_puresky) ist ein 2K-HDR-Panorama von Poly Haven unter CC0. Licht und Wetter sind künstlerisch gewählt.
