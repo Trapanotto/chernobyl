@@ -6,6 +6,24 @@
 
 [Analyse von Grafik, Bedienung und Leistung](ANALYSE.md)
 
+## Zentralplatz und Hotel Polissja
+
+[Platz 1986](https://trapanotto.github.io/chernobyl/#hotelplatz) · [Platz 2019](https://trapanotto.github.io/chernobyl/#hotelplatz-2019) · [Kolonnade](https://trapanotto.github.io/chernobyl/#kolonnade) · [Rezeption](https://trapanotto.github.io/chernobyl/#polissja) · [Speisesaal](https://trapanotto.github.io/chernobyl/#restaurant) · [Flur](https://trapanotto.github.io/chernobyl/#hotelflur) · [Zimmer 414](https://trapanotto.github.io/chernobyl/#hotelzimmer) · [Dachterrasse 1986](https://trapanotto.github.io/chernobyl/#dachterrasse) · [Dachterrasse 2019](https://trapanotto.github.io/chernobyl/#dachterrasse-2019)
+
+Die Platzansicht beginnt mit 1,8-facher Vergrößerung. Mit **C** wechselst du ins normale Blickfeld. Geh durch die Kolonnade zum Eingang und drücke **E**. An der Rezeption öffnet **E** die Hotelgeschichte mit sechs Zielorten. Über die Treppe kommst du bis auf die Dachterrasse. **U** zeigt die Etagen und Zimmer. Mit **X** vergleichst du 1986 und 2019 vom selben Standort.
+
+**Q** zeigt im Hotel und am Platz eine gezeichnete Fassadenansicht mit öffentlichen Quellen. Die fünf Reihen großer Fenster sind auf Fotos erkennbar. Die Verteilung der 80 Modellzimmer, die Höhen und die Einrichtung sind [begründete Annahmen](SOURCES.md#hotel-polissja-im-detail).
+
+[![Zeitvergleich am Zentralplatz](dist/Hotel-Vergleich.jpg)](https://trapanotto.github.io/chernobyl/#hotelplatz)
+
+| April 1986 im Modell | 2019 im Modell |
+| --- | --- |
+| ![Platz mit Kolonnade](dist/Hotelplatz.jpg) | ![Bewuchs vor dem Hotel](dist/Hotelplatz-2019.jpg) |
+| ![Zimmer 414](dist/Hotelzimmer.jpg) | ![Verlassenes Gästezimmer](dist/Hotelzimmer-2019.jpg) |
+| ![Ausblick von der Dachterrasse](dist/Dachterrasse.jpg) | ![Dachterrasse über den Baumkronen](dist/Dachterrasse-2019.jpg) |
+
+[Rezeption](dist/Polissja.jpg) · [Speisesaal](dist/Hotelrestaurant.jpg) · [Etagenplan](dist/Zimmerplan.jpg) · [Fassade und Belege](dist/Hotelquellen.jpg)
+
 ## Lasurnyj und die Quellenansicht
 
 [Am Beckenrand starten](https://trapanotto.github.io/chernobyl/#schwimmbad) · [Galerie](https://trapanotto.github.io/chernobyl/#badegalerie) · [Lehrbecken](https://trapanotto.github.io/chernobyl/#lehrbecken) · [Am Sprungturm](https://trapanotto.github.io/chernobyl/#sprungturm) · [Fotoblick 2019](https://trapanotto.github.io/chernobyl/#fensterfront-2019)
@@ -37,7 +55,7 @@ Probiere auch den [Röhrenfernseher](https://trapanotto.github.io/chernobyl/#fer
 2. Für den Weg von der Straße wähle **Draußen vor dem Eingang** und drücke **E**. Das Haus lädt als eigene Szene. **E** öffnet Innentüren und bringt dich an der Ausgangstür zurück auf die Straße. **K** zeigt den Grundriss mit deiner Position.
 3. Gehe über die Treppe oder wähle mit **U** direkt ein Geschoss. Mit **1**, **2** und **3** vergleichst du die Zeitstände vom selben Standort. Mit **F** schaltest du die Taschenlampe ein.
 
-Das Stadtmodell enthält 702 geschlossene Gebäudeumrisse mit insgesamt 1.966 begehbaren Modelletagen. In 257 der 261 mehrgeschossigen Umrisse gibt es begehbare Treppen. Bei vier schmalen Verbindungsbauten erfolgt der Etagenwechsel über den Plan. Die übrigen 53 Umrisse im Kartenausschnitt sind offene Überdachungen und ein Durchgang.
+Das Stadtmodell enthält 702 geschlossene Gebäudeumrisse mit insgesamt 1.967 begehbaren Modelletagen einschließlich der Dachterrasse des Hotels. In 257 der 261 mehrgeschossigen Umrisse gibt es begehbare Treppen. Bei vier schmalen Verbindungsbauten erfolgt der Etagenwechsel über den Plan. Die übrigen 53 Umrisse im Kartenausschnitt sind offene Überdachungen und ein Durchgang.
 
 **Historische Einordnung** · Die Außenkonturen stammen aus heutigen Kartendaten. Raumfolgen, Wohnungseinteilungen, Möbel und Schäden sind größtenteils automatisch erzeugte Annäherungen. Die [Quellen und Modellgrenzen](SOURCES.md#innenräume-in-prypjat) erläutern die konkret belegten Details.
 
@@ -88,6 +106,7 @@ Die Minimap oben links dreht sich mit dem Blick. Der gelbe Pfeil zeigt deinen St
 
 | Taste | Aktion |
 | --- | --- |
+| C | Zwischen normalem Blickfeld und 1,8-facher Vergrößerung wechseln |
 | I | Kamera, Licht, Wetter und Auflösung einstellen |
 | Z | Außenwetter wechseln |
 | Q | Quellen, Beckenschnitt und zugehörige Orte |
@@ -159,6 +178,7 @@ Die eigene WebGL2-Engine verwendet instanzierte Geometrie, Materialien mit Norma
 - `src/textures.js` zeichnet Schilder, Instrumente und Bepflanzung in einen Texturatlas.
 - `src/walk.js` steuert Bewegung, Höhe und Kollisionen. Kleinere Trümmer und lose Leitungen sind nicht einzeln kollidierbar.
 - `src/audio.js` erzeugt Geräusche, räumliche Quellen und Nachhall.
+- `src/polissya.js` erzeugt die Hotelfassade, den Vorplatz und den Dachaufbau. `src/hotel-rooms.js` enthält die Einrichtung der Hoteletagen.
 - `src/azure.js` erzeugt die beiden Becken, den Turm, die Glasfassaden, die Galerie und die Duschen. `src/fieldbook.js` zeigt Schnitt und öffentliche Belege.
 - `src/optics.js` verwaltet die Regler, Standardwerte und gespeicherten Kameraeinstellungen.
 - `src/blueprints.js` und `src/block.js` enthalten die Grundrisse und die Szenen der Planstudie. `src/atlas.js` verbindet die Karten.

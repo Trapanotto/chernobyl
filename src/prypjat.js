@@ -1,3 +1,4 @@
+import {hotel,hotelExterior,square,plazaBlock} from './polissya.js'
 import {buildings,roads,rail,fields,paving,water,woods} from './city-data.js'
 import {Batch,surface as s,lit,tint} from './geometry.js'
 import {rng,sin,cos,PI,TAU,rot} from './math.js'
@@ -21,7 +22,7 @@ export function inside({l,r,t,b,p},x,z){
  }
  return on
 }
-export const blocks=buildings.map(([id,type,n,p])=>({...bounds(p),id,type,n}))
+export const blocks=buildings.map(([id,type,n,p])=>({...bounds(p),id,type,n:id===357266685?n+1:n}))
 const barriers=[...blocks.filter(a=>a.type!=='roof'&&a.id!==278811217),...water.map(bounds)]
 const tile=(x,z)=>Math.floor(x/64)+':'+Math.floor(z/64),bins=new Map()
 for(const poly of barriers){
@@ -34,6 +35,7 @@ for(const poly of barriers){
 const coaches=[[-17.04,15.3,red],[-9.61,16.5,blue],[12.68,15.6,red],[20.11,17.1,blue]]
 const local=(dx,dz,a)=>[dx*cos(a)-dz*sin(a),dx*sin(a)+dz*cos(a)]
 function furniture(x,z,era){
+ if(x> -12&&x<183&&z> -116&&z<67&&plazaBlock(x,z))return true
  if(Math.abs(x+16)<29&&Math.abs(z+266)<31){
    const [u,v]=local(x+16.44,z+266.06,.563)
    if(Math.abs(u)<12.3&&Math.abs(v)<1.51)return true
@@ -131,7 +133,7 @@ export function segments(p,fn,closed=false){
 // Select an unobstructed approach to each closed outline. Mark the actual
 // edge used by the game, including additional entrances on custom facades.
 export const enclosed=b=>b.type!=='roof'&&b.id!==278811217
-const fronts=new Map([[357266685,[164.2,-104.85,-.975]],[9198635,[50.15,-70.72,.599]],[84141486,[392.61,-225.08,2.17]],[84141808,[-479.4,-82.73,-.944]],[84141949,[713.11,548.55,-.981]],[209878496,[625.6,-212.93,-.314]],[11578989,[-1016.27,361.25,4.04]],[783440881,[684.87,-77.55,-H]]])
+const fronts=new Map([[357266685,[152.55,-123.08,-.96756647]],[9198635,[50.15,-70.72,.599]],[84141486,[392.61,-225.08,2.17]],[84141808,[-479.4,-82.73,-.944]],[84141949,[713.11,548.55,-.981]],[209878496,[625.6,-212.93,-.314]],[11578989,[-1016.27,361.25,4.04]],[783440881,[684.87,-77.55,-H]]])
 function entrance(b){
  let score=-Infinity,door
  function consider(x,z,a,len){
@@ -170,6 +172,7 @@ function entrance(b){
 for(const [key,b] of blocks.entries()){
  b.key=key
  if(enclosed(b))b.entry=entrance(b)
+ if(b.id===357266685)b.entry.out.yaw=-b.entry.a
 }
 export const houses=blocks.filter(enclosed)
 export function nearbyHouse(p){
@@ -227,6 +230,7 @@ export function buildCity(era){
  const banners={357266685:91,9198635:92,84141486:81,84141808:80,209878496:77,84141435:83,84141949:90,4122139:79,11578989:84,279251230:88,3864267:86,2815251:86}
  const paint=[0xd1c8b5,0xbebcb2,0xb2a79a,0xd4d0c0,0xbbaf99,0xaaa093]
  for(const {id,type,n,p,l,r,t,b:bottom} of blocks){
+   if(id===hotel.id)continue
    if(id===769145670||type==='grandstand')continue // custom kiosk and stadium
    const E=n*3.05+.58
    const glass=[9198635,357266685,84141486,84141808,209878496,84141949,4122139].includes(id)
@@ -236,6 +240,9 @@ export function buildCity(era){
    const accent=[cream,concrete,red,blue][id%4]
    const roof=open?4:E
    plane(p,roof,concrete)
+   if(id===278811217)for(const [a,c,d] of triangulate(p)){
+     b.shape('patch',a[0],roof-.36,a[1],1,1,1,concrete,[[d[0]-a[0],0,d[1]-a[1]],[0,-1,0],[c[0]-a[0],0,c[1]-a[1]]])
+   }
    let longest=0,face=null
    segments(p,(x,z,u,v,len,a)=>{
      const X=(x+u)/2,Z=(z+v)/2,R=rot(a)
@@ -273,6 +280,7 @@ export function buildCity(era){
  }
 
  for(const bld of houses){
+   if(bld.id===hotel.id)continue
    const {x,z,a}=bld.entry
    const w=Math.min(1.65,Math.max(.74,Math.min(bld.r-bld.l,bld.b-bld.t)*.66))
    const gap=fronts.has(bld.id)?1.06:.39
@@ -292,16 +300,9 @@ export function buildCity(era){
  // Palace, hotel, cinema. The facade axes are taken from the individual outlines.
  function frontage(x,z,angle,w,h,sign,glass,letterHeight){
   b.group(x,0,z,rot(angle),()=>{
-   const housing=sign===91||sign===84
+   const housing=sign===84
    B(0,h*.49,0,w,h*.98,.36,housing?s(0xd3c8ae,19,.66,.111,.218):s(0x73929a,20,.38,.32,.163))
    if(sign===84||sign===101)B(0,-.038,22,6.1,.193,42,pavers)
-   if(sign===91){
-     for(let i=1;i<7;i++)for(let j=-6;j<=6;j++){
-       B(j*3.12,i*3.05,.61,2.98,.134,1.24,concrete)
-       B(j*3.12,i*3.05+.53,1.14,2.95,.89,.153,cream)
-       for(const k of [-1,1])B(j*3.12+1.45*k,i*3.05+.49,.78,.055,.93,.82,steel)
-     }
-   }
    if(sign===92){
      for(let i=-3;i<=3;i++)for(let j=0;j<3;j++){
        B(i*3.12,4.5+j*2.96,.318,3.01,.093,.17,steel)
@@ -325,7 +326,8 @@ export function buildCity(era){
   })
  }
  frontage(50.15,-70.72,.599,56.42,11.86,92,cream,5.51)
- frontage(164.2,-104.85,-.975,48.52,22.12,91,cream,5.51)
+ hotelExterior(b,late)
+ square(b,late)
  frontage(392.61,-225.08,2.17,37.86,9.8,81,red,3.17)
  frontage(625.6,-212.93,-.314,15.18,6.58,77,blue,2.56)
  frontage(684.87,-77.55,-H,34.14,4.17,101,cream,1.34)
@@ -517,15 +519,14 @@ export function buildCity(era){
  })
  // Benches, planters, pavement and street lighting at the civic square.
  b.group(78,0,-16,rot(.599),()=>{
-  B(0,-.021,0,136,.108,78,pavers)
+
   for(let k of [-1,1])for(let i=0;i<7;i++){
     const x=-51+16*i,z=k*28
     B(x,.246,z,5.5,.41,1.42,cream);B(x,.49,z,5.18,.18,1.13,lawn)
     for(let j of [-1,1])B(x+j*1.05,.28,z-k*2.2,.164,.57,.486,black)
     for(let j of [0,1,2])B(x,.599,z-k*(1.996+j*.202),3.16,.112,.18,wood)
     B(x,.924,z-k*1.92,3.16,.386,.091,wood)
-    C(x+3.36,3.13,z,.064,6.27,steel)
-    C(x+3.36,6.47,z,.317,.43,lamp)
+
    }
  })
  const scatter=rng(1772),bark=s(0x645745,7,.82,.028,.51)
@@ -534,6 +535,8 @@ export function buildCity(era){
    for(let j=0;j<3;j++)S(x,y+h*.47,z,h*(1.43+.63*scatter()),h,96+Math.floor(scatter()*4),rot(a+j*PI/3,.3*scatter()-.15))
  }
  function tree(x,z,h){
+   const [u,v]=local(x-hotel.x,z-hotel.z,hotel.a)
+   if(u>-18&&u<28&&v>6&&v<112)return
    if(cityBlocked(null,x,z))return
    if(!late&&cityGround(x,z)>0)return
    if(!late&&x> -168&&x<14&&z> -561&&z< -438)return

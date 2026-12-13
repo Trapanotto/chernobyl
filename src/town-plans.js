@@ -35,7 +35,7 @@ for(const b of houses){
 }
 export const featured=[84141808,9198635,357266685,84141647,84141486,209878496,776890387,3864267,84141949,84141435,11578989,84141651]
 export const named=id=>houses.find(b=>b.id===id)
-export const roomNames={aisle:'Flur',stair:'Treppenhaus',foyer:'Foyer',flat:'Wohnzimmer',bed:'Schlafzimmer',bath:'Bad',kitchen:'Küche',hall:'Diele',
+export const roomNames={terrace:'Dachterrasse',study:'Schreibplatz',linen:'Wäschekammer',host:'Etagenzimmer',aisle:'Flur',stair:'Treppenhaus',foyer:'Foyer',flat:'Wohnzimmer',bed:'Schlafzimmer',bath:'Bad',kitchen:'Küche',hall:'Diele',
  class:'Klassenraum',nursery:'Gruppenraum',gym:'Turnhalle',ward:'Krankenzimmer',clinic:'Sprechzimmer',office:'Büro',cafe:'Speisesaal',hotel:'Gästezimmer',
  shop:'Verkaufsraum',post:'Schalterhalle',station:'Wartehalle',cinema:'Zuschauersaal',pool:'Schwimmhalle',learner:'Lehrschwimmbecken',showers:'Duschen',work:'Werkstatt',store:'Lager',garden:'Pflanzenhaus',
  reading:'Lesesaal',locker:'Umkleide',gallery:'Galerie',lounge:'Aufenthaltsraum',music:'Musikzimmer'}
@@ -127,7 +127,7 @@ const main=c=>['aisle','foyer','hall','stair','gallery'].includes(c.k)
 export const projected=new Map()
 export function study(b,f=0){
  const lobby=b.id===357266685&&f===0
- const key=lobby?'polissja-lobby':b.kind==='pool'?'azure-'+f:b.key
+ const key=b.id===357266685?'polissja-'+f:b.kind==='pool'?'azure-'+f:b.key
  if(projected.has(key))return projected.get(key)
  const E=envelope(b),parts=wings(b,E),wing=parts[0]
  const h=b.kind==='flat'?2.8:b.kind==='hotel'?3.05:['work','store','garden'].includes(b.kind)?3.8:3.45
@@ -162,6 +162,36 @@ export function study(b,f=0){
     add(l,back,l+11.7,m,!f?'learner':f===1?'gym':'locker')
     add(l+11.7,back,r-14.3,m,!f?'foyer':'lounge')
     add(r-14.3,back,r,m,f<2?'gym':'office')
+    continue
+  }
+  if(b.id===357266685&&primary&&!lobby){
+    // Five rows of guest windows, two bays west of the core, twelve east.
+    // Rooms on the rear face and subdivisions are interpretative.
+    if(f===7){add(l,t,r,m,'stair');continue}
+    add(l,-1.845,r,1.845,'stair')
+    for(const front of [false,true]){
+      const start=front?1.845:t,end=front?m:-1.845
+      if(f===6){
+        for(let j=0;j<5;j++)add(l+w*j/5,start,l+w*(j+1)/5,end,['store','linen','office','locker','store'][j])
+        continue
+      }
+      for(let i=0;i<16;i+=i<2?1:2){
+        const a=l+w*i/16,u=a+w*(i<2?1:2)/16
+        if(i===2){add(a,start,u,end,front?'host':'linen');continue}
+        const number=(front?8:0)+(i<2?i+1:i/2+1)
+        const room=(x,y,q,v,k)=>{
+          add(x,y,q,v,k)
+          rooms.at(-1).guest=number
+        }
+        if(i<2)room(a,start,u,end,'hotel')
+        else{
+          room(a+2.03,start,u,end,'hotel')
+          const wall=front?start+2.17:end-2.17
+          room(a,start,a+2.03,wall,front?'bath':'study')
+          room(a,wall,a+2.03,end,front?'study':'bath')
+        }
+      }
+    }
     continue
   }
   if(lobby&&primary){
@@ -234,6 +264,11 @@ export function study(b,f=0){
  for(const a of rooms)for(const b of rooms){
   if(a.i>=b.i)continue
   if(a.k==='pool'&&b.k!=='stair')continue
+  if(a.guest||b.guest){
+    const sub=a.guest?b:a
+    if(a.guest!==b.guest&&(sub.k!=='stair'||(a.guest?a:b).k!=='hotel'))continue
+    if(a.k!=='hotel'&&b.k!=='hotel')continue
+  }
   const e=edge(a,b)
   if(!e)continue
   const family=a.unit&&b.unit&&a.unit===b.unit
@@ -247,7 +282,7 @@ export function study(b,f=0){
   if(u===v)continue
   components.forEach((n,i)=>{if(n===v)components[i]=u})
   const A=rooms[e.u],B=rooms[e.v]
-  const free=main(A)&&main(B)||Math.min(A.w,A.d,B.w,B.d)<1.82||e.span<1.52
+  const free=A.k==='study'||B.k==='study'||main(A)&&main(B)||Math.min(A.w,A.d,B.w,B.d)<1.82||e.span<1.52
   doors.push({...e,free,half:Math.min((e.span-.08)/2,free?.91:.566)})
  }
  const linked=rooms.filter(c=>components[c.i]===components[0])
@@ -286,15 +321,17 @@ export function study(b,f=0){
  return plan
 }
 export function roomType(p,c,i){
+ if(p.b.id===357266685&&i===7)return 'terrace'
  if(p.b.kind==='hotel'&&i===0&&c.k==='hotel'&&c.z>p.axis.z)return c.i%2?'lounge':'office'
  if(p.b.kind==='hotel'&&i>0&&c.k==='foyer')return 'hotel'
  return c.k
 }
 export const roomAt=(plan,p)=>plan.rooms.find(c=>p.x>=c.l-.001&&p.x<=c.r+.001&&p.z>=c.t-.001&&p.z<=c.b+.001)
-export const floorTitle=(b,f)=>b.title+' · '+levelName(f)
+export const storey=(b,f)=>b.id===357266685&&f===7?'Dach':levelName(f)
+export const floorTitle=(b,f)=>b.title+' · '+storey(b,f)
 export function where(p){
  const plan=study(blocks[p.house],p.floor),room=roomAt(plan,p)
- return floorTitle(plan.b,p.floor)+(room?' · '+roomNames[roomType(plan,room,p.floor)]:'')
+ return floorTitle(plan.b,p.floor)+(room?' · '+roomNames[roomType(plan,room,p.floor)]+(room.guest?' '+(p.floor*100+room.guest):''):'')
 }
 export function visitHome(b,f=0,c=null){
  const p=study(b,f)

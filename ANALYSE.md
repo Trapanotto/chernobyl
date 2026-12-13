@@ -1,13 +1,32 @@
 # Rundgang durch Block 4 und Prypjat
 
-## Neue Ausbaustufe in Prypjat
+## Zentralplatz und Hotel Polissja
+
+Am [Zentralplatz](https://trapanotto.github.io/chernobyl/#hotelplatz) lässt sich der historische Fotoblick mit **C** in eine normale Gehperspektive umschalten. Die Fassade, der Eingang und die Aussicht von der Dachterrasse verwenden dieselben Gebäudeachsen. **Q** erklärt die [Annahmen zu Etagen und Zimmerzahl](SOURCES.md#hotel-polissja-im-detail). **U** zeigt acht begehbare Ebenen. Die Dachterrasse blickt in das Stadtmodell mit dem gewählten Wetter und Zeitstand.
+
+Die Engine zeichnet Fassadenplatten, Fensterglas, Mauerwerk und Blattgruppen mit eigenen Materialfunktionen. Am Platz wechseln Blumenbeete und Gehölze mit dem Jahr. Die niedrigen Pflanzen haben räumlich verteilte Blätter. In der Ferne bleiben vereinfachte Baumkronen sichtbar.
+
+### Lokale Messung am Hotel
+
+In Edge mit WebGL2 auf einer GeForce RTX 3080 bei 1920 × 1080 erreichten sieben kurze Kameraschwenks jeweils 144 Bilder/s. Pro Ansicht dauerte die Messung 2,65 Sekunden. Sie begann jeweils nach dem Laden der Detailtexturen. Das 95. Perzentil der Bildabstände lag bei rund 7 ms. Die Messung erfasst den Takt der Browserbilder und schließt das Nachladen beim Wechsel aus. Auf anderen Geräten kann die Leistung abweichen.
+
+| Ansicht | Instanzierte Zeichenaufrufe pro Bild im Mittel |
+| --- | ---: |
+| Einstieg | 149 |
+| Hotelplatz 1986 / 2019 | 183 / 184 |
+| Dachterrasse | 172 |
+| Zimmer 414 | 213 |
+| Rezeption | 237 |
+| Zentrum mit Wetterwechsel | 208 |
+
+## Frühere Ausbaustufe im Sportbad Lasurnyj
 
 | Schwerpunkt | Ergebnis |
 | --- | --- |
 | Materialien und Licht | Eigene Glasflächen, glasiertes Fliesenraster und Wasser mit Tiefenfärbung, Lichtbrechung und gespiegelter Hallengeometrie. Vor der Fensterwand stehen 2019 fein verzweigte Bäume. |
 | Historischer Abgleich | Das Sportbad hat eine einseitige Galerie und einen geneigten Beckenboden. [Maße und Grenzen](SOURCES.md#lasurnyj-im-detail) sind auch über **Q** einsehbar. |
 | Wetter und Ton | **Z** steuert Niederschlag, Windbewegung, räumliche Böen, Sichtweite und nasses Pflaster. Die Spiegelung nutzt die Bildtiefe. Außerhalb des Bildausschnitts fehlen daher einzelne Objekte. |
-| Erkundung | In der Halle reagieren Uhr und Turm auf **E**. Fünf Einträge öffnen die zugehörigen Standpunkte. Die Karte unterscheidet Bahnbecken, Galerie und Lehrbecken. |
+| Erkundung | In der Halle reagieren Uhr und Turm auf **E**. Die Quellenansicht verlinkt die zugehörigen Standpunkte. Die Karte unterscheidet Bahnbecken, Galerie und Lehrbecken. |
 | Leistung | Online wird der Großteil der Detailkarten nach dem ersten begehbaren Bild geladen. Das senkt die anfänglich benötigte Datenmenge, der gesamte Transfer und der Grafikspeicherbedarf bleiben ähnlich. |
 
 ## Was den Rundgang am stärksten verändert

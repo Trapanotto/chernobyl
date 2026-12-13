@@ -234,15 +234,16 @@ export async function createRenderer(canvas,progress,look){
  }
  function mipmap(t){gl.bindTexture(D,t.tex);gl.generateMipmap(D)}
  function full(){gl.drawArrays(gl.TRIANGLES,0,3)}
- function render(eye,front,era,torch,time,dt,bodycam=false,roll=0,site=false,day=false,zone=0,lights=null,rainfall=0){
+ function render(eye,front,era,torch,time,dt,bodycam=false,roll=0,site=false,day=false,zone=0,lights=null,rainfall=0,zoom=1){
   resize()
   const {frame,mirror,atmos,blur,soft}=targets
   const mirrorY=lights?.basin?.[1]??(site||zone?0:closestFloor(eye[1]-1.57).y)
   const lens=bodycam?look.lens:0
-  const fovy=lens*.239+Math.min(1.50,Math.max(1.235,1.722/Math.sqrt(w/h)))
+  const wide=lens*.239+Math.min(1.50,Math.max(1.235,1.722/Math.sqrt(w/h)))
+  const fovy=2*Math.atan(Math.tan(wide/2)/zoom)
   const fy=Math.tan(fovy/2),fx=fy*w/h,proj=site?perspective(fovy,w/h,.145,5100):perspective(fovy,w/h,.06,1080)
   // A stationary camera converges to subpixel samples without smearing the view during movement.
-  const pose=[...eye,...front,era,+torch,+bodycam,roll,+site,+day,zone,...Object.values(look)]
+  const pose=[...eye,...front,era,+torch,+bodycam,roll,+site,+day,zone,zoom,...Object.values(look)]
   if(pose.some((v,i)=>Math.abs(v-lastPose[i])>.000009)||!lastPose.length)samples=0
   lastPose=pose
   const jitter=[[.125,-.375],[-.125,.375],[.375,.125],[-.375,-.125],[-.25,.25],[.25,-.25],[-.45,.45],[.45,-.45],[0,0]]

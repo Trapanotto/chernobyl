@@ -69,7 +69,7 @@ Für den gesamten Ausschnitt liegen dem Projekt keine vollständigen, bemaßten 
 | Kulturpalast Energetik | [DomoPhoto](https://xn--d1aqfbaa1ao.xn--p1ai/building/80424/) ordnet Kurtschatowa 10 der Reihe 2С-06-9 bzw. 2С-06-9/70 zu. Das [Typenverzeichnis](https://photobuildings.com/projects/2736/) nennt 800 Plätze. Die Verteilung auf 20 Reihen, die Bühne und ihre Beleuchtung sind Modellentscheidungen. |
 | Café Prypjat | Das [ukrainische Mosaikarchiv](https://sovietmosaicsinukraine.org/en/mosaic/820) und [Innenaufnahmen auf Wikimedia Commons](https://commons.wikimedia.org/wiki/Category:Stained-glass_window_in_Cafe_Pripyat) dokumentieren die Farbverglasung. Die beiden grafischen Motive des Modells sind eigene Entwürfe. |
 | Wohnblöcke | Die [Grundrisstypen der Serie 111-96](https://neagent.org.ua/planuvannia-kvartyr/seriia-96/) geben Anhaltspunkte zur Gliederung in Wohnräume, Küche, Diele und Bad. Es fehlt die Zuordnung eines konkreten Planblatts zu jeder Adresse. Auch die Beispielwohnung am Prospekt Budivelnykiv 15 ist eine freie Aufteilung. |
-| Hotel Polissja | Die Beschreibung des [Hotels](https://ru.wikipedia.org/wiki/Полесье_(гостиница)) und der [Typenkatalog 284-5-12](https://tipdoc.ru/catalog/14107/1623817/) dienen der Einordnung. Die Kapazitätsangabe des Typenprojekts bezeichnet Plätze. Aufteilung, Rezeption und Einrichtung im Modell sind frei gestaltet. |
+| Hotel Polissja | Fotos zeigen das Fassadenraster. Die [Zahl der Zimmer und die Geschosshöhen](#hotel-polissja-im-detail) sind Näherungen. |
 
 Die [Fototour](dist/Zeitvergleich-Wohnung.jpg) stellt gerenderte Modellansichten einander gegenüber. Testbild und Geräusch des Fernsehers sind synthetisch. Auch fehlende Polster, beschädigte Vorhänge und Verwitterung sind gestalterische Entscheidungen. Die Bilder liefern keinen Beleg für den tatsächlichen Zustand einer Wohnung.
 
@@ -77,7 +77,7 @@ Die [Grundrissberechnung](src/town-plans.js) richtet die Kontur an einer langen 
 
 Die Engine lädt pro Etage eine eigene Szene. Ausblicke verwenden vereinfachte Nachbarfassaden und geschätzten Bewuchs. Positionen der Eingänge, Treppen, Fenster und Innenwände können von der Straßenansicht abweichen. Keller, Dachräume, technische Nebenräume und abweichende Nutzungen einzelner Etagen sind unvollständig. Der Zeitwechsel erhält die Begehbarkeit. Spätere Zerstörungen oder tatsächlich versperrte Zugänge werden nur angedeutet.
 
-[Automatische Wegtests](town.test.js) prüfen alle 1.966 Modelletagen mit Einrichtung im ersten Zeitstand. Sie suchen auf einem 20-cm-Raster bei geöffneten Türen Verbindungen zu den Raumzielen, Ausgängen und Treppenpodesten. Hinzu kommen Bewegungstests in beiden Richtungen auf den Treppen der 257 dafür ausreichend breiten Gebäude und Stichproben für die drei Zeitstände. Bei vier schmalen Verbindungsbauten erfolgt der Etagenwechsel über die Karte.
+[Automatische Wegtests](town.test.js) prüfen alle 1.967 Modelletagen mit Einrichtung im ersten Zeitstand. Sie suchen auf einem 20-cm-Raster bei geöffneten Türen Verbindungen zu den Raumzielen, Ausgängen und Treppenpodesten. Hinzu kommen Bewegungstests in beiden Richtungen auf den Treppen der 257 dafür ausreichend breiten Gebäude und Stichproben für die drei Zeitstände. Bei vier schmalen Verbindungsbauten erfolgt der Etagenwechsel über die Karte.
 
 ## Etagen, Korridor und Zeitvergleich
 
@@ -111,6 +111,17 @@ Die Ansichten vom 25. und 26. April 1986 sowie von 2019 sind ausgewählte Vergle
 5. **Änderungen je Zeitstand belegen.** Datierte Fotos aus vergleichbaren Blickrichtungen über das Modell legen. Bauzustände, Schäden und spätere Umbauten einzeln erfassen. Die bisherige Einordnung der Gebäude auf einzelne Räume und Bauteile erweitern.
 
 Die automatischen Tests prüfen die Umsetzung der gewählten Modellmaße und die Laufwege. Historische Übereinstimmung muss mit unabhängigen Unterlagen nachgewiesen werden.
+
+## Hotel Polissja im Detail
+
+Der Hauptbau folgt dem gedrehten Begrenzungsrechteck des heutigen [OpenStreetMap-Umrisses 357266685](https://www.openstreetmap.org/way/357266685). Das Rechteck misst rechnerisch 51,16 × 13,57 m. Diese Nachkommastellen beschreiben die Modellrechnung. Die historischen Außenmaße wurden nicht vermessen. Die Nebengebäude am Platz haben eigene Umrisse.
+
+- **Platzfassade** · Auf der [historischen Aufnahme vom Platz](https://topgid.net/uploads/posts/2020-03/5e8358c9bba9f-7404-polese.jpeg) und den [Fassadenfotos bei Wikimedia Commons](https://commons.wikimedia.org/wiki/Category:Polissya_hotel_(Pripyat)) sind die fünf großen Fensterreihen, das schmale obere Fensterband und der teilweise offene Dachaufbau zu erkennen. Im Modell liegen zwei große Fensterachsen links und zwölf rechts des Kerns. Der Schriftzug „ГОТЕЛЬ ПОЛІССЯ“ ist aus einzelnen Streben aufgebaut.
+- **Geschosse** · [FindWay](https://find-way.com.ua/en/oblast/chornobylska-zona/prypiat/hotel-polissia-prypiat) beschreibt abweichende Zählweisen. [DomoPhoto](https://domophoto.ru/building/298499/) führt acht Geschosse. Die [Modellfassung](src/polissya.js) hat ein Erdgeschoss mit Foyer und Speisesaal, fünf Gästeetagen und eine als Technikgeschoss interpretierte sechste Etage über dem Erdgeschoss. Als achte begehbare Ebene zählt die offene Dachterrasse. Ihre Höhe von 21,35 m ergibt sich aus sieben angenommenen Geschosshöhen von jeweils 3,05 m.
+- **Zimmer** · FindWay nennt rund 80 Zimmer. Die im Modell gewählte gleichmäßige Verteilung von 16 Zimmern pro Gästeetage orientiert sich an den fünf großen Fensterreihen. Es fehlt ein historischer Beleg für diese Aufteilung. Die 108 Plätze im [Typenkatalog 284-5-12](https://tipdoc.ru/catalog/14107/1623817/) sind eine Kapazitätsangabe. Die [Zuordnung zum Typenbau](https://domophoto.ru/building/298499/) ist uneinheitlich. Ein [Beitrag zur Rekonstruktion](https://habr.com/ru/amp/publications/1029190/) beschreibt örtliche Anpassungen.
+- **Einrichtung und Zeitstände** · [Innenaufnahmen](https://commons.wikimedia.org/wiki/Category:Interiors_of_Polissya_hotel_(Pripyat)) dienen als Orientierung. Lage der Zimmer, Nummern wie 414, Möblierung, Uhr, Alterung, Schäden und Bepflanzung des Platzes sind modelliert und für die gewählten Tage nicht einzeln nachgewiesen. Die Fotos dienen dem Abgleich und sind nicht Bestandteil des Spiels.
+
+[Automatische Hoteltests](hotel.test.js) prüfen die Ausrichtung des Eingangs, eindeutige Zimmernummern, freie Türöffnungen und die Treppe zum Dach. Der [Etagenplan](dist/Zimmerplan.jpg) und die [Fassadenansicht](dist/Hotelquellen.jpg) zeigen die gewählte Interpretation.
 
 ## Lasurnyj im Detail
 

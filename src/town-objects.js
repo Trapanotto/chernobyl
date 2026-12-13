@@ -191,6 +191,13 @@ export function furnish(ctx,c,kind){
     const row=t+2.41
     obstacles.push([x-3.44,t+.12,x+3.44,row+.54])
     b.group(x,0,row,rot(),()=>{
+     if(late){
+       B(0,.473,0,6.61,.94,.673,stone)
+       B(0,.981,0,6.86,.076,.77,s(0x847762,7,.956,.06,.4))
+       for(let i=-21;i<=21;i++)if(rnd()<.46)B(i*.144,.41,.35,.072,.732,.047,wood,rot(0,0,rnd()*.084))
+       for(let i=0;i<33;i++)B(rnd()*6-3,1.027,rnd()*.62-.31,.163,.021,.101,stone,rot(rnd()*PI))
+       return
+     }
      B(0,.57,0,6.68,1.113,.693,wood)
      B(0,1.146,0,6.872,.082,.92,oak)
      B(0,.127,.381,6.755,.187,.104,brass)
@@ -205,7 +212,16 @@ export function furnish(ctx,c,kind){
       C(1.151*j,1.47,-.131,.022,.496,brass)
       C(1.151*j,1.69,-.131,.216,.226,lamp)
       B(j*2.23,1.42,-1.178,2.29,1.229,.28,wood)
-      S(j*2.23,1.42,-1.021,2.18,1.112,109)
+      B(j*2.23,1.42,-1.021,2.18,1.112,.044,ink)
+      for(let i=0;i<8;i++)for(let k=0;k<5;k++){
+        const u=j*2.23+(i-3.5)*.261,v=1.42+(k-2)*.211
+        B(u,v,-.989,.249,.194,.039,oak)
+        C(u,v+.058,-.957,.012,.046,brass,rot(0,H))
+        if(rnd()>.22){
+          B(u,v-.013,-.94,.065,.109,.026,k%2?brass:cream)
+          B(u+.041,v-.019,-.928,.011,.093,.013,iron)
+        }
+      }
      }
      C(0,1.218,.117,.116,.058,ink);C(0,1.292,.117,.077,.091,brass);C(0,1.348,.117,.021,.037,brass)
      B(0,2.413,-1.08,7.11,.39,.175,wood)
@@ -219,7 +235,16 @@ export function furnish(ctx,c,kind){
       for(const y of [.131,2.729])C(u,y,z+side*1.84,.277,.231,brass)
       obstacles.push([u-.265,z+side*1.84-.265,u+.265,z+side*1.84+.265])
      }
-     b.group(u,0,z,rot(-k*H),bench)
+     b.group(u,0,z,rot(-k*H),()=>{
+       if(late){B(0,.114,.364,1.7,.218,.396,stone,rot(.24));return}
+       for(const j of [-1,1]){
+         const x=j*.443
+         B(x,.289,.415,.817,.441,.681,timber)
+         padded(x,.476,.445,.817,.214,.683,sofa)
+         padded(x,.79,.104,.829,.783,.148,sofa,rot(-.133))
+         for(const a of [-1,1])B(x+a*.388,.644,.397,.064,.088,.589,oak)
+       }
+     })
      obstacles.push([u-(k>0?.829:.049),z-.911,u+(k<0?.829:.049),z+.911])
      for(let i=0;i<4;i++){
        const v=z+i*2.31-3.5
@@ -233,7 +258,7 @@ export function furnish(ctx,c,kind){
        B(u,1.41,end-.211,.58,2.49,.07,s(0x3a5e59,9,.162,.544))
      }
     }
-    S(x,.014,z,4.184,6.103,104,rot(0,-H))
+    if(!late)S(x,.014,z,4.184,6.103,104,rot(0,-H))
     return
  }
  const layouts={

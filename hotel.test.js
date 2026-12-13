@@ -1,0 +1,71 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {hotel,fromHotel,plazaBlock} from './src/polissya.js'
+import {named,study,roomType} from './src/town-plans.js'
+import {homeSpawn,homeBlocked,buildHome,crossFlight} from './src/homes.js'
+import {cityBlocked,nearbyHouse} from './src/prypjat.js'
+import {recordAt} from './src/fieldbook.js'
+
+const b=named(hotel.id)
+test('Street entrance, hotel envelope and interior gate use the same axes',()=>{
+ const m=study(b)
+ for(const k of ['x','z','a','w','d'])assert.ok(Math.abs(m.E[k]-hotel[k])<.001)
+ const [x,z]=fromHotel(m.gate.x,m.gate.z)
+ assert.ok(Math.hypot(x-b.entry.x,z-b.entry.z)<.02)
+ assert.equal(nearbyHouse(b.entry.out),b)
+ for(const era of [0,1,2])assert.ok(!cityBlocked(null,b.entry.out.x,b.entry.out.z,era))
+ assert.ok(plazaBlock(...fromHotel(-8,71)))
+ assert.ok(!plazaBlock(...fromHotel(-.73,87.47)))
+})
+test('Five guest floors have 80 individually numbered rooms with private side rooms',()=>{
+ let keys=new Set()
+ for(let f=1;f<=5;f++){
+   const plan=study(b,f)
+   const rooms=plan.rooms.filter(r=>r.k==='hotel')
+   assert.equal(rooms.length,16)
+   for(const c of rooms)keys.add(f*100+c.guest)
+   for(const c of plan.rooms.filter(r=>r.k==='bath'||r.k==='study')){
+     const parents=plan.doors.filter(e=>e.u===c.i||e.v===c.i)
+     assert.equal(parents.length,1)
+     const e=parents[0],room=plan.rooms[e.u===c.i?e.v:e.u]
+     assert.equal(room.guest,c.guest)
+     assert.equal(room.k,'hotel')
+   }
+   assert.equal(recordAt(homeSpawn(b,f,rooms[0]),plan),5)
+ }
+ assert.equal(keys.size,80)
+ assert.ok(keys.has(414))
+ assert.equal(study(b,6).rooms.some(c=>c.guest),false)
+})
+test('Terrace uses the same shaft as the technical storey, with safe arrival and sightline',()=>{
+ assert.equal(b.n,8)
+ const m=study(b,7),t=m.stairs
+ assert.equal(roomType(m,m.axis,7),'terrace')
+ assert.equal(t.l,study(b,6).stairs.l)
+ assert.equal(t.r,study(b,6).stairs.r)
+ const p={...homeSpawn(b,6),flight:1,x:t.r+.01,z:t.z}
+ assert.ok(crossFlight(p,t.r-.05))
+ assert.equal(p.floor,7)
+ for(const era of [0,1,2]){
+   const {barriers}=buildHome(b.key,7,era)
+   assert.ok(!homeBlocked(barriers,p.x,p.z,[],p))
+   assert.ok(!homeBlocked(barriers,22.43,m.axis.b-.443,[],p))
+   assert.ok(homeBlocked(barriers,22.43,m.axis.b-.1,[],p))
+ }
+ p.flight=-1;p.x=t.l-.04
+ assert.ok(crossFlight(p,t.l+.05))
+ assert.equal(p.floor,6)
+})
+test('Hotel furnishings do not obstruct doors or introduce non-finite geometry',()=>{
+ for(let f=0;f<8;f++){
+   const p=study(b,f)
+   for(const era of [0,2]){
+     const {batch,barriers}=buildHome(b.key,f,era)
+     for(const data of Object.values(batch.sets))assert.ok(data.every(Number.isFinite))
+     for(const e of p.doors){
+       const pos={x:e.x,z:e.z,floor:f}
+       assert.ok(!homeBlocked(barriers,e.x,e.z,p.doors.map(()=>1),pos),'Door '+e.u+'/'+e.v+' on '+f)
+     }
+   }
+ }
+})

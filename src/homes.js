@@ -1,3 +1,5 @@
+import {hotelRoom} from './hotel-rooms.js'
+import {hotel,rooftop,square} from './polissya.js'
 import {Batch,surface as s,lit,tint} from './geometry.js'
 import {sin,cos,PI,rot,rng,norm,clamp} from './math.js'
 import {blocks,segments} from './prypjat.js'
@@ -59,7 +61,7 @@ export function homeDoor(p){
  let d=1.98,index=-1
  m.doors.forEach((q,i)=>{
   const D=Math.hypot(q.x-p.x,q.z-p.z),dot=(q.x-p.x)*sin(p.yaw)-(q.z-p.z)*cos(p.yaw)
-  if(!q.free&&D<d&&dot>-.08){d=D;index=i}
+  if(!q.free&&D<d&&dot>(m.b.id===hotel.id?D*.27:-.08)){d=D;index=i}
  })
  return index
 }
@@ -111,7 +113,9 @@ function district(b,m,f,late){
   for(const [w,p] of roads)segments(p,(l,t,r,u,L,A)=>{
    if(Math.hypot((l+r)/2-x,(t+u)/2-z)<186)B((l+r)/2,-.044,(t+u)/2,L,.16,w,w>3?road:stone,rot(A))
   })
+  if(m.b.id===hotel.id)square(b,late,true)
   for(const other of blocks){
+    if(m.b.id===hotel.id&&[205936235,776612520].includes(other.id))continue
     if(other===m.b||other.type==='roof'||Math.hypot((other.l+other.r)/2-x,(other.t+other.b)/2-z)>217)continue
     const h=other.n*3.05+.55
     segments(other.p,(l,t,r,u,L,A)=>{
@@ -136,6 +140,7 @@ function district(b,m,f,late){
 export function buildHome(key,f,era){
  const m=study(blocks[key],f),{h,stairs:t,gate:g}=m
  const b=new Batch(),B=b.box.bind(b),S=b.sign.bind(b),C=b.cyl.bind(b),L=b.link.bind(b)
+ const isHotel=m.b.id===hotel.id,onRoof=isHotel&&f===7
  const late=era===2,R=rng(m.b.id+f*8731),walls=m.walls.map(w=>w.line),obstacles=[],lamps=[],receivers=[]
  lamps.windows=[]
  lamps.sun=norm([-.91*cos(m.E.a)+.414*sin(m.E.a),.335,-.91*sin(m.E.a)-.414*cos(m.E.a)])
@@ -165,6 +170,10 @@ export function buildHome(key,f,era){
    const shaft=t&&t.room===c
    if(shaft&&f)around(0,floor,t)
    else if(k!=='pool'&&k!=='learner')slab(base,floor,l,top,r,bottom)
+   if(onRoof){
+     rooftop(b,late,obstacles)
+     continue
+   }
    if(shaft&&f<m.b.n-1)around(h,ceiling,t)
    else slab(base+Y+.18,ceiling,l,top,r,bottom)
    if(k==='pool'){
@@ -248,9 +257,10 @@ export function buildHome(key,f,era){
 
  for(const w of m.walls){
    const {c,len:W,a}=w,{k,base,Y,domestic,plaster,paint}=floors.get(c)
+   if(onRoof)continue
    if(k==='pool'&&w.side!==2)continue
    const large=k==='pool'||k==='foyer'||k==='station'||k==='cafe'||k==='shop'
-   const window=w.outer&&W>1.73&&k!=='cinema'&&k!=='bath'&&k!=='store'&&k!=='hall'&&(w!==g||f>0)
+   const window=!(isHotel&&(w.side%2||k==='host'||k==='linen'||f===6))&&w.outer&&W>1.73&&k!=='cinema'&&k!=='bath'&&k!=='store'&&k!=='hall'&&(w!==g||f>0)
    if(window)lamps.windows.push({room:c,pos:[w.x,base+Y*.57,w.z,Math.min(11,3.7+W*.58)]})
    b.group(w.x,base,w.z,rot(a),()=>{
     const band=k==='pool'?3.28:domestic?.097:1.173
@@ -263,7 +273,7 @@ export function buildHome(key,f,era){
     }
     if(window){
       const count=Math.max(1,Math.round(W/(large?2.66:3.04)))
-      const bottom=large?.346:.856,top=Y-(large?.28:.36)
+      const bottom=large?.346:isHotel?.774:.856,top=Y-(large?.28:isHotel?.34:.36)
       const width=(W/count)*(large?.866:.65)
       B(0,bottom/2,.05,W,bottom,.098,lining)
       B(0,(Y+top)/2,.05,W,Y-top,.098,plaster)
@@ -334,14 +344,15 @@ export function buildHome(key,f,era){
  })
  for(const c of m.rooms){
    const {k,Y,base}=floors.get(c)
+   if(onRoof)continue
    if(k==='cinema')lamps.stage=[c.x,base,c.t+4.11,c.w*.345]
    if(k==='pool')bathhouse(spec,c,Y,base)
    else if(k==='learner')learnerPool(spec,c)
    else if(k==='showers')showers(spec,c)
    else if(k==='cinema')auditorium(spec,c,Y,base)
-   else furnish(spec,c,k)
+   else if(!isHotel||!hotelRoom(spec,c,k))furnish(spec,c,isHotel&&k==='host'?'office':k)
  }
- district(b,m,f,late)
+ if(!onRoof)district(b,m,f,late)
  return {batch:b,barriers:{plan:m,walls,obstacles,lamps,receivers}}
 }
 export function homeSpawn(b,f=0,c=null){
@@ -356,6 +367,7 @@ export function homeSpawn(b,f=0,c=null){
     p.yaw=PI*.352;p.pitch=-.21
  }
  if(c.k==='learner'){p.x=c.l+1;p.z=c.b-.94;p.yaw=.94;p.pitch=-.24}
+ if(b.id===hotel.id&&c.k==='hotel'){p.z=c.z>0?c.t+.72:c.b-.72;p.yaw=c.z>0?PI:.01;p.pitch=-.135}
  if(c.k==='ward'){p.yaw=.84;p.pitch=-.153}
  if(c.k==='foyer'&&b.id===357266685&&!f){p.yaw=.051;p.pitch=-.084;p.z=c.b-2.23}
  if(c.k==='pool'||c.k==='cinema'){

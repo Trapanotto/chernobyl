@@ -1,3 +1,4 @@
+import {hotel,postcard,fromHotel} from './polissya.js'
 import {fieldbook,recordAt} from './fieldbook.js'
 import {createComparison} from './comparison.js'
 import {buildHome,homeSpawn,homeLeaves,homeAction,crossFlight,receiverInView} from './homes.js'
@@ -39,7 +40,7 @@ async function start(){
  }
  weatherButtons.forEach((b,i)=>b.onclick=()=>weather(i))
  $('#resetLook').addEventListener('click',()=>weather(0))
- let tv=null
+ let tv=null,zoom=1
  let plots,day=true,player=spawn(),era=0,barriers,torch=false,lastLocation='',statusTimer,noticeTimer,last=0,elapsed=0
  const rememberedDoors=new Map()
  let open=[],target=[],activeDoors=[],lights,previous=''
@@ -47,8 +48,23 @@ async function start(){
  const home=()=>blocks[player.house]
  const scene=()=>indoors()?'house'+player.house+'-'+player.floor:player.city?'city':player.site?'yard':player.plan!=null?'floor'+player.plan:'route'
  const activeLeaves=(n=era)=>indoors()?homeLeaves(study(home(),player.floor),open,n):player.site?{sets:{}}:player.plan!=null?leaves(levels[player.plan],open,n):doorLeaves(open,n)
- const stage=n=>renderer.world(()=>indoors()?buildHome(player.house,player.floor,n):player.city?buildCity(n):player.site?buildSite(n):player.plan!=null?buildBlock(player.plan,n):buildWorld(n),player.city?n===2:null)
- const zone=()=>indoors()?3:player.plan!=null?1:player.city?2:0
+ const onTerrace=()=>indoors()&&home().id===hotel.id&&player.floor===7
+ const openAir=()=>!!player.site||onTerrace()
+ function viewpoint(){
+   if(!onTerrace())return camera(player,look.bodycam,look.motion)
+   const [x,z]=fromHotel(player.x,player.z)
+   return camera({...player,x,z,y:player.y+7*hotel.h,yaw:player.yaw-hotel.a},look.bodycam,look.motion)
+ }
+ function stage(n){
+   // Reuse the full outdoor city buffers on the terrace. Walk tests and
+   // the floor plan stay in hotel coordinates, only the camera changes.
+   if(onTerrace()){
+     const city=renderer.world(()=>buildCity(n),n===2)
+     return {...city,barriers:buildHome(player.house,player.floor,n).barriers}
+   }
+   return renderer.world(()=>indoors()?buildHome(player.house,player.floor,n):player.city?buildCity(n):player.site?buildSite(n):player.plan!=null?buildBlock(player.plan,n):buildWorld(n),player.city?n===2:null)
+ }
+ const zone=()=>onTerrace()?2:indoors()?3:player.plan!=null?1:player.city?2:0
  const dialog=$('#compare'),archive=$('#archive')
  const showRecord=fieldbook(archive,id=>{
    const at=id==='fensterfront'?2:era,slug=id+(at===2?'-2019':'')
@@ -61,20 +77,20 @@ async function start(){
    panel.hidden=guide.hidden=map.hidden=true
    if(playing())document.exitPointerLock()
    keys.clear()
-   showRecord(indoors()?recordAt(player,barriers.plan):0)
+   showRecord(indoors()?recordAt(player,barriers.plan):player.city&&Math.hypot(player.x-hotel.x,player.z-hotel.z)<130?5:0)
  }
  $('#openNotes').onclick=notes
  function photograph(left,right){
    // Freeze the actual viewpoint, including the height on stairs. Rebuild
    // only render data. Walk state, lamp switch, open doors and audio stay live.
-   const [eye,dir,roll=0]=camera(player,look.bodycam,look.motion)
+   const [eye,dir,roll=0]=viewpoint()
    try{
      for(const [n,picture] of [[0,left],[2,right]]){
        const data=stage(n)
        if(tv&&n===0)data.barriers.lamps.screen=[...tv.position,1]
        renderer.doors(activeLeaves(n),true)
        renderer.resetExposure()
-       for(let j=0;j<4;j++)renderer.render(eye,dir,n,torch,elapsed,1/60,look.bodycam,roll,!!player.site,true,zone(),data.barriers.lamps,rainfall)
+       for(let j=0;j<4;j++)renderer.render(eye,dir,n,torch,elapsed,1/60,look.bodycam,roll,openAir(),true,zone(),data.barriers.lamps,rainfall,zoom)
        picture.width=canvas.width;picture.height=canvas.height
        picture.getContext('2d').drawImage(canvas,0,0)
      }
@@ -101,6 +117,10 @@ async function start(){
    if(indoors()){
      const set=receiverInView(player,barriers.receivers)
      if(set)return era===2?'deadTV':tv===set?'tvOff':'tvOn'
+     if(home().id===hotel.id){
+       if(!player.floor&&Math.abs(player.x+10.78)<3.37&&player.z< -1.68&&player.z> -4.16&&Math.cos(player.yaw)>.46)return 'reception'
+       if(player.floor>0&&player.floor<6&&Math.abs(player.x+15.99)<2.47&&player.z<-.33&&player.z> -1.79&&Math.cos(player.yaw)>.54)return 'hotelLift'
+     }
      const action=homeAction(player)
      if(action)return action
      if(home().kind==='pool'&&!player.floor){
@@ -151,12 +171,13 @@ async function start(){
   barriers=world.barriers
   renderer.doors(activeLeaves(),true)
   player.y=height(player,era)
-  sound.switch(era,player.site,scene())
+  sound.switch(era,openAir(),onTerrace()?'city':scene())
   lastLocation=''
   $('#date').textContent=dates[era][0];$('#state').textContent=era===2&&(indoors()||player.city)?'Prypjat · 33 Jahre später':dates[era][1]
   status()
  }
  function jump(i){
+  zoom=1
   const p=stops[i]
   const prevSite=scene()
   player=spawn()
@@ -166,6 +187,7 @@ async function start(){
   keys.clear();map.hidden=guide.hidden=true;status()
  }
  function travel(dest,title){
+   zoom=1
    const prevSite=scene()
    player={...spawn(),...dest}
    if(prevSite!==scene())change(era,false)
@@ -211,18 +233,25 @@ async function start(){
   if(dialog.open)dialog.close()
   if(archive.open)archive.close()
   const landmark={'prypjat':1,'prypjat-2019':1,zentrum:0,'zentrum-2019':0,busbahnhof:10,stadion:5}
-  const dest=Object.hasOwn(landmark,slug)?places[landmark[slug]]:null
+  const view=slug.replace(/-2019$/,'')
+  zoom=view==='hotelplatz'?1.8:1
+  const dest=view==='hotelplatz'?postcard(-.73,87.47,.004,.125):view==='kolonnade'?postcard(-10,68,.187,.082):
+    Object.hasOwn(landmark,slug)?places[landmark[slug]]:null
   player=spawn()
-  const homes={schwimmbad:[0,0,'pool'],sprungturm:[0,0,'pool'],fensterfront:[0,0,'pool'],badegalerie:[0,1,'pool'],lehrbecken:[0,0,'learner'],turnhalle:[0,0,'gym'],duschen:[0,0,'showers'],energetik:[1,0,'cinema'],polissja:[2,0,'foyer'],wohnung:[3,3,'flat'],fernseher:[3,3,'flat'],kino:[4,0,'cinema'],cafe:[5,0,'cafe'],klinik:[6,1,'ward'],schule:[7,1,'class']}
+  const homes={schwimmbad:[0,0,'pool'],sprungturm:[0,0,'pool'],fensterfront:[0,0,'pool'],badegalerie:[0,1,'pool'],lehrbecken:[0,0,'learner'],turnhalle:[0,0,'gym'],duschen:[0,0,'showers'],energetik:[1,0,'cinema'],polissja:[2,0,'foyer'],hotelzimmer:[2,4,'hotel'],hotelflur:[2,4,'stair'],dachterrasse:[2,7,'stair'],restaurant:[2,0,'cafe'],wohnung:[3,3,'flat'],fernseher:[3,3,'flat'],kino:[4,0,'cinema'],cafe:[5,0,'cafe'],klinik:[6,1,'ward'],schule:[7,1,'class']}
   const room=homes[slug.replace(/-2019$/,'')]
   if(Array.isArray(room)){
     const b=named(featured[room[0]])
     const list=study(b,room[1]).rooms.filter(c=>c.k===room[2])
-    const c=room[2]==='flat'?list[1]:list[0]
+    const c=view==='hotelzimmer'?list.find(q=>q.guest===14):room[2]==='flat'?list[1]:list[0]
     Object.assign(player,homeSpawn(b,room[1],c))
     if(c?.k==='pool'&&slug.startsWith('sprungturm'))Object.assign(player,{x:c.r-1.37,z:c.z-4.88,yaw:-1.84,pitch:-.09})
     if(c?.k==='pool'&&slug.startsWith('fensterfront'))Object.assign(player,{x:c.l+1.57,z:c.z+3.45,yaw:1.313,pitch:-.084})
-    if(c?.k==='cafe')Object.assign(player,{x:c.x,z:c.b-.91,yaw:-.581,pitch:-.097})
+    if(view==='dachterrasse')Object.assign(player,{x:22.43,z:c.b-.443,yaw:-2.601,pitch:-.226})
+    if(view==='hotelzimmer')Object.assign(player,{x:c.x-.32,z:c.t+.61,yaw:2.994,pitch:-.152})
+    if(view==='restaurant')Object.assign(player,{x:c.x,z:c.b-1.24,yaw:-.07,pitch:-.097})
+    if(view==='hotelflur')Object.assign(player,{x:c.l+1.35,z:c.z+1.14,yaw:1.486,pitch:-.019})
+    if(view==='cafe')Object.assign(player,{x:c.x,z:c.b-.91,yaw:-.581,pitch:-.097})
     if(slug==='fernseher')Object.assign(player,{yaw:-2.045,pitch:-.4})
     else if(c?.k==='flat')Object.assign(player,{x:c.l+.72,z:c.t+.72,yaw:2.17,pitch:-.208})
   }else if(dest)Object.assign(player,dest)
@@ -245,9 +274,14 @@ async function start(){
    sound.start()
    try{await canvas.requestPointerLock()}catch{note('Erneut klicken, um die Maus zu aktivieren')}
  }
- const actions={poolHistory:'Lasurnyj · Historische Angaben',tvOff:'Fernseher ausschalten',tvOn:'Fernseher einschalten',deadTV:'Fernseher · kein Strom',street:'Zurück auf die Straße',storeys:'Etage wählen',house:'Gebäude betreten',toPlans:'Block 4 · Zum Transportgang',toHall:'Zur Reaktorhalle',archive:'Aufzug · Planebene wählen',works:'Zum Kraftwerk',town:'Nach Prypjat',main:'Zum Goldenen Korridor',forecourt:'Zum Vorplatz',gate:'Eingang · Block 3',outside:'Zum Gelände',machines:'Zur Maschinenhalle',turbine:'Zum Goldenen Korridor',lift:'Aufzug · Etage wählen'}
+ const actions={reception:'Rezeption · Zimmer und Geschichte',hotelLift:'Aufzug · Etage wählen',poolHistory:'Lasurnyj · Historische Angaben',tvOff:'Fernseher ausschalten',tvOn:'Fernseher einschalten',deadTV:'Fernseher · kein Strom',street:'Zurück auf die Straße',storeys:'Etage wählen',house:'Gebäude betreten',toPlans:'Block 4 · Zum Transportgang',toHall:'Zur Reaktorhalle',archive:'Aufzug · Planebene wählen',works:'Zum Kraftwerk',town:'Nach Prypjat',main:'Zum Goldenen Korridor',forecourt:'Zum Vorplatz',gate:'Eingang · Block 3',outside:'Zum Gelände',machines:'Zur Maschinenhalle',turbine:'Zum Goldenen Korridor',lift:'Aufzug · Etage wählen'}
  function door(){
    const action=interaction()
+   if(action==='reception'||action==='hotelLift'){
+     if(era!==2)sound.bell(action==='reception'?[-10.78,1.34,-4.24]:[-15.99,1.48,-1.73])
+     if(action==='reception')return notes()
+     return showAtlas('homes')
+   }
    if(action==='poolHistory')return notes()
    if(action==='deadTV')return note('Das Gerät hat keinen Strom.')
    if(action==='tvOn'||action==='tvOff'){
@@ -358,6 +392,10 @@ async function start(){
   if(!guide.hidden)return
   if(e.code==='KeyT')change((era+1)%3)
   if(/^Digit[123]$/.test(e.code))change(+e.code.slice(-1)-1)
+  if(e.code==='KeyC'){
+    zoom=zoom===1?1.8:1
+    note(zoom>1?'Teleansicht · 1,8×':'Normale Ansicht')
+  }
   if(e.code==='KeyB'){toggleCamera();note(look.bodycam?'Bodycam':'Augenhöhe · Ruhige Kamera')}
   if(e.code==='KeyR')jump(0)
   if(e.code==='KeyG')jump(1)
@@ -404,8 +442,8 @@ async function start(){
     change(era,false);note(floorTitle(home(),player.floor))
   }
   player.lean=(player.lean||0)*Math.exp(-dt*9)
-  const [eye,dir,roll=0]=camera(player,look.bodycam,look.motion)
-  sound.update(eye,dir,player.site,rainfall)
+  const [eye,dir,roll=0]=viewpoint()
+  sound.update(eye,dir,openAir(),rainfall)
   const name=locationName(player,era)
   const sector=indoors()||player.city?'PRYPJAT':player.plan!=null?(levels[player.plan].cells[0].x>0?'BLOCK 03 / 04':'BLOCK 04'):player.site?'GELÄNDE':player.x>690?'HAUPTEINGANG':player.x>410?'BLOCK 01':player.x>215?'BLOCK 02':player.x>80?'BLOCK 03':'BLOCK 04'
   if(name!==lastLocation||$('#sector').textContent!==sector){
@@ -419,7 +457,7 @@ async function start(){
   $('#use').hidden=!(action||facing)||!guide.hidden||!map.hidden||!panel.hidden
   if(action||i>=0)$('#use span').textContent=action==='house'?nearbyHouse(player).title+' · Eintreten':action?actions[action]:target[i]?'Tür schließen':indoors()||player.plan!=null?'Tür öffnen':i===2?'Goldener Korridor':i===0?(player.z<22?'Zum Treppenhaus':'Zur Reaktorhalle'):'Tür öffnen'
   if(!mini.hidden&&map.hidden&&guide.hidden)updateMini(player,barriers,open,plots,era,now)
-  renderer.render(eye,dir,era,torch,elapsed,dt,look.bodycam,roll,!!player.site,day,zone(),lights,rainfall)
+  renderer.render(eye,dir,era,torch,elapsed,dt,look.bodycam,roll,openAir(),day,zone(),lights,rainfall,zoom)
   requestAnimationFrame(tick)
  }
  tick(performance.now())

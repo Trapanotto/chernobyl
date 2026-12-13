@@ -1,12 +1,12 @@
 import {header,viewing} from './atlas.js'
 import {blocks,houses,nearbyHouse} from './prypjat.js'
-import {study,roomNames,roomType,levelName,floorTitle,featured,named} from './town-plans.js'
+import {study,roomNames,roomType,storey,floorTitle,featured,named} from './town-plans.js'
 import {homeSpawn} from './homes.js'
 
 const sorted=[...featured.map(named),...houses.filter(b=>!featured.includes(b.id)).sort((a,b)=>a.title.localeCompare(b.title,'de'))]
 const escapeText=t=>t.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const numbers=b=>String(b.key+1).padStart(3,'0')
-const label=(m,c,f)=>c.unit?'Whg. '+(f*Math.max(...m.rooms.map(q=>q.unit))+c.unit)+' · '+roomNames[c.k]:
+const label=(m,c,f)=>c.guest?roomNames[c.k]+' '+(100*f+c.guest):c.unit?'Whg. '+(f*Math.max(...m.rooms.map(q=>q.unit))+c.unit)+' · '+roomNames[c.k]:
  f&&['pool','cinema'].includes(c.k)?'Galerie · '+roomNames[c.k]:roomNames[roomType(m,c,f)]
 function poolPlan(c,f){
  if(c.k!=='pool'&&c.k!=='learner')return ''
@@ -45,7 +45,7 @@ export function showHomes(root,p,travel,open,state){
    ${current?`<path d="M0 -.85 L.53 .57 L0 .31 L-.53 .57Z" transform="translate(${p.x} ${p.z}) rotate(${p.yaw*180/Math.PI})" fill="#ffbf48" stroke="#131e22" stroke-width=".096"/>`:''}
   </g></svg></div>
   <div class="unitList"><b>${b.n>1?'ETAGE':'ERDGESCHOSS'} · ${m.rooms.length} BEREICHE</b>
-  <div class="houseLevels">${Array.from({length:b.n},(_,i)=>`<button data-storey="${i}" aria-pressed="${i===f}">${levelName(i)}</button>`).join('')}</div>
+  <div class="houseLevels">${Array.from({length:b.n},(_,i)=>`<button data-storey="${i}" aria-pressed="${i===f}">${storey(b,i)}</button>`).join('')}</div>
   <div class="scrollList" id="roomList">${m.rooms.map(c=>`<button data-room-key="${c.i}"><strong>${c.i+1}</strong>${label(m,c,f)}</button>`).join('')}</div>
   <button class="primary" id="enterHome">${f?'Etage betreten':'Gebäude betreten'} →</button></div></div>
   <div class="detail"><strong id="houseLabel">${escapeText(b.address)||b.title}</strong><span>Türkis · Eingang &nbsp; / &nbsp; Gold · Tür oder Treppe</span></div>

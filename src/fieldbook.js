@@ -1,4 +1,5 @@
 // The section is plotted at the same horizontal and vertical scale as the mesh.
+import {hotel} from './polissya.js'
 import {grade,pool} from './azure.js'
 
 const swim='https://www.find-way.com.ua/oblast/chornobylska-zona/prypiat/basein-lazurnyi-pryp-iat'
@@ -34,8 +35,34 @@ const files=[
   known:'Das ukrainische Mosaikarchiv dokumentiert die farbige Verglasung des Cafés. Auch die späteren Fotos zeigen noch Fragmente der Glasbilder.',
   model:'Die beiden farbigen Motive im Rundgang sind eigene Entwürfe. Ein Wechsel mit X zeigt, wie die Fensterelemente im Modell das Licht verändern.',
   links:[['Mosaikarchiv','https://sovietmosaicsinukraine.org/en/mosaic/820'],['Fotoreihe · Wikimedia Commons','https://commons.wikimedia.org/wiki/Category:Stained-glass_window_in_Cafe_Pripyat']]
+ },
+ {
+  title:'Hotel Polissja',tab:'Polissja',
+  places:[['hotelplatz','Platzansicht'],['polissja','Rezeption'],['restaurant','Speisesaal'],['hotelflur','Etagenflur'],['hotelzimmer','Zimmer 414'],['dachterrasse','Dachterrasse']],
+  known:'Aufnahmen vom Platz zeigen fünf Reihen großer Fenster und einen teilweise offenen Dachaufbau. FindWay nennt rund 80 Gästezimmer. Die Angabe von 108 Plätzen bezieht sich auf einen Typenentwurf. Die Quellen unterscheiden sich bei der Geschosszählung.',
+  model:'Sieben geschlossene Ebenen und eine Dachterrasse. Die 80 Zimmer verteilen sich hier auf fünf Etagen. Grundrisse, Zimmernummern, Möbel und Höhen sind geschätzt. Der Umriss aus heutigen Kartendaten misst im Modell rund 51,2 × 13,6 m.',
+  links:[['Fassadenfotos','https://commons.wikimedia.org/wiki/Category:Polissya_hotel_(Pripyat)'],['Innenaufnahmen','https://commons.wikimedia.org/wiki/Category:Interiors_of_Polissya_hotel_(Pripyat)'],['FindWay','https://find-way.com.ua/en/oblast/chornobylska-zona/prypiat/hotel-polissia-prypiat'],['DomoPhoto','https://domophoto.ru/building/298499/'],['Typenkatalog','https://tipdoc.ru/catalog/14107/1623817/']]
  }
 ]
+function elevation(){
+ const pitch=hotel.w*10/16
+ let panes=''
+ for(let i=0;i<16;i++){
+   if(i===2||i===3)continue
+   for(let f=1;f<=5;f++)panes+='<rect width="21" height="16.9" x="'+(i*pitch+5)+'" y="'+(224-f*30.5-24)+'"/>'
+ }
+ return `<svg viewBox="0 0 760 254" role="img" aria-label="Schematische Platzfassade des Modells mit fünf großen Fensterreihen und Dachterrasse">
+   <defs><pattern id="hotelGrid" width="30.5" height="30.5" x="35" y="10" patternUnits="userSpaceOnUse"><path d="M30.5 0H0V30.5" fill="none" stroke="#9dd1cf" stroke-opacity=".21"/></pattern></defs>
+   <rect width="760" height="254" fill="url(#hotelGrid)"/>
+   <g transform="translate(34,18) scale(1 .91)">
+     <path d="M0 224V10.5H65V-4H128V10.5H256V-14H441L512-18V224Z" stroke="#a3c6be" fill="#56716e55" stroke-width="1.8"/>
+     <path d="M0 41H512M0 193.5H512M65 10.5V193.5M128 10.5V193.5M256 10.5H512" fill="none" stroke="#7aa299"/>
+     <g fill="#a1d2ce">${panes}</g>
+     <g fill="#eabe7c"><rect x="132" y="199" width="34" height="25"/><rect x="310" y="-8" width="55" height="16"/><rect x="373" y="-8" width="55" height="16"/><rect x="436" y="-8" width="63" height="16"/></g>
+   </g>
+   <g fill="#cfe4e1" font-size="15"><text x="572" y="28">Dachterrasse</text><text x="572" y="106">5 Gästeetagen</text><text x="572" y="128">je 16 Zimmer</text><text x="572" y="211">Empfang</text><text x="35" y="244" fill="#eabe7c">Modellansicht · Platzseite ohne Vorbau</text></g>
+ </svg>`
+}
 function section(){
  const line=grade.map(([x,y])=>'L'+(380+x*24)+' '+(58+y*24)).join('')
  return `<svg viewBox="0 0 760 195" aria-label="Modellschnitt des Beckens von der flachen Seite zum Sprungturm" role="img">
@@ -50,6 +77,7 @@ function section(){
 }
 export function recordAt(player,plan){
  const c=plan.rooms.find(c=>player.x>=c.l&&player.x<=c.r&&player.z>=c.t&&player.z<=c.b)
+ if(plan.b.id===hotel.id)return 5
  if(plan.b.id===84141808){
    if(c?.k==='pool')return player.floor?1:0
    return 2
@@ -65,7 +93,7 @@ export function fieldbook(root,go){
     <nav>${files.map((f,i)=>`<button data-file="${i}" aria-pressed="${i===index}">${f.tab}</button>`).join('')}</nav>
     <article>
       <h2>${file.title}</h2>
-      ${index===0?section():''}
+      ${index===0?section():index===5?elevation():''}
       <div class="provenance">
        <div><b>ÖFFENTLICHE QUELLEN</b>${file.known}</div>
        <div><b>ANNAHMEN IM MODELL</b>${file.model}</div>

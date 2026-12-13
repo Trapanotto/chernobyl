@@ -8,7 +8,7 @@ import {advance,spawn} from './src/walk.js'
 test('Closed outlines have a street approach, usable entrance and connected wings',()=>{
  assert.equal(blocks.length,755)
  assert.equal(houses.length,702)
- assert.equal(houses.reduce((n,b)=>n+b.n,0),1966)
+ assert.equal(houses.reduce((n,b)=>n+b.n,0),1967)
  for(const b of houses){
    const {out}=b.entry
    assert.ok(nearbyHouse(out)===b,'Entrance '+b.id)

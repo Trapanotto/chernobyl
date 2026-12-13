@@ -289,3 +289,5 @@ p{font-size:13px;margin:11px 0 0}
 @media(min-width:821px) and (max-width:1340px){#buttons button{padding:0 8px;gap:5px;font-size:12px}}
 @media(min-width:821px) and (max-width:962px){#buttons button{padding:0 5px;font-size:11px}#buttons kbd{display:none}}
 @media(max-width:820px){#buttons #help{grid-column:1/-1;justify-content:center}}
+
+@media(max-height:840px){#archive:has([data-file="5"][aria-pressed=true]) article{padding:12px 24px}#archive h2{font-size:22px;margin-bottom:10px}#archive .provenance{line-height:1.42;font-size:14px}#archive svg{max-height:25vh;margin-bottom:12px}#archive .citations{margin-top:10px}#archive footer{padding:10px 18px;gap:4px}#archive footer button{font-size:13px;padding:7px 9px}}

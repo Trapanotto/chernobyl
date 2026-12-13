@@ -18,12 +18,13 @@ layout(location=8) in vec4 paint;
 uniform mat4 vp;
 uniform float time,rainfall;
 out vec3 P,N,T;
+out vec4 edgeDistance;
 out vec2 uv;
 flat out vec4 mat,col;
 void main(){
  mat3 m=mat3(a.xyz,b.xyz,c.xyz);
  P=d.xyz+m*point;
- if(((a.w<=-29.&&a.w>=-32.)||(a.w<=-97.&&a.w>=-100.))&&length(b.xyz)>.36){
+ if((a.w==38.||(a.w<=-29.&&a.w>=-32.)||(a.w<=-97.&&a.w>=-100.))&&length(b.xyz)>.36){
    float phase=dot(P.xz,vec2(.46,.31))+time*1.63;
    float sway=(sin(phase)+.39*sin(phase*2.4+P.y))*(.012+rainfall*.056);
    P.xz+=vec2(1.,.27)*sway*min(2.7,length(b.xyz))*texco.y;
@@ -31,7 +32,9 @@ void main(){
  N=normalize(m*normal);
  T=normalize(m*tangent);
  vec3 bitan=cross(normal,tangent);
- uv=a.w<0.||a.w==30.||a.w==33.?texco:(texco-.5)*vec2(length(m*tangent),length(m*bitan))*d.w+vec2(dot(d.xyz,vec3(.49,.12,.54)),dot(d.xyz,vec3(.36,-.52,.77)));
+ uv=a.w<0.||a.w==30.||a.w==33.||a.w==38.?texco:(texco-.5)*vec2(length(m*tangent),length(m*bitan))*d.w+vec2(dot(d.xyz,vec3(.49,.12,.54)),dot(d.xyz,vec3(.36,-.52,.77)));
+ vec2 size=vec2(length(m*tangent),length(m*bitan));
+ edgeDistance=vec4((texco-.5)*size,.5*size);
  mat=vec4(a.w,b.w,c.w,d.w);
  col=paint;
  gl_Position=vp*vec4(P,1.);
@@ -127,6 +130,7 @@ float windowLight(vec3 p,float penumbra){
 export const material=`#version 300 es
 `+common+`
 in vec3 P,N,T;
+in vec4 edgeDistance;
 in vec2 uv;
 flat in vec4 mat,col;
 uniform sampler2DArray albedo,details,roughness;
@@ -180,7 +184,61 @@ void main(){
  }else if(kind>25.5){
    vec2 q=abs(ng.y)>.6?P.xz:vec2(P.x+P.z,P.y);
    float dirt=texture(albedo,vec3(q*.22,7.)).g;
-   if(kind==34.){
+   if(kind==38.){
+     float vein=1.-smoothstep(.0,.07,abs(uv.x-.5));
+     float hue=hash(floor(P.xz*6.));
+     base*=.79+.15*hue+.18*uv.y+.087*vein;
+     n=normalize(ng+vec3(.03,.54,.09));
+   }else if(kind==37.){
+     vec2 slab=P.xz*.51;
+     vec2 gap=abs(fract(slab)-.5);
+     float seam=smoothstep(.489,.499,max(gap.x,gap.y));
+     vec3 at=vec3(P.xz*.34,14.);
+     float tone=hash(floor(slab));
+     vec3 finish=texture(albedo,at).rgb;
+     vec2 grain=microNormal(at).rg*2.-1.;
+     base=mix(vec3(.59,.49,.42),vec3(.628,.594,.526),tone*.81);
+     base*=.23+.96*finish+.23*dirt;
+     base*=1.-.43*seam/(1.+fwidth(slab.x)*42.);
+     n=normalize(ng+vec3(grain.x,0.,grain.y)*.57);
+     rough=clamp(.67+.29*(finish.g-.47)+.31*seam,.49,.89);
+     if(era==2){
+       vec3 moss=texture(albedo,vec3(P.xz*.37,16.)).rgb;
+       float lost=smoothstep(.38,.63,dirt*.66+finish.r*.25+tone*.21+.14*seam);
+       base=mix(base,moss*vec3(.61,.78,.43),lost*.91);
+     }
+   }else if(kind==35.){
+     q=vec2(dot(P,normalize(T)),P.y);
+     vec2 tile=q*vec2(7.36,3.68);
+     vec2 frac=abs(fract(tile)-.5);
+     float joint=smoothstep(.472,.493,max(frac.x,frac.y))/(1.+40.*fwidth(tile.x));
+     vec3 alb=texture(albedo,vec3(q*.304,15.)).rgb;
+     float streak=texture(albedo,vec3(q*vec2(.376,.074),7.)).g;
+     float waterline=1.-smoothstep(.01,.48,fract(q.y/3.05));
+     float loss=smoothstep(.42,.76,streak*.78+dirt*.33+waterline*.16);
+     float rib=cos(q.x*38.88)*smoothstep(18.14,18.32,P.y)/(1.+33.*fwidth(q.x));
+     base*=.436+.66*alb+.116*dirt-.26*joint+.118*rib;
+     base*=.83+.17*smoothstep(-.01,.48,fract(P.y/3.05));
+     if(era==2){
+       float peak=texture(albedo,vec3(q*vec2(.53,.084),5.)).g;
+       float runoff=smoothstep(.32,.68,peak*.46+dirt*.34+waterline*.32);
+       base=mix(base,base*vec3(.282,.263,.229),min(1.,loss*.64+runoff*.56));
+     }
+     vec2 grain=microNormal(vec3(q*.304,15.)).rg-.5;
+     n=normalize(ng+(T*grain.x+cross(ng,T)*grain.y)*.68);
+   }else if(kind==36.){
+     float var=hash(floor(vec2(dot(P,T)*.858,P.y/3.05)));
+     vec3 incident=reflect(-v,ng);
+     incident.y+=.013*(dirt-.42);
+     vec3 tint=min(vec3(1.64),sky(incident));
+     float grazing=pow(1.-sat(dot(v,ng)),4.);
+     float shade=(.026+var*.049+.26*grazing)*(.24+dirt);
+     vec3 rgb=vec3(.017,.026,.031)+tint*shade;
+     if(era==2)rgb*=.18+.78*var;
+     else rgb*=.79+.38*smoothstep(.0,.6,fract(P.y/3.05));
+     if(!day&&era!=2&&var>.48)rgb+=vec3(.39,.235,.107);
+     result=vec4(rgb,1.);return;
+   }else if(kind==34.){
      float pane=hash(floor(q*vec2(.917,.32)));
      vec3 outside=mix(min(sky(-v),vec3(1.59)),vec3(.76,.82,.83),day?.36:.016);
      float grime=(era==2?.83:.98)-dirt*.32+.18*pane;
@@ -433,7 +491,16 @@ void main(){
     base*=.88+.12*smoothstep(.001,.011,seam)+.058*ripple/(1.+fwidth(u)*18.);
     base*=.85+.14*hash(floor(vec2(u*.254-.5,P.y*.121)));
   }
-  rough=clamp(rough,.18,.97);
+ // Round highlights at small architectural edges in the near field.
+ if((zone==3||site)&&kind>=0.&&kind!=38.&&distance(P,eye)<18.&&abs(ng.y)<.99){
+   vec2 reach=edgeDistance.zw-abs(edgeDistance.xy);
+   vec2 aa=fwidth(edgeDistance.xy);
+   vec2 lip=1.-smoothstep(vec2(0.),.008+min(aa,vec2(.002)),reach);
+   vec2 bevel=sign(edgeDistance.xy)*lip/(1.+aa*107.);
+   n=normalize(n+.55*(T*bevel.x+cross(ng,T)*bevel.y));
+   rough+=.046*length(bevel);
+ }
+ rough=clamp(rough,.18,.97);
  base=pow(max(base,vec3(.001)),vec3(2.2));
  nv=sat(dot(n,v));r=reflect(-v,n);
  f0=mix(vec3(.045),base,metal);
@@ -458,6 +525,11 @@ void main(){
    env=sky(r);
    ambient=(day?vec3(.103,.156,.216):vec3(.066,.108,.163))*(.74+.38*n.y);
    incoming+=direct(sunDir(),(day?vec3(2.79,1.593,.703):vec3(.127,.18,.28))*outsideShadow*(1.-rainfall*.94));
+   if(kind==38.){
+     env*=.034;
+     ambient+=vec3(day?.19:.015);
+     incoming+=base*(day?.22:.021)*(.69+.31*outsideShadow);
+   }
    if(zone==0&&P.z>53.25&&P.z<103.71&&P.x> -124.&&P.x<626.&&y<32.32){
       ambient=day?vec3(.268,.32,.363):vec3(.112,.144,.153);
       env=ambient*1.82;
@@ -495,7 +567,7 @@ void main(){
    vec3 l=localLamp-P;
    float fall=sat(1.-max(0.,length(l)-2.)/8.);
    float alive=era==2?0.:1.;
-   float contact=.52+.48*smoothstep(.0,.74,abs(P.y));
+   float contact=.61+.39*smoothstep(.0,.51,abs(P.y));
    float d=distance(eye,P);
    float beam=mix(shadow(1,P+ng*.036,true),shadow(2,P+ng*.11,true),smoothstep(38.,53.,d));
    vec3 glow=vec3(1.,.748,.474);
@@ -530,7 +602,9 @@ void main(){
      float falloff=sat(1.-length(toWindow)/max(dayWindow.w,.02));
      if(falloff>0.&&dayWindow.w>.5){
        float facing=.42+.58*sat(dot(n,normalize(toWindow)));
-       ambient+=vec3(.26,.33,.42)*facing*falloff*falloff*lightMix.x;
+       ambient+=vec3(.295,.37,.465)*facing*falloff*falloff*lightMix.x;
+       // A broad upward bounce from the patch of floor beside the window.
+       ambient+=vec3(.122,.086,.052)*falloff*(.54-.46*n.y)*lightMix.x;
      }
    }
    if(basin.w>.5&&day){
@@ -552,6 +626,7 @@ void main(){
      ambient*=1.-.53*grime;
      incoming*=1.-.37*grime;
    }
+   if(kind==38.){env*=.034;ambient+=vec3(day?.18:.015);}
    if(kind<=-29.&&kind>=-32.)incoming+=base*(day?.26:.04);
  }else if(zone==1){
    vec3 lamp=localLamp-P;

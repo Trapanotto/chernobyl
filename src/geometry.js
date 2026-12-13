@@ -73,6 +73,23 @@ export function meshes(){
      shapes.pillow.push(...quad(corner(l,a),corner(r,a),corner(r,z),corner(l,z)))
    }
  }
+ // Small woody sprays have two-sided leaves with individual inclinations.
+ shapes.spray=[]
+ for(let i=0;i<29;i++){
+   const a=i*2.39996,y=(i-14)/34,rad=.437*Math.sqrt(1.-4.*y*y)
+   const mid=[rad*cos(a),y,rad*sin(a)]
+   const n=norm([cos(a),.6*sin(i*5)+y,sin(a)])
+   const t=norm(cross([0,1,0],n)),v=cross(n,t)
+   const p=(u,w,side)=>vertex(add(mid,add(mul(t,u*.118),mul(v,w*.192))),mul(n,side),t,u*.5+.5,w*.5+.5)
+   for(const k of [1,-1])shapes.spray.push(...quad(p(-k,0,k),p(0,-1,k),p(k,0,k),p(0,1,k)))
+ }
+ shapes.globe=[]
+ function globe(i,j){
+   const a=i*TAU/14,h=j*PI/10-PI/2
+   const n=[cos(h)*sin(a),sin(h),cos(a)*cos(h)]
+   return vertex(mul(n,.5),n,[cos(a),0,-sin(a)],i/14,j/10)
+ }
+ for(let i=0;i<14;i++)for(let j=0;j<10;j++)shapes.globe.push(...quad(globe(i,j),globe(i+1,j),globe(i+1,j+1),globe(i,j+1)))
  shapes.box=cube()
  shapes.sheet=shapes.box.slice(2*66,3*66)
  shapes.trunk=round(12,-1,false);shapes.twig=round(6,-1,false)

@@ -161,6 +161,20 @@ export class Soundscape {
   this.burst(steel?315:152,.32,.62)
   this.burst(steel?2100:940,.21,.084,.043)
  }
+ bell(position){
+   const c=this.ctx
+   if(!c)return
+   const out=this.spatial(position)
+   out.connect(this.bus);out.connect(this.reverb)
+   for(const [freq,gain,fall] of [[1175,.119,.33],[1859,.058,.24],[2513,.026,.13],[3540,.037,.18]]){
+     const osc=c.createOscillator(),env=c.createGain()
+     osc.frequency.value=freq
+     env.gain.setValueAtTime(gain,c.currentTime)
+     env.gain.setTargetAtTime(.0001,c.currentTime+.012,fall)
+     osc.connect(env).connect(out)
+     osc.start();osc.stop(c.currentTime+2.1)
+   }
+ }
  door(at){
    this.burst(730,.2,.38,0,at)
    this.burst(335,1.09,.47,.045,at)
