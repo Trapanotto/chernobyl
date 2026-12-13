@@ -6,6 +6,24 @@
 
 [Analyse von Grafik, Bedienung und Leistung](ANALYSE.md)
 
+## Kulturpalast Energetik am Zentralplatz
+
+[Platzansicht 1986](https://trapanotto.github.io/chernobyl/#kulturpalast) · [Platzansicht 2019](https://trapanotto.github.io/chernobyl/#kulturpalast-2019) · [Zeitungskiosk](https://trapanotto.github.io/chernobyl/#kioske) · [Freitreppe](https://trapanotto.github.io/chernobyl/#palastportal) · [Foyer](https://trapanotto.github.io/chernobyl/#palastfoyer) · [Kasse](https://trapanotto.github.io/chernobyl/#kasse) · [Zuschauersaal](https://trapanotto.github.io/chernobyl/#energetik)
+
+Vom [Fotostandpunkt](https://trapanotto.github.io/chernobyl/#kulturpalast) führt der Weg geradeaus über den Platz und die Freitreppe zum Eingang. **C** wechselt zum normalen Blickfeld. Mit **E** trittst du ein. Die Kasse liegt links im Foyer. **Q** öffnet den [Vergleich mit den Quellen](dist/Energetik-Quellen.jpg). Die zehn Ziele am unteren Rand führen direkt zu den Standorten im Modell. Mit **U** siehst du den [Etagenplan](dist/Palastplan.jpg) und kannst einzelne Räume wählen.
+
+Im Modell hat das Haus **40 Bereiche auf drei Ebenen**. Die Raumverteilung ist eine [Interpretation anhand von Fotos und heutigen Kartendaten](SOURCES.md#kulturpalast-energetik-im-detail). **X** vergleicht zwei Zeitstände am selben Standort.
+
+| April 1986 im Modell | 2019 im Modell |
+| --- | --- |
+| [![Platzfassade](dist/Kulturpalast.jpg)](https://trapanotto.github.io/chernobyl/#kulturpalast) | [![Bewuchs und fehlende Fenster](dist/Kulturpalast-2019.jpg)](https://trapanotto.github.io/chernobyl/#kulturpalast-2019) |
+| [![Haupttreppe](dist/Palastfoyer.jpg)](https://trapanotto.github.io/chernobyl/#palastfoyer) | [![Foyer 2019](dist/Palastfoyer-2019.jpg)](https://trapanotto.github.io/chernobyl/#palastfoyer-2019) |
+| [![Bühne vom Mittelgang](dist/Energetik.jpg)](https://trapanotto.github.io/chernobyl/#energetik) | [![Abgebaute Bestuhlung](dist/Energetik-2019.jpg)](https://trapanotto.github.io/chernobyl/#energetik-2019) |
+| [![Tanzsaal](dist/Tanzsaal.jpg)](https://trapanotto.github.io/chernobyl/#tanzsaal) | [![Tanzsaal 2019](dist/Tanzsaal-2019.jpg)](https://trapanotto.github.io/chernobyl/#tanzsaal-2019) |
+| [![Sporthalle](dist/Sporthalle.jpg)](https://trapanotto.github.io/chernobyl/#sporthalle) | [![Beschädigter Hallenboden](dist/Sporthalle-2019.jpg)](https://trapanotto.github.io/chernobyl/#sporthalle-2019) |
+
+[Sporttribüne](https://trapanotto.github.io/chernobyl/#tribuene) · [Kleinbecken](https://trapanotto.github.io/chernobyl/#kleinbecken) · [Boxraum](https://trapanotto.github.io/chernobyl/#boxen) · [Bibliothek](https://trapanotto.github.io/chernobyl/#bibliothek)
+
 ## Zentralplatz und Hotel Polissja
 
 [Platz 1986](https://trapanotto.github.io/chernobyl/#hotelplatz) · [Platz 2019](https://trapanotto.github.io/chernobyl/#hotelplatz-2019) · [Kolonnade](https://trapanotto.github.io/chernobyl/#kolonnade) · [Rezeption](https://trapanotto.github.io/chernobyl/#polissja) · [Speisesaal](https://trapanotto.github.io/chernobyl/#restaurant) · [Flur](https://trapanotto.github.io/chernobyl/#hotelflur) · [Zimmer 414](https://trapanotto.github.io/chernobyl/#hotelzimmer) · [Dachterrasse 1986](https://trapanotto.github.io/chernobyl/#dachterrasse) · [Dachterrasse 2019](https://trapanotto.github.io/chernobyl/#dachterrasse-2019)
@@ -106,7 +124,7 @@ Die Minimap oben links dreht sich mit dem Blick. Der gelbe Pfeil zeigt deinen St
 
 | Taste | Aktion |
 | --- | --- |
-| C | Zwischen normalem Blickfeld und 1,8-facher Vergrößerung wechseln |
+| C | Zwischen normalem Blickfeld und Teleansicht wechseln (1,59× am Fotostandpunkt des Kulturpalasts, sonst 1,8×) |
 | I | Kamera, Licht, Wetter und Auflösung einstellen |
 | Z | Außenwetter wechseln |
 | Q | Quellen, Beckenschnitt und zugehörige Orte |
@@ -178,6 +196,7 @@ Die eigene WebGL2-Engine verwendet instanzierte Geometrie, Materialien mit Norma
 - `src/textures.js` zeichnet Schilder, Instrumente und Bepflanzung in einen Texturatlas.
 - `src/walk.js` steuert Bewegung, Höhe und Kollisionen. Kleinere Trümmer und lose Leitungen sind nicht einzeln kollidierbar.
 - `src/audio.js` erzeugt Geräusche, räumliche Quellen und Nachhall.
+- `src/energetik.js` beschreibt die Gebäudeachsen und Geschosse des Kulturpalasts. `src/palace-exterior.js` gestaltet den Platz, `src/palace-rooms.js` die Innenräume.
 - `src/polissya.js` erzeugt die Hotelfassade, den Vorplatz und den Dachaufbau. `src/hotel-rooms.js` enthält die Einrichtung der Hoteletagen.
 - `src/azure.js` erzeugt die beiden Becken, den Turm, die Glasfassaden, die Galerie und die Duschen. `src/fieldbook.js` zeigt Schnitt und öffentliche Belege.
 - `src/optics.js` verwaltet die Regler, Standardwerte und gespeicherten Kameraeinstellungen.

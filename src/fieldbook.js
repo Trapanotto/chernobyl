@@ -1,4 +1,5 @@
 // The section is plotted at the same horizontal and vertical scale as the mesh.
+import {palace,pitch} from './energetik.js'
 import {hotel} from './polissya.js'
 import {grade,pool} from './azure.js'
 
@@ -25,10 +26,11 @@ const files=[
   links:[['Sportkomplex · FindWay',swim],['Fotoreihe · Chernobyl Gallery',gallery]]
  },
  {
-  title:'Kulturpalast Energetik',tab:'Energetik',places:[['energetik','In den Saal'],['zentrum','Auf den Zentralplatz']],
-  known:'Ein Gebäudeverzeichnis ordnet das Haus dem Entwurf 2С-06-9 und seiner Variante zu. Der Typenkatalog nennt 800 Plätze.',
-  model:'Die Aufteilung auf 20 Sitzreihen, die Ausführung der Bühne und die Lichtstimmung sind freie Ergänzungen. Der Katalog beschreibt einen Gebäudetyp.',
-  links:[['Gebäudeverzeichnis', 'https://xn--d1aqfbaa1ao.xn--p1ai/building/80424/'],['Typenkatalog','https://photobuildings.com/projects/2736/']]
+  title:'Kulturpalast Energetik',tab:'Energetik',
+  places:[['kulturpalast','Platzansicht'],['palastfoyer','Foyer'],['kasse','Kasse'],['energetik','Zuschauersaal'],['bibliothek','Bibliothek'],['tanzsaal','Tanzsaal'],['sporthalle','Sporthalle'],['tribuene','Tribüne'],['kleinbecken','Kleinbecken'],['boxen','Boxraum']],
+  known:'Historische Fotos zeigen die Glasfront und den Schriftzug. Fotos aus dem Inneren zeigen Treppe, Saal, Becken und eine Sporthalle mit Galerie. Der Typenentwurf nennt 800 Plätze.',
+  model:'Die Front misst im Kartenmodell etwa 56,7 m. Die 18 Felder sind vom Foto abgezählt. Geschosshöhen, Raumfolge, 20 Reihen à 40 Plätze, Ausstattung und Straßenszenen sind geschätzt.',
+  links:[['Platzfoto','https://cs7.pikabu.ru/post_img/big/2017/12/30/8/15146380551861679.jpg'],['Innenaufnahmen','https://www.chernobylgallery.com/galleries/palace-of-culture/'],['Kartenumriss','https://www.openstreetmap.org/way/9198635'],['Gebäudeverzeichnis','https://xn--d1aqfbaa1ao.xn--p1ai/building/80424/'],['Typenkatalog','https://photobuildings.com/projects/2736/']]
  },
  {
   title:'Die Glasbilder im Café',tab:'Café Prypjat',places:[['cafe','Ins Café']],
@@ -44,6 +46,24 @@ const files=[
   links:[['Fassadenfotos','https://commons.wikimedia.org/wiki/Category:Polissya_hotel_(Pripyat)'],['Innenaufnahmen','https://commons.wikimedia.org/wiki/Category:Interiors_of_Polissya_hotel_(Pripyat)'],['FindWay','https://find-way.com.ua/en/oblast/chornobylska-zona/prypiat/hotel-polissia-prypiat'],['DomoPhoto','https://domophoto.ru/building/298499/'],['Typenkatalog','https://tipdoc.ru/catalog/14107/1623817/']]
  }
 ]
+function palaceDrawing(){
+ const len=palace.right-palace.left
+ const scale=7,span=pitch*scale,left=219,width=len*scale
+ const number=n=>n.toFixed(2).replace('.',',')
+ return `<svg viewBox="0 0 760 200" role="img" aria-label="Platzfassade im Modell mit Bühnenturm und 18 Fensterachsen">
+  <defs><pattern id="palaceGrid" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M0 28V0H28" stroke="#8bcccc" opacity=".23" fill="none"/></pattern></defs>
+  <rect width="760" height="200" fill="url(#palaceGrid)"/>
+  <g stroke="#87bdbb" stroke-width="1.3" fill="#284045">
+   <path d="M26 161V65H44V16H168V65H201V53H219V161Z"/>
+   <rect x="${left}" y="57" width="${width}" height="104"/>
+   ${Array.from({length:palace.bays},(_,i)=>`<path d="M${left+i*span} 137v-68h${span}v68zM${left+i*span} 127h${span}" fill="#5197a066"/>`).join('')}
+   <path d="M24 161H643 M219 132H615M221 40V23M615.55 40V23M221 31H350M487 31H615 M217 36l8 -10M611 36l8 -10" fill="none" stroke="#ffd094"/>
+  </g>
+  <g fill="#ddeee8" text-anchor="middle" font-size="15"><text x="106" y="43">Bühnenturm</text><text x="419" y="36">≈ ${number(len)} m</text>
+   <text x="418" y="186">Platzfront · ${palace.bays} Felder zu je ≈ ${number(pitch)} m</text></g>
+  <text x="737" y="181" text-anchor="end" fill="#efc987" font-size="12" letter-spacing="2">MODELL</text>
+ </svg>`
+}
 function elevation(){
  const pitch=hotel.w*10/16
  let panes=''
@@ -93,7 +113,7 @@ export function fieldbook(root,go){
     <nav>${files.map((f,i)=>`<button data-file="${i}" aria-pressed="${i===index}">${f.tab}</button>`).join('')}</nav>
     <article>
       <h2>${file.title}</h2>
-      ${index===0?section():index===5?elevation():''}
+      ${index===0?section():index===3?palaceDrawing():index===5?elevation():''}
       <div class="provenance">
        <div><b>ÖFFENTLICHE QUELLEN</b>${file.known}</div>
        <div><b>ANNAHMEN IM MODELL</b>${file.model}</div>

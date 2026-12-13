@@ -1,0 +1,98 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {axis,frontDoor,outsideViews,palace,pitch,toPalace,toSquare,parked} from './src/energetik.js'
+import {Batch} from './src/geometry.js'
+import {palaceExterior} from './src/palace-exterior.js'
+import {named,study,roomAt} from './src/town-plans.js'
+import {cityBlocked,cityGround,nearbyHouse} from './src/prypjat.js'
+import {buildHome,homeBlocked,homeSpawn,crossFlight} from './src/homes.js'
+import {recordAt} from './src/fieldbook.js'
+
+const b=named(palace.id)
+test('Energetik. Survey frame, elevation and entry use the same metre coordinates',()=>{
+ const m=study(b)
+ for(const k of ['x','z','a'])assert.ok(Math.abs(m.E[k]-palace[k])<1e-6)
+ const g=m.gate
+ assert.equal(g.c.k,'foyer')
+ assert.equal(g.x,axis)
+ assert.equal(g.z,palace.face)
+ assert.ok(Math.abs(18*pitch-56.65)<.001)
+ assert.ok(Math.hypot(...m.E.world(g.x,g.z).map((v,i)=>v-frontDoor[i]))<.001)
+ assert.equal(nearbyHouse(b.entry.out),b)
+ for(const u of [-13,0,14.65,43]){
+   const [x,z]=toPalace(...toSquare(u,42))
+   assert.ok(Math.abs(x-u)<1e-5&&Math.abs(z-42)<1e-5)
+ }
+})
+test('Energetik. Central approach passes the cars, planted beds and steps in every era',()=>{
+ for(const n of [0,1,2]){
+   for(const p of Object.values(outsideViews))assert.ok(!cityBlocked(null,p.x,p.z,n))
+   let y=0
+   for(let v=94.2;v>35.36;v-=.125){
+     const [x,z]=toSquare(axis,v)
+     assert.ok(!cityBlocked(null,x,z,n),'Blocked at '+v)
+     const ground=cityGround(x,z)
+     assert.ok(ground>=y-.0001&&ground-y<.08)
+     y=ground
+   }
+   assert.ok(y>.58)
+   for(const [u,v] of parked)assert.equal(cityBlocked(null,...toSquare(u,v),n),n!==2)
+ }
+})
+test('Energetik. Shared high halls and reachable galleries on three distinct storeys',()=>{
+ const plans=[0,1,2].map(f=>study(b,f))
+ assert.deepEqual(plans.map(p=>p.rooms.length),[15,13,12])
+ const rooms=plans.flatMap(p=>p.rooms)
+ for(const k of ['cinema','court','dance','plunge','tickets','boxing','stand','projection']){
+   assert.equal(rooms.filter(c=>c.k===k).length,1,k)
+ }
+ assert.equal(plans[1].rooms.find(c=>c.k==='court').b,plans[2].rooms.find(c=>c.k==='stand').b)
+ for(let f=0;f<3;f++){
+   const m=plans[f],s=m.stairs
+   assert.equal(m.discarded,0)
+   assert.equal(s.x,axis)
+   assert.ok(s.d>3.7)
+   for(const n of [0,2]){
+     const data=buildHome(b.key,f,n)
+     const d=data.barriers
+     for(const a of Object.values(data.batch.sets))assert.ok(a.every(Number.isFinite))
+     for(const c of m.rooms){
+       const p=homeSpawn(b,f,c)
+       assert.equal(roomAt(m,p),c)
+       assert.equal(recordAt(p,m),3)
+       assert.ok(!homeBlocked(d,p.x,p.z,[],p),'Spawn '+c.k+' on '+f)
+     }
+     for(const e of m.doors)assert.ok(!homeBlocked(d,e.x,e.z,m.doors.map(()=>1)),'Door '+f+' near '+e.x)
+     if(!f)assert.equal(d.obstacles.filter(([l,t,r,b])=>Math.abs(b-t-10.68)<.001).length,40)
+   }
+ }
+})
+test('Energetik. Both landings can be reached across the width of the staircase',()=>{
+ for(const d of [-1.45,0,1.45])for(const f of [0,1]){
+   const m=study(b,f),s=m.stairs,p={...homeSpawn(b,f,m.axis),z:s.z+d}
+   p.x=s.l+.02
+   crossFlight(p,s.l-.02)
+   assert.equal(p.flight,1)
+   p.x=s.r+.02
+   assert.ok(crossFlight(p,s.r-.02))
+   assert.equal(p.floor,f+1)
+   p.x=s.r-.02
+   crossFlight(p,s.r+.02)
+   assert.equal(p.flight,-1)
+   p.x=s.l-.02
+   assert.ok(crossFlight(p,s.l+.02))
+   assert.equal(p.floor,f)
+ }
+})
+test('Energetik. Exterior geometry remains deterministic after switching time',()=>{
+ for(const late of [false,true]){
+   const mesh=new Batch()
+   palaceExterior(mesh,late)
+   const again=new Batch()
+   palaceExterior(again,late)
+   for(const [name,values] of Object.entries(mesh.sets)){
+     assert.deepEqual(values,again.sets[name])
+     assert.ok(values.every(Number.isFinite))
+   }
+ }
+})

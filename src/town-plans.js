@@ -1,5 +1,6 @@
 // Local room studies derived from the public ground rings. Width and depth
 // use the orientation of the longest wall. Interior partitions are estimates.
+import {palace,palacePlan} from './energetik.js'
 import {houses,blocks,inside,segments} from './prypjat.js'
 import {addresses} from './city-data.js'
 import {sin,cos,PI,clamp} from './math.js'
@@ -35,7 +36,7 @@ for(const b of houses){
 }
 export const featured=[84141808,9198635,357266685,84141647,84141486,209878496,776890387,3864267,84141949,84141435,11578989,84141651]
 export const named=id=>houses.find(b=>b.id===id)
-export const roomNames={terrace:'Dachterrasse',study:'Schreibplatz',linen:'Wäschekammer',host:'Etagenzimmer',aisle:'Flur',stair:'Treppenhaus',foyer:'Foyer',flat:'Wohnzimmer',bed:'Schlafzimmer',bath:'Bad',kitchen:'Küche',hall:'Diele',
+export const roomNames={tickets:'Kasse',court:'Sporthalle',stand:'Sporttribüne',dance:'Tanzsaal',plunge:'Kleinschwimmbecken',boxing:'Boxraum',props:'Requisite',studio:'Atelier',projection:'Vorführraum',rehearsal:'Probensaal',terrace:'Dachterrasse',study:'Schreibplatz',linen:'Wäschekammer',host:'Etagenzimmer',aisle:'Flur',stair:'Treppenhaus',foyer:'Foyer',flat:'Wohnzimmer',bed:'Schlafzimmer',bath:'Bad',kitchen:'Küche',hall:'Diele',
  class:'Klassenraum',nursery:'Gruppenraum',gym:'Turnhalle',ward:'Krankenzimmer',clinic:'Sprechzimmer',office:'Büro',cafe:'Speisesaal',hotel:'Gästezimmer',
  shop:'Verkaufsraum',post:'Schalterhalle',station:'Wartehalle',cinema:'Zuschauersaal',pool:'Schwimmhalle',learner:'Lehrschwimmbecken',showers:'Duschen',work:'Werkstatt',store:'Lager',garden:'Pflanzenhaus',
  reading:'Lesesaal',locker:'Umkleide',gallery:'Galerie',lounge:'Aufenthaltsraum',music:'Musikzimmer'}
@@ -127,10 +128,11 @@ const main=c=>['aisle','foyer','hall','stair','gallery'].includes(c.k)
 export const projected=new Map()
 export function study(b,f=0){
  const lobby=b.id===357266685&&f===0
- const key=b.id===357266685?'polissja-'+f:b.kind==='pool'?'azure-'+f:b.key
+ const culture=b.id===palace.id
+ const key=culture?'palace-'+f:b.id===357266685?'polissja-'+f:b.kind==='pool'?'azure-'+f:b.key
  if(projected.has(key))return projected.get(key)
- const E=envelope(b),parts=wings(b,E),wing=parts[0]
- const h=b.kind==='flat'?2.8:b.kind==='hotel'?3.05:['work','store','garden'].includes(b.kind)?3.8:3.45
+ const E=envelope(b),parts=culture?palace.wings.map(part=>box(...part)):wings(b,E),wing=parts[0]
+ const h=culture?palace.h:b.kind==='flat'?2.8:b.kind==='hotel'?3.05:['work','store','garden'].includes(b.kind)?3.8:3.45
  const rooms=[]
  function add(l,t,r,m,k,unit=0){
    if(r-l<.68||m-t<.68)return
@@ -149,7 +151,8 @@ export function study(b,f=0){
    add(left,a,left+(right-left)*.361,q,'bath',U)
    add(left+(right-left)*.361,a,right,q,'kitchen',U)
  }
- for(const [index,p] of parts.entries()){
+ if(culture)palacePlan(add,f)
+ else for(const [index,p] of parts.entries()){
   const {l,r,t,b:m,w,d,x,z}=p,kind=b.kind
   const small=Math.min(w,d)<3.6||w*d<25
   const primary=!index
@@ -209,10 +212,7 @@ export function study(b,f=0){
     if(across){
       add(l,t,r-depth,m,kind);add(r-depth,t,r,m,'foyer')
     }else{
-      if(b.id===9198635){
-        const L=x-20,R=x+20
-        add(L,t,R,m-depth,kind);add(l,t,L,m-depth,'gym');add(R,t,r,m-depth,'music')
-      }else add(l,t,r,m-depth,kind)
+      add(l,t,r,m-depth,kind)
       add(l,m-depth,r,m,'foyer')
     }
     continue
@@ -271,6 +271,7 @@ export function study(b,f=0){
   }
   const e=edge(a,b)
   if(!e)continue
+  if(culture&&[a.k,b.k].includes('cinema')&&![a.k,b.k].some(k=>k==='props'||k==='stair'))continue
   const family=a.unit&&b.unit&&a.unit===b.unit
   const score=family?(a.k==='hall'||b.k==='hall'?10:6):a.unit&&b.unit?-4:main(a)&&main(b)?5:main(a)||main(b)?3:0
   edges.push({...e,score})
@@ -282,13 +283,15 @@ export function study(b,f=0){
   if(u===v)continue
   components.forEach((n,i)=>{if(n===v)components[i]=u})
   const A=rooms[e.u],B=rooms[e.v]
-  const free=A.k==='study'||B.k==='study'||main(A)&&main(B)||Math.min(A.w,A.d,B.w,B.d)<1.82||e.span<1.52
-  doors.push({...e,free,half:Math.min((e.span-.08)/2,free?.91:.566)})
+  const broad=culture&&[A.k,B.k].includes('stair')&&[A.k,B.k].some(k=>['foyer','dance','cinema','aisle'].includes(k))
+  const free=broad||A.k==='study'||B.k==='study'||main(A)&&main(B)||Math.min(A.w,A.d,B.w,B.d)<1.82||e.span<1.52
+  doors.push({...e,free,half:Math.min((e.span-.08)/2,broad?(A.k==='cinema'?1.21:6.3):free?.91:.566)})
  }
  const linked=rooms.filter(c=>components[c.i]===components[0])
  const outside=doors.filter(e=>components[e.u]===components[0])
  const axis=linked.find(c=>c.k==='stair')||linked.find(c=>c.k==='foyer')||linked[0]
  const stairs=b.n>1&&axis.w>=5.91&&axis.d>=3.18?{...box(axis.x-Math.min(2.17,axis.w/2-1.35),axis.z-.57,axis.x+Math.min(2.17,axis.w/2-1.35),axis.z+.57),room:axis}:null
+ if(culture&&stairs)Object.assign(stairs,box(axis.x-3.47,axis.z-1.88,axis.x+3.47,axis.z+1.88))
  const walls=[]
  for(const c of linked){
    for(const [x,z,len,a,side] of [[c.x,c.t,c.w,0,0],[c.r,c.z,c.d,-H,1],[c.x,c.b,c.w,PI,2],[c.l,c.z,c.d,H,3]]){

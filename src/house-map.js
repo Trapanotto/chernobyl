@@ -8,6 +8,15 @@ const escapeText=t=>t.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll(
 const numbers=b=>String(b.key+1).padStart(3,'0')
 const label=(m,c,f)=>c.guest?roomNames[c.k]+' '+(100*f+c.guest):c.unit?'Whg. '+(f*Math.max(...m.rooms.map(q=>q.unit))+c.unit)+' · '+roomNames[c.k]:
  f&&['pool','cinema'].includes(c.k)?'Galerie · '+roomNames[c.k]:roomNames[roomType(m,c,f)]
+function palaceDetails(c){
+ const drawing={
+  cinema:'<path d="M-17 -10h5v20h-5Z" fill="#d9ac72"/>'+Array.from({length:20},(_,i)=>'<path d="M'+(-10.07+i*1.287+(i>=10?1.32:0))+' -11.75v10.68m0 2.14v10.68" stroke="#cf9077" stroke-width=".52"/>').join(''),
+  court:'<path d="M-14 -8.39h28v14.5h-28ZM0 -8.39v14.5" fill="none" stroke="#b2dacf" stroke-width=".17"/><circle cy="-1.14" r="2.1" stroke="#b2dacf" stroke-width=".16" fill="none"/>',
+  plunge:'<path d="M-8 -4h16v8h-16Z" fill="#4cb8dd"/>',
+  boxing:'<path d="M-3.1 -3.1h6.2v6.2h-6.2Z" fill="#b7785d"/>'
+ }
+ return drawing[c.k]?`<g pointer-events="none" opacity=".58" transform="translate(${c.x} ${c.z})">${drawing[c.k]}</g>`:''
+}
 function poolPlan(c,f){
  if(c.k!=='pool'&&c.k!=='learner')return ''
  const large=c.k==='pool'
@@ -28,7 +37,7 @@ export function showHomes(root,p,travel,open,state){
  const current=p.house===b.key&&p.floor===f
  const rects=m.rooms.map(c=>{
     const size=Math.min(c.w*.38,c.d*.61,Math.max(1.13,m.E.w*.022))
-    return `<g class="lot kind-${c.k}" data-room-key="${c.i}"><rect x="${c.l}" y="${c.t}" width="${c.w}" height="${c.d}"/>${poolPlan(c,f)}<text x="${c.x}" y="${c.z+size*.31}" style="font-size:${size}px">${c.i+1}</text></g>`
+    return `<g class="lot kind-${c.k}" data-room-key="${c.i}"><rect x="${c.l}" y="${c.t}" width="${c.w}" height="${c.d}"/>${poolPlan(c,f)}${b.id===9198635?palaceDetails(c):''}<text x="${c.x}" y="${c.z+size*.31}" style="font-size:${size}px">${c.i+1}</text></g>`
  }).join('')
  const doors=m.doors.map(e=>`<path d="M${e.x-(e.a?0:e.half)} ${e.z-(e.a?e.half:0)} ${e.a?'v':'h'}${2*e.half}" stroke="${e.free?'#74d7b8':'#ffbf69'}" stroke-width=".23"/>`).join('')
  const g=m.gate,t=m.stairs

@@ -1,3 +1,6 @@
+import {palace,palaceView} from './energetik.js'
+import {palaceExterior} from './palace-exterior.js'
+import {palaceRoom,monumentalStair,curtainWall} from './palace-rooms.js'
 import {hotelRoom} from './hotel-rooms.js'
 import {hotel,rooftop,square} from './polissya.js'
 import {Batch,surface as s,lit,tint} from './geometry.js'
@@ -22,7 +25,7 @@ export function homeBlocked(data,x,z,open,p){
     if(Math.abs(x-d.x)<(d.a?.17:d.half)&&Math.abs(z-d.z)<(d.a?d.half:.17))return true
  }
  const u=data.plan.stairs
- if(u&&x>u.l&&x<u.r&&Math.abs(z-u.z)<.58&&p&&!p.flight){
+ if(u&&x>u.l&&x<u.r&&Math.abs(z-u.z)<u.d*.5+.01&&p&&!p.flight){
    if(p.x<=u.l&&p.floor+1>=data.plan.b.n||p.x>=u.r&&!p.floor)return true
  }
  return false
@@ -37,7 +40,7 @@ export function homeHeight(p){
 export function crossFlight(p,oldX){
  const {stairs:t,b}=study(blocks[p.house],p.floor)
  if(!t)return false
- if(!p.flight&&Math.abs(p.z-t.z)<.58&&p.x>t.l&&p.x<t.r){
+ if(!p.flight&&Math.abs(p.z-t.z)<t.d*.5+.01&&p.x>t.l&&p.x<t.r){
   if(oldX<=t.l&&p.floor<b.n-1)p.flight=1
   if(oldX>=t.r&&p.floor>0)p.flight=-1
  }
@@ -113,9 +116,12 @@ function district(b,m,f,late){
   for(const [w,p] of roads)segments(p,(l,t,r,u,L,A)=>{
    if(Math.hypot((l+r)/2-x,(t+u)/2-z)<186)B((l+r)/2,-.044,(t+u)/2,L,.16,w,w>3?road:stone,rot(A))
   })
-  if(m.b.id===hotel.id)square(b,late,true)
+  if(m.b.id===hotel.id||m.b.id===palace.id){
+    square(b,late,true)
+    palaceExterior(b,late,m.b.id===palace.id)
+  }
   for(const other of blocks){
-    if(m.b.id===hotel.id&&[205936235,776612520].includes(other.id))continue
+    if((m.b.id===hotel.id||m.b.id===palace.id)&&[205936235,776612520,palace.id].includes(other.id))continue
     if(other===m.b||other.type==='roof'||Math.hypot((other.l+other.r)/2-x,(other.t+other.b)/2-z)>217)continue
     const h=other.n*3.05+.55
     segments(other.p,(l,t,r,u,L,A)=>{
@@ -140,7 +146,7 @@ function district(b,m,f,late){
 export function buildHome(key,f,era){
  const m=study(blocks[key],f),{h,stairs:t,gate:g}=m
  const b=new Batch(),B=b.box.bind(b),S=b.sign.bind(b),C=b.cyl.bind(b),L=b.link.bind(b)
- const isHotel=m.b.id===hotel.id,onRoof=isHotel&&f===7
+ const culture=m.b.id===palace.id,isHotel=m.b.id===hotel.id,onRoof=isHotel&&f===7
  const late=era===2,R=rng(m.b.id+f*8731),walls=m.walls.map(w=>w.line),obstacles=[],lamps=[],receivers=[]
  lamps.windows=[]
  lamps.sun=norm([-.91*cos(m.E.a)+.414*sin(m.E.a),.335,-.91*sin(m.E.a)-.414*cos(m.E.a)])
@@ -154,10 +160,12 @@ export function buildHome(key,f,era){
  const floors=new Map()
  for(const c of m.rooms){
    const k=roomType(m,c,f),domestic=['flat','bed','hotel','lounge','nursery','music','reading','office'].includes(k)
-   const full=k==='pool'||k==='cinema',base=full?-f*h:0,Y=k==='pool'?10.56:full?m.b.n*h-.18:h-.18
-   const plaster=late?stains:domestic?s(finishes[(c.i+f+key)%5],29,.73,.04,.4):paper
-   const paint=domestic?plaster:s(late?0x6b7064:colour,late?7:3,.578,.127,.34)
-   const floor=late&&k!=='pool'?s(0x77746a,23,.567,.09,.233):domestic||['gym','class','cinema'].includes(k)?rug:k==='pool'||k==='bath'?cold:['work','store'].includes(k)?stone:tile
+   const full=k==='pool'||k==='cinema',base=full?-f*h:0
+   const high=culture&&['court','dance'].includes(k)
+   const Y=k==='pool'?10.56:full?m.b.n*h-.18:high?2*h-.18:h-.18
+   const plaster=culture?s(0xdad3bd,39,.742,.061,.245):late?stains:domestic?s(finishes[(c.i+f+key)%5],29,.73,.04,.4):paper
+   const paint=culture?s(0xb7c3b0,40,.55,.061,.28):domestic?plaster:s(late?0x6b7064:colour,late?7:3,.578,.127,.34)
+   const floor=culture&&['stair','foyer','gallery','tickets','hall','aisle','plunge'].includes(k)?s(0xbfb7aa,40,.28,.07,.27):culture&&['dance','boxing','court'].includes(k)&&!late?rug:late&&k!=='pool'?s(0x77746a,23,.567,.09,.233):domestic||['gym','class','cinema'].includes(k)?rug:k==='pool'||k==='bath'?cold:['work','store'].includes(k)?stone:tile
    floors.set(c,{k,base,Y,domestic,plaster,paint,floor})
    const {l,r,t:top,b:bottom,x,z,w,d}=c
    function slab(y,mat,l,t,r,bottom){
@@ -195,6 +203,7 @@ export function buildHome(key,f,era){
       for(let i=u.t;i<u.b;i+=1.42)B(x+j*(w/2-1.7),.52,i,.047,1.04,.047,iron)
      }
    }
+   if(culture&&['cinema','court','stand','dance','stair'].includes(k))continue
    const nx=Math.min(18,Math.max(1,Math.round(w/(domestic?5.2:4.7)))),nz=Math.min(16,Math.max(1,Math.round(d/5.2)))
    for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){
      const u=l+w*(i+.5)/nx,v=top+d*(j+.5)/nz
@@ -220,7 +229,8 @@ export function buildHome(key,f,era){
     }
    }
  }
- if(t){
+ if(t&&culture)monumentalStair(spec,t,walls)
+ else if(t){
    for(const j of [-1,1]){
     walls.push([t.l,t.z+j*.57,t.r,t.z+j*.57])
     for(const dir of [1,-1]){
@@ -259,8 +269,9 @@ export function buildHome(key,f,era){
    const {c,len:W,a}=w,{k,base,Y,domestic,plaster,paint}=floors.get(c)
    if(onRoof)continue
    if(k==='pool'&&w.side!==2)continue
+   if(culture&&curtainWall(spec,w,k,Y))continue
    const large=k==='pool'||k==='foyer'||k==='station'||k==='cafe'||k==='shop'
-   const window=!(isHotel&&(w.side%2||k==='host'||k==='linen'||f===6))&&w.outer&&W>1.73&&k!=='cinema'&&k!=='bath'&&k!=='store'&&k!=='hall'&&(w!==g||f>0)
+   const window=!(culture&&(k==='court'||k==='stand'||k==='projection'||k==='props'||k==='stair'))&&!(isHotel&&(w.side%2||k==='host'||k==='linen'||f===6))&&w.outer&&W>1.73&&k!=='cinema'&&k!=='bath'&&k!=='store'&&k!=='hall'&&(w!==g||f>0)
    if(window)lamps.windows.push({room:c,pos:[w.x,base+Y*.57,w.z,Math.min(11,3.7+W*.58)]})
    b.group(w.x,base,w.z,rot(a),()=>{
     const band=k==='pool'?3.28:domestic?.097:1.173
@@ -326,6 +337,11 @@ export function buildHome(key,f,era){
  }
  for(const e of m.doors)b.group(e.x,0,e.z,rot(e.a),()=>{
     const width=e.half*2
+    if(culture&&e.free&&e.half>1){
+      B(0,h-.33,0,width+.062,.5,.46,s(0xcbbfaa,40,.38,.076,.24))
+      for(let k of [-1,1])B(k*e.half,(h-.5)/2,0,.222,h-.5,.5,stone)
+      return
+    }
     for(const j of [-1,1]){
      B(j*e.half,1.09,0,.088,2.18,.226,e.free?paper:wood)
      B(j*e.half,1.07,.123,.117,2.14,.034,e.free?paper:oak)
@@ -345,6 +361,7 @@ export function buildHome(key,f,era){
  for(const c of m.rooms){
    const {k,Y,base}=floors.get(c)
    if(onRoof)continue
+   if(culture&&palaceRoom(spec,c,k,Y))continue
    if(k==='cinema')lamps.stage=[c.x,base,c.t+4.11,c.w*.345]
    if(k==='pool')bathhouse(spec,c,Y,base)
    else if(k==='learner')learnerPool(spec,c)
@@ -363,6 +380,7 @@ export function homeSpawn(b,f=0,c=null){
  }
  c=c||m.gate.c
  const p=visitHome(b,f,c)
+ if(b.id===palace.id)return palaceView(p,c,f)
  if(c.k==='flat'&&c.unit){
     p.yaw=PI*.352;p.pitch=-.21
  }

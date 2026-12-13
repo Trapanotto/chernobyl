@@ -66,7 +66,7 @@ Für den gesamten Ausschnitt liegen dem Projekt keine vollständigen, bemaßten 
 | Ort | Beleg und Umsetzung |
 | --- | --- |
 | Schwimmhalle Lasurnyj | [FindWay](https://www.find-way.com.ua/oblast/chornobylska-zona/prypiat/basein-lazurnyi-pryp-iat) nennt 25 m Länge, fünf Bahnen, etwa 1,2 m Tiefe am flachen Ende und bis zu 4 m bei den Sprungplattformen. Der Bericht beschreibt außerdem ein Kinderbecken, Räume für Gymnastik und Basketball sowie die Nutzung bis 1998. [Geometki](https://geometki.com/places/65f535a64178f-basseyn-lazurnyy-pripyat) beschreibt ebenfalls fünf Bahnen und zwei Sprunghöhen. Das sind Ortsbeschreibungen. Ein bemaßter Bestandsplan lag für den Abgleich nicht vor. |
-| Kulturpalast Energetik | [DomoPhoto](https://xn--d1aqfbaa1ao.xn--p1ai/building/80424/) ordnet Kurtschatowa 10 der Reihe 2С-06-9 bzw. 2С-06-9/70 zu. Das [Typenverzeichnis](https://photobuildings.com/projects/2736/) nennt 800 Plätze. Die Verteilung auf 20 Reihen, die Bühne und ihre Beleuchtung sind Modellentscheidungen. |
+| Kulturpalast Energetik | [Fotoabgleich und Grundriss](#kulturpalast-energetik-im-detail) dokumentieren die Platzfassade, das Raumprogramm und die Grenzen der Typenpläne. |
 | Café Prypjat | Das [ukrainische Mosaikarchiv](https://sovietmosaicsinukraine.org/en/mosaic/820) und [Innenaufnahmen auf Wikimedia Commons](https://commons.wikimedia.org/wiki/Category:Stained-glass_window_in_Cafe_Pripyat) dokumentieren die Farbverglasung. Die beiden grafischen Motive des Modells sind eigene Entwürfe. |
 | Wohnblöcke | Die [Grundrisstypen der Serie 111-96](https://neagent.org.ua/planuvannia-kvartyr/seriia-96/) geben Anhaltspunkte zur Gliederung in Wohnräume, Küche, Diele und Bad. Es fehlt die Zuordnung eines konkreten Planblatts zu jeder Adresse. Auch die Beispielwohnung am Prospekt Budivelnykiv 15 ist eine freie Aufteilung. |
 | Hotel Polissja | Fotos zeigen das Fassadenraster. Die [Zahl der Zimmer und die Geschosshöhen](#hotel-polissja-im-detail) sind Näherungen. |
@@ -111,6 +111,20 @@ Die Ansichten vom 25. und 26. April 1986 sowie von 2019 sind ausgewählte Vergle
 5. **Änderungen je Zeitstand belegen.** Datierte Fotos aus vergleichbaren Blickrichtungen über das Modell legen. Bauzustände, Schäden und spätere Umbauten einzeln erfassen. Die bisherige Einordnung der Gebäude auf einzelne Räume und Bauteile erweitern.
 
 Die automatischen Tests prüfen die Umsetzung der gewählten Modellmaße und die Laufwege. Historische Übereinstimmung muss mit unabhängigen Unterlagen nachgewiesen werden.
+
+## Kulturpalast Energetik im Detail
+
+**Grundlage** · Der [heutige Gebäudeumriss in OpenStreetMap](https://www.openstreetmap.org/way/9198635) gibt in den Projektkoordinaten einen gedrehten Rahmen von rund 86,0 × 70,4 m vor. Er schließt auch den unbebauten Hof zwischen den Flügeln ein. Vier angenäherte Rechtecke bilden die Gebäudeteile ab. Der Eingang liegt auf der Mittelachse der vorspringenden Glasfront. Die [Spielwelt](src/energetik.js), die Fassadenzeichnung unter **Q** und der Etagenplan teilen sich die Geometrie.
+
+| Merkmal | Auswertung und Modellentscheidung |
+| --- | --- |
+| Platzfront | Auf der [historischen Frontalansicht](https://cs7.pikabu.ru/post_img/big/2017/12/30/8/15146380551861679.jpg) lassen sich 18 Felder zwischen den vertikalen Rippen zählen. Die [Schrägansicht](https://pretich.ru/a/11_chaes_aes_lenin_nuclear-zz.jpg) zeigt die vorspringende Front und den höheren Bühnenturm. Für die modellierte Front zwischen −13,65 und +43,00 m ergibt sich ein mittleres Raster von 56,65 / 18 ≈ 3,15 m. Die Genauigkeit des Kartenumrisses ist nicht bekannt. |
+| Typenprojekt | [DomoPhoto](https://xn--d1aqfbaa1ao.xn--p1ai/building/80424/) ordnet Kurtschatowa 10 der Reihe 2С-06-9 beziehungsweise 2С-06-9/70 zu. Das [Verzeichnis der Typenbauten](https://photobuildings.com/projects/2736/) nennt 800 Plätze. Ein [Beitrag zur Stadtarchitektur](https://habr.com/ru/amp/publications/1029190/) beschreibt örtliche Anpassungen. Die im Spiel gesetzten 20 Reihen mit je 40 Sitzen sind eine plausible Verteilung für das Modell. Ein lokaler Bestuhlungsplan fehlt. |
+| Bildbelege | Die [Fotoreihe der Chernobyl Gallery](https://www.chernobylgallery.com/galleries/palace-of-culture/) zeigt Treppen, Wandverkleidungen, Bühne, Becken, Sporthalle mit seitlicher Galerie, hohe Fenster, Dachträger und gelöste Dielen. [Wikimedia Commons](https://commons.wikimedia.org/wiki/Category:Palace_of_culture_in_Prypyat) bietet weitere Ansichten. Das Bildmaterial diente dem Vergleich und wurde nicht in die Spielgrafik übernommen. |
+| Räume | Die drei Modellebenen enthalten 15, 13 und 12 Bereiche. Der große Saal reicht über die oberen Geschosse. Sporthalle und Tanzsaal haben die doppelte Raumhöhe. Die Geschosshöhe von 4,22 m, die Lage der Räume, Türen, der breite Treppenlauf und die Maße von Bühne, Becken und Spielfeld sind Annahmen. Unterirdische Räume sind nicht rekonstruiert. |
+| Platz und Zeitstände | Autos, Fahnen und Bepflanzung sind in historischen Ansichten sichtbar. Modelle, Kennzeichen, Positionen, Kiosk, Haltestelle, Konzertplakat, Fahrplan und Beschriftungen dienen der zeitlichen Einordnung. Der Zustand 2019 ist aus Aufnahmen verschiedener Jahre abgeleitet. Bäume, Schäden und verbliebene Einrichtungsgegenstände sind einzeln geschätzt. |
+
+[Tests für den Kulturpalast](palace.test.js) prüfen die Übereinstimmung der Achsen von Innen- und Außenmodell, den Zugang über den Platz, alle Raumeinstiege, die Treppen und die Wiederholbarkeit der Geometrie. Diese Tests belegen die Konsistenz innerhalb des Modells. Eine historische Vermessung bleibt ausstehend.
 
 ## Hotel Polissja im Detail
 

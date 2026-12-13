@@ -8,7 +8,7 @@ export function atlas(){
  canvas.width=4096;canvas.height=4096
  const g=canvas.getContext('2d'),rand=rng(545)
  function cell(id,bg){
-   g.setTransform(1,0,0,1,id%8*512,Math.floor(id/8)*256)
+   g.setTransform(1,0,0,16/17,id%8*512,Math.floor(id/8)*256*16/17)
    g.clearRect(0,0,512,256)
    if(bg){g.fillStyle=bg;g.fillRect(0,0,512,256)}
  }
@@ -222,5 +222,17 @@ export function atlas(){
    }
    g.restore()
  }
+ // Painted signs, repertoire and timetable are original period studies.
+ cell(128,'#184f61');frame('#c3d6ca');txt('СОЮЗПЕЧАТЬ',85,133)
+ cell(129,'#245784');frame();txt('А',157,92);txt('ПЛОЩАДЬ',41,208)
+ cell(130,'#eae1c5');frame(ink,8);txt('РАСПИСАНИЕ',42,44,red)
+ for(let i=0;i<6;i++)txt([6+i*2,7+i*2,8+i*2].map(k=>k+'.'+['05','25','45'][i%3]).join('    '),24,85+27*i,ink)
+ cell(131,'#833529');frame(gold,6);txt('БЫСТРЕЕ    СИЛЬНЕЕ    ЛОВЧЕЕ',90,132)
+ cell(132,'#efe0b9');frame(red,8);txt('ДВОРЕЦ КУЛЬТУРЫ',30,37,ink)
+ txt('ЭНЕРГЕТИК',72,102,red);rect(37,152,438,5,red);txt('КОНЦЕРТ   •   19.00',42,200,ink)
+ cell(133,'#903628');txt('ПРИВЕТСТВУЕМ  РЕШЕНИЯ  XXVII  СЪЕЗДА  КПСС!',87,132,white)
+ cell(134,'#e8e4cf');frame(ink,6);txt('ПРАВДА',72,51,red)
+ for(let j=0;j<4;j++)for(let i=0;i<20;i++)rect(21+j*120,96+i*7,75+rand()*38,3,ink)
+ cell(135,'#f3e9d7');frame('#252320',6);txt('43  26   КИ',125,137,ink)
  return canvas
 }

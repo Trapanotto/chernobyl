@@ -1,3 +1,5 @@
+import {palace,frontDoor,forecourtBlock,forecourtHeight,toPalace} from './energetik.js'
+import {palaceExterior} from './palace-exterior.js'
 import {hotel,hotelExterior,square,plazaBlock} from './polissya.js'
 import {buildings,roads,rail,fields,paving,water,woods} from './city-data.js'
 import {Batch,surface as s,lit,tint} from './geometry.js'
@@ -35,6 +37,7 @@ for(const poly of barriers){
 const coaches=[[-17.04,15.3,red],[-9.61,16.5,blue],[12.68,15.6,red],[20.11,17.1,blue]]
 const local=(dx,dz,a)=>[dx*cos(a)-dz*sin(a),dx*sin(a)+dz*cos(a)]
 function furniture(x,z,era){
+ if(Math.hypot(x-62,z+42)<75&&forecourtBlock(x,z,era))return true
  if(x> -12&&x<183&&z> -116&&z<67&&plazaBlock(x,z))return true
  if(Math.abs(x+16)<29&&Math.abs(z+266)<31){
    const [u,v]=local(x+16.44,z+266.06,.563)
@@ -58,6 +61,7 @@ function furniture(x,z,era){
  return false
 }
 export function cityGround(x,z){
+ if(Math.hypot(x-50,z+71)<36)return forecourtHeight(x,z)
  if(Math.abs(x+16)<24&&Math.abs(z+266)<34){
    const [u,v]=local(x+16.44,z+266.06,.563)
    if(Math.abs(u)<2&&v>1.49&&v<6.5)return Math.min(.573,.102+.256*(6.5-v))
@@ -133,7 +137,7 @@ export function segments(p,fn,closed=false){
 // Select an unobstructed approach to each closed outline. Mark the actual
 // edge used by the game, including additional entrances on custom facades.
 export const enclosed=b=>b.type!=='roof'&&b.id!==278811217
-const fronts=new Map([[357266685,[152.55,-123.08,-.96756647]],[9198635,[50.15,-70.72,.599]],[84141486,[392.61,-225.08,2.17]],[84141808,[-479.4,-82.73,-.944]],[84141949,[713.11,548.55,-.981]],[209878496,[625.6,-212.93,-.314]],[11578989,[-1016.27,361.25,4.04]],[783440881,[684.87,-77.55,-H]]])
+const fronts=new Map([[357266685,[152.55,-123.08,-.96756647]],[palace.id,frontDoor],[84141486,[392.61,-225.08,2.17]],[84141808,[-479.4,-82.73,-.944]],[84141949,[713.11,548.55,-.981]],[209878496,[625.6,-212.93,-.314]],[11578989,[-1016.27,361.25,4.04]],[783440881,[684.87,-77.55,-H]]])
 function entrance(b){
  let score=-Infinity,door
  function consider(x,z,a,len){
@@ -172,7 +176,7 @@ function entrance(b){
 for(const [key,b] of blocks.entries()){
  b.key=key
  if(enclosed(b))b.entry=entrance(b)
- if(b.id===357266685)b.entry.out.yaw=-b.entry.a
+ if(b.id===357266685||b.id===palace.id)b.entry.out.yaw=-b.entry.a
 }
 export const houses=blocks.filter(enclosed)
 export function nearbyHouse(p){
@@ -230,7 +234,7 @@ export function buildCity(era){
  const banners={357266685:91,9198635:92,84141486:81,84141808:80,209878496:77,84141435:83,84141949:90,4122139:79,11578989:84,279251230:88,3864267:86,2815251:86}
  const paint=[0xd1c8b5,0xbebcb2,0xb2a79a,0xd4d0c0,0xbbaf99,0xaaa093]
  for(const {id,type,n,p,l,r,t,b:bottom} of blocks){
-   if(id===hotel.id)continue
+   if(id===hotel.id||id===palace.id)continue
    if(id===769145670||type==='grandstand')continue // custom kiosk and stadium
    const E=n*3.05+.58
    const glass=[9198635,357266685,84141486,84141808,209878496,84141949,4122139].includes(id)
@@ -280,7 +284,7 @@ export function buildCity(era){
  }
 
  for(const bld of houses){
-   if(bld.id===hotel.id)continue
+   if(bld.id===hotel.id||bld.id===palace.id)continue
    const {x,z,a}=bld.entry
    const w=Math.min(1.65,Math.max(.74,Math.min(bld.r-bld.l,bld.b-bld.t)*.66))
    const gap=fronts.has(bld.id)?1.06:.39
@@ -303,12 +307,6 @@ export function buildCity(era){
    const housing=sign===84
    B(0,h*.49,0,w,h*.98,.36,housing?s(0xd3c8ae,19,.66,.111,.218):s(0x73929a,20,.38,.32,.163))
    if(sign===84||sign===101)B(0,-.038,22,6.1,.193,42,pavers)
-   if(sign===92){
-     for(let i=-3;i<=3;i++)for(let j=0;j<3;j++){
-       B(i*3.12,4.5+j*2.96,.318,3.01,.093,.17,steel)
-       B(i*3.12,6.935,.35,.083,7.3,.19,steel)
-     }
-   }
    B(0,h+.07,.22,w+.75,.5,1.17,cream)
    B(0,3.02,1.27,w+.55,.36,3.24,cream)
    for(let j=0;j<=w;j+=3.12){
@@ -325,7 +323,7 @@ export function buildCity(era){
    S(0,h+letterHeight*.32,.162,w*.79,letterHeight,sign,undefined,late?.096:.42)
   })
  }
- frontage(50.15,-70.72,.599,56.42,11.86,92,cream,5.51)
+ palaceExterior(b,late)
  hotelExterior(b,late)
  square(b,late)
  frontage(392.61,-225.08,2.17,37.86,9.8,81,red,3.17)
@@ -535,6 +533,8 @@ export function buildCity(era){
    for(let j=0;j<3;j++)S(x,y+h*.47,z,h*(1.43+.63*scatter()),h,96+Math.floor(scatter()*4),rot(a+j*PI/3,.3*scatter()-.15))
  }
  function tree(x,z,h){
+   const [px,pz]=toPalace(x,z)
+   if(px> -27&&px<48&&pz>33&&pz<94)return
    const [u,v]=local(x-hotel.x,z-hotel.z,hotel.a)
    if(u>-18&&u<28&&v>6&&v<112)return
    if(cityBlocked(null,x,z))return

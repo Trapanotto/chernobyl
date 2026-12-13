@@ -1,5 +1,30 @@
 # Rundgang durch Block 4 und Prypjat
 
+## Zentralplatz und Kulturpalast Energetik
+
+| Schwerpunkt | Umsetzung und Grenzen |
+| --- | --- |
+| Licht und Oberflächen | Die Glasfelder spiegeln den Himmel abhängig von Blickwinkel, Scheibenrand und Wölbung. Bei Tageslicht fällt mehr indirektes Licht auf die Böden. Die Umgebungsverdeckung betont kleine Kontaktflächen. Spiegelungen und Lichtverteilung bleiben Näherungen in Echtzeit. |
+| Bewuchs | Vor dem Kulturpalast und in der Sporthalle stehen verzweigte Birken mit bewegten Blattgruppen. Die Zweige verwenden ein festes Zufallsmuster. In der Ferne vereinfachen sich die Baumkronen. |
+| Kulturpalast | Die drei getrennten Etagenpläne haben zusammen 40 Bereiche. Die Treppenbreite im Modell beträgt 3,76 m. Bühne und Saal teilen sich einen Luftraum. Vom zweiten Obergeschoss blickt man über die Sporthalle. Die [Quellenansicht](dist/Energetik-Quellen.jpg) dokumentiert Annahmen und verlinkt zehn Standorte. |
+| Platzleben | Der Bereich vor dem Eingang enthält zeittypische Limousinen, Kiosk, Haltestelle und Leuchten. Die Autos stehen im Zeitstand 1986 am Platz. Fahrplan, Plakate und Positionen sind illustrative Ergänzungen. |
+| Alterung | Der [Zeitvergleich](dist/Energetik-Vergleich.jpg) zeigt beschädigte Fenster und verwitterte Platten. In den [Zuschauerreihen](dist/Energetik-2019.jpg) bleiben vielfach nur die Gestelle. In der [Sporthalle](dist/Sporthalle-2019.jpg) lösen sich die Dielen. Die Abfolge der Schäden ist nicht tagesgenau belegt. |
+
+### Lokale Leistung am Kulturpalast
+
+In Edge mit WebGL2 auf der GeForce RTX 3080 bei 1920 × 1080 wurden je 2,65 Sekunden kontinuierlicher Kameradrehung nach dem Laden der Detailkarten erfasst. Die Tabelle zeigt den Mittelwert der vom Browser gelieferten Bildfolge und das 95. Perzentil der Bildabstände. Die kurzen Messungen schließen den Szenenwechsel aus. Sie erlauben keine allgemeine Aussage über die Leistung auf anderen Rechnern.
+
+| Blickpunkt | Bilder/s | 95. Perzentil |
+| --- | ---: | ---: |
+| Einstieg | 131,6 | 14 ms |
+| Platzfassade 1986 und 2019 | 144 | 7 ms |
+| Zuschauersaal | 144 | 7 ms |
+| Foyer | 125,1 | 7 ms |
+| Sporthalle 1986 und 2019 | 144 | 7 ms |
+| Zentrum nach Wetterwechsel | 135,3 | 14 ms |
+
+Im Foyer lag ein einzelner Bildabstand über 34 ms. Beim ersten Wechsel auf den Platz vergingen rund 188 ms bis zum nächsten Browserbild, beim Wechsel in die spätere Ansicht rund 171 ms. Der folgende Abschnitt dokumentiert die frühere Messung am Hotel.
+
 ## Zentralplatz und Hotel Polissja
 
 Am [Zentralplatz](https://trapanotto.github.io/chernobyl/#hotelplatz) lässt sich der historische Fotoblick mit **C** in eine normale Gehperspektive umschalten. Die Fassade, der Eingang und die Aussicht von der Dachterrasse verwenden dieselben Gebäudeachsen. **Q** erklärt die [Annahmen zu Etagen und Zimmerzahl](SOURCES.md#hotel-polissja-im-detail). **U** zeigt acht begehbare Ebenen. Die Dachterrasse blickt in das Stadtmodell mit dem gewählten Wetter und Zeitstand.

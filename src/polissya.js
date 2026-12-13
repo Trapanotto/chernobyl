@@ -230,7 +230,7 @@ export function square(b,late,view=false){
        b.shape('spray',u+j*.743-1.115,.523,v+k-3.51,.973,.438,1.24,s((j+k)%3?0x445425:0x696e3f,38,.8,.036,.55),rot(k))
      }
    }
-   for(let i=0;i<18;i++){
+   for(let i=9;i<18;i++){
      const u=i<9?-19.67:66.177,v=82+i%9*10.95
      poplar(b,u,v,(late?13:5)+random()*(late?10:3.94),late,random)
    }

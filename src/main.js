@@ -1,3 +1,4 @@
+import {palace,outsideViews,toPalace} from './energetik.js'
 import {hotel,postcard,fromHotel} from './polissya.js'
 import {fieldbook,recordAt} from './fieldbook.js'
 import {createComparison} from './comparison.js'
@@ -77,7 +78,8 @@ async function start(){
    panel.hidden=guide.hidden=map.hidden=true
    if(playing())document.exitPointerLock()
    keys.clear()
-   showRecord(indoors()?recordAt(player,barriers.plan):player.city&&Math.hypot(player.x-hotel.x,player.z-hotel.z)<130?5:0)
+   const [u,v]=toPalace(player.x,player.z)
+   showRecord(indoors()?recordAt(player,barriers.plan):player.city&&u> -32&&u<46&&v>24&&v<100?3:player.city&&Math.hypot(player.x-hotel.x,player.z-hotel.z)<130?5:0)
  }
  $('#openNotes').onclick=notes
  function photograph(left,right){
@@ -117,6 +119,7 @@ async function start(){
    if(indoors()){
      const set=receiverInView(player,barriers.receivers)
      if(set)return era===2?'deadTV':tv===set?'tvOff':'tvOn'
+     if(home().id===palace.id&&player.floor===0&&player.x< -4.1&&player.z>29.46)return 'program'
      if(home().id===hotel.id){
        if(!player.floor&&Math.abs(player.x+10.78)<3.37&&player.z< -1.68&&player.z> -4.16&&Math.cos(player.yaw)>.46)return 'reception'
        if(player.floor>0&&player.floor<6&&Math.abs(player.x+15.99)<2.47&&player.z<-.33&&player.z> -1.79&&Math.cos(player.yaw)>.54)return 'hotelLift'
@@ -234,11 +237,11 @@ async function start(){
   if(archive.open)archive.close()
   const landmark={'prypjat':1,'prypjat-2019':1,zentrum:0,'zentrum-2019':0,busbahnhof:10,stadion:5}
   const view=slug.replace(/-2019$/,'')
-  zoom=view==='hotelplatz'?1.8:1
-  const dest=view==='hotelplatz'?postcard(-.73,87.47,.004,.125):view==='kolonnade'?postcard(-10,68,.187,.082):
+  zoom=view==='hotelplatz'?1.8:view==='kulturpalast'?1.59:1
+  const dest=Object.hasOwn(outsideViews,view)?outsideViews[view]:view==='hotelplatz'?postcard(-.73,87.47,.004,.125):view==='kolonnade'?postcard(-10,68,.187,.082):
     Object.hasOwn(landmark,slug)?places[landmark[slug]]:null
   player=spawn()
-  const homes={schwimmbad:[0,0,'pool'],sprungturm:[0,0,'pool'],fensterfront:[0,0,'pool'],badegalerie:[0,1,'pool'],lehrbecken:[0,0,'learner'],turnhalle:[0,0,'gym'],duschen:[0,0,'showers'],energetik:[1,0,'cinema'],polissja:[2,0,'foyer'],hotelzimmer:[2,4,'hotel'],hotelflur:[2,4,'stair'],dachterrasse:[2,7,'stair'],restaurant:[2,0,'cafe'],wohnung:[3,3,'flat'],fernseher:[3,3,'flat'],kino:[4,0,'cinema'],cafe:[5,0,'cafe'],klinik:[6,1,'ward'],schule:[7,1,'class']}
+  const homes={schwimmbad:[0,0,'pool'],sprungturm:[0,0,'pool'],fensterfront:[0,0,'pool'],badegalerie:[0,1,'pool'],lehrbecken:[0,0,'learner'],turnhalle:[0,0,'gym'],duschen:[0,0,'showers'],energetik:[1,0,'cinema'],palastfoyer:[1,0,'foyer'],kasse:[1,0,'tickets'],tanzsaal:[1,1,'dance'],sporthalle:[1,1,'court'],tribuene:[1,2,'stand'],kleinbecken:[1,0,'plunge'],boxen:[1,0,'boxing'],bibliothek:[1,0,'reading'],polissja:[2,0,'foyer'],hotelzimmer:[2,4,'hotel'],hotelflur:[2,4,'stair'],dachterrasse:[2,7,'stair'],restaurant:[2,0,'cafe'],wohnung:[3,3,'flat'],fernseher:[3,3,'flat'],kino:[4,0,'cinema'],cafe:[5,0,'cafe'],klinik:[6,1,'ward'],schule:[7,1,'class']}
   const room=homes[slug.replace(/-2019$/,'')]
   if(Array.isArray(room)){
     const b=named(featured[room[0]])
@@ -274,7 +277,7 @@ async function start(){
    sound.start()
    try{await canvas.requestPointerLock()}catch{note('Erneut klicken, um die Maus zu aktivieren')}
  }
- const actions={reception:'Rezeption · Zimmer und Geschichte',hotelLift:'Aufzug · Etage wählen',poolHistory:'Lasurnyj · Historische Angaben',tvOff:'Fernseher ausschalten',tvOn:'Fernseher einschalten',deadTV:'Fernseher · kein Strom',street:'Zurück auf die Straße',storeys:'Etage wählen',house:'Gebäude betreten',toPlans:'Block 4 · Zum Transportgang',toHall:'Zur Reaktorhalle',archive:'Aufzug · Planebene wählen',works:'Zum Kraftwerk',town:'Nach Prypjat',main:'Zum Goldenen Korridor',forecourt:'Zum Vorplatz',gate:'Eingang · Block 3',outside:'Zum Gelände',machines:'Zur Maschinenhalle',turbine:'Zum Goldenen Korridor',lift:'Aufzug · Etage wählen'}
+ const actions={program:'Kasse · Räume und Geschichte',reception:'Rezeption · Zimmer und Geschichte',hotelLift:'Aufzug · Etage wählen',poolHistory:'Lasurnyj · Historische Angaben',tvOff:'Fernseher ausschalten',tvOn:'Fernseher einschalten',deadTV:'Fernseher · kein Strom',street:'Zurück auf die Straße',storeys:'Etage wählen',house:'Gebäude betreten',toPlans:'Block 4 · Zum Transportgang',toHall:'Zur Reaktorhalle',archive:'Aufzug · Planebene wählen',works:'Zum Kraftwerk',town:'Nach Prypjat',main:'Zum Goldenen Korridor',forecourt:'Zum Vorplatz',gate:'Eingang · Block 3',outside:'Zum Gelände',machines:'Zur Maschinenhalle',turbine:'Zum Goldenen Korridor',lift:'Aufzug · Etage wählen'}
  function door(){
    const action=interaction()
    if(action==='reception'||action==='hotelLift'){
@@ -282,7 +285,7 @@ async function start(){
      if(action==='reception')return notes()
      return showAtlas('homes')
    }
-   if(action==='poolHistory')return notes()
+   if(action==='poolHistory'||action==='program')return notes()
    if(action==='deadTV')return note('Das Gerät hat keinen Strom.')
    if(action==='tvOn'||action==='tvOff'){
      const set=receiverInView(player,barriers.receivers)
@@ -393,8 +396,8 @@ async function start(){
   if(e.code==='KeyT')change((era+1)%3)
   if(/^Digit[123]$/.test(e.code))change(+e.code.slice(-1)-1)
   if(e.code==='KeyC'){
-    zoom=zoom===1?1.8:1
-    note(zoom>1?'Teleansicht · 1,8×':'Normale Ansicht')
+    zoom=zoom===1?(player.city&&location.hash.startsWith('#kulturpalast')?1.59:1.8):1
+    note(zoom>1?(zoom===1.59?'Teleansicht · 1,59×':'Teleansicht · 1,8×'):'Normale Ansicht')
   }
   if(e.code==='KeyB'){toggleCamera();note(look.bodycam?'Bodycam':'Augenhöhe · Ruhige Kamera')}
   if(e.code==='KeyR')jump(0)

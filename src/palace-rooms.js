@@ -1,0 +1,420 @@
+import {sin,cos,PI,rot,rng} from './math.js'
+import {surface as s,tint,lit} from './geometry.js'
+import {palace,axis,pitch} from './energetik.js'
+import {birch} from './palace-exterior.js'
+const H=PI/2
+const marble=s(0xd6cbbc,40,.32,.082,.31),white=s(0xe1d8bc,39,.7,.078,.32)
+const black=s(0x282729,2,.45,.47,.42),bronze=s(0xb88a51,2,.26,.61,.37),steel=s(0x828c8a,2,.35,.65,.56)
+const mint=s(0x94b9ad,39,.69,.073,.42),dark=s(0x344e47,3,.47,.12,.36),oxide=s(0x885336,22,.79,.23,.37)
+const walnut=s(0x653724,27,.47,.1,.41),oak=s(0xbe8754,27,.38,.15,.26),red=s(0xa12d1f,3,.46,.11)
+const dusty=s(0x94816d,7,.659,.09,.37),fabric=s(0x842323,42,.721,.029,.4),pane=s(0x879b9c,33,.16,.27,.35)
+const lamp=lit(0xffdda2,3.6)
+export function monumentalStair({B,L,S,h,f,late,lamps,obstacles},t,walls){
+ const rail=late?oxide:bronze
+ const steps=24
+ for(const v of [t.t,t.b])walls.push([t.l,v,t.r,v])
+ for(const dir of [1,-1]){
+   if(dir>0&&f===2||dir<0&&!f)continue
+   const base=dir===1?0:-h
+   for(let i=0;i<steps;i++){
+     const u=t.l+t.w*(i+.5)/steps,y=base+h*(i+1)/steps
+     B(u,y-.158,t.z,t.w/steps+.012,.316,t.d,marble)
+     B(u-t.w/(2*steps)+.021,y-.006,t.z,.052,.024,t.d,late?dusty:bronze)
+     for(const v of [t.t,t.b]){
+       if(!late||i%6!==0)B(u,y+.455,v,.037,.94,.047,rail)
+       if(i%3===0)B(u,y+.411,v,.074,.981,.075,rail)
+     }
+   }
+   for(const v of [t.t,t.b]){
+     if(!late)L([t.l,base+1.083,v],[t.r,base+h+1.083,v],.093,walnut)
+     L([t.l,base+.34,v],[t.r,base+h+.34,v],.046,rail)
+   }
+   const x=dir===1?t.r+1.7:t.l-1.7
+   B(x,base+(dir===1?h:0)-.112,t.z,3.4,.223,t.d,marble)
+   B(x+(dir===1?1.7:-1.7),base+(dir===1?1.5:.5)*h,t.z,.147,h,t.d,white)
+   for(const v of [t.t,t.b])B(x,base+(dir===1?1.5:.5)*h,v,3.4,h,.114,mint)
+   B(t.x,base+2*h-.12,t.z,t.w+6.9,.23,t.d,white)
+   for(const v of [t.t,t.b])B(t.x,base+(dir===1?1.5:.5)*h,v,t.w,h,.09,marble)
+   S(x+(dir===1?1.59:-1.59),base+(dir===1?h:0)+1.66,t.z,.71,.79,64+(dir===1?f+2:f),rot(dir>0?-H:H),.28)
+ }
+ for(const sign of [-1,1]){
+   // Two lines of luminaires along the foyer gallery.
+   for(let j=-2;j<=2;j++){
+     const u=t.x+j*5.45,v=t.z+sign*3.86
+     B(u,h-.156,v,3.51,.196,.36,late?oxide:steel)
+     B(u,h-.263,v,3.37,.056,.262,late?white:lamp)
+     if(!late)lamps.push([u,h-.39,v])
+   }
+   for(const k of [-1,1]){
+     const x=t.x+sign*9.39,z=t.z+k*3.89
+     obstacles.push([x-.28,z-.29,x+.28,z+.29])
+     B(x,h*.48,z,.56,h,.58,marble)
+     B(x,.127,z,.658,.254,.672,dark)
+     B(x,h-.364,z,.81,.37,.82,marble)
+   }
+ }
+}
+function glassWall({B,b,late,lamps},c,z,top,n,y=0){
+ const R=rng(2997),dx=c.w/n,metal=late?oxide:steel,back=z===c.t?1:-1
+ B(c.x,y+.236,z,c.w,.472,.31,marble)
+ B(c.x,y+top-.254,z,c.w,.51,.322,white)
+ for(let i=0;i<n;i++){
+   const u=c.l+dx*(i+.5)
+   B(u-dx*.5,y+top*.5,z,.247,top,.42,white)
+   if(!late||i%3)B(u,y+top*.5,z,.064,top,.095,metal)
+   for(let j=0;j<4;j++){
+     const h=(top-.96)*.25,v=y+.471+h*(j+.5)
+     if(!late||R()>.84)b.shape('pane',u,v,z,dx-.243,h,.001,pane,rot(back>0?0:PI))
+     if(!late||R()>.57)B(u,v-h*.5,z,dx,.068,.105,metal)
+     if(late&&j===0&&R()>.19)B(u,y+.573,z,dx-.256,.11,.086,metal,rot(0,0,.099))
+   }
+   if(i%2===0)lamps.windows.push({room:c,pos:[u,y+top*.413,z,19]})
+ }
+}
+export function curtainWall(spec,w,k,Y){
+ if(k==='dance'&&w.side===2||k==='court'&&w.side===0||k==='stand'&&w.side===0){
+   if(k!=='stand')glassWall(spec,w.c,w.z,Y,k==='dance'?10:12)
+   w.window=true
+   return true
+ }
+ if(k==='dance'&&w.side!==2){
+   spec.B(w.x,palace.h*1.5-.09,w.z,w.len,palace.h-.17,.19,white,rot(w.a))
+ }
+ if(k==='court'&&w.side===2)spec.B(w.x,palace.h*1.5-.09,w.z,w.len,palace.h-.17,.17,mint)
+ if(k==='foyer'&&w.side===2){
+   const {B,S,b,late,lamps}=spec
+   for(let i=-5;i<5;i++){
+     const x=axis+(i+.5)*pitch
+     const door=Math.abs(i+.5)<2
+     for(const j of [-1,1]){
+       const u=x+pitch*.25*j
+       B(u-.25*pitch,2.086,w.z,.106,4.17,.167,dark)
+       B(u,.32,w.z,pitch*.5,.64,.108,door?dark:marble)
+       B(u,2.679,w.z,pitch*.5,.152,.177,dark)
+       if(door||!late)b.shape('pane',u,2.2,w.z,pitch*.5,3.25,.001,pane,rot(PI))
+       if(door)B(u-.57*j,1.108,w.z-.156,.039,.58,.087,bronze)
+     }
+     if(i%2===0)lamps.windows.push({room:w.c,pos:[x,1.7,w.z,17]})
+   }
+   S(axis,2.99,w.z-.106,1.51,.39,4,rot(PI),.54)
+   return true
+ }
+ return false
+}
+function theatre({b,B,C,L,S,late,obstacles,lamps},c,Y){
+ const R=rng(2504),front=c.l+6.7,z=c.z
+ const velvet=late?dusty:fabric,wood=late?dusty:walnut,metal=late?oxide:bronze
+ lamps.stage=[front,0,z,-9]
+ obstacles.push([c.l+1.58,z-10.34,front,z+10.34])
+ // Aisles run along X, with a cross-aisle between rows ten and eleven.
+ B(front-2.49,.479,z,4.98,.957,20.68,wood)
+ B(front-2.46,.984,z,5.2,.079,20.72,late?dusty:oak)
+ B(front-4.94,5.34,z,.22,9.26,21.5,black)
+ for(let j=-29;j<=29;j++){
+   const y=late?1+R()*1.42:1.005
+   const u=front-3.41+.15*cos(j*1.75),h=9.08-y
+   if(!late||R()>.37)C(u,y+h*.5,z+j*.314,.243,h,tint(velvet,.716+.266*cos(j*1.87)),rot(0,late?.073*sin(j):0),'pipe')
+ }
+ for(const side of [-1,1]){
+   for(let j=0;j<12;j++)C(front-1.029+.113*sin(j*2),5.29,z+side*(7.6+j*.216),.179,8.661,tint(velvet,.73+.21*cos(j)),undefined,'pipe')
+   for(let j=0;j<6;j++)B(front-.2-j*.302,.081+j*.153,z+side*10.87,.321,.167,1.041,wood)
+   B(front-.89,5.061,z+side*10.7,1.427,10.12,.648,white)
+   for(let j=0;j<24;j++){
+     const v=z+side*(c.d/2-.216),x=front+.46+j*1.236
+     B(x,4.424,v,1.19,8.61,.186,j%4===0?marble:wood,rot(side*.149))
+     for(let k=0;k<4;k++)B(x-.548+.293*k,4.192,v-side*.152,.039,8.195,.072,late?oxide:oak)
+     if(j%4===1){
+       B(x,4.472,v-side*.521,.84,.072,.759,metal)
+       C(x,4.695,v-side*.59,.262,.376,late?white:lamp)
+       if(!late)lamps.push([x,4.792,v-side*.91])
+     }
+   }
+ }
+ for(let i=-5;i<=5;i++){
+   B(front+.041,1.052,z+i*1.674,.181,.119,.644,metal)
+   B(front+.078,1.115,z+i*1.674,.154,.038,.537,late?white:lamp)
+ }
+ for(let i=0;i<5;i++)B(front-.884-i*.075,9.122+i*.257,z,.641,.231,21.91-i*.463,i%2?wood:velvet)
+ for(let i=0;i<9;i++){
+   const x=front+1.91+i*3.314
+   B(x,Y-.482,z,.341,.964,c.d-.199,wood)
+   for(let j=-4;j<=4;j++){
+     const v=z+j*2.794
+     C(x,Y-1.11,v,.253,.224,metal)
+     C(x,Y-1.241,v,.218,.064,late?marble:lamp)
+     if(!late&&j%2===0)lamps.push([x,Y-1.41,v])
+   }
+ }
+ // The 800 positions illustrate the standard design's capacity.
+ for(let i=0;i<20;i++){
+   const x=front+2.23+i*1.287+(i>=10?1.32:0)
+   for(const k of [-1,1]){
+     const lo=z+k*1.07,hi=z+k*11.75
+     obstacles.push([x-.358,Math.min(lo,hi),x+.348,Math.max(lo,hi)])
+     for(let j=0;j<20;j++){
+       const v=lo+k*(j+.5)*.534,tilt=R()
+       const chair=tint(velvet,.838+.209*R())
+       B(x,.23,v,.227,.46,.063,late?oxide:black)
+       if(late&&tilt<.79){
+         B(x,.42,v,.062,.051,.518,oxide)
+         if(tilt<.38)B(x,.149,v,.442,.048,.416,dusty,rot(tilt*3,.41,k*.248))
+         continue
+       }
+       B(x,.479,v,.439,.121,.476,chair)
+       B(x+.203,.771,v,.123,.604,.496,chair,rot(0,late?.18*k:0,-.101))
+       B(x+.27,.749,v,.034,.546,.438,wood,rot(0,0,-.101))
+       B(x,.661,v+.256,.448,.071,.048,wood)
+       B(x,.451,v+.256,.047,.434,.037,metal)
+     }
+   }
+ }
+ if(late)for(let j=0;j<320;j++)B(c.l+R()*c.w,.04,c.t+R()*c.d,.11+R()*.452,.034,.181,j%2?dusty:white,rot(j))
+}
+
+function sport({b,B,L,C,S,late,h,lamps,obstacles,...ctx},c,k){
+ const balcony=k==='stand'
+ const floor=balcony?-h:0
+ const court={...c,t:-35.18,z:-25.235,d:19.89}
+ const {l,t,r,x,z,w,d,b:end}=court
+ const R=rng(7181),metal=late?oxide:steel,slats=late?dusty:oak
+ const top=h*2-.18
+ b.group(0,floor,0,rot(),()=>{
+   if(balcony){
+     glassWall({B,b,late,lamps},court,t,top,12)
+     B(x,-.09,z,w,.18,d,late?s(0x77746a,23,.567,.09,.233):s(0xcdb28b,26,.37,.14,.237))
+     B(x,top+.09,z,w,.18,d,late?s(0x948674,7,.76,.03,.3):s(0xd8d4c5,3,.71,.05,.16))
+     B(x,h*.494,end,w,h,.284,white)
+     for(const u of [l,r]){
+       B(u,h,z,.229,top,d,white)
+       B(u,.594,z,.249,1.18,d,mint)
+     }
+   }else B(x,h-.114,end-1.455,w,.227,2.91,marble)
+   B(x,h-.191,end-2.92,w,.526,.27,dark)
+   S(x,h-.155,end-3.07,21,.49,131,rot(PI),late?.024:.29)
+   for(let j=0;j<=44;j++){
+     const u=l+j*w/44
+     B(u,h+.514,end-2.862,.043,1.028,.049,metal)
+   }
+   for(let j=0;j<3;j++)B(x,h+.32+j*.347,end-2.862,w,.046,.052,metal)
+   for(let j=0;j<7;j++){
+     const u=l+1+j*5.69
+     if(!balcony)for(const v of [t+.38,end-3.06])obstacles.push([u-.17,v-.195,u+.17,v+.195])
+     for(let v of [t+.38,end-3.06])B(u,top*.5,v,.34,top,.39,white)
+     B(u,top-.886,z,.516,.254,d,white)
+     B(u,top-.121,z,.456,.227,d,white)
+     for(let i=0;i<14;i++){
+       const v=t+.716+d*i/14
+       B(u,top-.531,v,.392,.673,.324,white)
+       for(let j of [-1,1])B(u,top-.524,v+j*.285,.388,.695,.148,white,rot(0,j*-.59))
+     }
+     for(const j of [-1,1]){
+       const v=z+j*4.19
+       C(u,top-1.099,v,.27,.207,metal)
+       C(u,top-1.238,v,.235,.077,late?white:lamp)
+       if(!late)lamps.push([u,top-1.48,v])
+     }
+   }
+   const mid=z-1.14
+   for(let j=-1;j<=1;j++){
+     B(x+j*14,.023,mid,.061,.019,14.5,white)
+     C(x+j*9.36,.028,mid,1.817,.013,white,undefined,'rim')
+   }
+   C(x,.031,mid,2.116,.014,white,undefined,'rim')
+   for(const k of [-1,1]){
+     B(x,.027,mid+7.25*k,28.06,.018,.06,white)
+     B(x+k*11.665,.02,mid,4.618,.015,3.621,late?dusty:s(0xb16a48,27,.46,.114,.32))
+     const u=x+k*14.15
+     for(const j of [-1,1]){
+       L([x+k*17.81,4.13,mid+j*.861],[u,3.58,mid+j*.678],.079,metal)
+       L([x+k*17.81,2.83,mid+j*.863],[u,3.58,mid+j*.678],.067,metal)
+     }
+     B(u,3.479,mid,.102,1.144,1.804,white)
+     for(const j of [-1,1]){
+       B(u-k*.064,3.479,mid+j*.871,.026,1.144,.059,dark)
+       B(u-k*.064,3.479+j*.545,mid,.026,.056,1.804,dark)
+     }
+     for(const j of [-1,1]){
+       B(u-k*.062,3.33,mid+.286*j,.027,.446,.043,dark)
+       B(u-k*.062,3.33+.223*j,mid,.032,.043,.62,dark)
+     }
+     C(u-k*.324,3.05,mid,.237,.037,late?oxide:red,undefined,'ring')
+     if(!late)for(let j=0;j<10;j++){
+       const a=j*PI/5
+       for(const i of [-1,1])L([u-k*.324+.21*sin(a),3.046,mid+.21*cos(a)],[u-k*.324+.134*sin(a+i),2.68,mid+.134*cos(a+i)],.008,white)
+     }
+     const bar=x+k*17.59
+     for(let i=0;i<7;i++)B(bar,1.418,mid-3.96+i*1.32,.119,2.82,.108,slats)
+     for(let i=0;i<13;i++)B(bar-k*.064,.214+i*.208,mid,.095,.049,8,slats)
+   }
+   if(late){
+     for(let i=0;i<540;i++){
+       const u=R()*31+l+2.4,v=R()*14.7+t+1.14
+       const strip=i%3===0
+       const tilt=R()*.152
+       B(u,strip?.109:.048,v,strip?.88+1.27*R():.032+R()*.388,.047,.08+R()*.1,i%5?dusty:oxide,rot(i,0,strip?tilt:0))
+     }
+     for(let j=0;j<3;j++)birch(b,l+6.142+10.61*j,.046,t+.491,4.48+j,151+j)
+   }else{
+     const u=12.37,v=t+4.28
+     b.shape('globe',u,.142,v,.246,.246,.246,s(0xc0692a,42))
+     C(u,.142,v,.128,.011,black,rot(H,H),'rim')
+   }
+ })
+ if(balcony)lamps.windows.push({room:c,pos:[c.x,.6,t,34]})
+}
+function readingRoom({B,S,b,obstacles,late},c){
+ const R=rng(c.i+422)
+ for(let i=0;i<7;i++){
+   const x=c.l+2.1+2.46*i,z=c.t+3.562
+   obstacles.push([x-.31,z-2.66,x+.31,z+2.66])
+   for(let j=0;j<4;j++)B(x,1.24,z-2.64+1.76*j,.593,2.475,.058,late?dusty:walnut)
+   for(let j=0;j<6;j++){
+     const y=.148+.441*j
+     B(x,y,z,.593,.052,5.28,late?dusty:oak)
+     if(j<5)for(let k=0;k<48;k++){
+       const colour=[0x792e1e,0x505746,0xc3ad7d,0x325759,0x994a25,0x6c4441][Math.floor(R()*6)]
+       const h=.19+R()*.177,shift=R()*.045
+       if(!late||R()<.145)B(x,y+h*.5+.026,z-2.55+.106*k,.474+shift,h,.084,s(colour,3,.7,.058),rot(0,late?R()*.52:0))
+     }
+   }
+ }
+ for(let i=0;i<2;i++){
+   const x=c.l+4.55+11.06*i,z=c.b-2.97
+   B(x,.729,z,4.12,.096,1.219,late?dusty:oak)
+   for(let j of [-1,1])for(let k of [-1,1])B(x+j*1.856,.356,z+k*.486,.062,.711,.072,walnut)
+   obstacles.push([x-2.06,z-.61,x+2.06,z+.61])
+   for(let j=-1;j<=1;j++){
+     S(x+j*1.26,.788,z,.412,.492,134,rot(j*.24,-H))
+     if(!late){
+       const u=x+j*1.25
+       B(u,.434,z+.97,.447,.068,.427,oak)
+       for(const k of [-1,1]){
+         B(u+k*.18,.212,z+.816,.036,.42,.046,walnut)
+         B(u+k*.18,.418,z+1.14,.036,.836,.046,walnut)
+       }
+       B(u,.786,z+1.141,.413,.221,.045,oak)
+     }
+   }
+ }
+}
+function pool({B,S,b,C,late,obstacles},c){
+ const water=s(0x49898c,3,.167,.336,.61),glaze=s(0x8faead,31,.33,.084,.329)
+ const {x,z}=c
+ obstacles.push([x-8.22,z-4.135,x+8.22,z+4.135])
+ for(let k of [-1,1]){
+   B(x,.379,z+k*3.965,16.42,.76,.34,glaze)
+   B(x+k*8.04,.379,z,.329,.76,7.85,glaze)
+   B(x,.817,z+k*3.965,16.58,.11,.419,white)
+   B(x+k*8.04,.817,z,.41,.11,7.96,white)
+   C(x+6.24+.324*k,.872,z-3.824,.033,1.364,steel)
+ }
+ B(x,.041,z,15.825,.073,7.67,late?dusty:glaze)
+ for(let j=-1;j<=1;j++)B(x,.092,z+2.4*j,14.725,.031,.19,dark)
+ if(!late){
+   B(x,.678,z,15.81,.049,7.619,water)
+   for(let k of [-1,1])for(let j=0;j<72;j++)C(x-7.697+.215*j,.73,z+1.19*k,.058,.205,j%6<3?red:white,rot(0,0,H),'pipe')
+ }
+}
+export function palaceRoom(ctx,c,k,Y){
+ const {b,B,S,C,L,f,lamps,late,obstacles,lamp,h}=ctx
+ const {x,z,t,r,l,w,d,b:end}=c
+ const wood=late?dusty:walnut,metal=late?oxide:bronze
+ if(k==='cinema')theatre(ctx,c,Y)
+ else if(k==='court'||k==='stand')sport(ctx,c,k)
+ else if(k==='reading')readingRoom(ctx,c)
+ else if(k==='plunge')pool(ctx,c)
+ else if(k==='stair'){
+    for(const j of [-1,1]){
+      B(x+j*10.23,1.673,t+.118,1.467,2.131,.051,wood)
+      if(!late)S(x+j*10.23,1.673,t+.153,1.298,1.999,132,undefined,.34)
+    }
+ }else if(k==='tickets'){
+   const u=x-1.055
+   obstacles.push([u-.578,t+.51,u+.578,end-.51])
+   B(u,.529,z,1.056,1.05,d-1.014,wood)
+   B(u,1.096,z,1.28,.091,d-.934,marble)
+   B(u+.257,3.541,z,.3,.301,d-.95,wood)
+   for(let i=-3;i<=3;i++)B(u+.257,2.361,z+i*.727,.056,2.474,.048,metal)
+   if(!late)for(let i=0;i<19;i++){
+     const v=z-1.911+.21*i
+     B(u+.213,2.491,v,.018,1.864,.023,metal)
+     if(i%3===0)B(u+.406,1.163,v,.207,.027,.117,white,rot(i))
+   }
+   for(let i=-1;i<=1;i++){
+     B(u+.278,1.872,z+1.276*i,.056,.432,.752,dark)
+     if(!late)S(u+.325,1.872,z+1.276*i,.677,.355,93,rot(H),.3)
+   }
+   B(l+.178,1.82,z,.124,2.216,3.29,wood)
+   S(l+.256,1.82,z,2.936,1.988,132,rot(H))
+ }else if(k==='dance'||k==='foyer'){
+   if(k==='dance'){
+     B(x,h*1.5-.09,t,12.607,h-.17,.228,white)
+     for(let j of [-1,1]){
+       const u=x+j*10.21
+       for(let i=-6;i<=6;i++){
+         const v=u+i*.401
+         B(v,1.936,t+.141,.351,3.34,.136,late?dusty:walnut)
+         B(v,3.82,t+.237,.262,3.07,.183,late?oxide:bronze)
+       }
+       for(let i=-1;i<=1;i++){
+         const v=u+i*1.66
+         B(v,.391,t+.713,1.591,.398,.721,wood)
+         B(v,.662,t+.431,1.591,.553,.199,late?dusty:fabric)
+         B(v,.57,t+.721,1.594,.137,.636,late?dusty:fabric)
+       }
+       obstacles.push([u-2.47,t+.173,u+2.47,t+1.13])
+     }
+   }
+   for(let i=-4;i<=4;i++){
+     const u=x+i*pitch
+     if(k==='dance'){
+       C(u,Y-.79,z,.022,1.58,metal)
+       if(!late||i%3===0)b.shape('globe',u,Y-1.635,z,.82,.82,.82,lamp)
+       if(!late)lamps.push([u,Y-1.98,z])
+       B(u,Y-.381,z,.33,.777,d,white)
+       if(late&&i%4===0)birch(b,u,.015,end-.553,5.29+i*.216,441+i)
+       if(i%2===0)B(u,.444,end-.52,2.32,.71,.258,late?oxide:marble)
+     }else if(i%2===0&&i!==0){
+       obstacles.push([u-.19,z-.19,u+.19,z+.19])
+       B(u,1.943,z,.363,3.944,.384,marble)
+       B(u,.175,z,.482,.35,.482,dark)
+     }
+   }
+ }else if(k==='boxing'){
+   for(const j of [-1,1])for(const i of [-1,1]){
+     const u=x+j*3.1,v=z+i*3.1
+     C(u,.823,v,.087,1.645,metal)
+     for(let q=1;q<=3;q++){
+       L([u,q*.395,v],[x,q*.395,v],.032,late?oxide:red)
+       L([u,q*.395,v],[u,q*.395,z],.032,white)
+     }
+   }
+   B(x,.049,z,6.16,.077,6.16,late?dusty:mint)
+   obstacles.push([x-3.17,z-3.17,x+3.17,z+3.17])
+   for(let j=0;j<3;j++){
+     const u=x-3.78+j*3.78
+     L([u,h-.201,t+2],[u,2.43,t+2],.032,metal)
+     C(u,1.756,t+2,.241,1.355,late?dusty:fabric)
+   }
+ }else if(k==='projection'||k==='props'||k==='studio'||k==='rehearsal'){
+   for(let j=0;j<4;j++){
+     const v=t+2+j*(d-4)/3,u=l+1.049
+     B(u,.491,v,.607,.974,1.126,wood)
+     if(k==='projection'){
+       B(u,1.33,v,.53,.722,.77,black)
+       for(let i of [-1,1])C(u,1.983,v+.296*i,.29,.096,metal,rot(0,0,H))
+       C(u-.341,1.344,v,.089,.37,black,rot(0,0,H))
+     }else{
+       B(u,1.694,v,.109,1.469,1.311,wood)
+       S(u+.062,1.694,v,1.218,1.398,103+j%3,rot(H),.137)
+     }
+   }
+   if(k==='studio'||k==='rehearsal')for(let i=0;i<4;i++){
+     const u=r-3.4,v=t+2.093+i*2.62
+     B(u,.446,v,1.167,.076,.546,wood)
+     B(u,.67,v-.26,1.192,.43,.072,wood)
+     for(let j of [-1,1])B(u+j*.525,.211,v,.054,.456,.411,metal)
+   }
+ }else return false
+ return true
+}

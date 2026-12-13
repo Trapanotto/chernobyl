@@ -76,11 +76,11 @@ export function meshes(){
  // Small woody sprays have two-sided leaves with individual inclinations.
  shapes.spray=[]
  for(let i=0;i<29;i++){
-   const a=i*2.39996,y=(i-14)/34,rad=.437*Math.sqrt(1.-4.*y*y)
+   const a=i*2.39996+.38*sin(i*47.1),y=(i-14+.42*cos(i*243))/34,rad=.437*Math.sqrt(1.-4.*y*y)
    const mid=[rad*cos(a),y,rad*sin(a)]
    const n=norm([cos(a),.6*sin(i*5)+y,sin(a)])
    const t=norm(cross([0,1,0],n)),v=cross(n,t)
-   const p=(u,w,side)=>vertex(add(mid,add(mul(t,u*.118),mul(v,w*.192))),mul(n,side),t,u*.5+.5,w*.5+.5)
+   const p=(u,w,side)=>vertex(add(mid,add(mul(t,u*(.149+.035*cos(11*i))),mul(v,w*(.199+.058*sin(i*71))))),mul(n,side),t,u*.5+.5,w*.5+.5)
    for(const k of [1,-1])shapes.spray.push(...quad(p(-k,0,k),p(0,-1,k),p(k,0,k),p(0,1,k)))
  }
  shapes.globe=[]
