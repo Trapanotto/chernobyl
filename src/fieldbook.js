@@ -1,3 +1,4 @@
+import {wheel,cabin,track,canopy,cars} from './park.js'
 // The section is plotted at the same horizontal and vertical scale as the mesh.
 import {palace,pitch} from './energetik.js'
 import {hotel} from './polissya.js'
@@ -44,8 +45,39 @@ const files=[
   known:'Aufnahmen vom Platz zeigen fünf Reihen großer Fenster und einen teilweise offenen Dachaufbau. FindWay nennt rund 80 Gästezimmer. Die Angabe von 108 Plätzen bezieht sich auf einen Typenentwurf. Die Quellen unterscheiden sich bei der Geschosszählung.',
   model:'Sieben geschlossene Ebenen und eine Dachterrasse. Die 80 Zimmer verteilen sich hier auf fünf Etagen. Grundrisse, Zimmernummern, Möbel und Höhen sind geschätzt. Der Umriss aus heutigen Kartendaten misst im Modell rund 51,2 × 13,6 m.',
   links:[['Fassadenfotos','https://commons.wikimedia.org/wiki/Category:Polissya_hotel_(Pripyat)'],['Innenaufnahmen','https://commons.wikimedia.org/wiki/Category:Interiors_of_Polissya_hotel_(Pripyat)'],['FindWay','https://find-way.com.ua/en/oblast/chornobylska-zona/prypiat/hotel-polissia-prypiat'],['DomoPhoto','https://domophoto.ru/building/298499/'],['Typenkatalog','https://tipdoc.ru/catalog/14107/1623817/']]
+ },
+ {
+  title:'Freizeitpark Prypjat',tab:'Freizeitpark',
+  places:[['parkweg','Parkweg'],['riesenrad','Riesenrad'],['speichen','Speichen'],['gondel','Gondel'],['karussell','Karussell'],['schaukeln','Bootsschaukeln'],['autodrom','Pavillon'],['autoscooter','Fahrbahn'],['lenkrad','Lenkrad']],
+  known:'Die Eröffnung war für den 1. Mai 1986 vorgesehen. FindWay nennt rund 26 m Höhe und 16 Gondeln. Auf den Gesamtaufnahmen sind 20 Aufhängungen erkennbar. Die Umrisse der Fahrbahn und des Dachs stammen aus heutigen Kartendaten.',
+  model:'Das Rad trägt 20 Gondeln. Farben von 1986, Dachdeckung, Wagenstandorte, Schäden und Bewuchs sind Annäherungen. Die Fahrgeschäfte stehen still. Mit E am Einstieg oder neben einem Wagen Platz nehmen, mit X die Jahre vergleichen.',
+  links:[['Gesamtansicht','https://commons.wikimedia.org/wiki/File:Amusement_Park_-_Pripyat.jpg'],['Gondel','https://commons.wikimedia.org/wiki/File:Park_in_Prypyat_3_-_Wikiexpedition_2013.JPG'],['Wagen','https://commons.wikimedia.org/wiki/Category:Bumper_cars_in_Prypiat'],['Fahrbahn','https://www.openstreetmap.org/way/278811221'],['Dach','https://www.openstreetmap.org/way/776374098'],['FindWay','https://www.find-way.com.ua/uk/oblast/chornobylska-zona/prypiat/park-rozvah-prypiat'],['Radio Svoboda','https://www.radiosvoboda.org/a/ekskursija-przpjattu/30415305.html']]
  }
 ]
+function parkDrawing(){
+ const m=n=>n.toFixed(2).replace('.',',')
+ const outer=Array.from({length:wheel.count},(_,i)=>cabin(i))
+ const plan=({w,d},ink)=>`<rect x="${-d/2}" y="${-w/2}" width="${d}" height="${w}" stroke="${ink}" stroke-width=".14"/>`
+ return `<svg viewBox="0 0 760 210" role="img" aria-label="Modellansicht des Riesenrads und Grundriss des Autoscooters mit zwölf Wagen">
+  <defs><pattern id="parkGrid" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M0 30V0H30" stroke="#8bcccc" opacity=".22" fill="none"/></pattern></defs>
+  <rect width="760" height="210" fill="url(#parkGrid)"/>
+  <g fill="none" stroke="#90c9c7" stroke-width=".135" transform="translate(163 176) scale(6 -6)">
+    <polygon points="${outer.map(v=>v.join(',')).join(' ')}"/>
+    ${outer.map(([x,y])=>`<path d="M0 ${wheel.hub} L${x} ${y}"/><rect x="${x-.91}" y="${y-1.89}" width="1.82" height=".82" rx=".27" fill="#eeb450" stroke="none"/>`).join('')}
+    <path d="M-5 0 L0 ${wheel.hub} 5 0" stroke-width=".44"/>
+    <path d="M-15 0h29M-14 0v26m-1 0h2" stroke="#ffd094"/>
+  </g>
+  <g transform="translate(542 99) scale(11.4)" fill="none">
+    ${plan(canopy,'#ffd094')}${plan(track,'#90c9c7')}
+    ${cars.map(c=>`<rect x="-.957" y="-.604" width="1.914" height="1.208" rx=".51" fill="#75a9a7" transform="translate(${c.z} ${c.x}) rotate(${c.a*180/Math.PI})"/>`).join('')}
+  </g>
+  <g fill="#ddeee8" font-size="15" text-anchor="middle">
+    <text x="41" y="101">≈ ${wheel.height} m</text><text x="163" y="202">${wheel.count} Gondeln</text>
+    <text x="542" y="24" fill="#ffd094">Dach ≈ ${m(canopy.d)} × ${m(canopy.w)} m</text>
+    <text x="542" y="185">Fahrbahn ≈ ${m(track.d)} × ${m(track.w)} m</text>
+  </g>
+ </svg>`
+}
 function palaceDrawing(){
  const len=palace.right-palace.left
  const scale=7,span=pitch*scale,left=219,width=len*scale
@@ -113,7 +145,7 @@ export function fieldbook(root,go){
     <nav>${files.map((f,i)=>`<button data-file="${i}" aria-pressed="${i===index}">${f.tab}</button>`).join('')}</nav>
     <article>
       <h2>${file.title}</h2>
-      ${index===0?section():index===3?palaceDrawing():index===5?elevation():''}
+      ${index===0?section():index===3?palaceDrawing():index===5?elevation():index===6?parkDrawing():''}
       <div class="provenance">
        <div><b>ÖFFENTLICHE QUELLEN</b>${file.known}</div>
        <div><b>ANNAHMEN IM MODELL</b>${file.model}</div>

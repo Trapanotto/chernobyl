@@ -1,3 +1,4 @@
+import {parkViews,seatAt,inPark} from './park.js'
 import {palace,outsideViews,toPalace} from './energetik.js'
 import {hotel,postcard,fromHotel} from './polissya.js'
 import {fieldbook,recordAt} from './fieldbook.js'
@@ -52,6 +53,10 @@ async function start(){
  const onTerrace=()=>indoors()&&home().id===hotel.id&&player.floor===7
  const openAir=()=>!!player.site||onTerrace()
  function viewpoint(){
+   if(player.seated){
+     const {x,y,z}=player.seated,{pitch,yaw}=player
+     return [[x,y,z],[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)],0]
+   }
    if(!onTerrace())return camera(player,look.bodycam,look.motion)
    const [x,z]=fromHotel(player.x,player.z)
    return camera({...player,x,z,y:player.y+7*hotel.h,yaw:player.yaw-hotel.a},look.bodycam,look.motion)
@@ -79,7 +84,7 @@ async function start(){
    if(playing())document.exitPointerLock()
    keys.clear()
    const [u,v]=toPalace(player.x,player.z)
-   showRecord(indoors()?recordAt(player,barriers.plan):player.city&&u> -32&&u<46&&v>24&&v<100?3:player.city&&Math.hypot(player.x-hotel.x,player.z-hotel.z)<130?5:0)
+   showRecord(indoors()?recordAt(player,barriers.plan):player.city&&inPark(player.x,player.z)?6:player.city&&u> -32&&u<46&&v>24&&v<100?3:player.city&&Math.hypot(player.x-hotel.x,player.z-hotel.z)<130?5:0)
  }
  $('#openNotes').onclick=notes
  function photograph(left,right){
@@ -141,6 +146,9 @@ async function start(){
      return c?.kind==='l'&&player.z<c.z+1?'archive':''
    }
    if(!player.site&&Math.abs(player.x+3.55)<1.34&&player.z>19.39&&player.z<21.5&&Math.abs(player.y)<.1)return 'toPlans'
+   if(player.seated)return 'stand'
+   const seat=seatAt(player)
+   if(seat)return seat.kind
    if(player.city&&nearbyHouse(player))return 'house'
    if(player.city)return Math.hypot(player.x-1433,player.z-1969)<39?'works':''
    if(player.site&&Math.hypot(player.x+239,player.z-3)<10)return 'town'
@@ -235,10 +243,10 @@ async function start(){
  function arrival(slug=location.hash.slice(1)){
   if(dialog.open)dialog.close()
   if(archive.open)archive.close()
-  const landmark={'prypjat':1,'prypjat-2019':1,zentrum:0,'zentrum-2019':0,busbahnhof:10,stadion:5}
+  const landmark={zentrum:0,'zentrum-2019':0,busbahnhof:10,stadion:5}
   const view=slug.replace(/-2019$/,'')
   zoom=view==='hotelplatz'?1.8:view==='kulturpalast'?1.59:1
-  const dest=Object.hasOwn(outsideViews,view)?outsideViews[view]:view==='hotelplatz'?postcard(-.73,87.47,.004,.125):view==='kolonnade'?postcard(-10,68,.187,.082):
+  const dest=Object.hasOwn(parkViews,view)?parkViews[view]:Object.hasOwn(outsideViews,view)?outsideViews[view]:view==='hotelplatz'?postcard(-.73,87.47,.004,.125):view==='kolonnade'?postcard(-10,68,.187,.082):
     Object.hasOwn(landmark,slug)?places[landmark[slug]]:null
   player=spawn()
   const homes={schwimmbad:[0,0,'pool'],sprungturm:[0,0,'pool'],fensterfront:[0,0,'pool'],badegalerie:[0,1,'pool'],lehrbecken:[0,0,'learner'],turnhalle:[0,0,'gym'],duschen:[0,0,'showers'],energetik:[1,0,'cinema'],palastfoyer:[1,0,'foyer'],kasse:[1,0,'tickets'],tanzsaal:[1,1,'dance'],sporthalle:[1,1,'court'],tribuene:[1,2,'stand'],kleinbecken:[1,0,'plunge'],boxen:[1,0,'boxing'],bibliothek:[1,0,'reading'],polissja:[2,0,'foyer'],hotelzimmer:[2,4,'hotel'],hotelflur:[2,4,'stair'],dachterrasse:[2,7,'stair'],restaurant:[2,0,'cafe'],wohnung:[3,3,'flat'],fernseher:[3,3,'flat'],kino:[4,0,'cinema'],cafe:[5,0,'cafe'],klinik:[6,1,'ward'],schule:[7,1,'class']}
@@ -277,9 +285,26 @@ async function start(){
    sound.start()
    try{await canvas.requestPointerLock()}catch{note('Erneut klicken, um die Maus zu aktivieren')}
  }
- const actions={program:'Kasse · Räume und Geschichte',reception:'Rezeption · Zimmer und Geschichte',hotelLift:'Aufzug · Etage wählen',poolHistory:'Lasurnyj · Historische Angaben',tvOff:'Fernseher ausschalten',tvOn:'Fernseher einschalten',deadTV:'Fernseher · kein Strom',street:'Zurück auf die Straße',storeys:'Etage wählen',house:'Gebäude betreten',toPlans:'Block 4 · Zum Transportgang',toHall:'Zur Reaktorhalle',archive:'Aufzug · Planebene wählen',works:'Zum Kraftwerk',town:'Nach Prypjat',main:'Zum Goldenen Korridor',forecourt:'Zum Vorplatz',gate:'Eingang · Block 3',outside:'Zum Gelände',machines:'Zur Maschinenhalle',turbine:'Zum Goldenen Korridor',lift:'Aufzug · Etage wählen'}
+ const actions={stand:'Aussteigen',gondola:'In die Gondel setzen',dodgem:'Am Lenkrad Platz nehmen',program:'Kasse · Räume und Geschichte',reception:'Rezeption · Zimmer und Geschichte',hotelLift:'Aufzug · Etage wählen',poolHistory:'Lasurnyj · Historische Angaben',tvOff:'Fernseher ausschalten',tvOn:'Fernseher einschalten',deadTV:'Fernseher · kein Strom',street:'Zurück auf die Straße',storeys:'Etage wählen',house:'Gebäude betreten',toPlans:'Block 4 · Zum Transportgang',toHall:'Zur Reaktorhalle',archive:'Aufzug · Planebene wählen',works:'Zum Kraftwerk',town:'Nach Prypjat',main:'Zum Goldenen Korridor',forecourt:'Zum Vorplatz',gate:'Eingang · Block 3',outside:'Zum Gelände',machines:'Zur Maschinenhalle',turbine:'Zum Goldenen Korridor',lift:'Aufzug · Etage wählen'}
+ function stand(){
+   const {oldYaw,oldPitch}=player.seated
+   Object.assign(player,{yaw:oldYaw,pitch:oldPitch,seated:null})
+   sound.burst(248,.24,.17)
+ }
  function door(){
    const action=interaction()
+   if(action==='stand')return stand()
+   if(action==='gondola'||action==='dodgem'){
+     const seat=seatAt(player)
+     player.seated={...seat,oldYaw:player.yaw,oldPitch:player.pitch}
+     keys.clear()
+     player.vx=player.vz=player.bob=0
+     player.yaw=seat.yaw
+     player.pitch=seat.pitch
+     sound.burst(287,.32,.24)
+     sound.burst(1537,.173,.12,.073)
+     return
+   }
    if(action==='reception'||action==='hotelLift'){
      if(era!==2)sound.bell(action==='reception'?[-10.78,1.34,-4.24]:[-15.99,1.48,-1.73])
      if(action==='reception')return notes()
@@ -411,6 +436,7 @@ async function start(){
   }
   if(e.code==='KeyE')door()
   if(e.code==='Enter'&&!playing()){e.preventDefault();enter()}
+  if(player.seated&&['KeyW','KeyA','KeyS','KeyD'].includes(e.code))stand()
   keys.add(e.code)
  })
  window.addEventListener('blur',()=>keys.clear())
@@ -440,7 +466,7 @@ async function start(){
   player.yaw+=(Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft')))*dt*1.65
   player.pitch=clamp(player.pitch+(Number(keys.has('ArrowUp'))-Number(keys.has('ArrowDown')))*dt*1.21,-1.5,1.5)
   const oldX=player.x
-  advance(player,keys,dt,barriers,open,era,m=>sound.step(m))
+  if(!player.seated)advance(player,keys,dt,barriers,open,era,m=>sound.step(m))
   if(indoors()&&crossFlight(player,oldX)){
     change(era,false);note(floorTitle(home(),player.floor))
   }
@@ -457,6 +483,7 @@ async function start(){
   const action=interaction(),i=player.site?-1:nearest(player)
   const d=activeDoors[i]
   const facing=i>=0&&((d.x-player.x)*dir[0]+(d.z-player.z)*dir[2])>-.1
+  $('#use').classList.toggle('ride',action==='stand'||action==='dodgem'||action==='gondola')
   $('#use').hidden=!(action||facing)||!guide.hidden||!map.hidden||!panel.hidden
   if(action||i>=0)$('#use span').textContent=action==='house'?nearbyHouse(player).title+' · Eintreten':action?actions[action]:target[i]?'Tür schließen':indoors()||player.plan!=null?'Tür öffnen':i===2?'Goldener Korridor':i===0?(player.z<22?'Zum Treppenhaus':'Zur Reaktorhalle'):'Tür öffnen'
   if(!mini.hidden&&map.hidden&&guide.hidden)updateMini(player,barriers,open,plots,era,now)

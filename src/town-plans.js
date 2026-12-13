@@ -10,7 +10,7 @@ const labels={
  357266685:'Hotel Polissja',9198635:'Kulturpalast Energetik',84141486:'Kino Prometej',84141808:'Schwimmbad Lasurnyj',
  84141949:'Busbahnhof',209878496:'Café Prypjat',84141435:'Postamt',11578989:'Werk Jupiter',84141252:'Stadtverwaltung',
  783440881:'Krankenhaus Nr. 126 · Empfang',776890387:'Poliklinik Nr. 126',84141285:'Entbindungsstation',
- 84141463:'Kinderklinik',279251230:'Stadtapotheke',84141651:'Kaufhaus',769145670:'Kassenhaus',84141584:'Café Olympia',
+ 84141463:'Kinderklinik',279251230:'Stadtapotheke',84141651:'Kaufhaus',769145670:'Kassenhaus',769145671:'Kasse · Autoscooter',84141584:'Café Olympia',
  84141824:'Sportkomplex Awanhard',84141514:'Feuerwache',84141779:'Gesundheitsamt',84141647:'Wohnblock · Budivelnykiv 15'
 }
 const kinds={

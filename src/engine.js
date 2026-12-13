@@ -60,9 +60,11 @@ export async function createRenderer(canvas,progress,look){
  function upload(batch,tile=0){
    const parts=[]
    for(const [name,arr] of Object.entries(batch.sets)){
-     const grouped=tile&&arr.length>50000&&name!=='patch'&&!name.startsWith('stone')
-     const {data,groups}=grouped?partition(arr,tile):{data:new Float32Array(arr),groups:[{start:0,size:arr.length/20}]}
      const buf=gl.createBuffer(),{buffer,count}=geo[name]
+     // A few dozen swept shells may cost more vertices than thousands of boxes.
+     const detailed=tile>48&&count>=288&&count*arr.length/20>92000
+     const grouped=tile&&(arr.length>50000||detailed)&&name!=='patch'&&!name.startsWith('stone')
+     const {data,groups}=grouped?partition(arr,detailed||name==='litter'?36:tile):{data:new Float32Array(arr),groups:[{start:0,size:arr.length/20}]}
      gl.bindBuffer(BUF,buf);gl.bufferData(BUF,data,gl.STATIC_DRAW)
      for(const g of groups){
        const vao=gl.createVertexArray()

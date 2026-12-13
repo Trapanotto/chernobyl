@@ -1,3 +1,4 @@
+import {rideOutlines,promenade} from './park.js'
 import {levels,accessible,visit,title,count,roomAt} from './blueprints.js'
 import {places,blocks,houses,cityBlocked} from './prypjat.js'
 import {roads,rail,water,woods,fields,paving} from './city-data.js'
@@ -118,6 +119,8 @@ export function cityMini(g,p){
    if(fill){g.fillStyle=fill;g.fill()}
    if(line){g.strokeStyle=line;g.lineWidth=w;g.stroke()}
  }
+ draw(promenade,'#314342')
+ for(const ring of rideOutlines)draw(ring,'#a57646','#f6c588',1.4)
  for(const q of water)draw(q,'#265062')
  for(const {width,q,l,r,t,b} of miniRoads)if(l<p.x+156&&r>p.x-156&&t<p.z+156&&b>p.z-156)draw(q,null,'#6e817e',Math.max(width,2))
  for(const a of blocks)if(a.l<p.x+215&&a.r>p.x-215&&a.t<p.z+215&&a.b>p.z-215){
@@ -132,7 +135,7 @@ export function drawCity(root,p,era,travel,inspect){
  if(p.house!=null)p=blocks[p.house].entry.out
  const initial='-2220 -1570 4390 3630'
  const roadsLayer=roads.map(([w,q])=>`<path d="M${q.join(' ')}" stroke-width="${Math.max(2.5,w)}"/>`).join('')
- const shapes=lines(woods,'trees')+lines(water,'water')+lines(paving,'square')+lines(fields,'field')+`<g stroke="#98a6a1" fill="none">${roadsLayer}</g>`+blocks.map(b=>'<path class="footprints" '+(b.entry?'data-house="'+b.key+'"':'')+' d="M'+b.p.join(' ')+'Z"/>').join('')+
+ const shapes=lines(woods,'trees')+lines(water,'water')+lines([...paving,promenade],'square')+lines(rideOutlines,'footprints')+lines(fields,'field')+`<g stroke="#98a6a1" fill="none">${roadsLayer}</g>`+blocks.map(b=>'<path class="footprints" '+(b.entry?'data-house="'+b.key+'"':'')+' d="M'+b.p.join(' ')+'Z"/>').join('')+
  rail.map(q=>`<path d="M${q.join(' ')}" stroke="#9b8e78" fill="none" stroke-dasharray="10 6" stroke-width="4"/>`).join('')
  const pins=places.map(({x,z,name},i)=>`<g class="pin" data-town="${i}" transform="translate(${x},${z})"><title>${name}</title><circle r="36"/><text y="12">${i+1}</text></g>`).join('')
  root.innerHTML=header('PRYPJAT &nbsp; / &nbsp; '+(era===2?'2019':'1986')+' &nbsp; / &nbsp; STADTPLAN')+

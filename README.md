@@ -6,6 +6,19 @@
 
 [Analyse von Grafik, Bedienung und Leistung](ANALYSE.md)
 
+## Freizeitpark Prypjat
+
+[Parkweg](https://trapanotto.github.io/chernobyl/#parkweg-2019) · [Riesenrad](https://trapanotto.github.io/chernobyl/#riesenrad-2019) · [Gondel](https://trapanotto.github.io/chernobyl/#gondel) · [Karussell](https://trapanotto.github.io/chernobyl/#karussell-2019) · [Bootsschaukeln](https://trapanotto.github.io/chernobyl/#schaukeln-2019) · [Autoscooter](https://trapanotto.github.io/chernobyl/#autoscooter-2019) · [Lenkrad](https://trapanotto.github.io/chernobyl/#lenkrad)
+
+| 25. April 1986 | 2019 |
+| --- | --- |
+| ![Einstieg am Riesenrad](dist/Gondel.jpg) | ![Gondel mit freiliegendem Dachring](dist/Gondel-2019.jpg) |
+| ![Fahrfläche mit Stromnetz](dist/Autoscooter.jpg) | ![Autoscooter mit offenem Dachstuhl](dist/Autoscooter-2019.jpg) |
+
+**E** setzt dich am Ende der Treppe in die unterste Gondel oder auf der Fahrfläche in den Wagen vor dir. Mit der Maus kannst du dich umsehen. **X** vergleicht beide Jahre vom selben Sitz aus. Mit **E** oder **WASD** steigst du wieder aus. Die Fahrgeschäfte bleiben in allen Zeitständen stehen.
+
+**Q** öffnet die [Maßskizze mit neun Sprungzielen](dist/Freizeitpark-Quellen.jpg), **K** den Stadtplan. Die [Quellennotizen](SOURCES.md#freizeitpark-prypjat) erklären den Unterschied zwischen fotografischen Befunden, heutigen Kartenmaßen und geschätzten Details.
+
 ## Kulturpalast Energetik am Zentralplatz
 
 [Platzansicht 1986](https://trapanotto.github.io/chernobyl/#kulturpalast) · [Platzansicht 2019](https://trapanotto.github.io/chernobyl/#kulturpalast-2019) · [Zeitungskiosk](https://trapanotto.github.io/chernobyl/#kioske) · [Freitreppe](https://trapanotto.github.io/chernobyl/#palastportal) · [Foyer](https://trapanotto.github.io/chernobyl/#palastfoyer) · [Kasse](https://trapanotto.github.io/chernobyl/#kasse) · [Zuschauersaal](https://trapanotto.github.io/chernobyl/#energetik)

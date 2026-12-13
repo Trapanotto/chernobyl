@@ -1,3 +1,5 @@
+import {amusementPark} from './park-rides.js'
+import {inPark,parkGround,parkBlocked,parkViews,promenade,boat,swing} from './park.js'
 import {palace,frontDoor,forecourtBlock,forecourtHeight,toPalace} from './energetik.js'
 import {palaceExterior} from './palace-exterior.js'
 import {hotel,hotelExterior,square,plazaBlock} from './polissya.js'
@@ -39,12 +41,7 @@ const local=(dx,dz,a)=>[dx*cos(a)-dz*sin(a),dx*sin(a)+dz*cos(a)]
 function furniture(x,z,era){
  if(Math.hypot(x-62,z+42)<75&&forecourtBlock(x,z,era))return true
  if(x> -12&&x<183&&z> -116&&z<67&&plazaBlock(x,z))return true
- if(Math.abs(x+16)<29&&Math.abs(z+266)<31){
-   const [u,v]=local(x+16.44,z+266.06,.563)
-   if(Math.abs(u)<12.3&&Math.abs(v)<1.51)return true
-   if(Math.abs(Math.abs(u)-5.72)<.85&&Math.abs(Math.abs(v)-3.4)<.84)return true
-   if(Math.abs(u)>1.88&&Math.abs(u)<12.13&&Math.abs(Math.abs(v)-4.67)<.166)return true
- }
+ if(parkBlocked(x,z))return true
  if(Math.abs(x+79)<75&&Math.abs(z+498)<65){
    const [u,v]=local(x+79,z+498,.072)
    if(Math.abs(u)<59.17&&v< -37.41&&v> -47.9)return true
@@ -53,7 +50,6 @@ function furniture(x,z,era){
    const [u,v]=local(x-713.11,z-548.55,-.981)
    if(coaches.some(([i,j])=>Math.abs(i-u)<1.43&&Math.abs(j-v)<5.5))return true
  }
- if(Math.hypot(x+35.65,z+235.85)<.53)return true
  if(Math.abs(x-1461)<10&&Math.abs(z-1951)<7){
    const [u,v]=local(x-1461,z-1951,-.33)
    if(Math.abs(u)<7.72&&Math.abs(v)<.85)return true
@@ -62,13 +58,7 @@ function furniture(x,z,era){
 }
 export function cityGround(x,z){
  if(Math.hypot(x-50,z+71)<36)return forecourtHeight(x,z)
- if(Math.abs(x+16)<24&&Math.abs(z+266)<34){
-   const [u,v]=local(x+16.44,z+266.06,.563)
-   if(Math.abs(u)<2&&v>1.49&&v<6.5)return Math.min(.573,.102+.256*(6.5-v))
-   if(Math.abs(u)<13.5&&Math.abs(v)<4.14)return .204
-   if(Math.abs(u)<19&&v> -15.5&&v<27.5)return .052
- }
- return 0
+ return inPark(x,z)?parkGround(x,z):0
 }
 export function cityBlocked(player,x,z,era=0){
  if(x< -2260||x>2260||z< -2200||z>2220)return true
@@ -78,10 +68,10 @@ export function cityBlocked(player,x,z,era=0){
 }
 export const places=[
  ['Zentralplatz',77,-18,59,-88,.075],
- ['Riesenrad',-7,-239,-16,-266,.341],
+ ['Riesenrad',parkViews.prypjat],
  ['Hotel Polissja',96,-55,164,-112,.105],
  ['Kulturpalast Energetik',75,-38,35,-89,.099],
- ['Autoscooter',-44,-168,-59,-182,.041],
+ ['Autoscooter',parkViews.autodrom],
  ['Stadion Awanhard',-105,-504,-77,-542,.064],
  ['Schwimmbad Lasurnyj',-497,-70,-479,-83,.178],
  ['Kino Prometej',420,-247,392,-225,.143],
@@ -96,12 +86,15 @@ export const places=[
  ['Wohnviertel V',-162,-719,-110,-725,.168],
  ['Ortseinfahrt',1433,1969,1462,1951,.049]
 ].map(([name,x,z,u,v,pitch])=>{
+ if(typeof x==='object')return {name,...x}
  // Land on paving rather than inside the polygon of the destination.
  for(let d=1;cityBlocked(null,x,z)&&d<121;d++){x-=cos(d*.58)*d*.16;z-=sin(d*.58)*d*.16}
  return {name,x,z,y:0,yaw:Math.atan2(u-x,z-v),pitch,site:true,city:true}
 })
 export const nearestCity=p=>places.reduce((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)<Math.hypot(b.x-p.x,b.z-p.z)?a:b)
 export function cityName(p){
+ if(Math.hypot(p.x-boat.x,p.z-boat.z)<11.1)return 'Bootsschaukeln'
+ if(Math.hypot(p.x-swing.x,p.z-swing.z)<13.4)return 'Karussell'
  const a=nearestCity(p)
  return Math.hypot(p.x-a.x,p.z-a.z)<110?a.name:'Prypjat · Stadtgebiet'
 }
@@ -202,6 +195,7 @@ export function buildCity(era){
  for(const p of fields)plane(p,-.014,tint(lawn,1.24))
  for(const p of water)plane(p,.041,lake)
  for(const p of paving)plane(p,.021,pavers)
+ plane(promenade,.061,s(0x878279,45,.753,.052))
  const verges=[]
  for(const [w,p] of roads)segments(p,(x,z,u,v,len,a)=>{
    const main=w>5,wide=w>3
@@ -235,7 +229,7 @@ export function buildCity(era){
  const paint=[0xd1c8b5,0xbebcb2,0xb2a79a,0xd4d0c0,0xbbaf99,0xaaa093]
  for(const {id,type,n,p,l,r,t,b:bottom} of blocks){
    if(id===hotel.id||id===palace.id)continue
-   if(id===769145670||type==='grandstand')continue // custom kiosk and stadium
+   if([769145670,769145671,776372948,776615158].includes(id)||type==='grandstand')continue // custom park and stadium
    const E=n*3.05+.58
    const glass=[9198635,357266685,84141486,84141808,209878496,84141949,4122139].includes(id)
    const concretePanel=s(paint[id%paint.length],glass?20:19,.681,.093,.3)
@@ -371,115 +365,28 @@ export function buildCity(era){
    }
  })
  frontage(-479.4,-82.73,-.944,34.3,12.08,80,blue,4.33)
- b.group(-16.44,0,-266.06,rot(.563),()=>{
-   const R=11.72,cy=14.66
-   const paving=s(0x9e978c,23,.69,.112,.172)
-   B(0,-.064,6,38,.232,43,paving)
-   for(let j=-4;j<=4;j++)B(j*4,.05,6,.021,.009,43,black)
-   for(let j=-3;j<=6;j++)B(0,.05,j*4,38,.009,.021,black)
-   for(const k of [-1,1]){
-    B(k*19,.084,6,.212,.188,43,concrete)
-    for(let i=0;i<3;i++)b.group(k*16,.04,5+i*8,rot(-k*H),()=>{
-     for(const s of [-1,1]){
-      B(s*.88,.237,0,.118,.49,.495,black)
-      L([s*.88,.34,-.17],[s*.88,.91,-.32],.074,black)
-     }
-     for(let j=0;j<4;j++)B(0,.516,.21-j*.14,2.56,.065,.119,wood)
-     for(let j=0;j<2;j++)B(0,.72+j*.159,-.26-.044*j,2.56,.135,.077,wood,rot(0,-.23))
-    })
+ amusementPark(b,late)
+ function ticketBooth(x,z,angle,scale){
+  const frame=rot(angle).map(v=>[v[0]*scale,v[1],v[2]*scale])
+  b.group(x,0,z,frame,()=>{
+   const enamel=s(0x327985,43,.534,.21),glass=s(0x2e4447,9,.24,.47,.45)
+   B(0,.556,0,1.834,1.115,2.11,enamel)
+   B(0,1.625,0,1.811,1.12,2.061,glass)
+   B(0,2.48,0,2.37,.577,2.55,cream)
+   B(0,2.81,0,2.51,.105,2.69,enamel)
+   B(0,1.08,1.16,2.01,.072,.449,steel)
+   B(0,.11,0,2.02,.188,2.27,concrete)
+   S(0,2.48,1.284,1.91,.506,93,undefined,late?0:.46)
+   S(-.51,1.69,1.052,.557,.416,94)
+   for(const j of [-1,0,1]){
+    B(j*.89,1.61,1.049,.061,1.121,.061,enamel)
+    for(const k of [-1,1])B(k*.915,1.59,j*1.031,.057,1.212,.069,enamel)
    }
-   for(let j=0;j<6;j++)B(0,.097+j*.081,6.33-j*.332,3.98,.139,.355,concrete)
-   B(0,.299,2.56,5.5,.56,4.11,steel)
-   for(let k of [-1,1]){
-    for(let i=0;i<=3;i++)C(k*2,.68+i*.153,6.48-i*.63,.049,1.08,rusty)
-    L([k*2,1.24,6.48],[k*2,1.71,4.57],.092,late?rusty:red)
-    for(let j=0;j<2;j++)B(k*3.93,.72+j*.56,0,1.25,.11,3.19,steel)
-   }
-   S(2.9,1.23,4.74,1.44,.49,95,undefined,.2)
-   B(0,.09,0,27,.236,8.3,concrete)
-   for(const k of [-1,1]){
-    for(const j of [-1,1]){
-     L([j*5.96,.14,k*3.49],[0,cy,k*1.462],.352,rusty)
-     B(j*5.96,.39,k*3.49,1.23,.77,1.34,concrete)
-    }
-    for(let i=0;i<20;i++){
-     const a=TAU*i/20,Q=(da,r)=>[sin(a+da)*r,cy-cos(a+da)*r,1.29*k]
-     for(const r of [R,R-.64,3.3])L(Q(0,r),Q(TAU/20,r),.112,rusty)
-     L(Q(0,R),Q(TAU/20,R-.64),.064,rusty)
-     L([0,cy,k*1.35],Q(0,R),.081,rusty)
-     L(Q(0,3.3),Q(TAU/20,R),.042,rusty)
-     if(k<0)continue
-     const [x,y]=Q(0,R)
-     L([x,y,-1.45],[x,y,1.45],.124,rusty)
-     const color=late?tint(yellow,.814):yellow
-     C(x,y-1.49,0,.821,.64,color)
-     C(x,y-1.81,0,.71,.168,rusty)
-     C(x,y-1.134,0,.854,.062,steel)
-     C(x,y-1.097,0,.722,.028,black)
-     C(x,y-1.765,0,.852,.059,color)
-     for(const j of [-1,1]){
-      L([x+j*.692,y-1.09,.35],[x+j*.262,y-.12,.66],.046,rusty)
-      L([x+j*.716,y-1.147,.317],[x+j*.716,y-.86,.317],.031,rusty)
-      L([x+j*.716,y-.86,.317],[x+j*.315,y-.86,.71],.031,rusty)
-     }
-     L([x-.315,y-.86,.71],[x+.315,y-.86,.71],.031,rusty)
-     C(x,y-.06,0,.968,.112,color)
-     C(x,y+.029,0,.731,.102,color)
-     for(const side of [-.72,.72])L([x,y-1.55,side],[x,y,side],.072,rusty)
-     for(let j=-1;j<=1;j++)L([x+j*.67,y-1.08,-.344],[x+j*.67,y-.17,-.344],.038,rusty)
-    }
-   }
-   C(0,cy,0,.864,3.29,red,rot(0,H))
-   for(let k of [-1,1]){
-    C(0,cy,1.79*k,.639,.329,late?rusty:cream,rot(0,H))
-    C(0,cy,1.99*k,.32,.103,red,rot(0,H))
-    for(let i=0;i<20;i++){
-     const a=TAU*i/20
-     L([sin(a)*3.3,cy-cos(a)*3.3,k*1.31],[sin(a+TAU/20)*3.3,cy-cos(a+TAU/20)*3.3,k*1.31],.111,late?rusty:red)
-    }
-    for(let side of [-1,1]){
-     for(let y of [.24,1.08])B(7*side,y,k*4.67,10,.065,.065,late?rusty:blue)
-     for(let x=2;x<=12;x+=.25){
-      B(x*side,.65,k*4.67,.032,.91,.031,late?rusty:cream)
-      if((x-2)%2===0)C(x*side,.617,k*4.67,.043,1.17,late?rusty:blue)
-     }
-    }
-   }
- })
- b.group(-8.69,0,-260.81,rot(.572),()=>{
-  const enamel=late?rusty:blue,glass=s(0x2e4447,9,.24,.47,.45)
-  B(0,.556,0,1.834,1.115,2.11,enamel)
-  B(0,1.625,0,1.811,1.12,2.061,glass)
-  B(0,2.48,0,2.37,.577,2.55,cream)
-  B(0,2.81,0,2.51,.105,2.69,enamel)
-  B(0,1.08,1.16,2.01,.072,.449,steel)
-  B(0,.11,0,2.02,.188,2.27,concrete)
-  S(0,2.48,1.284,1.91,.506,93,undefined,late?0:.46)
-  S(-.51,1.69,1.052,.557,.416,94)
-  for(const j of [-1,0,1]){
-   B(j*.89,1.61,1.049,.061,1.121,.061,enamel)
-   for(const k of [-1,1])B(k*.915,1.59,j*1.031,.057,1.212,.069,enamel)
-  }
-  for(let j=-8;j<=8;j++)B(j*.107,.59,1.062,.013,.92,.022,steel)
- })
- b.group(-35.65,0,-235.85,rot(),()=>{
-   C(0,2.46,0,.351,4.82,red);C(0,4.49,0,5.61,.25,blue)
-   for(let j=0;j<16;j++)b.group(0,0,0,rot(TAU*j/16),()=>{
-    L([4.72,4.51,0],[4.72,.967,0],.033,steel)
-    B(4.72,.967,0,.766,.24,.621,j%2?yellow:red)
-   })
- })
- b.group(-59,0,-182,rot(.52),()=>{
-  B(0,.069,0,14.62,.215,25.2,steel);B(0,5.3,0,15.24,.26,26.11,rusty)
-  for(const k of [-1,1]){
-   for(let j=-12;j<=12;j+=4)B(k*7.11,2.65,j,.227,5.3,.227,rusty)
-   for(let j=0;j<5;j++)b.group(k*(1.22+rnd()*3.7),0,4*j-8,rot(rnd()*PI),()=>{
-    B(0,.449,0,1.32,.467,2.04,black);B(0,.733,0,1.19,.398,1.8,[blue,yellow,red][j%3])
-    B(0,1.044,.531,.97,.538,.163,black);L([0,.911,.67],[0,5.12,1.67],.039,rusty)
-   })
-  }
-  S(0,5.91,13.16,12.71,2.22,85,undefined,.236)
- })
+   for(let j=-8;j<=8;j++)B(j*.107,.59,1.062,.013,.92,.022,steel)
+  })
+ }
+ ticketBooth(-8.69,-260.81,.572,1)
+ ticketBooth(-65.55,-192.86,.51,.605)
  b.group(-79,0,-498,rot(.072),()=>{
   for(let i=0;i<6;i++){
    b.shape('rim',0,.051+i*.006,0,144+i*2.72,.066,74+i*2.28,late?concrete:red)
@@ -533,6 +440,7 @@ export function buildCity(era){
    for(let j=0;j<3;j++)S(x,y+h*.47,z,h*(1.43+.63*scatter()),h,96+Math.floor(scatter()*4),rot(a+j*PI/3,.3*scatter()-.15))
  }
  function tree(x,z,h){
+   if(inPark(x,z))return
    const [px,pz]=toPalace(x,z)
    if(px> -27&&px<48&&pz>33&&pz<94)return
    const [u,v]=local(x-hotel.x,z-hotel.z,hotel.a)
@@ -576,32 +484,14 @@ export function buildCity(era){
   if((x>-126&&x<198&&z>-327&&z<92||x>-195&&x<54&&z< -416&&z> -580)&&!late)continue
   tree(x,z,late?8+rnd()*11:3.5+rnd()*4.7)
  }
- for(let i=0;i<68;i++){
-  const a=rnd()*TAU,x=-19+cos(a)*(25+rnd()*45),z=-275+sin(a)*(26+rnd()*25)
-  if(x> -11&&z> -255)continue
-  tree(x,z,(late?12:4)+rnd()*6)
- }
  // Secondary growth follows the edges and cracks of the deserted square.
  if(late){
   for(let i=0;i<256;i++){
    const x=scatter()*201-54,z=scatter()*286-244,h=scatter()**2*1.42+.146
+   if(inPark(x,z))continue
    for(let j=0;j<6;j++)tuft(x+scatter()*1.71,.049,z+scatter()*1.49,h*(.4+scatter()))
    if(h>1)for(let j=0;j<3;j++)S(x,h*.61,z,2.344,h*1.382,28+j,rot(i+j*1.04))
   }
-  for(let i=0;i<42;i++){
-    const a=scatter()*TAU
-    tree(-16+cos(a)*(16+scatter()*12),-265+sin(a)*(14+scatter()*7),8+scatter()*11)
-  }
  }
- b.group(-16.44,0,-266.06,rot(.563),()=>{
-   for(let j=0;j<(late?252:72);j++){
-    const u=(scatter()<.5?-1:1)*(late?4*Math.floor(scatter()*5):18.86),v=scatter()*35-11
-    for(let i=0;i<4;i++)tuft(u+scatter()*.142,.053,v+scatter()*1.69,.112+scatter()*(late?.76:.17))
-   }
-   for(let j=0;j<(late?476:45);j++){
-    const u=scatter()*35-17.5,v=scatter()*30-4
-    B(u,.059,v,.029+scatter()*.048,.008,.036+scatter()*.112,[wood,yellow,bark][j%3],rot(scatter()*PI))
-   }
- })
  return {batch:b,barriers:{blocked:(p,x,z)=>cityBlocked(p,x,z,era)}}
 }

@@ -1,5 +1,27 @@
 # Rundgang durch Block 4 und Prypjat
 
+## Freizeitpark Prypjat
+
+Der Park lässt sich an der untersten Gondel und auf der Fahrbahn aus der Sitzhöhe erkunden. Die Kollisionsprüfung verwendet dieselben lokalen Achsen wie das Modell. Die Spielfigur behält beim Einsteigen ihren letzten freien Standpunkt. Dadurch führen ein Zeitwechsel am Sitz und das anschließende Aussteigen wieder auf begehbaren Boden. Mit **Q** lassen sich die Maße, Quellen und Unsicherheiten vor Ort nachlesen.
+
+Für die Nahansichten erzeugt die Engine eigene Profilflächen für gewellte Gondelwände, Dächer, Stoßringe, Karosserien und Lenkräder. Der Materialshader variiert die Rauheit und die Normalen an Lackschäden. Auf der Fahrbahn unterscheiden sich Plattenstöße, Oxidation und nasse Stellen. Die Farbtöne und Schäden sind interpretierte Alterung. Aus der Nähe bleiben einzelne Übergänge an den Sitzen, vereinfachte Sträucher und die Himmelsreflexion erkennbar.
+
+### Messung im Park
+
+Edge mit WebGL2 und ANGLE auf einer GeForce RTX 3080, 1920 × 1080, je 2,65 Sekunden horizontaler Schwenk nach dem Laden der Detailtexturen. Erfasst wurden Browser-Bildaufrufe und die über instanzierte Zeichenbefehle eingereichten Vertices. Die Messungen beziehen sich nur auf diesen Rechner. Die Wiederholfrequenz begrenzt den Vergleich bei 144 Hz.
+
+| Standort | Bildaufrufe pro Sekunde | Millionen Vertices pro Bild |
+| --- | ---: | ---: |
+| Riesenrad 1986 | 144 | 4,32 |
+| Riesenrad 2019 | 144 | 5,11 |
+| Autoscooter 2019 | 144 | 5,40 |
+| Am Wagen 1986 | 144 | 4,51 |
+| Karussell 2019 | 144 | 5,08 |
+
+Die Engine unterteilt aufwendige, instanzierte Detailgeometrie in kleinere räumliche Gruppen. Beim Riesenrad 2019 sank die Zahl eingereichter Vertices dadurch von 6,56 auf 5,11 Millionen pro Bild. Die Zahl der Zeichenbefehle stieg von 220 auf 229. Das erste Bereitstellen der beiden Stadtzustände dauerte im zweiten Durchlauf jeweils rund 280 ms. Ein Wechsel zwischen bereits geladenen Parkstandorten dauerte 2 bis 9 ms bis zum nächsten Bildaufruf.
+
+Fünf zusätzliche automatisierte Prüfungen decken Maße und Kartenumrisse, Normalen und Begrenzungen der Profilflächen, die Modellanzahl, die Zugänge sowie durchgehende Wege zu allen zwölf Wagen ab. Der Browsertest prüft die neun Sprungziele, den Stadtplan, beide Sitzperspektiven, das Aussteigen mit **E** und Bewegung sowie den Vergleich mit **X**.
+
 ## Zentralplatz und Kulturpalast Energetik
 
 | Schwerpunkt | Umsetzung und Grenzen |

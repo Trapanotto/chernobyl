@@ -25,6 +25,7 @@ kbd{display:inline-flex;align-items:center;justify-content:center;font:500 12px 
 #dot{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:3px;height:3px;background:#fffe;box-shadow:0 0 3px #000;border-radius:50%;opacity:0}
 #use,#notice{top:57%;padding:9px 14px;font-size:13px}
 #use kbd{margin:0 8px 0 0}
+#use.ride{top:auto;bottom:9%;background:#0b10139c;white-space:nowrap}
 #notice{top:auto;bottom:15%;opacity:0;transition:opacity .2s}
 #notice.show,.playing #dot{opacity:1}
 .playing #buttons{display:none}

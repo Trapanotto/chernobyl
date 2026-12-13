@@ -151,3 +151,30 @@ Der [Modellschnitt](src/azure.js) verläuft auf 25 m Länge über die folgenden 
 | 25 m | 4,00 m | beschriebene Maximaltiefe am Turm |
 
 Aus dem angenommenen Bahnabstand von 2,50 m folgt eine Modellbreite von 12,50 m. Ebenfalls geschätzt sind der Höhenversatz zwischen Umgang und Wasser von 16 cm, die beiden Sprunghöhen von rund 3 und 5 m, die Höhe des Hallenraums von 10,56 m, die Galeriebreite von 2,56 m und das Lehrbecken von 7,50 × 4,50 m. Die Platzierung der Nebenräume und die Verteilung über vier Modellebenen sind interpretativ. Die zwei Aprilansichten verwenden eine gefüllte Halle. Die konkreten Schäden von 2019, die Bäume und das wählbare Wetter sind inszeniert.
+
+## Freizeitpark Prypjat
+
+[Radio Svoboda](https://www.radiosvoboda.org/a/ekskursija-przpjattu/30415305.html) nennt den 1. Mai 1986 als geplanten Eröffnungstermin. Die drei Ansichten im Rundgang zeigen abgestellte Fahrgeschäfte. Ob und wann einzelne Probefahrten stattfanden, lässt das Modell offen.
+
+### Kartenmaße
+
+Die Koordinaten in [park.js](src/park.js) beziehen sich auf das Meterraster des Stadtimports. Aus den Eckpunkten der heutigen Umrisse wurden Seitenlängen, Mittelpunkte und Richtungen berechnet und gerundet. Die Nachkommastellen beschreiben das Modell. Für eine historische Vermessung fehlen datierte Bestandspläne und Höhenangaben zu den einzelnen Bauteilen.
+
+| Teil | Maße im Modell | Öffentlicher Umriss |
+| --- | --- | --- |
+| Riesenrad | etwa 24,57 × 3,39 m im Lageplan, getrennt von Höhe und Speichenradius | [OSM 205936308](https://www.openstreetmap.org/way/205936308) |
+| Karussell | Durchmesser rund 14 m | [OSM 205936759](https://www.openstreetmap.org/way/205936759) |
+| Bootsschaukeln | etwa 14,07 × 5,76 m | [OSM 776370762](https://www.openstreetmap.org/way/776370762) |
+| Fahrbahn | etwa 24,15 × 8,70 m | [OSM 278811221](https://www.openstreetmap.org/way/278811221) |
+| Dach | etwa 25,32 × 10,55 m, eigene Längsachse | [OSM 776374098](https://www.openstreetmap.org/way/776374098) |
+
+[Platzfläche](https://www.openstreetmap.org/way/340476810), [Kasse am Rad](https://www.openstreetmap.org/way/769145670) und [Kasse am Autoscooter](https://www.openstreetmap.org/way/769145671) ergänzen die Orientierung. Kartendaten © [OpenStreetMap-Mitwirkende](https://www.openstreetmap.org/copyright), ODbL 1.0. Die Positionen von Bäumen und Wagen, Geländeröffnungen, Stufen, Innenausstattung der Wagen sowie der Zustand der Nebenanlagen sind Annahmen.
+
+### Abgleich mit Fotografien
+
+- [FindWay](https://www.find-way.com.ua/uk/oblast/chornobylska-zona/prypiat/park-rozvah-prypiat) nennt rund 26 m für die Höhe, 16 Gondeln und 12 bis 15 Wagen. Auf der [Gesamtansicht](https://commons.wikimedia.org/wiki/File:Amusement_Park_-_Pripyat.jpg) und einer [Aufnahme von 2015](https://commons.wikimedia.org/wiki/File:Chernobyl_Exclusion_Zone_(2015)_62.JPG) lassen sich 20 Aufhängungen zählen. Das Modell folgt dieser Zählung. 26 m bezeichnen den Abstand vom Boden zum höchsten Dachpunkt. Nabenhöhe, Durchmesser des Speichenkreises und Maße der Körbe sind daraus geschätzt.
+- Das [Detailfoto vom Einstieg](https://commons.wikimedia.org/wiki/File:Park_in_Prypyat_3_-_Wikiexpedition_2013.JPG) zeigt gewellte gelbe Wände, gegenüberliegende Sitze, Rohrbügel und einen freiliegenden Dachring. Zusammen mit einer [Übersicht von 2019](https://commons.wikimedia.org/wiki/File:2019_Ferris_wheel.jpg) dient es als Vorlage für die verwitterte Ansicht. Die Verteilung der Schäden kombiniert unterschiedliche Aufnahmejahre.
+- Die [Aufnahmen des Autoscooters](https://commons.wikimedia.org/wiki/Category:Bumper_cars_in_Prypiat) zeigen die [Träger und Stützen](https://commons.wikimedia.org/wiki/File:Pripyat_-_Chernobyl_Amusement_Park_Karts.jpg) und [Wagen im Detail](https://commons.wikimedia.org/wiki/File:Pripyat_amusement_park_(24495942058).jpg). Nachgebildet sind unter anderem umlaufende Gummipuffer, Vierfachleuchten und Kontaktstangen. Zwölf Wagen sind eine Modellannahme. Die geschlossene Dacheindeckung und der Anstrich von 1986 sind interpretierte Ergänzungen.
+- Das [Karussell mit Holzsitzen](https://commons.wikimedia.org/wiki/File:Chornobyl_DSC_0319_14.JPG) und die [Bootsschaukeln mit Blumenornamenten](https://commons.wikimedia.org/wiki/File:Chornobyl_DSC_0278_37.JPG) geben Bauform und Material vor. Die Anzahl der Sitze und die Position der beschädigten Teile sind geschätzt.
+
+Die verlinkten Fotografien wurden zur Sichtkontrolle verwendet. Die Abbildungen in diesem Projekt sind Renderings der eigenen Geometrie. Die Oberflächen verwenden die oben aufgeführten Materialien.

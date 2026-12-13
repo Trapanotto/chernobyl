@@ -237,6 +237,50 @@ void main(){
      if(!day&&era!=2)inside+=vec3(.46,.265,.124)*(.21+h);
      vec3 front=inside*(.78+.48*dirt)+horizon*(.072+.28*grazing+.041*h);
      result=vec4(front*(era==2?.32:.91)+.03*seal,1.);return;
+   }else if(kind==43.){
+     // Sun-bleached paint, small chips and larger patches of oxidation.
+     vec2 face=abs(ng.y)>.66?P.xz:vec2(P.x*.79+P.z*.61,P.y);
+     vec3 at=vec3(face*1.747,4.);
+     vec3 flakes=texture(albedo,at).rgb;
+     float speck=texture(albedo,vec3(face*4.38,5.)).g;
+     float patina=texture(albedo,vec3(face*.527,13.)).r;
+     float age=era==2?1.:0.;
+     float scuff=texture(albedo,vec3(face*1.24+flakes.gb*.113,0.)).r;
+     float pits=flakes.r*.39+speck*.33+.089*dirt+.24*patina+.246*scuff;
+     float wear=age*(1.-smoothstep(.563,.608,pits+(.32-metal)*.607));
+     base=mix(base,vec3(.88,.791,.546),age*(.111+.091*ng.y));
+     base*=.884+.17*flakes.g+.098*speck+age*(.601*dirt+.387*patina-.615);
+     base=mix(base,mix(vec3(.407,.215,.115),vec3(.55,.473,.337),smoothstep(.2,.64,patina))*(.421+.663*flakes.r+.653*speck),wear);
+     rough=mix(rough+.129*age,.881,wear);
+     metal*=1.-.73*wear;
+     vec2 grain=microNormal(at).rg-.5;
+     n=normalize(ng+(normalize(T)*grain.x+cross(ng,normalize(T))*grain.y)*(.143+wear*1.27+age*.268));
+   }else if(kind==44.||kind==45.){
+     bool deck=kind==44.;
+     vec2 st=mat2(.872493,.488627,-.488627,.872493)*P.xz;
+     vec3 at=vec3(st*(deck?.542:.268),deck?13.:6.);
+     vec3 surfaceColour=texture(albedo,at).rgb;
+     vec3 scale=texture(albedo,vec3(st*.621,4.)).rgb;
+     float deposit=texture(albedo,vec3(st*.117,5.)).g;
+     float age=era==2?1.:0.;
+     float wet=age*smoothstep(.486,.538,deposit*.56+dirt*.44);
+     vec2 panel=st*vec2(.928,.465);
+     vec2 edge=abs(fract(panel)-.5)/max(fwidth(panel),vec2(.0014));
+     float seam=deck?1.-smoothstep(.15,1.3,min(edge.x,edge.y)):0.;
+     base*=deck&&era!=2?vec3(.734)+.392*surfaceColour:.233+surfaceColour*1.147+.335*dirt;
+     base*=1.-.36*seam;
+     if(era==2){
+       float oxide=smoothstep(.367,.628,deposit+.23*scale.r-.223*dirt);
+       if(deck)base=mix(base,vec3(.384,.284,.184)*(.459+scale.r+.39*dirt),oxide*.87);
+       float mulch=1.-smoothstep(.576,.662,dirt*.9+deposit*.34+scale.r*.27);
+       base=mix(base,vec3(.48,.53,.22)*texture(albedo,vec3(st*.564,16.)).rgb,mulch);
+       wet*=1.-mulch;
+     }
+     vec2 g=microNormal(at).rg-.5;
+     n=normalize(ng+vec3(g.x,0.,g.y)*(.45+age*.583)*(1.-.96*wet));
+     float fine=texture(albedo,vec3(st*1.327,5.)).g;
+     base*=.739+.66*fine-wet*.393;
+     rough=mix(rough+.214*age,.116,wet);
    }else if(kind==42.){
      float thread=.51+.49*sin(dot(P,normalize(T))*566.)*sin(P.y*541.);
      base*=.65+.493*dirt+.13*thread/(1.+319.*fwidth(P.y));
@@ -623,6 +667,12 @@ void main(){
    }
    if(kind>14.5&&kind<18.5)env=sky(normalize(r+vec3(0.,.14,0.)))*1.81;
    if(kind==14.&&day)env*=.46+.15*outsideShadow;
+   if(kind==44.||kind==45.)env*=mix(.448,.069,smoothstep(.22,.75,rough))*(.51+.49*outsideShadow);
+   if(kind==43.)env*=.22+.38*outsideShadow;
+   if(kind==27.&&zone==2&&P.z< -144.&&P.z> -310.&&P.x> -90.&&P.x<35.){
+     env*=.3;
+     if(P.y<.215)ambient+=vec3(day?.212:.021);
+   }
  }else if(zone==3){
    vec3 l=localLamp-P;
    float fall=sat(1.-max(0.,length(l)-2.)/8.);
