@@ -222,7 +222,7 @@ Die eigene WebGL2-Engine verwendet instanzierte Geometrie, Materialien mit Norma
 - `tools/flora-bake.js` setzt aus gescannten Blättern die Zweige und Kräuter im Texturatlas zusammen.
 - `src/main.js` verbindet Eingabe, Szene, Ton und Bedienung.
 
-Für die Entwicklung genügt Node.js. `npm start` startet den lokalen Server auf dem in der Konsole genannten Port. Unter Windows öffnet `Start.cmd` die lokale Fassung im Browser. `npm test` prüft die Instanzdaten, Modellmaße, Kartenebenen und die Laufwege einschließlich Treppen und Brücken in allen drei Zeitständen. `npm run build` erzeugt die Offline-Datei neu. Es sind keine npm-Pakete erforderlich.
+Für die Entwicklung genügt Node.js. `npm start` startet den lokalen Server auf dem in der Konsole genannten Port. Unter Windows öffnet `Start.cmd` die lokale Fassung im Browser. `npm test` prüft die Instanzdaten, Modellmaße, Kartenebenen und die Laufwege einschließlich Treppen und Brücken in allen drei Zeitständen. `npm run build` erzeugt die Offline-Datei neu. Sie enthält verkleinerte WebP-Kopien der meisten Texturen aus `assets/offline` und bleibt so unter 50 MiB. Nach Änderungen an den JPEG-Texturen erneuert `node tools/pack-textures.mjs` diese Kopien, dafür wird ffmpeg benötigt. Es sind keine npm-Pakete erforderlich.
 
 ## Materialien
 
