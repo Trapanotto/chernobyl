@@ -107,6 +107,12 @@ Die Wald-, Wasser- und Wegflächen stammen aus den OpenStreetMap-Daten der Stadt
 
 Zweige und Kräuter sind aus Scans von [ambientCG](https://docs.ambientcg.com/license/) (CC0) zusammengesetzt: [LeafSet006](https://ambientcg.com/a/LeafSet006), [LeafSet007](https://ambientcg.com/a/LeafSet007), [LeafSet010](https://ambientcg.com/a/LeafSet010), [LeafSet014](https://ambientcg.com/a/LeafSet014), [LeafSet019](https://ambientcg.com/a/LeafSet019), [LeafSet020](https://ambientcg.com/a/LeafSet020), [LeafSet021](https://ambientcg.com/a/LeafSet021), [LeafSet023](https://ambientcg.com/a/LeafSet023), [LeafSet024](https://ambientcg.com/a/LeafSet024), [Foliage001](https://ambientcg.com/a/Foliage001), [Foliage002](https://ambientcg.com/a/Foliage002), [Foliage003](https://ambientcg.com/a/Foliage003). Kiefernnadeln, Schilfrispen und kahle Zweige sind modelliert.
 
+## Maschinenhalle
+
+Die Halle ist rund 51 m breit und bot neben den Turbinen tatsächlich viel freie Fläche für Montage und Wartung. Bauform und Farben orientieren sich am [Archivfoto des Kraftwerks](https://chnpp.gov.ua/en/component/phocagallery/6-istoriya-en), am [Panorama der Maschinenhalle von 2018](https://chnpp.gov.ua/panorama/180/turbine.html) und an [Aufnahmen auf Wikimedia Commons](https://commons.wikimedia.org/w/index.php?search=Chernobyl+turbine+hall&ns6=1&title=Special:MediaSearch&type=image).
+
+Zu jeder [Turbine K-500-65/3000](https://en.wikipedia.org/wiki/K-500-65/3000_steam_turbine) gehören Abscheider-Überhitzer des Typs СПП-500. Eine [Präsentation der TPU](https://portal.tpu.ru/SHARED/a/ANTON/education/aes/Tab1/10sist_SPP.pdf) nennt vier Stück je Turbine. Ihre genaue Aufstellung ließ sich nicht belegen. Lage und Maße der Behälter, Vorwärmer, Pumpen, Kabeltrassen und Montageplätze sind Annahmen.
+
 ## Was ist frei gestaltet?
 
 Die [Etagenübersicht](dist/Etagen.jpg) beschreibt neun Modellhöhen. Das Treppenhaus ist begehbar. Der Aufzug wechselt direkt zum gewählten Podest. An drei Übergängen wechselt die Engine zwischen Innen- und Außenszene. Die Fotovorlagen in der [Projektbeschreibung](README.md) zeigen zum Teil andere Blöcke. Auch Maschinen, Anzeigen und die Eingangstreppen der Maschinenhalle sind visuelle Annäherungen.

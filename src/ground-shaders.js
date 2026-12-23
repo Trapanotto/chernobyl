@@ -3,6 +3,7 @@
 import {common} from './shaders.js'
 import {terrain} from './terrain.js'
 import {foliage,twigs,dither} from './nature-shaders.js'
+import {surfaces,pack} from './light.js'
 const head='#version 300 es\n'
 // Looks straight down and records height and ground type for the grass.
 export const probe=head+common+terrain+`
@@ -35,12 +36,15 @@ vec2 toJoint(vec2 p,vec4 r){
  float pitch=1.9608,k=r.x<.5?p.x:p.y;k=pitch*round(k/pitch)+(r.w-.5)*.05;
  return r.x<.5?vec2(k,p.y):vec2(p.x,k);
 }
-vec2 breeze(vec2 p){float t=time;return vec2(.94,.34)*(sin(t*1.5+dot(p,vec2(.31,.17)))+.5*sin(t*2.9+dot(p,vec2(.9,-.4)))+.6)*(.35+.65*vnoise(p*.05-t*vec2(.35,.13))+rainfall*.5);}
+float push(vec2 p,float t){return sin(t*1.5+dot(p,vec2(.31,.17)))+.5*sin(t*2.9+dot(p,vec2(.9,-.4)))+.6;}
+// Bend now and one frame earlier.
+vec4 breeze(vec2 p){vec2 k=vec2(.94,.34)*(.35+.65*vnoise(p*.05-time*vec2(.35,.13))+rainfall*.5);return vec4(k*push(p,time),k*push(p,time-timeStep));}
 void hide(){gl_Position=vec4(2.,2.,2.,1.);}
 `
 export const bladeVertex=head+common+terrain+foliage+grassCommon+`
-out vec3 colour;
+out vec3 colour,N;out vec4 wasAt;
 void main(){
+ wasAt=vec4(0.,0.,0.,1.);N=vec3(0.,1.,0.);
  int per=(segments*2-1)*3,blade=gl_VertexID/per,v=gl_VertexID%per;
  vec4 r=rand4(0),q=rand4(blade+1);
  vec2 p=patchAt.xy+r.xy*patchAt.z;
@@ -74,7 +78,7 @@ void main(){
  float a=q.w*6.2832,wide=(era==2?.0032:.0024)*(1.+.9*q.x)*(1.+d*.13);
  vec2 dir=vec2(cos(a),sin(a)),flat2=vec2(-dir.y,dir.x);
  float lean=(.14+.75*q.y*q.y)*(era==2?1.:1.15);
- vec2 bend=dir*lean+breeze(p)*.16*(era==2?1.:.35);
+ vec4 air=breeze(p)*.16*(era==2?1.:.35);vec2 bend=dir*lean+air.xy;
  vec3 at=vec3(p.x,g.x-.012,p.y);
  at.xz+=bend*h*t*t+flat2*wide*x*(1.-t*.55);
  at.y+=h*t*(1.-.32*dot(bend,bend)*t);
@@ -85,15 +89,16 @@ void main(){
  c=pow(c*(.88+.24*r.z),vec3(2.2));
  vec3 e=normalize(eye-at);float lit=openLight(vec3(p.x,g.x+.12,p.y),vec3(0.,1.,0.),false);
  c=leafShade(at,n,e,c,mix(era==2?.52:.86,1.,t)*(1.-.35*crown*float(era==2)),.4*t,.35,lit);
- colour=min(haze(c,at,e),vec3(30.));
- gl_Position=vp*vec4(at,1.);
+ colour=min(haze(c,at,e),vec3(30.));N=n;
+ gl_Position=vp*vec4(at,1.);wasAt=vp*vec4(at+vec3(air.z-air.x,0.,air.w-air.y)*h*t*t,1.);
 }`
-export const bladeFragment=head+`precision highp float;in vec3 colour;out vec4 result;void main(){result=vec4(colour,1.);}`
+export const bladeFragment=pack(head+common+surfaces+`in vec3 colour,N;in vec4 wasAt;
+void main(){result=vec4(colour,1.);surface=vec4(octa(normalize(N)),.9,1.);motion=vec4(gl_FragCoord.xy/screen-(wasAt.xy/wasAt.w*.5+.5),.5,0.);}`)
 export const weedVertex=head+common+terrain+foliage+grassCommon+`
-out vec3 light,P;out vec2 uv;flat out float cell;out float glow;flat out vec3 tint;
+out vec3 light,P;out vec4 wasAt;out vec2 uv;flat out float cell;out float glow;flat out vec3 tint;
 void main(){
  vec4 r=rand4(7),q=rand4(8);vec2 p=patchAt.xy+r.xy*patchAt.z,g=groundAt(p);
- light=vec3(0.);uv=vec2(0.);cell=0.;P=vec3(0.);tint=vec3(1.);glow=0.;
+ light=vec3(0.);uv=vec2(0.);cell=0.;P=vec3(0.);tint=vec3(1.);glow=0.;wasAt=vec4(0.,0.,0.,1.);
  bool slab=g.y>.4&&g.y<.6;float chance=1.;
  if(slab){p=toJoint(p,rand4(98));g=groundAt(p);chance=smoothstep(.55,.75,vnoise(p*.23+41.)*.65+vnoise(p*1.3)*.35)*.5;if(g.y<.4||g.y>.6)chance=0.;}
  float d=distance(vec3(p.x,g.x,p.y),eye);
@@ -116,22 +121,25 @@ void main(){
  vec2 o=vec2(k==1||k==2||k==4?1.:0.,k==2||k>3?1.:0.);uv=o;
  float a=r.z*6.2832+float(f)*1.5708;vec2 dir=vec2(cos(a),sin(a));
  float wide=cell<19.5?1.15:.95;
- vec3 at=vec3(p.x,g.x-.03,p.y);at.xz+=dir*(o.x-.5)*size*wide+(vec2(-dir.y,dir.x)*(q.x-.5)*.35+breeze(p)*.1)*o.y*o.y*size;at.y+=o.y*size;
+ vec4 air=breeze(p)*.1;vec3 at=vec3(p.x,g.x-.03,p.y);at.xz+=dir*(o.x-.5)*size*wide+(vec2(-dir.y,dir.x)*(q.x-.5)*.35+air.xy)*o.y*o.y*size;at.y+=o.y*size;
  P=at;vec3 e=normalize(eye-at),n=normalize(vec3(dir.x*(o.x-.5)*1.3,.9,dir.y*(o.x-.5)*1.3));
  tint=(cell==16.?vec3(1.36,1.04,1.2):cell<19.5?vec3(.92,.9,.86):cell==20.?vec3(1.3,1.03,1.15):cell==21.?vec3(1.2,1.12,1.02):vec3(1.02,.94,.95))*(.86+.28*q.z);
  float lit=openLight(vec3(p.x,g.x+.25,p.y),vec3(0.,1.,0.),false);
  light=leafShade(at,n,e,vec3(1.),mix(.5,1.,o.y),.4,.2,lit);
- gl_Position=vp*vec4(at,1.);
+ gl_Position=vp*vec4(at,1.);wasAt=vp*vec4(at+vec3(air.z-air.x,0.,air.w-air.y)*o.y*o.y*size,1.);
 }`
-export const weedFragment=head+common+dither+foliage+twigs+`
-in vec3 light,P;in vec2 uv;flat in float cell;flat in vec3 tint;out vec4 result;
+export const weedFragment=pack(head+common+dither+foliage+twigs+`
+in vec3 light,P;in vec4 wasAt;in vec2 uv;flat in float cell;flat in vec3 tint;
+`+surfaces+`
 void main(){
+ surface=vec4(0.,0.,.9,1.);motion=vec4(gl_FragCoord.xy/screen-(wasAt.xy/wasAt.w*.5+.5),.5,0.);
  vec3 st=twigUV(uv,cell);float a=coverage(uv,st);
  if(a<.02||ign(gl_FragCoord.xy+17.)>=a)discard;
  vec3 base=pow(texture(leaves,st).rgb*tint,vec3(2.2));base=mix(vec3(dot(base,vec3(.26,.66,.08))),base,.8);
  vec3 v=normalize(eye-P);
  result=vec4(min(haze(base*light,P,v),vec3(30.)),1.);
-}`
+}`)
+
 // Soft discs from above, added up into a permanent map of crown density.
 export const crownVertex=head+`
 precision highp float;

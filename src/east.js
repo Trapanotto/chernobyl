@@ -1,3 +1,4 @@
+import {swivelChair} from './furniture.js'
 import {surface as s,lit,tint} from './geometry.js'
 import {wings,controlY} from './levels.js'
 import {PI,rot,rng,cos,sin} from './math.js'
@@ -135,9 +136,7 @@ export function appendEast(b,barriers,era){
      B(i*4,4.36,32.5+j*4,2.07,.052,.83,era===1&&j%3?dark:lamp)
    }
    function seat(u,z){
-     B(u,.51,z,.59,.117,.59,teal)
-     B(u,.92,z+.26,.59,.75,.111,teal)
-     for(let j of [-1,1])for(let k of [-1,1])B(u+.23*j,.25,z+k*.23,.052,.5,.052,dark)
+     G(u,0,z,rot(),()=>swivelChair(b,teal))
    }
    if(unit===3){
      // Curved instrument bank. Decorative dials and paper traces only.

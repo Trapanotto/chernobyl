@@ -1,4 +1,5 @@
 // Instanced period furnishings. Placement stays deterministic across epochs.
+import {stackingChair,canteenTable,theatreSeat} from './furniture.js'
 import {surface as s,lit,tint} from './geometry.js'
 import {sin,cos,PI,rot,rng,add,transform} from './math.js'
 const H=PI/2
@@ -18,11 +19,8 @@ export function furnish(ctx,c,kind){
  const sign={clinic:111,locker:124,cafe:114,post:118,station:122,foyer:116,shop:121,reading:123,class:125,hotel:120}
  const legs=(x,y,z,w,d,mat=wood)=>{for(let i of [-1,1])for(let j of [-1,1])B(x+i*(w/2-.055),y*.5,z+j*(d/2-.05),.051,y,.057,mat)}
  function chair(x,z,a=0,color=timber){
-  b.group(x,0,z,rot(a),()=>{
-   legs(0,.432,0,.413,.41,ink)
-   B(0,.45,0,.437,.069,.441,color)
-   for(let i of [-1,1])B(i*.167,.658,-.192,.035,.457,.037,ink)
-   B(0,.818,-.206,.416,.186,.042,color,rot(0,-.13))
+  b.group(x,0,z,rot(a+PI),()=>{
+   stackingChair(b,color,late)
   })
  }
  function cup(x,y,z){
@@ -370,8 +368,7 @@ export function furnish(ctx,c,kind){
       return
     }
     const canteen=kind==='cafe'
-    legs(0,.717,0,1.199,.576,iron)
-    B(0,.744,0,1.332,.084,.633,canteen?white:oak)
+    canteenTable(b,1.332,.7,canteen?white:oak,late,.772)
     for(let i of [-1,1]){
       chair(i*.344,.491,PI+(late?.45*i:0))
       if(canteen){chair(i*.344,-.501);cup(i*.37,.79,.047)}
@@ -413,10 +410,7 @@ export function auditorium({B,b,S,C,late,m,f,h,obstacles},c,Y,base){
       if(!f)obstacles.push([Math.min(left,right),v-.297,Math.max(left,right),v+.299])
       for(let j=0;j<count;j++){
         const u=k*(start+step*(j+.5)),chair=late?wood:velvet
-        B(u,.244,v,.081,.472,.149,ink)
-        B(u,.469,v,step-.05,.118,.446,chair)
-        B(u,.71,v+.175,step-.049,.538,.127,chair,rot(0,.108))
-        B(u-k*step*.471,.612,v,.056,.083,.464,oak)
+        b.group(u,0,v,rot(),()=>theatreSeat(b,step,chair,{late,wood:oak,up:late&&(i*7+j*3)%5<2,end:j===(k>0?count-1:0)}))
       }
      }
    }

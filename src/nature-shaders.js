@@ -1,17 +1,17 @@
 // Shaders for plants, open water and temporal anti-aliasing.
 import {common} from './shaders.js'
 import {species} from './flora.js'
+import {surfaces,pack} from './light.js'
 const head='#version 300 es\n'
 // Interleaved noise moves every frame. The temporal pass averages it out.
 export const dither=`
-uniform float frameIndex;
 float ign(vec2 p){p+=5.588238*mod(frameIndex,64.);return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 bool faded(float f){float d=ign(gl_FragCoord.xy);return f>0.?d>=f:d<-f;}
 `
 const wind=`
 uniform float gust;
-vec3 sway(vec3 p,vec3 root,float height,float limb,float phase,float leaf){
- float t=time,h=clamp((p.y-root.y)/max(.5,height),0.,1.2);
+vec3 sway(vec3 p,vec3 root,float height,float limb,float phase,float leaf,float t){
+ float h=clamp((p.y-root.y)/max(.5,height),0.,1.2);
  float w=dot(root.xz,vec2(.031,.023));
  float slow=sin(t*.71+w)+.55*sin(t*1.37+w*2.3+1.7);
  float strength=.35+.65*smoothstep(-1.,1.4,sin(t*.19+w*.4)+.6*sin(t*.083+1.3))+rainfall*.9;
@@ -27,15 +27,16 @@ export const floraVertex=head+`
 precision highp float;
 layout(location=0) in vec3 point;layout(location=1) in vec3 normal;layout(location=2) in vec2 texco;layout(location=3) in vec4 data;
 layout(location=4) in vec4 a;layout(location=5) in vec4 b;layout(location=6) in vec4 c;layout(location=7) in float fade;
-uniform mat4 vp;uniform float time,rainfall,height;
+uniform mat4 vp;uniform float time,rainfall,height,timeStep;out vec4 wasAt;
 out vec3 P,N;out vec2 uv;out float ao;flat out float cell,rnd,vanish;flat out vec3 tint;out float up;
 `+wind+`
 void main(){
  cell=data.x;rnd=data.y;ao=data.w;tint=c.rgb;vanish=fade;uv=texco;
- if(cell>=0.&&fract(rnd*7.13+b.w)>b.z){gl_Position=vec4(2.,2.,2.,1.);return;}
+ if(cell>=0.&&fract(rnd*7.13+b.w)>b.z){gl_Position=vec4(2.,2.,2.,1.);wasAt=gl_Position;return;}
  float s=sin(b.x),k=cos(b.x);mat3 m=mat3(k,0.,-s,0.,1.,0.,s,0.,k);
  P=a.xyz+m*point*a.w;N=m*normal;up=point.y/height;
- P=sway(P,a.xyz,height*a.w,data.z,rnd+b.w,cell>=0.?texco.y:0.);
+ vec3 was=sway(P,a.xyz,height*a.w,data.z,rnd+b.w,cell>=0.?texco.y:0.,time-timeStep);
+ P=sway(P,a.xyz,height*a.w,data.z,rnd+b.w,cell>=0.?texco.y:0.,time);wasAt=vp*vec4(was,1.);
  // Individual twigs turn yellow at different times.
  if(cell>=0.&&fract(rnd*31.7+b.w*3.)<b.y){if(cell<8.)cell+=cell<2.||cell>=4.?2.:0.;else if(cell>11.5)cell+=1.;}
  gl_Position=vp*vec4(P,1.);
@@ -75,7 +76,7 @@ vec3 leafShade(vec3 p,vec3 n,vec3 v,vec3 base,float ao,float thin,float gloss,fl
  float wrap=sat((dot(n,L)+.32)/1.32);
  float through=pow(sat(dot(-v,L)),4.)*.8+.22;
  vec3 sun=(day?vec3(2.95,2.02,1.27):vec3(.127,.18,.28))*(1.-rainfall*.94)*lit;
- vec3 sky=(day?vec3(.198,.256,.3):vec3(.05,.085,.13))*(.68+.44*n.y);
+ vec3 sky=skyLight(normalize(n+vec3(0.,.3,0.)))*(day?.6:1.2);
  // Light that reaches the lower crown is filtered by leaves and turns green.
  sky*=mix(vec3(.42,.5,.36),vec3(1.),ao);
  vec3 c=base*sky*1.18+base*sun*wrap*mix(.42,1.,ao);
@@ -97,9 +98,7 @@ vec3 leafLight(vec3 p,vec3 n,vec3 v,vec3 base,float ao,float thin,float gloss){
  return leafShade(p,n,v,base,ao,thin,gloss,openLight(p,n,true));
 }
 vec3 haze(vec3 c,vec3 p,vec3 v){
- if(site&&day)c*=vec3(1.01,.955,.9);
- float density=(day?.0008:.00169)+rainfall*(site?.0034:.0015);
- return mix(c,site?min(vec3(1.26),sky(-v)):fogColor(),1.-exp(-distance(eye,p)*density*(site?.5:1.)));
+ return aerial(c,p,v);
 }
 `
 const barkColour=`
@@ -141,20 +140,21 @@ vec3 barkBase(float kind,vec2 uv,float up,float seed,vec3 N,vec3 P,float girth,o
  return mix(vec3(.36,.34,.3),dot(tex,vec3(.33))*vec3(1.04,1.,.92),.9);
 }
 `
-export const flora=head+common+dither+foliage+twigs+barkColour+`
+export const flora=pack(head+common+dither+foliage+twigs+barkColour+`
 in vec3 P,N;in vec2 uv;in float ao,up;flat in float cell,rnd,vanish;flat in vec3 tint;
-uniform bool reflected;uniform float mirrorY;
-out vec4 result;
+uniform bool reflected;uniform float mirrorY;in vec4 wasAt;
+`+surfaces+`
 void main(){
  if(reflected&&P.y<mirrorY)discard;
  if(faded(vanish))discard;
+ motion=vec4(gl_FragCoord.xy/screen-(wasAt.xy/wasAt.w*.5+.5),.5,0.);
  vec3 v=normalize(eye-P),n=normalize(N),c;
  if(cell<0.){
    vec3 g;vec2 w=vec2(length(vec2(dFdx(uv.x),dFdy(uv.x))),length(vec2(length(dFdx(P)),length(dFdy(P)))));
    float girth=w.y/max(.00001,w.x)*.16*sqrt(.5);
    vec3 base=barkBase(cell,uv,up,rnd,n,P,girth,g);
    base=pow(base,vec3(2.2));
-   c=leafLight(P,g,v,base,ao,0.,.12);
+   c=leafLight(P,g,v,base,ao,0.,.12);n=g;
  }else{
    vec3 st=twigUV(uv,cell);
    float a=coverage(uv,st);
@@ -169,8 +169,8 @@ void main(){
    bool needle=cell>7.5&&cell<10.5;
    c=leafLight(P,n,v,base,ao,needle?.1:.52,needle?.35:.8);
  }
- result=vec4(min(haze(c,P,v),vec3(30.)),1.);
-}`
+ result=vec4(min(haze(c,P,v),vec3(30.)),1.);surface=vec4(octa(n),.9,1.);
+}`)
 // Bake one model from a fixed direction. Both outputs stay unlit.
 export const captureFrag=head+`
 precision highp float;precision highp sampler2DArray;
@@ -203,7 +203,7 @@ void main(){
  // Upright near the ground, tilted towards viewers on a roof.
  float lift=max(0.,el);Z=normalize(flatD*cos(lift)+vec3(0.,sin(lift),0.));Y=cross(Z,X);
  P=centre+(X*(q.x*2.-1.)+Y*(q.y*2.-1.))*box.x*a.w;
- P=sway(P,a.xyz,box.z*a.w,0.,b.w,0.);
+ P=sway(P,a.xyz,box.z*a.w,0.,b.w,0.,time);
  float az=atan(D.x,D.z)-b.x;view=vec2(az/6.2831853*tileViews,clamp(lift/.7,0.,1.));
  uv=q;vanish=fade;full=b.z;tint=c.rgb;layer=box.w+(b.y>.5?float(${species.length}):0.);turn=b.x;
  gl_Position=vp*vec4(P,1.);
@@ -215,9 +215,11 @@ vec3 tileUV(float column,float row){return vec3((column+clamp(uv.x,.01,.99))/til
 `
 export const impostorDepth=head+`precision highp float;precision highp sampler2DArray;`+impostorSample+`
 void main(){if(texture(crowns,tileUV(mod(floor(view.x+.5),tileViews),step(.5,view.y))).a<.4)discard;}`
-export const impostor=head+common+dither+foliage+impostorSample+`
-uniform bool reflected;uniform float mirrorY;out vec4 result;
+export const impostor=pack(head+common+dither+foliage+impostorSample+`
+uniform bool reflected;uniform float mirrorY;
+`+surfaces+`
 void main(){
+ motion=vec4(0.,0.,.5,0.);
  if(reflected&&P.y<mirrorY)discard;
  if(faded(vanish))discard;
  float g=ign(gl_FragCoord.yx+31.);
@@ -239,46 +241,7 @@ void main(){
  vec3 base=pow(t.rgb/max(.01,t.a)*mix(tint,vec3(1.),wood?1.:0.),vec3(2.2)),v=normalize(eye-P);
  // Offset the receiver towards the viewer to match the depth of the crown.
  vec3 p=P+n*.55;
+ surface=vec4(octa(n),.9,1.);
  result=vec4(min(haze(leafLight(p,n,v,base,wood?.6:sat((ao-.25)/.75),wood||(layer>4.5&&layer<6.5)?.08:.5,.25),P,v),vec3(30.)),1.);
 }`
-// Reproject the previous frame through depth and the lens. Clip history to the
-// local colour range, so moving leaves never leave trails.
-export const temporal=head+common+`
-in vec2 uv;out vec4 result;
-uniform sampler2D current,history,ztex;uniform mat4 lastVP;uniform float blend;uniform bool fresh;uniform float mirrorY;
-float lens(float rr){return mix(.499,.422+.031*rr+.003*rr*rr,optics.x);}
-vec3 toY(vec3 c){return vec3(dot(c,vec3(.25,.5,.25)),dot(c,vec3(.5,0.,-.5)),dot(c,vec3(-.25,.5,-.25)));}
-vec3 fromY(vec3 c){float t=c.x-c.z;return vec3(t+c.y,c.x+c.z,t-c.y);}
-vec3 smoothHistory(vec2 p){
- vec2 q=p*screen,b=floor(q-.5)+.5,f=q-b,w0=f*(-.5+f*(1.-.5*f)),w1=1.+f*f*(-2.5+1.5*f),w2=f*(.5+f*(2.-1.5*f)),w3=f*f*(-.5+.5*f);
- vec2 w12=w1+w2,t0=(b-1.)/screen,t3=(b+2.)/screen,t=(b+w2/w12)/screen;
- vec4 c=vec4(texture(history,vec2(t.x,t0.y)).rgb,1.)*w12.x*w0.y+vec4(texture(history,vec2(t0.x,t.y)).rgb,1.)*w0.x*w12.y
-  +vec4(texture(history,t).rgb,1.)*w12.x*w12.y+vec4(texture(history,vec2(t3.x,t.y)).rgb,1.)*w3.x*w12.y+vec4(texture(history,vec2(t.x,t3.y)).rgb,1.)*w12.x*w3.y;
- return max(vec3(0.),c.rgb/c.w);
-}
-void main(){
- vec3 c=texture(current,uv).rgb;
- if(fresh){result=vec4(c,1.);return;}
- vec2 q=uv*2.-1.,u=.5+q*lens(dot(q,q));
- // Use the nearest surface in the neighbourhood for clean silhouettes.
- float z=1.;for(int i=0;i<5;i++){vec2 o=i==0?vec2(0.):i==1?vec2(1.,1.):i==2?vec2(-1.,1.):i==3?vec2(1.,-1.):vec2(-1.);z=min(z,texture(ztex,u+o/screen).r);}
- vec3 d=ray(u);
- vec3 at=eye+d*(depthAt(min(z,.9999995))/max(.05,dot(d,front)));
- vec4 h=lastVP*vec4(at,1.);
- vec2 m=h.xy/h.w*.5,pq=m*2.;
- for(int i=0;i<4;i++)pq=m/lens(dot(pq,pq));
- vec2 was=pq*.5+.5;
- if(h.w<=0.||any(greaterThan(abs(was-.5),vec2(.5)))){result=vec4(c,1.);return;}
- vec3 mean=vec3(0.),sq2=vec3(0.),lo=vec3(9.),hi=vec3(-9.);
- for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec3 s=toY(texture(current,uv+vec2(x,y)/screen).rgb);mean+=s;sq2+=s*s;lo=min(lo,s);hi=max(hi,s);}
- mean/=9.;vec3 dev=sqrt(max(vec3(0.),sq2/9.-mean*mean));
- float speed=length((was-uv)*screen);
- vec3 past=toY(smoothHistory(was)),box=dev*mix(2.1,1.15,sat(speed*.5))+.004;
- vec3 centre=clamp(mean,lo,hi),delta=past-centre,k=abs(delta)/box;float far=max(k.x,max(k.y,k.z));
- if(far>1.)past=centre+delta/far;
- // Ripples move without motion vectors. A long history would smear them.
- float ripple=site&&zone==2?smoothstep(.09,.03,abs(at.y-mirrorY))*smoothstep(90.,30.,distance(at,eye)):0.;
- // Bright pinholes between leaves count for less, or they would sparkle.
- vec3 now=toY(c);float k1=max(blend,.42*ripple)/(1.+now.x*1.6),k0=(1.-max(blend,.42*ripple))/(1.+past.x*1.6);
- result=vec4(fromY((now*k1+past*k0)/(k1+k0)),1.);
-}`
+)

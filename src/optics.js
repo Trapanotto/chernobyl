@@ -1,5 +1,5 @@
 // Defaults are specific to this scene. All relative strengths are linear.
-export const defaults=Object.freeze({bodycam:true,lens:.29,motion:.28,grain:.14,ev:0,sun:1,shafts:.87,bounce:1,glow:.73,scale:1,tier:-1})
+export const defaults=Object.freeze({bodycam:true,lens:.29,motion:.28,grain:.14,ev:0,sun:1,shafts:.87,bounce:1,glow:.73,blur:.5,scale:1,tier:-1})
 export const controls=[
  ['scale','Renderauflösung',.6,1.25,.05],
  ['ev','Belichtung',-1.5,1.5,.05],
@@ -9,7 +9,8 @@ export const controls=[
  ['sun','Seitenlicht der Halle',0,1.5,.01],
  ['shafts','Lichtstrahlen',0,1.5,.01],
  ['bounce','Indirektes Licht',0,1.5,.01],
- ['glow','Lichtschein',0,1.5,.01]
+ ['glow','Lichtschein',0,1.5,.01],
+ ['blur','Bewegungsunschärfe',0,1,.01]
 ]
 export function getSettings(values={}){
  const out={...defaults}
@@ -19,10 +20,12 @@ export function getSettings(values={}){
  return out
 }
 export function setupOptics(node){
+ // People who ask their system for less motion start without head bob and motion blur.
+ const initial=matchMedia('(prefers-reduced-motion: reduce)').matches?{...defaults,motion:0,blur:0}:defaults
  const key='block04.optics.v1'
  let stored
  try{stored=JSON.parse(localStorage.getItem(key))}catch{}
- const look=getSettings(stored)
+ const look=getSettings({...initial,...stored})
  node.innerHTML='<div class="title"><b>KAMERA &amp; LICHT</b><button aria-label="Schließen" id="closeLight">×</button></div>'+
   '<div class="modes" role="group" aria-label="Kameramodus"><button id="lensMode">Dezente Bodycam</button><button id="eyeMode">Augenhöhe</button></div>'+
   '<div class="modes" role="group" aria-label="Außenwetter (Z)"><button data-weather aria-pressed="true">Trocken</button><button data-weather>Regen</button><button data-weather>Wechselnd</button></div>'+
@@ -51,7 +54,7 @@ export function setupOptics(node){
  function setCamera(enabled){look.bodycam=enabled;sync();save()}
  node.querySelector('#lensMode').onclick=()=>setCamera(true)
  node.querySelector('#eyeMode').onclick=()=>setCamera(false)
- node.querySelector('#resetLook').onclick=()=>{Object.assign(look,defaults);sync();save()}
+ node.querySelector('#resetLook').onclick=()=>{Object.assign(look,initial);sync();save()}
  sync()
  return {look,toggleCamera:()=>setCamera(!look.bodycam)}
 }

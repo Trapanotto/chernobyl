@@ -13,7 +13,7 @@ const H=PI/2
 const steel=s(0x596165,2,.47,.56,.71),black=s(0x25282b,2,.61,.37,.71)
 const cream=s(0xd8d4be,0,.69,.09,.14),concrete=s(0x95948b,0,.77,.09,.1)
 const yellow=s(0xfeb52e,3,.47,.33,.32),red=s(0x9c3124,4,.62,.42,.41),blue=s(0x36819a,9,.5,.32,.32)
-const asphalt=s(0x565656,6,.697,.071,.105),pavers=s(0xaba99d,21,.58,.14,.17)
+const asphalt=s(0x565656,6,.697,.071,.105),pavers=s(0xa3a5a2,21,.66,.05,.31)
 const lawn=s(0x79936d,25,.92,.027,.158),lake=s(0x2c5d65,15,.146,.47,.14),wood=s(0x896143,4,.69,.24,.4)
 const bounds=p=>{
  let l=Infinity,r=-Infinity,t=Infinity,b=-Infinity
@@ -132,7 +132,7 @@ export function segments(p,fn,closed=false){
 // Select an unobstructed approach to each closed outline. Mark the actual
 // edge used by the game, including additional entrances on custom facades.
 export const enclosed=b=>b.type!=='roof'&&b.id!==278811217
-const fronts=new Map([[357266685,[152.55,-123.08,-.96756647]],[palace.id,frontDoor],[84141486,[392.61,-225.08,2.17]],[84141808,[-479.4,-82.73,-.944]],[84141949,[713.11,548.55,-.981]],[209878496,[625.6,-212.93,-.314]],[11578989,[-1016.27,361.25,4.04]],[783440881,[684.87,-77.55,-H]]])
+export const fronts=new Map([[357266685,[152.55,-123.08,-.96756647]],[palace.id,frontDoor],[84141486,[392.61,-225.08,2.17]],[84141808,[-479.4,-82.73,-.944]],[84141949,[713.11,548.55,-.981]],[209878496,[625.6,-212.93,-.314]],[11578989,[-1016.27,361.25,4.04]],[783440881,[684.87,-77.55,-H]]])
 function entrance(b){
  let score=-Infinity,door
  function consider(x,z,a,len){

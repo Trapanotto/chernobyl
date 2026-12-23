@@ -103,7 +103,7 @@ export function grow(spec){
      for(let i=1;i<7;i++){const t=.2+i*.115,p=add(foot,mul(d,L*.7*t));branch(p,around(0,a+i*2.1,r(.45,1)),spec.reach*H*r(.45,.7),spec.girth*.22,1,.2+.3*t,i)}
    }
  }
- const vertex=(out,p,n,u,v,cell,rnd,sway,ao)=>out.push(...p,...n,u,v,cell,rnd,sway,ao)
+ const vertex=(out,p,n,u,v,cell,rnd,sway,ao)=>out.push(p[0],p[1],p[2],n[0],n[1],n[2],u,v,cell,rnd,sway,ao)
  function tube(out,l,sides,step=1){
    const p=l.points,rings=[]
    let along=0,ref=[.31,.2,.93]
@@ -163,6 +163,12 @@ function reedBed(spec){
 }
 let library
 export const models=()=>library??=species.map(grow)
+/** Grow the species one by one, with a pause after each for the progress bar. */
+export async function growModels(pause){
+ if(library)return
+ const list=[];for(const [i,spec] of species.entries()){list.push(grow(spec));await pause((i+1)/species.length)}
+ library=list
+}
 
 /** Instances are 12 floats: x,y,z,scale · yaw,autumn,fullness,seed · r,g,b,model. */
 export const INSTANCE=12

@@ -2,13 +2,14 @@ import {Batch,surface as s,tint,lit} from './geometry.js'
 import {PI,TAU,rng,sin,cos,rot} from './math.js'
 import {dimensions,west,east,front,back,deck,northEntrance,annexes,roads,waters} from './survey.js'
 import {banks} from './shoreline.js'
+import {buildMachines,sets,wells} from './machines.js'
 import {plantSite} from './woodland.js'
 const H=PI/2, north=rot(PI), right=rot(H), left=rot(-H), horiz=rot(0,0,H)
 const ivory=s(0xd4d3c5,0,.75,.04,.103), grey=s(0x999b96,0,.76,.07,.13), base=s(0x756f65,11,.79,.05,.092)
 const dark=s(0x41484b,9,.53,.48,.27),black=s(0x24292c,2,.57,.44,.42),steel=s(0x858d8e,2,.42,.61,.5)
 const yellow=s(0xe8a434,4,.56,.36,.4),red=s(0xaf3422,3,.65,.19,.26),teal=s(0x527e73,3,.52,.12,.26)
 const green=s(0x58726a,3,.56,.18,.42)
-const floor=s(0x7c8581,1,.44,.33,.19),asphalt=s(0x555350,6,.78,.05,.115),paint=s(0xe0d9bc,3,.53,.12,.41)
+const deckTiles=s(0xb9ae95,48,.3,.02,1),floor=s(0x7c8581,1,.44,.33,.19),asphalt=s(0x555350,6,.78,.05,.115),paint=s(0xe0d9bc,3,.53,.12,.41)
 const ribbed=s(0xa6b2b7,13,.47,.42,1),windowBand=s(0x354753,14,.24,.53,1),water=s(0x274549,15,.21,.33,1)
 const lawn=s(0x6a7041,10,.96,0,.089),rust=s(0x794634,4,.8,.22,.12)
 const slabs=s(0xa5a094,12,.86,.03,.31)
@@ -224,19 +225,19 @@ export function buildSite(era){
  stack(413,4,145,3.38,57)
  if(late){
    const {span,height:h,length:len,x,z}=dimensions.arch
-   const r=span/2,n=100
+   const r=span/2,n=100,shell=s(0xc6ced2,13,.36,.5,1)
    // Extrude the arched silhouette in the east-west direction.
    for(let j=0;j<n;j++){
      const a=j*PI/n,t=(j+1)*PI/n,p=[x,h*sin(a),z+r*cos(a)],q=[x,h*sin(t),z+r*cos(t)]
      const angle=-Math.atan2(q[1]-p[1],p[2]-q[2])
      const centerY=(p[1]+q[1])/2,centerZ=(p[2]+q[2])/2
-     B(x,centerY,centerZ,len,.56,Math.hypot(q[1]-p[1],q[2]-p[2])+.059,ribbed,rot(0,-angle))
+     B(x,centerY,centerZ,len,.56,Math.hypot(q[1]-p[1],q[2]-p[2])+.059,shell,rot(0,-angle))
      for(let k of [-1,1]){
        const d=p[2]-q[2]
        if(d<.01)continue
        const xwall=x+k*(len/2-.3)
        const minH=centerZ>=front-2&&centerZ<=back+2?33:0
-       if(centerY>minH)B(xwall,(centerY+minH)/2,centerZ,.62,centerY-minH,d+.034,ribbed)
+       if(centerY>minH)B(xwall,(centerY+minH)/2,centerZ,.62,centerY-minH,d+.034,shell)
      }
    }
    for(let k of [-1,1])for(let j=0;j<3;j++){
@@ -300,47 +301,24 @@ export function buildSite(era){
  B(69,16.08,53.62,2.89,1.09,.18,dark)
  S(69,16.08,53.73,2.78,1.02,63,undefined,.38)
  B(69,16.92,53.78,2.83,.116,.42,neon)
- B(center,deck/2,mid,len-48,deck,50.61,floor)
- B(center,dimensions.machines.roof-.28,mid,len,.56,back-front,ribbed)
- for(let x=west+6;x<east;x+=12){
-   B(x,30.71,mid,.32,.32,50.62,dark)
-   for(let i=0;i<10;i++)L([x,i%2?32.04:30.67,front+i*5.1],[x,i%2?30.67:32.04,front+(i+1)*5.1],.149,grey,.15)
-   for(let f of [-1,1]){
-     B(x,14.86,mid+f*24.5,.84,29.71,1.24,base)
-     B(x,29.71,mid+f*12,3.62,.35,.57,late?dark:neon)
-   }
+ // The deck is solid up to the wells beside each machine.
+ B(center,(deck-4)/2,mid,len-48,deck-4,50.61,floor)
+ const bands=[...new Set([-25.305,25.305,...wells.flatMap(w=>[w[2],w[3]])])].sort((a,b)=>a-b),first=west+24,last=east-24
+ for(let i=1;i<bands.length;i++){
+  const lo=bands[i-1],hi=bands[i],well=wells.find(w=>w[2]===lo&&w[3]===hi)
+  let at=first
+  for(const stop of [...(well?sets.map(x=>[x+well[0],x+well[1]]):[]),[last,last]]){
+   if(stop[0]>at)B((at+stop[0])/2,deck-2,mid+(lo+hi)/2,stop[0]-at,4,hi-lo,deckTiles)
+   at=stop[1]
+  }
  }
- for(let i=0;i<8;i++){
-   const x=west+58+i*(len-116)/7
-   G(x,deck,mid,rot(),()=>{
-     B(0,1.04,0,57,2.08,11.76,teal)
-     B(0,2.1,0,58,.31,12.6,steel)
-     for(let k=-3;k<=3;k++){
-      const r=k===3?2.88:k<0?3.6:4.52
-      C(k*7.77,5.03,0,r,7.59,late?rust:k===3?green:teal,horiz,tube)
-      for(let f of [-1,1]){
-       C(k*7.77+f*3.38,5.03,0,r+.18,.28,grey,horiz,tube)
-       B(k*7.77,3.64,f*4.36,4.38,3.02,1.54,teal)
-       C(k*7.77,3.39,f*5.51,.48,4.37,steel,undefined,rod)
-       C(k*7.77,5.54,f*4.51,.48,2.1,steel,rot(0,H),rod)
-      }
-     }
-     for(let f of [-1,1]){
-      B(0,2.21,7.42*f,61,.22,2.47,dark)
-      for(let x=-30;x<=30;x+=2)B(x,2.78,8.5*f,.057,1.16,.058,yellow)
-      for(let y of [2.77,3.32])B(0,y,8.5*f,60,.059,.063,yellow)
-      B(0,.041,f*12.6,78,.05,.14,paint)
-      S(24,4.77,5.156*f,3.22,3.12,44+i%4,f<0?north:undefined)
-     }
-     if(i%3===0){
-       for(let k of [-1,1])B(k*2,15.45,0,1.43,1.72,48,yellow)
-       B(0,16.32,-4,7.4,.85,8.27,dark)
-       for(let j=0;j<3;j++)C(0,13.66,-4+j*.4,.059,4.76,black)
-       B(0,11.33,-3.56,1.27,.55,1.56,yellow)
-     }
-   })
-   obstacle(x,mid,61,17.2)
- }
+ const roof=dimensions.machines.roof-.28
+ if(era===1){
+  // Burnt opening above the machine beside Unit 4.
+  B((west-14)/2,roof,mid,-14-west,.56,back-front,ribbed);B((east+16)/2,roof,mid,east-16,.56,back-front,ribbed);B(1,roof,87.5,30,.56,33,ribbed)
+ }else B(center,roof,mid,len,.56,back-front,ribbed)
+ const hall=buildMachines(era)
+ for(const o of hall.blocks)obstacle(...o)
  for(let x=west+13;x<east;x+=24){
     const z=back+11
     B(x,1.02,z,13.7,2.11,9.45,base)
@@ -358,7 +336,7 @@ export function buildSite(era){
    for(let i=-114;i<=114;i+=6){
     const h=height*Math.sqrt(1-(i/(span*.5))**2)
     if(z+i>48&&z+i<109)continue
-    B(x-length*.5-.51,h*.49,z+i,1.12,h*.98,.27,grey)
+    B(x-length*.5-.51,h*.49,z+i,1.12,h*.98,.27,s(0xc0c7ca,13,.4,.5,1))
    }
    for(let i=-4;i<=4;i++){
     B(x-length*.5-1.31,8.45,z+i*9.24,3.36,16.9,8.81,dark)
@@ -367,7 +345,7 @@ export function buildSite(era){
    }
    for(let y=24;y<=85;y+=18){
     let w=span*.99*Math.sqrt(1-(y/height)**2)
-    B(x-length*.5-.61,y,z,1.46,.16,w,steel)
+    B(x-length*.5-.61,y,z,1.46,.16,w,s(0xbfc5c8,13,.4,.5,1))
    }
    B(x,height+.42,z,length,.64,4.22,dark)
    for(let i=-68;i<=68;i+=6)B(x+i,height+1.26,z,.096,1.88,2.35,steel)
@@ -594,6 +572,7 @@ export function buildSite(era){
  }
  for(let i=0;i<120;i++)tree(range(1040,1490),range(-242,59),range(5,18))
  plantSite(b,late,waters)
+ b.inner=hall.batch
  return {batch:b,barriers:{blocked},plots}
 }
 

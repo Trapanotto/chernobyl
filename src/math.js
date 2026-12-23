@@ -1,8 +1,9 @@
 export const PI=Math.PI, TAU=2*PI, sin=Math.sin, cos=Math.cos
-export const add=(a,b)=>a.map((v,i)=>v+b[i])
-export const sub=(a,b)=>a.map((v,i)=>v-b[i])
-export const mul=(a,b)=>a.map(v=>v*b)
-export const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0)
+// Nearly all vectors have three parts. Written out, building the scenes takes noticeably less time.
+export const add=(a,b)=>a.length===3?[a[0]+b[0],a[1]+b[1],a[2]+b[2]]:a.map((v,i)=>v+b[i])
+export const sub=(a,b)=>a.length===3?[a[0]-b[0],a[1]-b[1],a[2]-b[2]]:a.map((v,i)=>v-b[i])
+export const mul=(a,b)=>a.length===3?[a[0]*b,a[1]*b,a[2]*b]:a.map(v=>v*b)
+export const dot=(a,b)=>a.length===3?a[0]*b[0]+a[1]*b[1]+a[2]*b[2]:a.reduce((s,v,i)=>s+v*b[i],0)
 export const cross=([x,y,z],[a,b,c])=>[y*c-z*b,z*a-x*c,x*b-y*a]
 export const norm=a=>mul(a,1/(Math.hypot(...a)||1))
 export const clamp=(v,a,b)=>Math.min(b,Math.max(a,v))

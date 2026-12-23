@@ -116,7 +116,11 @@ Unter der Galerie führt die mit „КОРИДОР“ beschriftete Tür neben de
 
 ## Rundgang
 
-Du startest auf der Galerie. **I** öffnet [Kamera und Licht](dist/Kamera.jpg). Hier kannst du Renderauflösung, Bildwinkel, Schrittbewegung, Korn, Belichtung, Seitenlicht, Lichtstrahlen, indirektes Licht und Lichtschein einstellen. Der Browser speichert die Einstellungen lokal, sofern lokaler Speicher verfügbar ist. „Zurücksetzen“ stellt die Ausgangswerte wieder her.
+Beim Laden zeigt ein Balken den Fortschritt in Prozent. **WASD** bewegt dich, **Umschalt** lässt dich rennen, die **Leertaste** hüpfen. **M** öffnet die Karte der aktiven Szene. Türen öffnest du mit **E** und gehst hindurch in den nächsten Bereich. Zwischen Kraftwerk und Stadt sowie am Aufzug bleibt es bei einem Szenenwechsel.
+
+**Auf dem Handy** · Links bewegt ein Stick die Figur, rechts drehst du den Blick mit dem Finger. Ein Tippen rechts öffnet Türen. Schaltflächen für Hüpfen, Taschenlampe und Menü stehen am Rand. `node serve.mjs --lan` gibt den Server im eigenen WLAN frei und nennt die Adresse fürs Handy. Ohne `--lan` ist er nur auf diesem Rechner erreichbar. `?mobile` und `?desktop` erzwingen die jeweilige Fassung.
+
+Du startest auf der Galerie. **I** öffnet [Kamera und Licht](dist/Kamera.jpg). Hier kannst du Renderauflösung, Bildwinkel, Schrittbewegung, Korn, Belichtung, Seitenlicht, Lichtstrahlen, indirektes Licht, Lichtschein und Bewegungsunschärfe einstellen. Wenn dein System weniger Bewegung verlangt, starten Schrittbewegung und Bewegungsunschärfe bei 0 %. Der Browser speichert die Einstellungen lokal, sofern lokaler Speicher verfügbar ist. „Zurücksetzen“ stellt die Ausgangswerte wieder her.
 
 Mit **B** wechselst du zwischen einer dezenten Bodycam und ruhiger Augenhöhe. Für einen ganz ruhigen Blick wähle „Augenhöhe“ und setze „Schrittbewegung“ auf 0 %. Mit **P** öffnest du die [Etagenübersicht](dist/Etagen.jpg). Du kannst neun Ebenen und acht weitere Ziele anwählen. Klicke anschließend wieder ins Bild.
 
@@ -196,7 +200,9 @@ Der [Zentralplatz](dist/Zentralplatz.jpg), das Riesenrad, das Stadion und weiter
 
 **Leistung** · Unter **I** stehen die Detailstufen Automatisch, Niedrig, Mittel und Hoch. Automatisch beobachtet die Bildrate und passt Baumdetails, Gras, Wasserspiegelung und Auflösung an. Die gefundene Stufe bleibt im Browser gespeichert. Zusätzlich kannst du die Renderauflösung auf 75 % setzen. Das reduziert die Anzahl der Bildpunkte um etwa 44 %. Die Bedienelemente bleiben in voller Auflösung. Für feinere Kanten sind bis zu 125 % möglich. 100 % entspricht der Standardauflösung der Engine mit höchstens rund 2,41 Millionen Bildpunkten.
 
-Online lädt die Engine zuerst die Farbtexturen und den HDR-Himmel. Sobald du gehen kannst, folgen die Normalen- und Rauheitskarten mit bis zu drei parallelen Ladevorgängen. Bis dahin verwendet die Engine die Grundwerte der Materialien. Die Offline-Datei enthält alle Karten direkt.
+**Bildaufbau** · Das HDR-Panorama beleuchtet die Szene und liefert die Umgebungsspiegelung. Alle Materialien nutzen Farb-, Normalen- und Rauheitskarten. Danach folgen Umgebungsverdeckung mit indirektem Licht, Kontaktschatten, Spiegelungen im Bildraum, Dunst nach Entfernung, zeitliche Kantenglättung, Bewegungsunschärfe aus Geschwindigkeitsvektoren, Lichtschein und eine filmische Tonwertkurve. Handys verwenden kleinere Texturen und Schattenkarten und verzichten auf Spiegelungen im Bildraum und Bewegungsunschärfe.
+
+Beim Start werden nur die Shader des ersten Bereichs übersetzt, die übrigen folgen im Hintergrund. Online lädt die Engine zuerst die Farbtexturen und den HDR-Himmel. Sobald du gehen kannst, folgen die Normalen- und Rauheitskarten mit bis zu drei parallelen Ladevorgängen. Bis dahin verwendet die Engine die Grundwerte der Materialien. Die Offline-Datei enthält alle Karten direkt.
 
 Die Engine fasst nahe Instanzen räumlich zusammen und prüft ihre Sichtbarkeit pro Kamera und Schattenkarte. Sie speichert die beiden statischen Varianten von Prypjat nach dem ersten Besuch im Grafikspeicher. Das beschleunigt die Rückkehr aus Innenräumen und den Zeitwechsel und belegt zusätzlichen Grafikspeicher. Hinter Karte und Hilfe wird die 3D-Ansicht auf höchstens acht Bilder pro Sekunde begrenzt. Im Zeitvergleich ruht die laufende 3D-Ansicht.
 
@@ -220,9 +226,13 @@ Die eigene WebGL2-Engine verwendet instanzierte Geometrie, Materialien mit Norma
 - `src/flora.js` lässt Bäume, Sträucher und Schilf aus Zahlenwerten wachsen. `src/flora-gl.js` und `src/nature-shaders.js` zeichnen sie je nach Entfernung als feines Modell, als einfaches Modell oder als vorab gerendertes Bild. `src/woodland.js` verteilt sie im Gelände.
 - `src/ground.js`, `src/ground-shaders.js`, `src/terrain.js` und `src/shoreline.js` erzeugen Gras, Laub, Moos, Ufer und Wasser. `src/quality.js` enthält die Detailstufen.
 - `tools/flora-bake.js` setzt aus gescannten Blättern die Zweige und Kräuter im Texturatlas zusammen.
+- `src/light.js` enthält Beleuchtung, Dunst und Schatten, `src/post.js` die Bildnachbearbeitung.
+- `src/machines.js` erzeugt die Turbinensätze und die Einrichtung der Maschinenhalle, `src/furniture.js` Stühle und Tische.
+- `src/passages.js` verbindet die Bereiche an den Türen, `src/aim.js` glättet die Mausbewegung.
+- `src/assets.js` lädt Bilder und berechnet den Fortschritt. `src/device.js` und `src/touch.js` erkennen Handys und steuern die Bedienung per Finger.
 - `src/main.js` verbindet Eingabe, Szene, Ton und Bedienung.
 
-Für die Entwicklung genügt Node.js. `npm start` startet den lokalen Server auf dem in der Konsole genannten Port. Unter Windows öffnet `Start.cmd` die lokale Fassung im Browser. `npm test` prüft die Instanzdaten, Modellmaße, Kartenebenen und die Laufwege einschließlich Treppen und Brücken in allen drei Zeitständen. `npm run build` erzeugt die Offline-Datei neu. Sie enthält verkleinerte WebP-Kopien der meisten Texturen aus `assets/offline` und bleibt so unter 50 MiB. Nach Änderungen an den JPEG-Texturen erneuert `node tools/pack-textures.mjs` diese Kopien, dafür wird ffmpeg benötigt. Es sind keine npm-Pakete erforderlich.
+Für die Entwicklung genügt Node.js. `npm start` startet den lokalen Server auf dem in der Konsole genannten Port. Unter Windows öffnet `Start.cmd` die lokale Fassung im Browser. `npm test` prüft die Instanzdaten, Modellmaße, Kartenebenen und die Laufwege einschließlich Treppen und Brücken in allen drei Zeitständen. `npm run build` erzeugt die Offline-Datei neu. Sie enthält verkleinerte WebP-Kopien der meisten Texturen aus `assets/offline` und bleibt so unter 50 MiB. Nach Änderungen an den JPEG-Texturen erneuert `node tools/pack-textures.mjs` diese Kopien und die kleinen Handytexturen in `assets/mobile`, dafür wird ffmpeg benötigt. Es sind keine npm-Pakete erforderlich.
 
 ## Materialien
 

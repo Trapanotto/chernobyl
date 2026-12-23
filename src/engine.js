@@ -1,18 +1,37 @@
 import {partition,visible} from './visibility.js'
+import * as hall from './survey.js'
 import {radiance,panorama} from './sky.js'
 import {closestFloor} from './levels.js'
 import {meshes} from './geometry.js'
 import {materials,atlas} from './textures.js'
 import {PI,view,perspective,ortho,product,mul,add,norm,cross,sub} from './math.js'
 import * as shader from './shaders.js'
-import {temporal} from './nature-shaders.js'
+import * as post from './post.js'
+import {createProbes,probeSky,probeFilter,FACES,gateVertex,gateView,gateCopy,unpackScene} from './light.js'
 import {createFlora,floraFiles} from './flora-gl.js'
-import {createGround} from './ground.js'
-import {tiers,ladder,createGovernor} from './quality.js'
+import {growModels} from './flora.js'
+import {createGround,soilFiles} from './ground.js'
+import {tiers,ladder,pocket,createGovernor} from './quality.js'
+import {picture,panoramaBytes} from './assets.js'
+import {handheld} from './device.js'
 
-export async function createRenderer(canvas,progress,look){
+export async function createRenderer(canvas,progress,look,opening=[false,0]){
  const gl=canvas.getContext('webgl2',{powerPreference:'high-performance',antialias:false,alpha:false,depth:false,stencil:false})
  if(!gl||!gl.getExtension('EXT_color_buffer_float'))throw Error('WebGL2 mit HDR-Unterstützung wird benötigt. Bitte Hardwarebeschleunigung aktivieren.')
+ // Request every file before the processor gets busy. Downloads and decoding run beside it.
+ const SIZE=handheld?512:1024,arriving=new Map(),offline=!!globalThis.embeddedTextures
+ let fetched=0
+ const expect=(file,size=SIZE)=>{
+  if(!arriving.has(file))arriving.set(file,picture(file,size).then(image=>{progress.set('files',++fetched/arriving.size);return image}))
+  return arriving.get(file)
+ }
+ const woodFile='herringbone_parquet_Diffuse.jpg',sources=['Diffuse','nor_gl','Rough'],firstMaps=offline?[0,1,2]:[0]
+ const mapFile=(k,j)=>materials[k]+'_'+sources[j]+'.jpg'
+ const skyRequest=panoramaBytes(panorama);skyRequest.catch(()=>{})
+ for(const [set,,file] of floraFiles)expect(file+'.jpg',set==='leaves'||set==='detail'?SIZE*2:SIZE)
+ for(const [,,file] of soilFiles)expect(file+'.jpg')
+ expect(woodFile);for(let k=0;k<materials.length;k++)for(const j of firstMaps)expect(mapFile(k,j))
+ for(const wait of arriving.values())wait.catch(()=>{})
  const {TEXTURE_2D:D,TEXTURE_2D_ARRAY:A,FRAMEBUFFER:FB,ARRAY_BUFFER:BUF,DEPTH_ATTACHMENT:DEP,COLOR_ATTACHMENT0:RGB}=gl
  const anis=gl.getExtension('EXT_texture_filter_anisotropic')
  // Queue the entire shader graph first. Waiting on each individual
@@ -27,40 +46,61 @@ export async function createRenderer(canvas,progress,look){
      gl.attachShader(program,sh);shaders.push(sh)
    }
    gl.linkProgram(program)
-   pending.push({program,shaders,loc})
-   return {program,loc}
+   const entry={program,shaders,loc}
+   pending.push(entry)
+   return entry
  }
- async function finishPrograms(){
+ /** Wait until programs are linked. Without a list, everything needed in any area. */
+ async function finishPrograms(list=pending.filter(p=>!p.area),step){
    if(parallel){
-     while(pending.some(({program})=>!gl.getProgramParameter(program,parallel.COMPLETION_STATUS_KHR))){
+     for(let left;left=list.filter(({program})=>!gl.getProgramParameter(program,parallel.COMPLETION_STATUS_KHR)).length;){
+       if(step)progress.set(step,1-left/list.length)
        if(gl.isContextLost())throw Error('Die Verbindung zur Grafikkarte wurde unterbrochen.')
        await new Promise(resolve=>setTimeout(resolve,12))
      }
    }
-   for(const {program,shaders,loc} of pending){
-     if(!gl.getProgramParameter(program,gl.LINK_STATUS)){
-       const details=shaders.map(sh=>gl.getShaderInfoLog(sh)).filter(Boolean)
-       throw Error(details.join('\n')||gl.getProgramInfoLog(program))
-     }
-     for(const sh of shaders)gl.deleteShader(sh)
-     const count=gl.getProgramParameter(program,gl.ACTIVE_UNIFORMS)
-     for(let i=0;i<count;i++){
-       const n=gl.getActiveUniform(program,i).name
-       loc[n.replace('[0]','')]=gl.getUniformLocation(program,n)
-     }
+   list.forEach(settle);if(step)progress.set(step,1)
+ }
+ function settle(entry){
+   const at=pending.indexOf(entry);if(at<0)return
+   const {program,shaders,loc}=entry
+   pending.splice(at,1)
+   if(!gl.getProgramParameter(program,gl.LINK_STATUS)){
+     const details=shaders.map(sh=>gl.getShaderInfoLog(sh)).filter(Boolean)
+     throw Error(details.join('\n')||gl.getProgramInfoLog(program))
    }
-   pending.length=0
+   for(const sh of shaders)gl.deleteShader(sh)
+   const count=gl.getProgramParameter(program,gl.ACTIVE_UNIFORMS)
+   for(let i=0;i<count;i++){
+     const n=gl.getActiveUniform(program,i).name
+     loc[n.replace('[0]','')]=gl.getUniformLocation(program,n)
+   }
  }
  const programs={}
- for(const name of ['depth','material','air','bloom','adapt','final','present'])programs[name]=program(['depth','material'].includes(name)?shader.vertex:shader.quad,shader[name])
+ for(const name of ['depth','air','adapt','present'])programs[name]=program(name==='depth'?shader.vertex:shader.quad,shader[name])
  programs.rain=program(shader.rainVertex,shader.rainFrag)
  programs.specks=program(shader.speckVertex,shader.speckFrag)
- programs.temporal=program(shader.quad,temporal)
- const key='block04.level.v1'
+ for(const name of ['occlusion','calm','reflections','compose','temporal','tiles','blur','shrink','widen','grade'])programs[name]=program(shader.quad,post[name])
+ programs.probeSky=program(shader.quad,probeSky(shader.common));programs.probeFilter=program(shader.quad,probeFilter(shader.common))
+ programs.gate=program(gateVertex,gateView);programs.gateCopy=program(shader.quad,gateCopy(shader.common))
+ // One large material shader takes long to compile. Each kind of area gets its own,
+ // with everything that never occurs there left out.
+ const areaOf=(site,zone)=>'material'+(+site)+zone
+ programs.unpack=program(shader.quad,unpackScene)
+ programs.glass=program(shader.vertex,shader.materialFor(false,3,true))
+ // The area of the start comes first. The others follow one by one while people already look around.
+ function areaShader(site,zone){
+  const name=areaOf(site,zone)
+  if(!programs[name])(programs[name]=program(shader.vertex,shader.materialFor(site,zone))).area=true
+  return programs[name]
+ }
+ areaShader(...opening)
+ await growModels(share=>{progress.set('models',share*.75);return progress.breathe()})
+ const steps=handheld?pocket:ladder,key=handheld?'block04.pocket.v1':'block04.level.v1'
  let remembered;try{remembered=JSON.parse(localStorage.getItem(key))}catch{}
- const governor=createGovernor(Number.isInteger(remembered)?remembered:5),quality={scale:1}
+ const governor=createGovernor(Number.isInteger(remembered)?remembered:handheld?2:5,steps),quality={scale:1}
  function adopt(first){
-  const [tier,scale]=look.tier<0?ladder[governor.level]:[look.tier,1],{impostor}=quality
+  const [tier,scale]=look.tier<0?steps[governor.level]:[look.tier,1],{impostor}=quality
   Object.assign(quality,tiers[tier],{scale})
   if(!first)quality.impostor=impostor
  }
@@ -69,22 +109,35 @@ export async function createRenderer(canvas,progress,look){
  const flora=createFlora(gl,program,quality)
  const terrain=createGround(gl,program,quality,flora)
  Object.assign(programs,flora.programs,terrain.programs)
+ progress.set('models',.85);await progress.breathe()
  const geo={}
  for(const [name,points] of Object.entries(meshes())){
   const buffer=gl.createBuffer()
   gl.bindBuffer(BUF,buffer);gl.bufferData(BUF,new Float32Array(points),gl.STATIC_DRAW)
   geo[name]={buffer,count:points.length/11}
  }
- function upload(batch,tile=0){
+ // Far away, rounded shapes swap to plainer ones of the same outline.
+ const plainer={pillow:'box',tube:'pipe',drum:'tube'}
+ /** Split instances by size, so that the small ones can be left out in the distance. */
+ function bySize(arr){
+  const lists=[[],[],[]]
+  for(let i=0;i<arr.length;i+=20){
+   const s=Math.max(...[0,4,8].map(k=>Math.hypot(arr[i+k],arr[i+k+1],arr[i+k+2]))),list=lists[s<.12?0:s<.4?1:2]
+   for(let k=0;k<20;k++)list.push(arr[i+k])
+  }
+  return lists.map((list,i)=>[list,[42,105,Infinity][i]]).filter(([list])=>list.length)
+ }
+ function upload(batch,tile=0,sized=false){
    const parts=[]
-   for(const [name,arr] of Object.entries(batch.sets)){
-     const buf=gl.createBuffer(),{buffer,count}=geo[name]
+   for(const [name,all] of Object.entries(batch.sets))for(const [arr,reach] of sized?bySize(all):[[all,Infinity]]){
+     const buf=gl.createBuffer(),{buffer,count}=geo[name],low=sized&&geo[plainer[name]]
      // A few dozen swept shells may cost more vertices than thousands of boxes.
      const detailed=tile>48&&count>=288&&count*arr.length/20>92000
-     const grouped=tile&&(arr.length>50000||detailed)&&name!=='patch'&&!name.startsWith('stone')
+     const grouped=tile&&(sized||arr.length>50000||detailed)&&name!=='patch'&&!name.startsWith('stone')
      const {data,groups}=grouped?partition(arr,detailed||name==='litter'?36:tile):{data:new Float32Array(arr),groups:[{start:0,size:arr.length/20}]}
      gl.bindBuffer(BUF,buf);gl.bufferData(BUF,data,gl.STATIC_DRAW)
      for(const g of groups){
+       const lay=buffer=>{
        const vao=gl.createVertexArray()
        gl.bindVertexArray(vao)
        gl.bindBuffer(BUF,buffer)
@@ -96,19 +149,29 @@ export async function createRenderer(canvas,progress,look){
        for(let j=4;j<9;j++){
          gl.enableVertexAttribArray(j);gl.vertexAttribPointer(j,4,gl.FLOAT,false,80,g.start*4+(j-4)*16);gl.vertexAttribDivisor(j,1)
        }
-       parts.push({glass:name==='pane',buf:g.start===0?buf:null,vao,count,instances:g.size,box:grouped?g:null})
+       return vao}
+       const vao=lay(buffer)
+       parts.push({reach,low:low?{vao:lay(low.buffer),count:low.count}:null,glass:name==='pane',buf:g.start===0?buf:null,vao,count,instances:g.size,box:grouped?g:null})
      }
      gl.bindVertexArray(null)
    }
    return parts
  }
  function release(parts){
-   for(const p of parts){if(p.buf)gl.deleteBuffer(p.buf);gl.deleteVertexArray(p.vao)}
+   for(const p of parts){if(p.buf)gl.deleteBuffer(p.buf);gl.deleteVertexArray(p.vao);if(p.low)gl.deleteVertexArray(p.low.vao)}
  }
+ // The turbine hall is closed, so its contents are only drawn from inside or its gates.
+ let inHall=false
+ let standing=[0,0,0]
  function draw(parts,vp,glass=false){
-  for(const {vao,count,instances,box,glass:pane} of parts){
-   if(pane!==glass)continue
+  for(const {vao,count,instances,box,glass:pane,inner,reach,low} of parts){
+   if(pane!==glass||(inner&&!inHall))continue
    if(box&&!visible(box,vp))continue
+   if(box&&(low||reach<1e3)){
+    const away=Math.hypot(...[0,1,2].map(k=>Math.max(box.min[k]-standing[k],0,standing[k]-box.max[k])))
+    if(away>reach)continue
+    if(low&&away>38){gl.bindVertexArray(low.vao);gl.drawArraysInstanced(gl.TRIANGLES,0,low.count,instances);continue}
+   }
    gl.bindVertexArray(vao);gl.drawArraysInstanced(gl.TRIANGLES,0,count,instances)
   }
   gl.bindVertexArray(null)
@@ -123,44 +186,26 @@ export async function createRenderer(canvas,progress,look){
   if(anis&&repeat)gl.texParameterf(type,anis.TEXTURE_MAX_ANISOTROPY_EXT,4)
   return tex
  }
- const sources=['Diffuse','nor_gl','Rough']
  const loaded=sources.map((key,i)=>{
    const tex=texture(A,gl.LINEAR_MIPMAP_LINEAR,true)
-   gl.texStorage3D(A,11,i===2?gl.R8:gl.RGBA8,1024,1024,materials.length+1)
+   gl.texStorage3D(A,1+Math.log2(SIZE),i===2?gl.R8:gl.RGBA8,SIZE,SIZE,materials.length+1)
    return tex
  })
- let done=0,bytes
- const offline=!!globalThis.embeddedTextures
- const total=materials.length*(offline?3:1)+4
  let mapsReady=offline
  canvas.dataset.detail=offline?'ready':'loading'
- const skyRequest=fetch(globalThis.embeddedTextures?.[panorama]??'assets/'+panorama).then(async response=>{
-   if(!response.ok)throw Error('HDR-Himmel konnte nicht geladen werden.')
-   const hdr=globalThis.embeddedTextures?.[panorama]?.startsWith('data:application/gzip;')
-     ?new Response(response.body.pipeThrough(new DecompressionStream('gzip'))):response
-   bytes=new Uint8Array(await hdr.arrayBuffer())
-   progress(++done/total)
- })
- const parquet=new Image(),woodFile='herringbone_parquet_Diffuse.jpg'
- parquet.src=globalThis.embeddedTextures?.[woodFile]??'assets/'+woodFile
- const woodRequest=parquet.decode().then(()=>{
-   gl.bindTexture(A,loaded[0])
-   gl.texSubImage3D(A,0,0,0,materials.length,1024,1024,1,gl.RGBA,gl.UNSIGNED_BYTE,parquet)
-   progress(++done/total)
- })
- async function layer(k,j){
-   const img=new Image()
-   const filename=materials[k]+'_'+sources[j]+'.jpg'
-   img.src=globalThis.embeddedTextures?.[filename]??'assets/'+filename
-   await img.decode()
-   gl.activeTexture(gl.TEXTURE0)
-   gl.bindTexture(A,loaded[j])
-   gl.texSubImage3D(A,0,0,0,k,1024,1024,1,j===2?gl.RED:gl.RGBA,gl.UNSIGNED_BYTE,img)
-   if(!j||offline)progress(++done/total)
+ progress.set('models',1)
+ /** Hand one picture to the graphics card and free it. */
+ async function layer(k,j,file){
+   const image=await expect(file);arriving.delete(file)
+   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(A,loaded[j])
+   gl.texSubImage3D(A,0,0,0,k,SIZE,SIZE,1,j===2?gl.RED:gl.RGBA,gl.UNSIGNED_BYTE,image);image.close()
  }
- const firstMaps=offline?[0,1,2]:[0]
- await Promise.all([Promise.all([flora,terrain].map(part=>part.load(file=>globalThis.embeddedTextures?.[file]??'assets/'+file))).then(()=>progress(++done/total)),woodRequest,skyRequest,finishPrograms().then(()=>progress(++done/total)),
-   ...materials.flatMap((_,k)=>firstMaps.map(j=>layer(k,j)))])
+ const files=arriving.size,settled=()=>progress.set('files',fetched/files)
+ progress.say('Texturen und Oberflächen')
+ const [bytes]=await Promise.all([skyRequest,...[flora,terrain].map(part=>part.load(expect)),
+   layer(materials.length,0,woodFile),finishPrograms(undefined,'shaders'),
+   ...materials.flatMap((_,k)=>firstMaps.map(j=>layer(k,j,mapFile(k,j))))])
+ settled()
  for(const i of firstMaps){gl.bindTexture(A,loaded[i]);gl.generateMipmap(A)}
  flora.bake(1)
  // Start with neutral micro-normals and scalar roughness. Limit simultaneous
@@ -170,7 +215,7 @@ export async function createRenderer(canvas,progress,look){
    async function worker(){
      while(next<materials.length*2){
        const i=next++
-       await layer(i>>1,1+i%2)
+       await layer(i>>1,1+i%2,mapFile(i>>1,1+i%2))
      }
    }
    try{
@@ -194,19 +239,24 @@ export async function createRenderer(canvas,progress,look){
  gl.texParameteri(D,gl.TEXTURE_WRAP_S,gl.REPEAT)
  gl.texImage2D(D,0,gl.RGBA16F,skyData.w,skyData.h,0,gl.RGBA,gl.FLOAT,skyData.pixels)
  gl.generateMipmap(D)
- const shadowSize=2048
+ const shadowSize=handheld?1024:2048
  const maps=texture(A)
  gl.texStorage3D(A,1,gl.DEPTH_COMPONENT24,shadowSize,shadowSize,5)
  gl.texParameteri(A,gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE)
  gl.texParameteri(A,gl.TEXTURE_COMPARE_FUNC,gl.LEQUAL)
  const shadows=gl.createFramebuffer()
  gl.bindFramebuffer(FB,shadows);gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE)
- function target(w,h,z=false,mip=false){
+ /** Colour target, optionally with depth, mip levels and further colour outputs. */
+ function target(w,h,z=false,mip=false,more=[]){
    const tex=texture(D,mip?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR)
    gl.texStorage2D(D,mip?1+Math.floor(Math.log2(Math.max(w,h))):1,gl.RGBA16F,w,h)
    const fb=gl.createFramebuffer()
    gl.bindFramebuffer(FB,fb)
    gl.framebufferTexture2D(FB,RGB,D,tex,0)
+   const extra=more.map((format,i)=>{
+    const t=texture(D,gl.NEAREST);gl.texStorage2D(D,1,format,w,h);gl.framebufferTexture2D(FB,RGB+1+i,D,t,0);return t
+   })
+   if(more.length)gl.drawBuffers([RGB,...more.map((_,i)=>RGB+1+i)])
    let depth
    if(z){
     depth=texture(D,gl.NEAREST)
@@ -214,10 +264,31 @@ export async function createRenderer(canvas,progress,look){
     gl.framebufferTexture2D(FB,DEP,D,depth,0)
    }
    if(gl.checkFramebufferStatus(FB)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Framebuffer wird nicht unterstützt')
-   return {w,h,tex,depth,fb}
+   return {w,h,tex,depth,fb,extra}
+ }
+ /** Integer target for the packed scene outputs. */
+ function rawTarget(w,h,depth){
+  const tex=texture(D,gl.NEAREST);gl.texStorage2D(D,1,gl.RGBA32UI,w,h)
+  let own;if(!depth){own=depth=texture(D,gl.NEAREST);gl.texStorage2D(D,1,gl.DEPTH_COMPONENT24,w,h)}
+  const fb=gl.createFramebuffer();gl.bindFramebuffer(FB,fb)
+  gl.framebufferTexture2D(FB,RGB,D,tex,0);gl.framebufferTexture2D(FB,DEP,D,depth,0)
+  return {w,h,tex,depth:own,z:depth,fb,extra:[]}
+ }
+ /** Colour and depth of an existing target, for blended drawing. */
+ function lightOf(t,depth){
+  const fb=gl.createFramebuffer();gl.bindFramebuffer(FB,fb)
+  gl.framebufferTexture2D(FB,RGB,D,t.tex,0);gl.framebufferTexture2D(FB,DEP,D,depth,0)
+  return {w:t.w,h:t.h,fb,extra:[]}
+ }
+ function clearRaw(t){bind(t);gl.clearBufferuiv(gl.COLOR,0,[0,0,0,0]);gl.clear(gl.DEPTH_BUFFER_BIT)}
+ /** Write packed outputs into the bound target. */
+ function unpack(t,empty){
+  const {l,sampler}=use('unpack');sampler('raw',t.tex);sampler('ztex',t.z);gl.uniform4fv(l.empty,empty)
+  gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);full();gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE)
  }
  function use(name){
-  const prog=programs[name];gl.useProgram(prog.program)
+  const prog=programs[name];if(prog.area&&pending.includes(prog))settle(prog)
+  gl.useProgram(prog.program)
   let unit=0
   const l=prog.loc
   function sampler(n,t,type=D){
@@ -225,31 +296,51 @@ export async function createRenderer(canvas,progress,look){
    gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(type,t)
    gl.uniform1i(l[n],unit++)
   }
+  sampler.count=()=>unit
   return {l,sampler}
  }
- const firstTarget=target(1,1)
+ const CUBE=gl.TEXTURE_CUBE_MAP,blank=gl.createTexture()
+ gl.bindTexture(CUBE,blank);gl.texStorage2D(CUBE,1,gl.RGBA16F,1,1)
+ const firstTarget=target(1,1),probes=createProbes(gl),probeRaw=rawTarget(128,128)
  const exposure=[target(1,1),target(1,1)]
+ // Pictures of the areas on both sides of an open door.
+ const VIEW=handheld?512:1024,views=[null,null];let shot=null,gate=null,leaves=[]
+ function viewOf(i){
+  if(views[i])return views[i]
+  const tex=gl.createTexture();gl.bindTexture(CUBE,tex);gl.texStorage2D(CUBE,1,gl.RGBA16F,VIEW,VIEW)
+  gl.texParameteri(CUBE,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
+  const fbs=FACES.map((_,k)=>{const fb=gl.createFramebuffer();gl.bindFramebuffer(FB,fb);gl.framebufferTexture2D(FB,RGB,gl.TEXTURE_CUBE_MAP_POSITIVE_X+k,tex,0);return fb})
+  return views[i]={tex,fbs}
+ }
  let samples=0,lastPose=[],lastEye=null,frameIndex=0,fresh=true,lastVP=null,grove=null,ground=terrain.survey(null,null)
  const halton=(i,b)=>{let f=1,r=0;while(i>0){f/=b;r+=f*(i%b);i=Math.floor(i/b)}return r-.5}
  let w=0,h=0,targets={},scene=[],dynamic=[],bake=true,first=true
  const levels=new Float32Array(5*16)
  levels.set(product(perspective(1.68,1,.45,64),view([-3.9,19.85,5],[.22,-1,-.22])),0)
  levels.set(product(perspective(2.16,1,.5,82),view([10.3,18.8,-11.7],[-.79,-1,.62])),16)
+ const windowDir=norm([-.22,.3,1]),lampDir=norm([.13,1,.09])
  let lastSun='',lastLamp=''
  const sun=norm([-.58,1,-.32]),yardSun=norm([-.91,.335,-.414]),westLight=norm([-1,1.065,-.718])
  levels.set(product(ortho(56,.4,205),view(add([0,0,21],mul(sun,97)),mul(sun,-1))),32)
  function resize(){
-   const scale=Math.min(devicePixelRatio,Math.sqrt(2410000/(innerWidth*innerHeight)))*look.scale*(look.tier<0?quality.scale:1)
+   const scale=Math.min(devicePixelRatio,Math.sqrt((handheld?950000:2410000)/(innerWidth*innerHeight)))*look.scale*(look.tier<0?quality.scale:1)
    const W=Math.max(16,Math.floor(innerWidth*scale)),H=Math.max(16,Math.floor(innerHeight*scale))
    if(W===w&&H===h)return
-   for(const t of Object.values(targets)){
-    gl.deleteFramebuffer(t.fb);gl.deleteTexture(t.tex);if(t.depth)gl.deleteTexture(t.depth)
+   for(const t of Object.values(targets).flat()){
+    gl.deleteFramebuffer(t.fb);for(const x of [t.tex,t.depth,...t.extra])if(x)gl.deleteTexture(x)
    }
    fresh=true;samples=0;w=canvas.width=W;h=canvas.height=H
+   const F=gl.RGBA16F,hw=w>>1,hh=h>>1
    targets={
-    next:target(w,h),previous:target(w,h),current:target(w,h),frame:target(w,h,true,true),mirror:target(w>>1,h>>1,true,true),
-    atmos:target(w>>2,h>>2),blur:target(w>>3,h>>3),soft:target(w>>3,h>>3,false,true)
+    next:target(w,h),previous:target(w,h),current:target(w,h,false,false,[F]),frame:target(w,h,true,true,[F,F]),mirror:target(hw,hh,false,true),
+    atmos:target(w>>2,h>>2),bounce:target(hw,hh,false,false,[F]),bounceCalm:target(hw,hh,false,false,[F]),ssr:target(hw,hh),
+    tile:target(Math.ceil(w/20),Math.ceil(h/20)),tileWide:target(Math.ceil(w/20),Math.ceil(h/20)),blurred:target(w,h),graded:target(w,h),
+    halo:[1,2,3,4,5,6].map(k=>target(Math.max(2,w>>k),Math.max(2,h>>k)))
    }
+   // The unpacking pass reads this depth, so it may not be attached at the same time.
+   gl.bindFramebuffer(FB,targets.frame.fb);gl.framebufferTexture2D(FB,DEP,D,null,0)
+   targets.raw=rawTarget(w,h,targets.frame.depth);targets.rawMirror=rawTarget(hw,hh)
+   targets.light=lightOf(targets.frame,targets.frame.depth);targets.mirrorLight=lightOf(targets.mirror,targets.rawMirror.z)
  }
  function bind(t){
    gl.bindFramebuffer(FB,t?.fb??null);gl.viewport(0,0,t?.w??w,t?.h??h)
@@ -258,30 +349,40 @@ export async function createRenderer(canvas,progress,look){
  function full(){gl.drawArrays(gl.TRIANGLES,0,3)}
  function render(eye,front,era,torch,time,dt,bodycam=false,roll=0,site=false,day=false,zone=0,lights=null,rainfall=0,zoom=1){
   if(look.tier!==tierSet){tierSet=look.tier;adopt()}
-  resize()
-  const {frame,mirror,atmos,blur,soft}=targets
+  standing=eye;resize();if(!shot&&!(frameIndex&3))warmUp()
+  const {frame,mirror,atmos,raw,rawMirror,light,mirrorLight}=targets
+  inHall=site&&!zone&&eye[2]>hall.front-2&&eye[2]<hall.back+2&&eye[0]>hall.west-90&&eye[0]<hall.east+90&&eye[1]<33
+  // Between closed walls no plant and no lake can be seen.
+  const enclosed=inHall&&eye[2]>hall.front+.6&&eye[2]<hall.back-.6&&eye[0]>hall.west+1&&eye[0]<hall.east-1
   const lens=bodycam?look.lens:0
   const wide=lens*.239+Math.min(1.50,Math.max(1.235,1.722/Math.sqrt(w/h)))
   const fovy=2*Math.atan(Math.tan(wide/2)/zoom)
-  const fy=Math.tan(fovy/2),fx=fy*w/h,proj=site?perspective(fovy,w/h,.145,5100):perspective(fovy,w/h,.06,1080)
+  const fy=shot?1:Math.tan(fovy/2),fx=shot?1:fy*w/h,aspect=shot?1:w/h,angle=shot?PI/2:fovy,proj=site?perspective(angle,aspect,.145,5100):perspective(angle,aspect,.06,1080)
   // The temporal pass follows walking and turning. Only a cut to another place or light starts afresh.
-  const pose=[era,+torch,+bodycam,roll,+site,+day,zone,...Object.values(look)]
+  const pose=[era,+torch,+bodycam,+site,+day,zone,...Object.values(look)]
+  if(shot)samples=0
   if(pose.some((v,i)=>v!==lastPose[i]))samples=0
   if(!lastEye||Math.hypot(...eye.map((v,i)=>v-lastEye[i]))>3){samples=0;fresh=true}
   lastPose=pose;lastEye=[...eye]
   const steady=proj.slice(),step=1+frameIndex++%16,jx=halton(step,2),jy=halton(step,3)
-  proj[8]=jx*2/w;proj[9]=jy*2/h
-  const up=[Math.sin(roll),Math.cos(roll),0]
-  const lakeView=site&&ground.water&&eye[1]<60&&(()=>{const m=product(steady,view(eye,front,up)),far=eye[1]>12?420:700;return ground.water.some(c=>Math.hypot(Math.max(c.min[0]-eye[0],0,eye[0]-c.max[0]),Math.max(c.min[2]-eye[2],0,eye[2]-c.max[2]))<far&&visible(c,m))})(),mirrorsWater=lakeView&&quality.mirror>0&&eye[1]>ground.level
+  if(!shot){proj[8]=jx*2/w;proj[9]=jy*2/h}
+  const up=shot?FACES[shot.face][1]:[Math.sin(roll),Math.cos(roll),0]
+  const lakeView=site&&!enclosed&&ground.water&&eye[1]<60&&(()=>{const m=product(steady,view(eye,front,up)),far=eye[1]>12?420:700;return ground.water.some(c=>Math.hypot(Math.max(c.min[0]-eye[0],0,eye[0]-c.max[0]),Math.max(c.min[2]-eye[2],0,eye[2]-c.max[2]))<far&&visible(c,m))})(),mirrorsWater=lakeView&&quality.mirror>0&&eye[1]>ground.level
   const mirrorY=(site&&ground?.water?ground.level:null)??lights?.basin?.[1]??(site||zone?0:closestFloor(eye[1]-1.57).y)
   const x=norm(cross(front,up)),y=cross(x,front)
   const roomSun=zone===3?lights.sun:yardSun
   if(site||zone===3){
-   const ix=Math.round(eye[0]/28),iz=Math.round(eye[2]/28),hash=ix+','+iz
+   const ix=Math.round(eye[0]/28),iz=Math.round(eye[2]/28),hash=ix+','+iz+inHall
    if(hash!==lastSun||bake){
     const center=[28*ix,0,28*iz]
     levels.set(product(ortho(61,.4,560),view(add(center,mul(roomSun,275)),mul(roomSun,-1))),16)
     levels.set(product(ortho(245,.4,760),view(add(center,mul(roomSun,365)),mul(roomSun,-1))),32)
+    if(inHall){
+     // Inside the turbine hall: light from the window band, and from the lamps above.
+     const at=[28*ix,14,(hall.front+hall.back)/2]
+     levels.set(product(ortho(46,.4,260),view(add(at,mul(windowDir,130)),mul(windowDir,-1))),16)
+     levels.set(product(ortho(110,.4,90),view(add(at,mul(lampDir,40)),mul(lampDir,-1))),32)
+    }
     lastSun=hash;bake=true
    }
   }else{
@@ -332,10 +433,18 @@ export async function createRenderer(canvas,progress,look){
   lastLamp=key
   if(torch)levels.set(product(perspective(1.175,1,.065,55),view(eye,front)),48)
   const VP=product(steady,view(eye,front,up))
-  function setup(name,cam=eye){
-   const {l,sampler}=use(name)
-   gl.uniform1f(l.rainfall,rainfall);gl.uniform1f(l.frameIndex,frameIndex)
+  const planar=!site&&quality.mirror>0
+  function cut(l,on=true){
+   if(!l.doorway)return
+   const d=on&&gate?.side
+   gl.uniform4fv(l.doorway,d?[d.x,d.z,d.a,(d.clear?.[0]??d.w)/2]:[0,0,0,0]);if(d)gl.uniform3f(l.doorSize,d.y,d.clear?.[1]??d.h,d.front+.36)
+  }
+  function setup(name,cam=eye,bare=false){
+   const {l,sampler}=use(name==='material'?(areaShader(site,zone),areaOf(site,zone)):name)
+   gl.uniform1f(l.rainfall,rainfall);gl.uniform1f(l.frameIndex,frameIndex);gl.uniform1f(l.timeStep,dt)
+   gl.uniform1i(l.hallView,+inHall);gl.uniform1i(l.probing,0);gl.uniform1i(l.planarMirror,+planar)
    gl.uniform1i(l.mapsReady,+mapsReady)
+   cut(l)
    gl.uniform1i(l.zone,zone);gl.uniform3fv(l.roomSun,roomSun)
    gl.uniform4fv(l.dayWindow,windowLight||[0,0,0,0])
    gl.uniform4fv(l.basin,lights?.basin||[0,0,0,0])
@@ -351,13 +460,16 @@ export async function createRenderer(canvas,progress,look){
    gl.uniformMatrix3fv(l.axes,false,[...x,...y,...front])
    gl.uniform4fv(l.canopyFrame,ground.canopyFrame);gl.uniform4fv(l.shoreFrame,ground.shoreFrame);gl.uniform1i(l.mirrored,+mirrorsWater)
    sampler('maps',maps,A);sampler('horizon',horizon);sampler('canopy',ground.canopy);sampler('shore',ground.shore)
-   return {l,sampler}
+   // While a probe is being written it cannot be read.
+   sampler('skyProbe',bare?blank:probes.sky,CUBE);sampler('roomProbe',bare?blank:probes.room,CUBE)
+   return {l,sampler,unit:sampler.count()}
   }
   gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LESS);gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK)
   if(bake||torch||relight){
    const {l,sampler}=use('depth')
    sampler('signs',signs);sampler('shore',ground.shore);gl.uniform4fv(l.shoreFrame,ground.shoreFrame)
    gl.uniform1f(l.rainfall,rainfall);gl.uniform1f(l.time,time)
+   gl.uniform1i(l.early,0)
    gl.bindFramebuffer(FB,shadows);gl.viewport(0,0,shadowSize,shadowSize)
    gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.6,2)
    for(let i=0;i<5;i++){
@@ -365,8 +477,9 @@ export async function createRenderer(canvas,progress,look){
     gl.uniform1i(l.daylight,+(!site&&zone===0&&era===0&&i===2))
     gl.framebufferTextureLayer(FB,DEP,maps,0,i);gl.clear(gl.DEPTH_BUFFER_BIT)
     gl.uniformMatrix4fv(l.vp,false,levels.subarray(i*16,i*16+16))
-    draw(scene,levels.subarray(i*16,i*16+16));draw(dynamic)
-    if(grove&&(i===1||i===2||i===3)){
+    gl.uniform1f(l.hallCut,inHall&&i===1?hall.back-1:0)
+    draw(inHall&&i!==3?scene.filter(p=>p.inner):scene,levels.subarray(i*16,i*16+16));draw(dynamic)
+    if(grove&&!enclosed&&(i===1||i===2||i===3)){
      const lvp=levels.slice(i*16,i*16+16),ix=Math.round(eye[0]/28)*28,iz=Math.round(eye[2]/28)*28
      flora.draw(grove,{vp:lvp,eye:i===3?eye:[ix,0,iz],depth:true,range:i===2?null:i===3?40:150,distantOnly:i===2,sun:roomSun,setup:name=>{
       const {l}=use(name);gl.uniform1f(l.rainfall,rainfall);gl.uniform1f(l.time,time);gl.uniformMatrix4fv(l.vp,false,lvp)
@@ -377,34 +490,73 @@ export async function createRenderer(canvas,progress,look){
    }
    gl.disable(gl.POLYGON_OFFSET_FILL);bake=false
   }
-  if(site)terrain.probe(eye,setup,vp=>draw(scene,vp))
-  for(let i=site?+mirrorsWater:1;i>=0;i--){
+  if(site&&!enclosed)terrain.probe(eye,setup,vp=>draw(scene,vp))
+  const materialMaps=(sampler,reflection)=>{
+   sampler('albedo',loaded[0],A);sampler('details',loaded[1],A);sampler('roughness',loaded[2],A);sampler('signs',signs)
+   sampler('mirror',reflection);sampler('soil',terrain.soil.soil,A);sampler('soilNormals',terrain.soil.soilNormals,A)
+  }
+  gl.bindVertexArray(null)
+  probes.updateSky([era,site,zone===3,day,Math.round(rainfall*16)].join(),setup)
+  // The turbine hall belongs to the outdoor scene but is closed.
+  if(!site||(zone===0&&eye[2]>50&&eye[2]<107&&eye[0]>-127&&eye[0]<629&&eye[1]<33))probes.updateRoom(eye,setup,mat=>{
+   const {l,sampler}=setup('material',eye);materialMaps(sampler,firstTarget.tex)
+   gl.uniform1i(l.probing,1);gl.uniform1i(l.torch,0);gl.uniform1i(l.reflected,0);gl.uniformMatrix4fv(l.vp,false,mat)
+   draw(scene,mat);draw(dynamic)
+  },()=>clearRaw(probeRaw),()=>{
+   // Empty pixels keep the sky behind them.
+   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);unpack(probeRaw,[0,0,0,0]);gl.disable(gl.BLEND)
+  })
+  for(let i=site?+mirrorsWater:+planar;i>=0;i--){
    const cam=eye.slice(),direction=front.slice()
    if(i){cam[1]=mirrorY*2-cam[1];direction[1]*=-1}
    const mat=product(proj,view(cam,direction,i?[-up[0],up[1],0]:up))
    if(i)for(let j=1;j<16;j+=4)mat[j]*=-1
-   bind(i?mirror:frame);gl.cullFace(i?gl.FRONT:gl.BACK)
-   // Open sky stays empty in the mirror. The water adds it with its own ripples.
-   if(i&&site)gl.clearColor(0,0,0,0);else gl.clearColor(.031,.046,.062,1)
-   gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
-   const surfaces=()=>{
-    const {l,sampler}=setup('material',cam)
+   // The light probes above leave depth testing off.
+   gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);gl.depthMask(true)
+   clearRaw(i?rawMirror:raw);gl.cullFace(i?gl.FRONT:gl.BACK)
+   const surfaces=name=>{
+    const {l,sampler}=setup(name,cam)
     gl.uniformMatrix4fv(l.vp,false,mat);gl.uniform1i(l.reflected,i)
-    sampler('albedo',loaded[0],A);sampler('details',loaded[1],A);sampler('roughness',loaded[2],A);sampler('signs',signs)
-    sampler('mirror',i?firstTarget.tex:mirror.tex);sampler('soil',terrain.soil.soil,A);sampler('soilNormals',terrain.soil.soilNormals,A)
+    materialMaps(sampler,i?firstTarget.tex:mirror.tex)
    }
-   surfaces()
+   const early=!i&&!gate&&quality.prepass&&(!site||inHall||zone===2)
+   if(early){
+    // Lay down depth first. The costly surface shader then runs once per pixel.
+    const {l,sampler}=use('depth')
+    sampler('signs',signs);sampler('shore',ground.shore);gl.uniform4fv(l.shoreFrame,ground.shoreFrame)
+    gl.uniform1f(l.rainfall,rainfall);gl.uniform1f(l.time,time);gl.uniform1i(l.early,1);gl.uniform1i(l.daylight,0);gl.uniform1f(l.hallCut,0)
+    gl.uniformMatrix4fv(l.vp,false,mat);gl.colorMask(false,false,false,false)
+    draw(scene,mat);draw(dynamic);gl.colorMask(true,true,true,true);gl.depthFunc(gl.LEQUAL)
+   }
+   surfaces('material')
    draw(scene,mat);draw(dynamic)
-   if(grove){
+   if(early)gl.depthFunc(gl.LESS)
+   if(gate&&!shot){
+    const {loc}=programs[areaOf(site,zone)]
+    cut(loc,false);draw(leaves,mat);cut(loc)
+    if(!i){
+     const {l,sampler}=use('gate'),d=gate.side
+     sampler('beyond',viewOf(gate.view).tex,CUBE)
+     gl.uniformMatrix4fv(l.vp,false,mat);gl.uniform3fv(l.eye,eye)
+     gl.uniform4f(l.doorway,d.x,d.z,d.a,d.w/2);gl.uniform3f(l.doorSize,d.y,d.h,0);gl.uniform1f(l.reveal,gate.depth-d.front)
+     gl.uniformMatrix3fv(l.turn,false,gate.turn);gl.uniform3fv(l.offset,gate.offset)
+     gl.uniform3fv(l.centre,gate.centre)
+     gl.disable(gl.CULL_FACE);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.enable(gl.CULL_FACE)
+    }
+   }
+   if(grove&&!enclosed){
     flora.draw(grove,{vp:mat,eye:cam,zoom:Math.min(1.25,zoom)*(i?.35:1),setup:name=>{
-     const {l}=setup(name,cam);gl.uniformMatrix4fv(l.vp,false,mat);gl.uniform1i(l.reflected,i)
-     return {l,unit:5}
+     const {l,unit}=setup(name,cam);gl.uniformMatrix4fv(l.vp,false,mat);gl.uniform1i(l.reflected,i)
+     return {l,unit}
     }})
    }
-   if(site&&!i)terrain.grass({vp:mat,eye,setup,late:era===2,zoom})
+   if(site&&!i&&!enclosed)terrain.grass({vp:mat,eye,setup,late:era===2,zoom})
+   // Open sky stays empty in the mirror. The water adds it with its own ripples.
+   bind(i?mirror:frame);unpack(i?rawMirror:raw,i&&site?[0,0,0,0]:[.031,.046,.062,1])
+   // Glass, rain and dust only add colour. They leave the surface data alone.
+   bind(i?mirrorLight:light)
    if(zone===3){
-    // The plants above switched to their own program and textures.
-    if(grove)surfaces()
+    surfaces('glass')
     gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)
     gl.depthMask(false);draw(scene,mat,true)
     gl.depthMask(true);gl.disable(gl.BLEND)
@@ -429,42 +581,50 @@ export async function createRenderer(canvas,progress,look){
    mipmap(i?mirror:frame)
   }
   gl.disable(gl.CULL_FACE);gl.disable(gl.DEPTH_TEST)
+  if(shot){
+   gl.bindFramebuffer(FB,shot.fbs[shot.face]);gl.viewport(0,0,VIEW,VIEW)
+   const {sampler}=setup('gateCopy');sampler('frame',frame.tex);sampler('ztex',frame.depth);full()
+   return
+  }
+  const {bounce,bounceCalm,ssr,current,tile,tileWide,blurred,halo,graded}=targets
+  const scene3=(sampler)=>{sampler('ztex',frame.depth);sampler('surfaceTex',frame.extra[0]);sampler('motionTex',frame.extra[1])}
+  let pass
+  bind(bounce);pass=setup('occlusion');scene3(pass.sampler);pass.sampler('frame',frame.tex)
+  gl.uniform2i(pass.l.effort,...quality.occlusion);full()
+  bind(bounceCalm);pass=setup('calm');pass.sampler('source',bounce.tex);pass.sampler('nearTex',bounce.extra[0]);full()
+  bind(ssr);pass=setup('reflections');scene3(pass.sampler);pass.sampler('frame',frame.tex);gl.uniform1i(pass.l.steps,quality.reflections);if(quality.reflections)full();else{gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT)}
   bind(atmos)
   setup('air').sampler('ztex',frame.depth)
   full()
-  for(const vertical of [false,true]){
-    bind(vertical?soft:blur)
-    const {l,sampler}=use('bloom')
-    sampler('frame',vertical?blur.tex:frame.tex)
-    gl.uniform1f(l.level,vertical?0:3)
-    gl.uniform2f(l.axis,vertical?0:1/blur.w,vertical?1/blur.h:0)
-    full()
-  }
-  mipmap(soft)
   bind(exposure[0])
-  const ad=use('adapt')
-  ad.sampler('frame',frame.tex);ad.sampler('previous',exposure[1].tex)
-  gl.uniform1f(ad.l.dt,first?10:dt)
-  full()
-  first=false
-  bind(targets.current)
-  const {sampler,l}=setup('final')
-  sampler('history',targets.previous.tex)
-  gl.uniform1f(l.blend,0)
-  sampler('frame',frame.tex);sampler('ztex',frame.depth);sampler('atmos',atmos.tex)
-  sampler('soft',soft.tex);sampler('exposure',exposure[0].tex)
-  full()
-  bind(targets.next)
-  const taa=setup('temporal')
-  taa.sampler('current',targets.current.tex);taa.sampler('history',targets.previous.tex);taa.sampler('ztex',frame.depth)
+  pass=use('adapt');pass.sampler('frame',frame.tex);pass.sampler('previous',exposure[1].tex)
+  gl.uniform1f(pass.l.dt,first?10:dt);full();first=false
+  bind(current);pass=setup('compose');scene3(pass.sampler)
+  pass.sampler('frame',frame.tex);pass.sampler('bounceTex',bounceCalm.tex);pass.sampler('nearTex',bounceCalm.extra[0]);pass.sampler('ssr',ssr.tex);pass.sampler('atmos',atmos.tex)
+  gl.uniformMatrix4fv(pass.l.lastVP,false,lastVP||VP);full()
+  bind(targets.next);pass=setup('temporal')
+  pass.sampler('current',current.tex);pass.sampler('velocityTex',current.extra[0]);pass.sampler('history',targets.previous.tex)
   samples=Math.min(16,samples+1)
-  gl.uniform1i(taa.l.fresh,+(fresh||!lastVP));gl.uniform1f(taa.l.blend,Math.max(1/samples,.1))
-  gl.uniformMatrix4fv(taa.l.lastVP,false,lastVP||VP)
-  full()
+  gl.uniform1i(pass.l.fresh,+(fresh||!lastVP));gl.uniform1f(pass.l.blend,Math.max(1/samples,.1));full()
+  let image=targets.next
+  // Exposure time of the virtual camera, independent of the frame rate.
+  const shutter=fresh?0:look.blur/70/Math.max(dt,.004)
+  if(shutter>0&&quality.blur){
+   for(const wide of [false,true]){
+    bind(wide?tileWide:tile);pass=use('tiles');pass.sampler('source',wide?tile.tex:current.extra[0]);gl.uniform1i(pass.l.spread,+wide);full()
+   }
+   bind(blurred);pass=setup('blur');pass.sampler('current',image.tex);pass.sampler('velocityTex',current.extra[0]);pass.sampler('tileTex',tileWide.tex)
+   gl.uniform1f(pass.l.shutter,Math.min(1.2,shutter));full();image=blurred
+  }
   lastVP=VP;fresh=false
+  halo.forEach((t,k)=>{bind(t);pass=use('shrink');pass.sampler('source',k?halo[k-1].tex:image.tex);gl.uniform1i(pass.l.initial,+!k);full()})
+  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)
+  for(let k=halo.length-2;k>=0;k--){bind(halo[k]);pass=use('widen');pass.sampler('source',halo[k+1].tex);gl.uniform1f(pass.l.amount,.62);full()}
+  gl.disable(gl.BLEND)
+  bind(graded);pass=setup('grade');pass.sampler('source',image.tex);pass.sampler('haloTex',halo[0].tex);pass.sampler('exposure',exposure[0].tex);full()
   bind(null)
   const show=use('present')
-  show.sampler('source',targets.next.tex)
+  show.sampler('source',graded.tex)
   gl.uniform1i(show.l.bodycam,+bodycam);gl.uniform1f(show.l.noiseLevel,look.grain)
   gl.uniform2f(show.l.pixel,1/w,1/h)
   gl.uniform1f(show.l.time,time)
@@ -475,24 +635,71 @@ export async function createRenderer(canvas,progress,look){
  // The city has two static variants. Retain only their GPU buffers, so a
  // return from any interior needs neither city generation nor another upload.
  const towns=new Map()
- let cached=false
- function world(build,city){
-   if(!cached){release(scene);flora.release(grove);terrain.release(ground)}
-   cached=city!=null
-   let item=towns.get(city)
+ let kept=false
+ // Recently visited rooms stay in memory, so walking back through a door is immediate.
+ function world(build,city,name){
+   const id=city??name,keep=id!=null
+   if(!kept){release(scene);flora.release(grove);terrain.release(ground)}
+   kept=keep
+   let item=towns.get(id)
    if(!item){
      const {batch,barriers,plots}=build()
-     item={parts:upload(batch,cached?320:24),flora:flora.upload(batch.flora),barriers,plots}
+     const inner=batch.inner?upload(batch.inner,30,true):[];for(const p of inner)p.inner=true
+     item={parts:[...upload(batch,city!=null?320:72),...inner],flora:flora.upload(batch.flora),barriers,plots}
      item.ground=terrain.survey(item.flora,batch.land)
-     if(cached)towns.set(city,item)
-   }
-   samples=0;fresh=true;scene=item.parts;grove=item.flora;ground=item.ground;terrain.reset();bake=true
+     if(keep)towns.set(id,item)
+   }else if(city==null){towns.delete(id);towns.set(id,item)}
+   const rooms=[...towns.keys()].filter(k=>typeof k==='string')
+   for(const old of rooms.slice(0,-4)){const o=towns.get(old);towns.delete(old);release(o.parts);flora.release(o.flora);terrain.release(o.ground)}
+   probes.forget();samples=0;fresh=true;scene=item.parts;grove=item.flora;ground=item.ground;terrain.reset();bake=true
    return item
  }
  /** Report the time since the last frame while someone walks outdoors. */
- function pace(dt){
-  if(look.tier>=0||!grove||!governor.sample(dt))return
+ function pace(dt,turning){
+  // A change of detail during a turn would look like a jump. Wait for a calm view.
+  if(look.tier>=0||!governor.sample(dt,turning))return
   adopt();try{localStorage.setItem(key,JSON.stringify(governor.level))}catch{}
  }
- return {render,world,pace,quality,programs,stats:flora.stats,resetExposure(){first=true;fresh=true;samples=0},doors(batch,settled){release(dynamic);dynamic=upload(batch);if(settled)bake=true}}
+ // The driver finishes a shader only when it is first drawn with, and skips drawing
+ // until then. Draw nothing with every area shader early, so each door finds its
+ // next area ready.
+ const cold=[[false,0],[true,0],[true,2],[false,1],[false,3]].sort((a,b)=>(areaOf(...b)===areaOf(...opening))-(areaOf(...a)===areaOf(...opening))),proof=gl.createQuery()
+ let testing=null,turnOf=0
+ function warmUp(){
+  if(testing&&!gl.getQueryParameter(proof,gl.QUERY_RESULT_AVAILABLE))return
+  if(testing){if(gl.getQueryParameter(proof,gl.QUERY_RESULT))cold.splice(cold.indexOf(testing),1);else turnOf++;testing=null}
+  if(!cold.length)return
+  // Desktop processors translate them side by side. Phones take one at a time.
+  if(!handheld)for(const other of cold)areaShader(...other)
+  const area=cold[turnOf%cold.length],prog=areaShader(...area)
+  if(pending.includes(prog)){if(parallel&&!gl.getProgramParameter(prog.program,parallel.COMPLETION_STATUS_KHR)){turnOf+=+!handheld;return}settle(prog)}
+  // One tiny box in the corner of the frame, painted over by the scene right after.
+  const box=warm.parts??=upload({sets:{box:[1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,0, .5,.5,.5,0]}})
+  gl.useProgram(prog.program);bind(targets.raw);gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE)
+  gl.uniformMatrix4fv(prog.loc.vp,false,new Float32Array([.02,0,0,0,0,.02,0,0,0,0,.01,0,-.95,-.95,0,1]))
+  // Give each sampler type its own unit, otherwise the draw is refused.
+  const kinds={};let unit=0
+  for(let i=0,n=gl.getProgramParameter(prog.program,gl.ACTIVE_UNIFORMS);i<n;i++){
+   const {name,type}=gl.getActiveUniform(prog.program,i)
+   if([gl.SAMPLER_2D,gl.SAMPLER_CUBE,gl.SAMPLER_2D_ARRAY,gl.SAMPLER_2D_ARRAY_SHADOW].includes(type))gl.uniform1i(prog.loc[name],kinds[type]??=12+unit++)
+  }
+  for(let k=12;k<16;k++){gl.activeTexture(gl.TEXTURE0+k);gl.bindTexture(D,null);gl.bindTexture(A,null);gl.bindTexture(CUBE,null)}
+  gl.beginQuery(gl.ANY_SAMPLES_PASSED,proof);draw(box,null);gl.endQuery(gl.ANY_SAMPLES_PASSED);testing=area
+ }
+ const warm={}
+ /** Photograph the surroundings of a doorway. */
+ function capture(slot,eye,side,args){
+  const before=gate;gate={side};shot={face:0,fbs:viewOf(slot).fbs}
+  try{for(let k=0;k<6;k++){shot.face=k;render(eye,FACES[k][2],...args)}}
+  finally{shot=null;gate=before}
+ }
+ /** Do something with other scenes without disturbing the running picture. */
+ function aside(fn){
+  const state=[samples,fresh,lastVP,lastPose,lastEye,frameIndex]
+  try{return fn()}finally{[samples,fresh,lastVP,lastPose,lastEye,frameIndex]=state}
+ }
+ function passage(next,batch){
+  gate=next;if(batch||!next){release(leaves);leaves=batch?upload(batch):[]}
+ }
+ return {get cold(){return cold.length},capture,aside,passage,ready:(site,zone)=>finishPrograms([areaShader(site,zone)].filter(p=>pending.includes(p)),'area'),render,world,pace,quality,programs,stats:flora.stats,resetExposure(){first=true;fresh=true;samples=0},doors(batch,settled){probes.refresh();release(dynamic);dynamic=upload(batch);if(settled)bake=true}}
 }

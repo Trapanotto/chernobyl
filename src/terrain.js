@@ -127,7 +127,7 @@ vec3 water(vec3 toEye){
  vec3 body=vec3(.021,.026,.0145)*(amb*3.4+sun*.36)+bed*(amb+sun*.3)*trans;
  vec3 r=reflect(-toEye,w);r.y=abs(r.y);
  // Small ripples blur the sky, so clouds leave no contour lines.
- skyLod=2.6;vec3 refl=min(vec3(4.),sky(r));skyLod=0.;refl=mix(refl,vec3(dot(refl,vec3(.3,.55,.15))),.3);
+ vec3 refl=min(vec3(4.),textureLod(skyProbe,vec3(r.x,max(r.y,.1),r.z),.8).rgb);refl=mix(refl,vec3(dot(refl,vec3(.3,.55,.15))),.3);
  if(mirrored){
    vec2 u=gl_FragCoord.xy/screen+vec2(dot(g,normalize(axes[0].xz+vec2(1e-4))),length(g)*.55+dot(g,-normalize(front.xz+vec2(1e-4)))*.8)*mix(.42,.16,smoothstep(8.,120.,d));
    vec4 seen=textureLod(mirror,clamp(u,vec2(.002),vec2(.998)),1.+smoothstep(6.,160.,d)*.8+gusts*.7);

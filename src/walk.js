@@ -6,6 +6,7 @@ import {cityName,cityGround} from './prypjat.js'
 import {canWalkFloor,isTower,interiorHeight,floorName} from './levels.js'
 import {ground,zone} from './survey.js'
 import {doors} from './world.js'
+import {inDoorway} from './passages.js'
 import {PI,sin,cos,rot,clamp,mix} from './math.js'
 const box=(x,z,l,t,r,b)=>x>=l&&x<=r&&z>=t&&z<=b
 const onStairs=(x,z)=>box(x,z,8.67,.99,10.63,13.31)
@@ -37,6 +38,7 @@ export function locationName(p,era=0){
  return 'Reaktorhalle'
 }
 function blocked(p,x,z,barriers,open){
+ if(p.gate&&inDoorway(p.gate,x,z))return false
  if(p.house!=null)return homeBlocked(barriers,x,z,open,p)
  if(p.plan!=null)return blockWall(barriers,x,z,open)
  if(p.site)return barriers.blocked(p,x,z)
@@ -66,6 +68,7 @@ function blocked(p,x,z,barriers,open){
 }
 // In the damaged hall, follow the sloped top of the fallen shield at the same plan coordinates.
 export function height(p,era){
+ if(p.gate&&inDoorway(p.gate,p.x,p.z))return p.gate.y
  if(p.house!=null)return homeHeight(p)
  if(p.city)return cityGround(p.x,p.z)
  if(p.plan!=null)return 0
@@ -81,10 +84,24 @@ export function height(p,era){
  const dist=Math.sqrt(Math.max(0,x*x+z*z+h*h-1.57*1.57))
  return mix(.29,Math.max(.85,.71+h),clamp((7.15-dist)*1.5,0,1))
 }
+const GRAVITY=9.81,JUMP=2.72 // 38 cm: the eye stays below door frames and ceilings
+/** Hop height above the ground. Walls and floors are still tested at foot level. */
+export function hop(p,dt){
+ p.wish=Math.max(0,(p.wish||0)-dt)
+ if(!p.hop&&p.wish>0){p.rise=JUMP;p.wish=0;p.hop=1e-4}
+ p.dip=(p.dip||0)*Math.exp(-dt*11)
+ if(!p.hop)return false
+ p.hop+=p.rise*dt-GRAVITY*dt*dt/2;p.rise-=GRAVITY*dt
+ if(p.hop>0)return false
+ p.hop=p.rise=0;p.dip=.028
+ return true
+}
 export function advance(p,keys,dt,barriers,open,era,footstep){
- const ax=+keys.has('KeyD')-keys.has('KeyA'),az=+keys.has('KeyW')-keys.has('KeyS')
+ const [sx,sy]=keys.stick||[0,0],ax=+keys.has('KeyD')-keys.has('KeyA')+sx,az=+keys.has('KeyW')-keys.has('KeyS')+sy
  const speed=(keys.has('ShiftLeft')||keys.has('ShiftRight')?(p.city?8:4.9):2.83)/Math.max(1,Math.hypot(ax,az))
- const k=1-Math.exp(-dt*17)
+ if(hop(p,dt))footstep(false)
+ // In the air the step keeps its direction.
+ const k=1-Math.exp(-dt*(p.hop?2.5:17))
  p.vx=mix(p.vx,(ax*cos(p.yaw)+az*sin(p.yaw))*speed,k)
  p.vz=mix(p.vz,(ax*sin(p.yaw)-az*cos(p.yaw))*speed,k)
  const dx=p.vx*dt,dz=p.vz*dt,ox=p.x,oz=p.z
@@ -96,19 +113,23 @@ export function advance(p,keys,dt,barriers,open,era,footstep){
  }
  p.y=mix(p.y,height(p,era),1-Math.exp(-dt*24))
  const moved=Math.hypot(p.x-ox,p.z-oz)
- p.bob=mix(p.bob,clamp(moved/(dt*2.83),0,1),1-Math.exp(-dt*10))
+ // Steps get longer with speed, not much faster, and the view stays calm:
+ // a slight sway while walking, almost none while running.
+ const pace=moved/dt/2.83
+ p.bob=mix(p.bob,p.hop?0:clamp(pace,0,1)*(pace>1.15?.12:.4),1-Math.exp(-dt*7))
  const before=Math.floor(p.pace/PI)
- p.pace+=moved*PI/.84
+ if(!p.hop)p.pace+=moved*PI/(.84*Math.max(1,pace)**.8)
  if(Math.floor(p.pace/PI)!==before)footstep(p.y>.11||p.y< -1&&isTower(p.x,p.z))
 }
 export function camera(p,bodycam=false,motion=.28){
+ const lift=(p.hop||0)-(p.dip||0)
  if(bodycam){
    const gait=Math.sin(p.pace)*p.bob*motion,impact=Math.cos(2*p.pace)*p.bob*motion
    const pitch=clamp(p.pitch+.007*impact,-1.51,1.51),yaw=p.yaw+.009*gait
    const side=.044*gait
-   return [[p.x+cos(yaw)*side,p.y+1.49-.047*impact,p.z+sin(yaw)*side],
+   return [[p.x+cos(yaw)*side,p.y+lift+1.49-.047*impact,p.z+sin(yaw)*side],
     [sin(yaw)*cos(pitch),sin(pitch),-cos(yaw)*cos(pitch)],.012*gait+(p.lean||0)*motion]
  }
- const side=sin(p.pace)*.014*p.bob*motion,y=p.y+1.65-.019*cos(2*p.pace)*p.bob*motion
+ const side=sin(p.pace)*.014*p.bob*motion,y=p.y+lift+1.65-.019*cos(2*p.pace)*p.bob*motion
  return [[p.x+cos(p.yaw)*side,y,p.z+sin(p.yaw)*side],[sin(p.yaw)*cos(p.pitch),sin(p.pitch),-cos(p.yaw)*cos(p.pitch)]]
 }

@@ -1,5 +1,6 @@
 import {Grove} from './flora.js'
 import {parkMeshes} from './park-meshes.js'
+import {machineMeshes} from './machines.js'
 import {PI,TAU,add,sub,mul,cross,norm,identity,rot,transform,cos,sin} from './math.js'
 export const color=c=>typeof c==='number' ? [c>>16,(c>>8)&255,c&255].map(v=>v/255) : c
 export const surface=(c,tex=2,rough=.56,metal=.18,scale=1,glow=0)=>[...color(c),metal,tex,rough,glow,scale]
@@ -60,7 +61,8 @@ export function meshes(){
  shapes.patch=[[0,0,0],[0,0,1],[1,0,0]].flatMap(p=>vertex(p,[0,1,0],[1,0,0],p[0],p[2]))
  // A rounded surface with the same unit bounds as the box. Its six
  // patches meet at shared positions and carry smooth edge normals.
- shapes.pillow=[]
+  for(const [name,steps] of [['pillow',[-1,-.892,-.71,.71,.892,1]],['pad',[-1,-.71,.71,1]]]){
+ shapes[name]=[]
  for(const n of [...identity,...identity.map(v=>mul(v,-1))]){
    const t=n[1]?[1,0,0]:cross([0,1,0],n),b=cross(n,t)
    function corner(u,v){
@@ -69,11 +71,11 @@ export function meshes(){
      const normal=norm(sub(q,a))
      return vertex(add(mul(a,.5),mul(normal,.145)),normal,t,u*.5+.5,v*.5+.5)
    }
-   const steps=[-1,-.892,-.71,.71,.892,1]
    for(let i=1;i<steps.length;i++)for(let j=1;j<steps.length;j++){
      const l=steps[i-1],r=steps[i],a=steps[j-1],z=steps[j]
-     shapes.pillow.push(...quad(corner(l,a),corner(r,a),corner(r,z),corner(l,z)))
+     shapes[name].push(...quad(corner(l,a),corner(r,a),corner(r,z),corner(l,z)))
    }
+ }
  }
  // Small woody sprays have two-sided leaves with individual inclinations.
  shapes.spray=[]
@@ -98,7 +100,7 @@ export function meshes(){
  shapes.pane=shapes.sheet
  shapes.pipe=round(10);shapes.tube=round(26);shapes.drum=round(72)
  shapes.rim=round(144,.97);shapes.ring=round(32,.85)
- parkMeshes(shapes)
+ parkMeshes(shapes);machineMeshes(shapes)
  return shapes
 }
 // Store an affine transform and material per instance. Local frames nest for machinery and doors.

@@ -8,7 +8,7 @@ export function atlas(){
  canvas.width=4096;canvas.height=4096
  const g=canvas.getContext('2d'),rand=rng(545)
  function cell(id,bg){
-   g.setTransform(1,0,0,16/17,id%8*512,Math.floor(id/8)*256*16/17)
+   g.setTransform(1,0,0,16/18,id%8*512,Math.floor(id/8)*256*16/18)
    g.clearRect(0,0,512,256)
    if(bg){g.fillStyle=bg;g.fillRect(0,0,512,256)}
  }
@@ -223,6 +223,7 @@ export function atlas(){
    g.restore()
  }
  // Painted signs, repertoire and timetable are original period studies.
+ for(let i=1;i<=8;i++){cell(135+i);txt('ТГ-'+i,190,128,'#57402f',256,'bold',440)}
  cell(128,'#184f61');frame('#c3d6ca');txt('СОЮЗПЕЧАТЬ',85,133)
  cell(129,'#245784');frame();txt('А',157,92);txt('ПЛОЩАДЬ',41,208)
  cell(130,'#eae1c5');frame(ink,8);txt('РАСПИСАНИЕ',42,44,red)

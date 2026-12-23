@@ -299,6 +299,7 @@ export function appendLevels(b,barriers,era){
     for(let i=0;i<6;i++)C(x,.47+i/6,49.45+i*3.35/12,.045,1.14,rail)
    }
    B(69,3.2,53.2,4,6.4,.27,cream)
+   B(69,5.2,51.44,4,2.2,.2,cream)
    B(69,6.17,52.3,4,.32,1.95,stone)
    G(0,2,0,rot(),()=>steelDoor(69,53.01,flip,51))
    S(69,3.59,51.26,2.76,.66,51,flip,.54)

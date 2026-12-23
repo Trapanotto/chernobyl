@@ -1,3 +1,4 @@
+import {theatreSeat} from './furniture.js'
 import {sin,cos,PI,rot,rng} from './math.js'
 import {surface as s,tint,lit} from './geometry.js'
 import {palace,axis,pitch} from './energetik.js'
@@ -154,17 +155,13 @@ function theatre({b,B,C,L,S,late,obstacles,lamps},c,Y){
      for(let j=0;j<20;j++){
        const v=lo+k*(j+.5)*.534,tilt=R()
        const chair=tint(velvet,.838+.209*R())
-       B(x,.23,v,.227,.46,.063,late?oxide:black)
        if(late&&tilt<.79){
+         B(x,.23,v,.227,.46,.063,oxide)
          B(x,.42,v,.062,.051,.518,oxide)
          if(tilt<.38)B(x,.149,v,.442,.048,.416,dusty,rot(tilt*3,.41,k*.248))
          continue
        }
-       B(x,.479,v,.439,.121,.476,chair)
-       B(x+.203,.771,v,.123,.604,.496,chair,rot(0,late?.18*k:0,-.101))
-       B(x+.27,.749,v,.034,.546,.438,wood,rot(0,0,-.101))
-       B(x,.661,v+.256,.448,.071,.048,wood)
-       B(x,.451,v+.256,.047,.434,.037,metal)
+       b.group(x,0,v,rot(H),()=>theatreSeat(b,.534,chair,{late,wood,up:late,end:j===(k>0?0:19)}))
      }
    }
  }

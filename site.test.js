@@ -59,7 +59,9 @@ for(const era of [0,1,2]){
      assert.equal(a.length%20,0)
      assert.ok(a.every(Number.isFinite))
    }
-   assert.ok(hasBox(batch,750,.56,51,32.7-.28))
+   // In April 1986 the roof is open where the fire burnt through beside Unit 4.
+   if(era===1)assert.ok(hasBox(batch,30,.56,33,32.7-.28)&&!hasBox(batch,750,.56,51,32.7-.28))
+   else assert.ok(hasBox(batch,750,.56,51,32.7-.28))
    const a=batch.sets.drum,top=era===2?125:150
    let stack=false
    for(let i=0;i<a.length;i+=20){

@@ -1,5 +1,22 @@
 # Rundgang durch Block 4 und Prypjat
 
+## Bildaufbau, Start und Handy
+
+Gemessen in Microsoft Edge auf einer GeForce RTX 3080 bei 1920 × 1080 und Detailgrad Hoch. Andere Programme nutzten die Grafikkarte zeitweise mit, deshalb sind die Werte Näherungen.
+
+| Ort | Zeit pro Bild |
+| --- | ---: |
+| Hotelplatz | 12 bis 15 ms |
+| Zentralplatz | 11 bis 14 ms |
+| Riesenrad | 10 bis 11 ms |
+| Schwimmhalle | 6 bis 7 ms |
+| Pumpensaal | 5 bis 6 ms |
+| Reaktorhalle | 9 bis 10 ms |
+| Maschinenhalle | 13 bis 16 ms |
+| Kraftwerksgelände 2019 | etwa 14 ms |
+
+Die Ansicht Galerie startet mit gefülltem Zwischenspeicher in 2,2 statt gut 3 Sekunden, die Stadt in 3,0 statt 4,4 Sekunden. Der allererste Start mit leerem Shaderspeicher dauert in der Stadt etwa 10 bis 11 Sekunden. Die Handyfassung lädt 4,8 MB. Sie wurde nur in einer Handyemulation geprüft, nicht auf einem echten Gerät.
+
 ## Pflanzen, Wasser und Detailstufen
 
 Alle Bäume, Gräser und Ufer sind neu aufgebaut. 2019 stehen in der Stadt und im Umland rund 197.000 Bäume und Sträucher, 1986 rund 62.000. Hinzu kommt Schilf an den Ufern.
@@ -112,7 +129,7 @@ Der Ortswechsel zeigt die Größe der Stadt. An einem Ort länger zu bleiben loh
 - **Historische Genauigkeit** hat die höchste Priorität für den weiteren Ausbau. Ein öffentlich belegtes, raumweise abgeglichenes Gebäude würde die Aussagekraft stärker erhöhen als zusätzliche Varianten derselben Möbel. Für Lasurnyj fehlen bemaßte Bauzeichnungen für die Schräge, die Durchgänge und die Nebenräume. Das Lehrbecken ist modelliert, seine Lage und Größe bleiben offen.
 - **Grafik aus der Nähe** bleibt die größte optische Schwäche. Wiederholte Fassaden und vereinfachte Gegenstände sind sichtbar. Ferne Bäume sind vorab gerenderte Ansichten und wirken aus erhöhter Position weicher als nahe. Die Fensterblicke benutzen vereinfachte Außenmodelle. Innenräume und Straße werden getrennt geladen.
 - **Langzeitmotivation** lässt sich erst durch Tests mit Menschen einschätzen. Beobachten würde ich, ob neue Besucher ohne Anleitung einen Raum finden, den Vergleich entdecken und ein zweites Motiv selbst wählen.
-- **Gerätevielfalt** bleibt ungeprüft. Die Einstellmöglichkeit für die Auflösung hilft bei hoher Pixelbelastung. Das Laden der Texturen und der Speicherbedarf der Stadt bleiben auch bei 75 % relevant. Maus, Tastatur und ein WebGL2-fähiger Desktop-Browser sind weiterhin vorgesehen.
+- **Gerätevielfalt** bleibt ungeprüft. Die Einstellmöglichkeit für die Auflösung hilft bei hoher Pixelbelastung. Das Laden der Texturen und der Speicherbedarf der Stadt bleiben auch bei 75 % relevant. Die Bedienung per Finger ist nur in der Emulation geprüft.
 
 ## Messung der neuen Fassung
 

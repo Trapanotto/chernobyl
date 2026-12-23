@@ -3,6 +3,7 @@
 import {models,species,STRIDE,INSTANCE} from './flora.js'
 import {visible} from './visibility.js'
 import * as shader from './nature-shaders.js'
+import {handheld} from './device.js'
 export const floraFiles=[
  ...['twigs','plants'].flatMap((n,i)=>[['leaves',i,'flora_'+n+'_Color'],['detail',i,'flora_'+n+'_Detail']]),
  ['barks',0,'pine_bark_Diffuse'],['barks',1,'Bark012_Diffuse'],['barkNormals',0,'pine_bark_nor_gl'],['barkNormals',1,'Bark012_nor_gl']
@@ -23,12 +24,11 @@ export function createFlora(gl,program,quality){
   if(anis)gl.texParameterf(A,anis.TEXTURE_MAX_ANISOTROPY_EXT,4)
   return t
  }
- const tex={leaves:array(2048,2),detail:array(2048,2),barks:array(1024,2),barkNormals:array(1024,2)}
- async function load(source){
+ const FINE=handheld?1024:2048,tex={leaves:array(FINE,2),detail:array(FINE,2),barks:array(FINE/2,2),barkNormals:array(FINE/2,2)}
+ async function load(picture){
   await Promise.all(floraFiles.map(async([set,layer,file])=>{
-   const img=new Image();img.src=source(file+'.jpg');await img.decode()
-   const size=set==='leaves'||set==='detail'?2048:1024
-   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(A,tex[set]);gl.texSubImage3D(A,0,0,0,layer,size,size,1,gl.RGBA,gl.UNSIGNED_BYTE,img)
+   const img=await picture(file+'.jpg'),size=img.width
+   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(A,tex[set]);gl.texSubImage3D(A,0,0,0,layer,size,size,1,gl.RGBA,gl.UNSIGNED_BYTE,img);img.close()
   }))
   for(const t of Object.values(tex)){gl.bindTexture(A,t);gl.generateMipmap(A)}
  }

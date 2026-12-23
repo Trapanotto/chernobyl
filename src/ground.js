@@ -1,5 +1,6 @@
 // GPU side of the terrain: maps of tree cover and shoreline, the top-down probe
 // around the viewer and the instanced grass that grows on it.
+import {handheld} from './device.js'
 import {ortho,view,product} from './math.js'
 import {visible} from './visibility.js'
 import {INSTANCE} from './flora.js'
@@ -31,11 +32,11 @@ export function createGround(gl,program,quality,flora){
  const anis=gl.getExtension('EXT_texture_filter_anisotropic'),empty=gl.createVertexArray()
  const soil={}
  for(const k of ['soil','soilNormals']){
-  soil[k]=gl.createTexture();gl.bindTexture(A,soil[k]);gl.texStorage3D(A,11,gl.RGBA8,1024,1024,2);gl.texParameteri(A,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
+  soil[k]=gl.createTexture();gl.bindTexture(A,soil[k]);gl.texStorage3D(A,handheld?10:11,gl.RGBA8,handheld?512:1024,handheld?512:1024,2);gl.texParameteri(A,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
   if(anis)gl.texParameterf(A,anis.TEXTURE_MAX_ANISOTROPY_EXT,8)
  }
- async function load(source){
-  await Promise.all(soilFiles.map(async([set,layer,file])=>{const img=new Image();img.src=source(file+'.jpg');await img.decode();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(A,soil[set]);gl.texSubImage3D(A,0,0,0,layer,1024,1024,1,gl.RGBA,gl.UNSIGNED_BYTE,img)}))
+ async function load(picture){
+  await Promise.all(soilFiles.map(async([set,layer,file])=>{const img=await picture(file+'.jpg');gl.activeTexture(gl.TEXTURE0);gl.bindTexture(A,soil[set]);gl.texSubImage3D(A,0,0,0,layer,img.width,img.height,1,gl.RGBA,gl.UNSIGNED_BYTE,img);img.close()}))
   for(const t of Object.values(soil)){gl.bindTexture(A,t);gl.generateMipmap(A)}
  }
  function flat(format,w,h,filter=gl.LINEAR,levels=1){
@@ -98,8 +99,8 @@ export function createGround(gl,program,quality,flora){
   const q=quality.grass;if(!q||eye[1]>45)return
   gl.disable(gl.CULL_FACE);gl.bindVertexArray(empty)
   const dress=name=>{
-   const {l,sampler}=setup(name);gl.uniformMatrix4fv(l.vp,false,vp);sampler('probeMap',map)
-   gl.uniform3f(l.probeFrame,centre[0],centre[1],SPAN);return {l,sampler}
+   const {l,sampler}=setup(name);gl.uniformMatrix4fv(l.vp,false,vp);sampler('probeMap',map);const unit=sampler.count()
+   gl.uniform3f(l.probeFrame,centre[0],centre[1],SPAN);return {l,unit}
   }
   const {l}=dress('blades'),far=(late?[0,24,38,50]:[0,18,27,34])[q]*Math.min(1.5,zoom),close=far*.36
   for(const [reach,size,density,count] of [[close,4,late?[0,16,26,34][q]:[0,34,60,90][q],late?8:7],[far,8,late?[0,6,11,15][q]:[0,12,24,36][q],late?7:6]]){
@@ -110,7 +111,7 @@ export function createGround(gl,program,quality,flora){
    })
   }
   if(late){
-   const {l,sampler}=dress('weeds');flora.bindTextures(l,['leaves','leafDetail'],[flora.tex.leaves,flora.tex.detail],10)
+   const {l,unit}=dress('weeds');flora.bindTextures(l,['leaves','leafDetail'],[flora.tex.leaves,flora.tex.detail],unit)
    const end=[0,52,76,86][q]
    gl.uniform4f(l.reach,0,0,end*.62,end)
    rings(vp,eye,16,0,end,(x,z)=>{gl.uniform3f(l.patchAt,x,z,16);gl.drawArraysInstanced(gl.TRIANGLES,0,12,Math.round(256*[0,.9,1.7,2.4][q]))})
