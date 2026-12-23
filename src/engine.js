@@ -387,10 +387,13 @@ export async function createRenderer(canvas,progress,look){
    // Open sky stays empty in the mirror. The water adds it with its own ripples.
    if(i&&site)gl.clearColor(0,0,0,0);else gl.clearColor(.031,.046,.062,1)
    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
-   const {l,sampler}=setup('material',cam)
-   gl.uniformMatrix4fv(l.vp,false,mat);gl.uniform1i(l.reflected,i)
-   sampler('albedo',loaded[0],A);sampler('details',loaded[1],A);sampler('roughness',loaded[2],A);sampler('signs',signs)
-   sampler('mirror',i?firstTarget.tex:mirror.tex);sampler('soil',terrain.soil.soil,A);sampler('soilNormals',terrain.soil.soilNormals,A)
+   const surfaces=()=>{
+    const {l,sampler}=setup('material',cam)
+    gl.uniformMatrix4fv(l.vp,false,mat);gl.uniform1i(l.reflected,i)
+    sampler('albedo',loaded[0],A);sampler('details',loaded[1],A);sampler('roughness',loaded[2],A);sampler('signs',signs)
+    sampler('mirror',i?firstTarget.tex:mirror.tex);sampler('soil',terrain.soil.soil,A);sampler('soilNormals',terrain.soil.soilNormals,A)
+   }
+   surfaces()
    draw(scene,mat);draw(dynamic)
    if(grove){
     flora.draw(grove,{vp:mat,eye:cam,zoom:Math.min(1.25,zoom)*(i?.35:1),setup:name=>{
@@ -400,6 +403,8 @@ export async function createRenderer(canvas,progress,look){
    }
    if(site&&!i)terrain.grass({vp:mat,eye,setup,late:era===2,zoom})
    if(zone===3){
+    // The plants above switched to their own program and textures.
+    if(grove)surfaces()
     gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)
     gl.depthMask(false);draw(scene,mat,true)
     gl.depthMask(true);gl.disable(gl.BLEND)
