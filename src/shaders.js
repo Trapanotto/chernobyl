@@ -1,3 +1,4 @@
+import {terrain,groundMaterial} from './terrain.js'
 export const quad=`#version 300 es
 out vec2 uv;
 void main(){
@@ -17,6 +18,7 @@ layout(location=7) in vec4 d;
 layout(location=8) in vec4 paint;
 uniform mat4 vp;
 uniform float time,rainfall;
+invariant gl_Position;
 out vec3 P,N,T;
 out vec4 edgeDistance;
 out vec2 uv;
@@ -43,10 +45,13 @@ export const depth=`#version 300 es
 precision highp float;
 in vec2 uv;
 flat in vec4 mat;
-uniform sampler2D signs;
+uniform sampler2D signs,shore;
 in vec3 P;
 uniform bool daylight;
+uniform vec4 shoreFrame;
 void main(){
+ if((mat.x==25.||mat.x==10.)&&P.y<.03&&shoreFrame.z>0.){vec2 u=(P.xz-shoreFrame.xy)*shoreFrame.zw;if(all(lessThan(abs(u-.5),vec2(.499)))&&texture(shore,u).r>0.)discard;}
+ if(mat.x==15.)discard;
  // The light travels through the glazed bays only in the directional pass.
  if(mat.x==32.||mat.x==33.)discard;
  if(daylight&&P.x< -11.55&&P.y>13.55&&P.y<24.41)discard;
@@ -61,8 +66,9 @@ void main(){
    if(id>=28.&&id<=31.&&max(abs(uv.x-.5),abs(uv.y-.5))>.466)discard;
  }
 }`
-const common=`
+export const common=`
 precision highp float;
+precision highp int;
 precision highp sampler2DArrayShadow;
 precision highp sampler2DArray;
 uniform int era,zone;
@@ -83,13 +89,14 @@ float sat(float a){return clamp(a,0.,1.);}
 float sq(float a){return a*a;}
 float hash(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));}
 float depthAt(float d){if(site)return .145/(1.-d*(1.-.145/5100.));return .06/(1.-d*(1.-.06/1080.));}
+float skyLod=0.;
 vec3 sky(vec3 D){
  float v=sat(D.y*1.08);
  if((site||zone==3)&&day){
    float a=atan(D.z,D.x);
    float altitude=asin(clamp(D.y,-1.,1.));
    vec2 uv=vec2(.596-(a+2.715)/6.283185,.5-max(-.22,altitude*(.54+.46*smoothstep(.4,1.571,altitude)))/3.141592);
-   vec3 env=textureLod(horizon,uv,0.).rgb;
+   vec3 env=textureLod(horizon,uv,skyLod).rgb;
    vec3 bright=min(vec3(18.),env*vec3(.627,.51,.435));
    vec3 overcast=vec3(.45,.58,.71)*(.69+.35*sqrt(min(1.8,env.g)));
    return mix(bright,overcast,rainfall);
@@ -144,6 +151,7 @@ vec4 microNormal(vec3 q){return mapsReady?texture(details,q):vec4(.5,.5,1.,1.);}
 vec4 microRough(vec3 q){return mapsReady?texture(roughness,q):vec4(.56);}
 uniform float mirrorY;
 uniform vec3 localLamp;
+`+terrain+groundMaterial+`
 out vec4 result;
 vec3 n,v,base,f0,r;
 float metal,rough,nv;
@@ -164,14 +172,21 @@ vec3 local(vec3 at,vec3 rgb,float radius){
 }
 float grid(float x,float spacing,float start){return start+spacing*round((x-start)/spacing);}
 void main(){
- if(reflected&&P.y<mirrorY+.23)discard;
  float kind=mat.x;
+ if(reflected&&P.y<(site?(kind==46.?mirrorY:.13):mirrorY+.23))discard;
+ if((kind==25.||kind==10.)&&P.y<.03&&site&&shoreAt(P.xz)>0.)discard;
  vec3 ng=normalize(N);
  v=normalize(eye-P);
  n=ng;
  metal=col.w;rough=mat.y;
  base=col.rgb;
- if(kind<0.){
+ bool natural=site&&ng.y>.6&&(kind==25.||kind==46.||(kind==10.&&zone==0));
+ if(kind==15.&&site){vec3 w=water(v);if(day)w*=vec3(1.01,.955,.9);result=vec4(mix(w,min(vec3(1.26),sky(-v)),1.-exp(-distance(eye,P)*((day?.0008:.00169)+rainfall*.0034)*.5)),1.);return;}
+ if(site)survey(P.xz);
+ if(natural){
+   ground(P.xz,kind==46.?1.:mix(1.,col.g/(kind==25.?.576:.44),.08),base,n,rough);if(kind==46.)bank(P.xz,base,n,rough);
+   metal=0.;
+ }else if(kind<0.){
    float id=-1.-kind;
    vec2 u=(vec2(mod(id,8.),floor(id/8.))+mix(vec2(.003),vec2(.997),vec2(uv.x,1.-uv.y)))/vec2(8.,17.);
    vec4 signColor=texture(signs,u);
@@ -257,6 +272,8 @@ void main(){
      n=normalize(ng+(normalize(T)*grain.x+cross(ng,normalize(T))*grain.y)*(.143+wear*1.27+age*.268));
    }else if(kind==44.||kind==45.){
      bool deck=kind==44.;
+     // The streaky dirt scan would place the puddles in parallel dashes.
+     if(!deck&&site)dirt=.24+.3*speckle.y+.26*speckle.z;
      vec2 st=mat2(.872493,.488627,-.488627,.872493)*P.xz;
      vec3 at=vec3(st*(deck?.542:.268),deck?13.:6.);
      vec3 surfaceColour=texture(albedo,at).rgb;
@@ -298,18 +315,25 @@ void main(){
      vec2 gap=abs(fract(slab)-.5);
      float seam=smoothstep(.489,.499,max(gap.x,gap.y));
      vec3 at=vec3(P.xz*.34,14.);
-     float tone=hash(floor(slab));
+     // The dithering hash alternates on whole numbers and drew a chessboard.
+     float tone=fract(sin(dot(floor(slab),vec2(12.9898,78.233)))*43758.5453);
      vec3 finish=texture(albedo,at).rgb;
      vec2 grain=microNormal(at).rg*2.-1.;
-     base=mix(vec3(.59,.49,.42),vec3(.628,.594,.526),tone*.81);
+     base=mix(vec3(.59,.49,.42),vec3(.628,.594,.526),tone*(era==2?.3:.5));
      base*=.23+.96*finish+.23*dirt;
      base*=1.-.43*seam/(1.+fwidth(slab.x)*42.);
      n=normalize(ng+vec3(grain.x,0.,grain.y)*.57);
      rough=clamp(.67+.29*(finish.g-.47)+.31*seam,.49,.89);
      if(era==2){
        vec3 moss=texture(albedo,vec3(P.xz*.37,16.)).rgb;
-       float lost=smoothstep(.38,.63,dirt*.66+finish.r*.25+tone*.21+.14*seam);
-       base=mix(base,moss*vec3(.61,.78,.43),lost*.91);
+       float lost=smoothstep(.38,.63,dirt*.72+finish.r*.27+tone*.06+.03+.2*seam);
+       // Weathered slabs turn grey-brown. Weeds line most of the joints and stay visible from a roof.
+       base=mix(vec3(dot(base,vec3(.33))),base,.42)*vec3(1.16,1.12,1.02);
+       base=mix(base,moss*vec3(.61,.78,.43),lost*.6);
+       vec2 away=(.5-gap)/.51,wide=vec2(.035+.09*speckle.y),soft=wide*.5+fwidth(P.xz);
+       vec2 line=(1.-smoothstep(wide-soft*.5,wide+soft,away))*wide/(wide+fwidth(P.xz)*.35);
+       float green=max(line.x,line.y)*smoothstep(.25,.6,speckle.x*.65+speckle.y*.35);
+       base=mix(base,vec3(.23,.24,.105)*(.7+.6*speckle.w),green*.9);
      }
    }else if(kind==35.){
      q=vec2(dot(P,normalize(T)),P.y);
@@ -469,6 +493,8 @@ void main(){
    vec3 pigment=texture(albedo,q).rgb;
    float damp=texture(albedo,vec3(coord*.283,5.)).g;
    float dirt=texture(albedo,vec3(coord*.674,7.)).r;
+   // Outdoors the streaky dirt scan would lay parallel dashes over whole squares.
+   if(site&&abs(ng.y)>.66)dirt=.2+.3*speckle.y+.25*speckle.z;
    base*=mix(vec3(.56),pigment*1.79,.84)*(.57+.42*dirt+.46*damp);
    vec2 m=microNormal(q).rg*2.-1.;
    vec3 t=abs(ng.y)>.66?vec3(1.,0.,0.):normalize(T);
@@ -595,6 +621,14 @@ void main(){
     base*=.88+.12*smoothstep(.001,.011,seam)+.058*ripple/(1.+fwidth(u)*18.);
     base*=.85+.14*hash(floor(vec2(u*.254-.5,P.y*.121)));
   }
+ if(site&&zone==0&&kind==12.&&P.y<-.07){
+   // Canal lining: slab joints, run-off streaks, then algae and wet concrete above the water.
+   float along=abs(ng.x)>abs(ng.z)?P.z:P.x,j=abs(fract(along/3.)-.5),grime=vnoise(vec2(along*1.7,P.y*.5))*.6+vnoise(vec2(along*6.,P.y*.8))*.4;
+   base*=(.5+.36*grime)*(1.-.5*smoothstep(.485,.495,j)/(1.+fwidth(along)*9.));
+   float tide=smoothstep(-.95,-1.35,P.y+.22*(grime-.5));
+   base=mix(base,base*vec3(.3,.36,.24),tide);rough=mix(rough,.35,smoothstep(-1.35,-1.55,P.y));
+ }
+ if(site&&zone==2&&era==2&&!natural&&kind>=0.&&ng.y>.9&&P.y<.32&&kind!=38.)overgrown(P.xz,base,n,rough);
  // Round highlights at small architectural edges in the near field.
  if((zone==3||site)&&kind>=0.&&kind!=38.&&distance(P,eye)<18.&&abs(ng.y)<.99){
    vec2 reach=edgeDistance.zw-abs(edgeDistance.xy);
@@ -628,7 +662,7 @@ void main(){
    float night=day?0.:1.;
    env=sky(r);
    ambient=(day?vec3(.103,.156,.216):vec3(.066,.108,.163))*(.74+.38*n.y);
-   incoming+=direct(sunDir(),(day?vec3(2.79,1.593,.703):vec3(.127,.18,.28))*outsideShadow*(1.-rainfall*.94));
+   incoming+=direct(sunDir(),(day?vec3(2.62,1.68,.95):vec3(.127,.18,.28))*outsideShadow*(1.-rainfall*.94));
    if(kind==38.){
      env*=.034;
      ambient+=vec3(day?.19:.015);
@@ -660,7 +694,7 @@ void main(){
      if(day)incoming+=base*vec3(1.13,.93,.61)*(.07+outsideShadow*(.22+.76*through));
      env*=.076;
    }
-   if(kind==10.)ambient*=.76;
+   if(natural){env*=.25;ambient*=mix(1.12,.74,crownAt(P.xz).x);}
    if(kind>18.5&&kind<20.5){
       env*=.36;
       if(day&&rough<.32)env=mix(env,sky(normalize(r+vec3(0.,.12,0.))),.53);
@@ -930,7 +964,7 @@ void main(){
  if(site||zone==3)ambient*=mix(vec3(1.),vec3(.83,.94,1.04),rainfall);
  vec3 c=base*ambient*(1.-.51*metal)+incoming+F*env*(1.-rough*.58);
  float dry=1.;
- if(site&&rainfall>.01&&ng.y>.86&&P.y<.41&&kind>=0.&&kind!=25.&&kind!=10.
+ if(site&&rainfall>.01&&ng.y>.86&&P.y<.41&&kind>=0.&&!natural&&kind!=25.&&kind!=10.
     &&!(zone==0&&P.z>53.25&&P.z<103.71&&P.x> -124.&&P.x<626.)){
     float pools=texture(albedo,vec3(P.xz*.168,5.)).r;
     float fleck=texture(albedo,vec3(P.xz*.72,7.)).g;
@@ -944,7 +978,7 @@ void main(){
  }
  if(abs(ng.y)<.3&&abs(P.y-mirrorY)<.84)c*=.57+.43*smoothstep(.0,.84,abs(P.y-mirrorY));
  if(site){
-    if(kind==10.){
+    if(kind==10.&&!natural){
      float wear=texture(albedo,vec3(P.xz*.0097,5.)).g;
      c*=.57+.62*wear;
      c=mix(c,vec3(.135,.094,.067)*(day?1.:.066),.5*smoothstep(.57,.85,wear));
@@ -957,14 +991,14 @@ void main(){
  }
  c+=base*mat.z*(site&&day?.057:hall&&era==0?.39:1.);
  if(!site&&!hall)c*=vec3(.78,.78,.84);
- if(site&&day)c*=vec3(1.04,.938,.841);
+ if(site&&day)c*=vec3(1.01,.955,.9);
  float dist=distance(eye,P);
  float density=era==1?.016:era==0?.0044:.008;
  if(!hall&&!outside)density*=.36;
  if(site||zone==3)density=(day?.0008:.00169)+rainfall*(site?.0034:.0015);
 
- c=mix(c,outside?min(vec3(1.26),sky(-v)):fogColor(),1.-exp(-dist*density*(outside?.68:1.)));
- result=vec4(min(c,vec3(30.)),dry);
+ c=mix(c,outside?min(vec3(1.26),sky(-v)):fogColor(),1.-exp(-dist*density*(outside?.5:1.)));
+ result=vec4(min(c,vec3(30.)),reflected?1.:dry);
 }`
 
 // Quarter resolution shafts, smoke and airborne dust. Integrate only up to the visible surface.
@@ -1165,7 +1199,9 @@ void main(){
    float water=1.-texture(frame,u).a;
    if(water>.08)c=puddle(c,p,water);
  }
- if(p.z<(site?-4900.:-1010.)){
+ // Close the hairline between the last ground pixel and the painted sky.
+ float back=p.z;if(site&&p.z<-2500.)for(int i=0;i<4;i++)back=min(back,viewPos(u+vec2(0.,float(i-2)+.5)/screen).z);
+ if(back<(site?-4900.:-1010.)){
    vec3 d=ray(u);
    c=sky(d);
    if((site||zone==3)&&day){c+=vec3(9.,6.,3.)*(1.-rainfall)*pow(sat(dot(d,sunDir())),450.);}else{

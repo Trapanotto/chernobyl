@@ -96,6 +96,17 @@ Die gerippten goldfarbenen Paneele, Wandkästen, Bodenmuster und Lampen orientie
 
 Der gerade Gang im Modell ist 804 m lang. Das ist die Strecke zwischen den modellierten Stirnwänden. Die Filmquelle beschreibt insgesamt über einen Kilometer. Echte Abzweigungen, weitere Abschnitte, spätere Trennwände und Umbauten sind unvollständig. Die Leitwarte von Block 3 ist frei nachgebildet. Schulungsraum und Messraum sind erfundene Beispielräume. Für den Zeitvergleich bleiben die modellierten Wege 1986 und 2019 offen. Daraus lässt sich kein historischer oder aktueller Zugangsweg ableiten.
 
+## Pflanzen und Wasser
+
+Die Wald-, Wasser- und Wegflächen stammen aus den OpenStreetMap-Daten der Stadt. Standort, Art, Höhe und Färbung der einzelnen Bäume sind frei gewählt. Sie folgen dem allgemeinen Eindruck von Fotografien: junge, lockere Pflanzungen im April 1986 und ein fast geschlossener Bestand aus Birken, Pappeln, Kiefern und Ahorn im Herbst 2019. Ein Baumkataster liegt nicht zugrunde.
+
+- **April 1986** · Ein Teil der Laubbäume ist noch fast kahl, die übrigen tragen helles, lichtes Laub. Das Schilf ist strohfarben, weil im Frühjahr die Halme des Vorjahres stehen.
+- **Herbst 2019** · Gras und Kräuter wachsen auf Freiflächen und in Plattenfugen. Unter dichten Kronen liegt Laub. Beides wird aus derselben Karte der Kronendichte abgeleitet.
+- **Wasser** · Die Uferlinien stammen aus den Kartendaten, am Kraftwerk aus dem abgelesenen Plan. Der Wasserstand von 1,1 m unter Geländehöhe in der Stadt und 1,6 m am Kraftwerk ist geschätzt.
+- **Umland** · Der Wald bis zum Horizont ist erfunden, sofern keine Kartenfläche vorliegt.
+
+Zweige und Kräuter sind aus Scans von [ambientCG](https://docs.ambientcg.com/license/) (CC0) zusammengesetzt: [LeafSet006](https://ambientcg.com/a/LeafSet006), [LeafSet007](https://ambientcg.com/a/LeafSet007), [LeafSet010](https://ambientcg.com/a/LeafSet010), [LeafSet014](https://ambientcg.com/a/LeafSet014), [LeafSet019](https://ambientcg.com/a/LeafSet019), [LeafSet020](https://ambientcg.com/a/LeafSet020), [LeafSet021](https://ambientcg.com/a/LeafSet021), [LeafSet023](https://ambientcg.com/a/LeafSet023), [LeafSet024](https://ambientcg.com/a/LeafSet024), [Foliage001](https://ambientcg.com/a/Foliage001), [Foliage002](https://ambientcg.com/a/Foliage002), [Foliage003](https://ambientcg.com/a/Foliage003). Kiefernnadeln, Schilfrispen und kahle Zweige sind modelliert.
+
 ## Was ist frei gestaltet?
 
 Die [Etagenübersicht](dist/Etagen.jpg) beschreibt neun Modellhöhen. Das Treppenhaus ist begehbar. Der Aufzug wechselt direkt zum gewählten Podest. An drei Übergängen wechselt die Engine zwischen Innen- und Außenszene. Die Fotovorlagen in der [Projektbeschreibung](README.md) zeigen zum Teil andere Blöcke. Auch Maschinen, Anzeigen und die Eingangstreppen der Maschinenhalle sind visuelle Annäherungen.

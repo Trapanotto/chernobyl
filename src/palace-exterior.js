@@ -38,36 +38,9 @@ function title(b,late){
    }
  }
 }
-// A branch forks twice before the crown. Stable seeds retain the same
-// silhouette and trunk positions on repeated visits.
+// Self-sown birches. The seed selects model, turn and colour.
 export function birch(b,u,y,v,height,seed){
- const R=rng(seed),B=b.box.bind(b),L=b.link.bind(b)
- const white=s(0xbdb9a7,7,.77,.037,.36),limb=s(0x69543f,27,.816,.048,.31)
- const lean=(R()-.5)*height*.169,wind=(R()-.5)*height*.1
- const trunk=t=>[u+lean*t*t,y+height*t,v+wind*t]
- for(let j=0;j<9;j++){
-    L(trunk(j/9),trunk((j+1)/9),height*(.021-j*.0021),j?white:limb,0,'trunk')
-    if(j<6)for(let k=0;k<4;k++){
-      const pt=trunk((j+R())/9)
-      B(...pt,height*(.021-j*.002),.035+.041*R(),height*(.018-j*.0017),limb,rot(R()*PI,.14))
-    }
- }
- for(let i=0;i<18;i++){
-   const a=i*2.4+R()*.63,t=.16+i*.039,span=height*(.14+R()*.139)*(1-t*.71)
-   const p=trunk(t),q=[p[0]+span*cos(a)*.74,p[1]+height*.126,p[2]+span*sin(a)*.74]
-   L(p,q,.0065*height,limb,0,'twig')
-   for(const k of [-1,1]){
-     const f=a+k*(.32+.64*R()),x=q[0]+span*.67*cos(f),z=q[2]+span*.67*sin(f),up=q[1]+height*R()*.102
-     L(q,[x,up,z],.00248*height,bark,0,'twig')
-     const d=(.081+.098*R())*height
-     for(let j=0;j<3;j++){
-       const turn=f+j*2.16
-       const tip=[x+.29*d*cos(turn),up+(R()-.36)*d*.64,z+.29*d*sin(turn)]
-       L([x,up,z],tip,.011,limb,0,'twig')
-       b.shape('spray',...tip,d*.977,d*.78,d*.94,s([0x88933f,0x686f2d,0x98a553,0x526b2c,0xa69241][(i+j+seed)%5],38,.871,.03,.6),rot(turn,R()*.47))
-     }
-   }
- }
+ b.tree(height<6?'young':'birch',u,y,v,height,{seed,autumn:.25+.6*((seed*.377)%1),full:.8+.2*((seed*.713)%1)})
 }
 function sedan(b,x,z,colour){
  const B=b.box.bind(b),C=b.cyl.bind(b),S=b.sign.bind(b)
@@ -153,7 +126,6 @@ function streets(b,late){
    for(const [i,[x,z,h]] of trees.entries())birch(b,x,.054,z,h,i+324)
    for(let j=0;j<170;j++){
      const x=R()*57-14,z=43+R()*32,h=.22+R()*.71
-     for(let k=0;k<3;k++)S(x,.074+h*.42,z,h*1.42,h,96+j%4,rot(k*PI/3+.66*j))
      B(x,.086,z,.038+R()*.086,.038,.68+R(),bark,rot(j))
    }
  }

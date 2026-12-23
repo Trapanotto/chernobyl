@@ -1,3 +1,4 @@
+import {Grove} from './flora.js'
 import {parkMeshes} from './park-meshes.js'
 import {PI,TAU,add,sub,mul,cross,norm,identity,rot,transform,cos,sin} from './math.js'
 export const color=c=>typeof c==='number' ? [c>>16,(c>>8)&255,c&255].map(v=>v/255) : c
@@ -102,7 +103,7 @@ export function meshes(){
 }
 // Store an affine transform and material per instance. Local frames nest for machinery and doors.
 export class Batch {
- constructor(){this.sets={};this.origin=[0,0,0];this.axes=identity}
+ constructor(){this.sets={};this.flora=new Grove();this.origin=[0,0,0];this.axes=identity}
  group(x,y,z,r,build){
    const o=this.origin,a=this.axes
    this.origin=add(o,transform(a,[x,y,z]));this.axes=r.map(v=>transform(a,v))
@@ -132,6 +133,11 @@ export class Batch {
    }
    const list=this.sets[mesh]??=[],a=r[0],b=r[1],c=r[2]
    list.push(a[0]*w,a[1]*w,a[2]*w,m[4],b[0]*h,b[1]*h,b[2]*h,m[5],c[0]*d,c[1]*d,c[2]*d,m[6],x,y,z,m[7],m[0],m[1],m[2],m[3])
+ }
+ /** Plant a tree or shrub. Kinds and models are listed in flora.js. */
+ tree(kind,x,y,z,height,options={}){
+   const p=add(this.origin,transform(this.axes,[x,y,z])),turn=Math.atan2(this.axes[2][0],this.axes[2][2])
+   this.flora.add(kind,...p,height,options.yaw==null?options:{...options,yaw:options.yaw+turn})
  }
  box(...args){this.shape('box',...args)}
  sign(x,y,z,w,h,id,r=identity,power=0){this.shape('sheet',x,y,z,w,h,.001,label(id,power),r)}

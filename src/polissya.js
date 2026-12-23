@@ -165,26 +165,8 @@ export function plazaBlock(x,z){
    Math.hypot(i+2.2-u,j+.21-v)<.38||Math.hypot(i+3.4-u,j-4.24-v)<1.292)
 }
 function poplar(b,u,v,height,late,random){
- const bark=s(0x62584a,27,.89,.07,.94)
- const L=b.link.bind(b),S=b.sign.bind(b)
- const width=height*(.157+random()*.073)
- const tilt=(random()-.5)*height*.071
- L([u,0,v],[u+tilt,height*.86,v],.023*height,bark,0,'trunk')
- for(let k=0;k<21;k++){
-   const phase=k*2.4+random()*.48
-   const up=(k+.28)/21,y=(.21+.72*up)*height
-   const r=(.32+.26*random())*width*(1.-up*.602)
-   const x=u+tilt*up+r*cos(phase),z=v+r*sin(phase)
-   L([u+tilt*up,y-height*.156,v],[x,y,z],.047+.019*(1-up),bark,0,'twig')
-   const size=(.714+random()*.48)*width*(1.-up*.39)
-   S(x,y,z,size,1.37*size,28+(k%4),rot(phase+.13,.18*random()))
-   S(x,y,z,size*.93,1.31*size,28+((k+1)%4),rot(phase+PI+.1,-.16))
-   if(k%3===0||late){
-     L([x,y,z],[x+.176,y+.637,z-.17],.026,bark,0,'twig')
-     const leaf=s(late?(k%3?0x677333:0x98904c):(k%2?0x577238:0x778540),38,.83,.024,.52)
-     b.shape('spray',x,y,z,size*.784,size*1.04,size*.818,leaf,rot(phase*.772))
-   }
- }
+ const seed=random()*97
+ b.tree(height<7?'young':'poplar',u,0,v,height,{seed,autumn:late?.12+.55*random():0,full:.85,tint:late?[.9,.79,.86]:[1,1,1]})
 }
 export function square(b,late,view=false){
  const B=b.box.bind(b),C=b.cyl.bind(b),S=b.sign.bind(b),random=rng(7546)
@@ -199,7 +181,7 @@ export function square(b,late,view=false){
    }
    for(const [u,v] of beds){
      B(u,.108,v,3.24,.186,8.31,grey)
-     B(u,.333,v,2.98,.34,8.07,late?travertine:s(0x566234,25,.981,.09,.86))
+     B(u,.333,v,2.98,.34,8.07,s(0x566234,25,.981,.09,.86))
      for(const j of [-1,1]){
        B(u+j*1.553,.321,v,.115,.287,8.22,offwhite)
        B(u,.32,v+j*4.057,3.21,.288,.113,offwhite)
@@ -221,10 +203,7 @@ export function square(b,late,view=false){
      C(x,4.8,z,.243,.131,metal)
      if(!late||random()<.25)b.shape('globe',x,5.082,z,.71,.71,.71,lamp)
      if(late){
-       for(let i=0;i<27;i++){
-         const q=.421+random()*1.265
-         S(u+random()*3-1.5,.447+q*.42,v+random()*8-4,q*1.4,q,96+i%4,rot(i))
-       }
+       for(let i=0;i<5;i++)b.tree('shrub',u+random()*2.4-1.2,.44,v+random()*7-3.5,.7+random()*1.5,{seed:i+u,autumn:.4,full:.7})
        poplar(b,u,v,9+random()*12,true,random)
      }else for(let j=0;j<4;j++)for(let k=0;k<8;k++){
        b.shape('spray',u+j*.743-1.115,.523,v+k-3.51,.973,.438,1.24,s((j+k)%3?0x445425:0x696e3f,38,.8,.036,.55),rot(k))
@@ -238,10 +217,6 @@ export function square(b,late,view=false){
      const x=random()*83-18,z=random()*110+68
      const len=random()*1.8+.25
      B(x,.079,z,len,.014,.023,dark,rot(j))
-     for(let i=0;i<4;i++){
-       const t=(random()-.5)*len,h=.157+random()*.42
-       S(x+t*cos(j),.065+h*.44,z-t*sin(j),h*1.78,h,96+i,rot(i*.96))
-     }
    }
    // Raised roof of the low annex adjoining the curved arcade.
    B(13.46,4.34,41.2,16.55,.306,8.09,offwhite)

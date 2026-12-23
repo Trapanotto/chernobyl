@@ -5,6 +5,8 @@ import {palaceExterior} from './palace-exterior.js'
 import {hotel,hotelExterior,square,plazaBlock} from './polissya.js'
 import {buildings,roads,rail,fields,paving,water,woods} from './city-data.js'
 import {Batch,surface as s,lit,tint} from './geometry.js'
+import {plantCity,drift} from './woodland.js'
+import {banks,reeds} from './shoreline.js'
 import {rng,sin,cos,PI,TAU,rot} from './math.js'
 
 const H=PI/2
@@ -193,7 +195,19 @@ export function buildCity(era){
  B(0,-.36,0,9800,.62,9800,lawn)
  for(const p of woods)plane(p,-.036,tint(lawn,.63))
  for(const p of fields)plane(p,-.014,tint(lawn,1.24))
- for(const p of water)plane(p,.041,lake)
+ // The town stands little more than a metre above the backwater.
+ const level=-1.1,earth=s(0x79936d,46,.95,.02,.158)
+ for(const p of water){
+  let l=Infinity,r=-Infinity;for(let i=0;i<p.length;i+=2){l=Math.min(l,p[i]);r=Math.max(r,p[i])}
+  const small=r-l<60
+  plane(p,level,lake)
+  if(small)banks(b,p,[[0,-.03],[.12,-.09],[.16,level-.5]],concrete,{step:4,uneven:.02})
+  else{
+   banks(b,p,[[0,-.045],[1.1,-.32],[2.7,level+.12],[4.6,level-.42],[8.5,level-1.5]],earth,{step:4,uneven:.5})
+   reeds(b,p,{level,late,noise:drift,built:(x,z)=>houses.some(h=>x>h.l-1&&x<h.r+1&&z>h.t-1&&z<h.b+1),open:(x,z)=>Math.hypot(x-640,z+212)<46})
+  }
+ }
+ b.land={level,water,frame:[-1500,-1500,3000,3000]}
  for(const p of paving)plane(p,.021,pavers)
  plane(promenade,.061,s(0x878279,45,.753,.052))
  const verges=[]
@@ -434,63 +448,28 @@ export function buildCity(era){
 
    }
  })
- const scatter=rng(1772),bark=s(0x645745,7,.82,.028,.51)
+ const scatter=rng(1772)
  function tuft(x,y,z,h){
    const a=scatter()*TAU
    for(let j=0;j<3;j++)S(x,y+h*.47,z,h*(1.43+.63*scatter()),h,96+Math.floor(scatter()*4),rot(a+j*PI/3,.3*scatter()-.15))
  }
- function tree(x,z,h){
-   if(inPark(x,z))return
+ plantCity(b,late,{blocks,water,woods,paving,roads,verges,places,keep:(x,z)=>{
+   if(inPark(x,z))return true
    const [px,pz]=toPalace(x,z)
-   if(px> -27&&px<48&&pz>33&&pz<94)return
+   if(px> -27&&px<48&&pz>33&&pz<94)return true
    const [u,v]=local(x-hotel.x,z-hotel.z,hotel.a)
-   if(u>-18&&u<28&&v>6&&v<112)return
-   if(cityBlocked(null,x,z))return
-   if(!late&&cityGround(x,z)>0)return
-   if(!late&&x> -168&&x<14&&z> -561&&z< -438)return
-   if(!late&&x> -503&&x< -473&&z> -94&&z< -61)return
-   if(!late&&x>645&&x<690&&z> -87&&z< -71)return
-   const close=Math.abs(x)<320&&z> -540&&z<150
-   const w=.45+scatter()*.334,dx=(scatter()-.5)*.147*h,dz=(scatter()-.5)*.137*h
-   const mat=scatter()<.23?concrete:bark
-   L([x,-.1,z],[x+dx,h*.77,z+dz],.118+h*.023,mat,0,'trunk')
-   if(close){
-     for(let j=0;j<6;j++){
-      const a=j*2.398+scatter()*.61,t=.21+scatter()*.176,up=.47+(.46*j/6)+scatter()*.09
-      const u=cos(a)*h*w*t,v=sin(a)*h*w*t
-      L([x+dx*.49,h*(up-.26),z+dz*.49],[x+dx+u,up*h,z+dz+v],.067+.009*h,mat,0,'twig')
-      L([x+dx*.88+u*.73,h*(up-.077),z+dz*.88+v*.73],[x+dx+u*1.51,h*(up+.025),z+dz+v*1.51],.052,bark,0,'twig')
-      const size=(.343+scatter()*.319)*h
-      S(x+dx+u,up*h,z+dz+v,w*size*1.33,size,28+(j%4),rot(a+.236,.51*scatter()-.253))
-     }
-     for(let j=0;j<(late?5:2);j++)tuft(x+scatter()*1.41-.7,.025,z+scatter()*1.41-.7,.125+scatter()*(late?.77:.212))
-   }
-   for(let j=0;j<4;j++){
-    const a=.4*rnd()+j*H
-    S(x+dx,h*.714,z+dz,w*h,.815*h,28+j,rot(a,rnd()*.22-.11))
-    S(x+dx*.9+cos(a)*h*w*.19,h*.583,z+dz*.9+sin(a)*h*w*.19,w*h*.761,(.56+.21*scatter())*h,31-j,rot(a+.77,.34*scatter()-.17))
-   }
- }
- for(const [x,z] of verges)tree(x,z,(late?11:5)+rnd()*4)
- for(const poly of woods.map(bounds)){
-   const n=Math.min(520,(poly.r-poly.l)*(poly.b-poly.t)/111)
-   for(let i=0;i<n;i++){
-    const x=poly.l+(poly.r-poly.l)*rnd(),z=poly.t+(poly.b-poly.t)*rnd()
-    if(inside(poly,x,z))tree(x,z,9+10*rnd())
-   }
- }
- for(let j=0;j<(late?2850:922);j++){
-  const x=rnd()*2380-1230,z=rnd()*1820-892
-  if((x>-126&&x<198&&z>-327&&z<92||x>-195&&x<54&&z< -416&&z> -580)&&!late)continue
-  tree(x,z,late?8+rnd()*11:3.5+rnd()*4.7)
- }
+   if(u>-18&&u<28&&v>6&&v<112)return true
+   if(cityBlocked(null,x,z,era))return true
+   if(late)return false
+   return cityGround(x,z)>0||x> -168&&x<14&&z> -561&&z< -438||x> -503&&x< -473&&z> -94&&z< -61||
+     x>645&&x<690&&z> -87&&z< -71||x> -126&&x<198&&z> -327&&z<92
+ }})
  // Secondary growth follows the edges and cracks of the deserted square.
  if(late){
   for(let i=0;i<256;i++){
    const x=scatter()*201-54,z=scatter()*286-244,h=scatter()**2*1.42+.146
    if(inPark(x,z))continue
-   for(let j=0;j<6;j++)tuft(x+scatter()*1.71,.049,z+scatter()*1.49,h*(.4+scatter()))
-   if(h>1)for(let j=0;j<3;j++)S(x,h*.61,z,2.344,h*1.382,28+j,rot(i+j*1.04))
+   if(h>.7&&!cityBlocked(null,x,z,era))b.tree('shrub',x,0,z,.6+h,{seed:i,autumn:.4,full:.8})
   }
  }
  return {batch:b,barriers:{blocked:(p,x,z)=>cityBlocked(p,x,z,era)}}

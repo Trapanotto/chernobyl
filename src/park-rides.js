@@ -207,12 +207,13 @@ export function amusementPark(b,late){
  autodrom(b,late)
  const rand=rng(887)
  for(const [x,z,h,i] of trees){
-   birch(b,x,-.06,z,h*(late?1:.323),i)
+   if(late)birch(b,x,-.06,z,h,i)
+   else b.tree('young',x,-.06,z,h*.323,{seed:i,full:.85})
    if(!late)continue
    // Young growth & taller saplings underneath the broad canopy.
    for(let j=0;j<4;j++){
      const x1=x+rand()*4-2,z1=z+rand()*4-2,up=.497+rand()**2*3.375
-     for(let k=0;k<3;k++)b.sign(x1,up*.311,z1,up*1.307,up,28+(i+j+k)%4,rot(j+k*1.046,.12*rand()))
+     if(up>.8)b.tree(up>2.4?'young':'shrub',x1,-.04,z1,up,{seed:i+j,autumn:rand()*.8,full:.7})
    }
  }
  if(late){
@@ -231,7 +232,7 @@ export function amusementPark(b,late){
      const x=sin(a)*r*(m===wheel?13:m===track?6:8),z=cos(a)*r*(m===track?13:9)
      if(!late&&z>0||m===wheel&&Math.abs(x)<3&&z>0)continue
      const h=.106+rand()**3*(late?.827:.177)
-     for(let j=0;j<3;j++)b.sign(x,.05+h*.462,z,h*1.98,h,96+(i+j)%4,rot(a+1.04*j))
+     if(!late)for(let j=0;j<3;j++)b.sign(x,.05+h*.462,z,h*1.98,h,96+(i+j)%4,rot(a+1.04*j))
    }
  })
 }

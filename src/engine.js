@@ -5,6 +5,10 @@ import {meshes} from './geometry.js'
 import {materials,atlas} from './textures.js'
 import {PI,view,perspective,ortho,product,mul,add,norm,cross,sub} from './math.js'
 import * as shader from './shaders.js'
+import {temporal} from './nature-shaders.js'
+import {createFlora,floraFiles} from './flora-gl.js'
+import {createGround} from './ground.js'
+import {tiers,ladder,createGovernor} from './quality.js'
 
 export async function createRenderer(canvas,progress,look){
  const gl=canvas.getContext('webgl2',{powerPreference:'high-performance',antialias:false,alpha:false,depth:false,stencil:false})
@@ -51,6 +55,20 @@ export async function createRenderer(canvas,progress,look){
  for(const name of ['depth','material','air','bloom','adapt','final','present'])programs[name]=program(['depth','material'].includes(name)?shader.vertex:shader.quad,shader[name])
  programs.rain=program(shader.rainVertex,shader.rainFrag)
  programs.specks=program(shader.speckVertex,shader.speckFrag)
+ programs.temporal=program(shader.quad,temporal)
+ const key='block04.level.v1'
+ let remembered;try{remembered=JSON.parse(localStorage.getItem(key))}catch{}
+ const governor=createGovernor(Number.isInteger(remembered)?remembered:5),quality={scale:1}
+ function adopt(first){
+  const [tier,scale]=look.tier<0?ladder[governor.level]:[look.tier,1],{impostor}=quality
+  Object.assign(quality,tiers[tier],{scale})
+  if(!first)quality.impostor=impostor
+ }
+ adopt(true)
+ let tierSet=look.tier
+ const flora=createFlora(gl,program,quality)
+ const terrain=createGround(gl,program,quality,flora)
+ Object.assign(programs,flora.programs,terrain.programs)
  const geo={}
  for(const [name,points] of Object.entries(meshes())){
   const buffer=gl.createBuffer()
@@ -113,7 +131,7 @@ export async function createRenderer(canvas,progress,look){
  })
  let done=0,bytes
  const offline=!!globalThis.embeddedTextures
- const total=materials.length*(offline?3:1)+3
+ const total=materials.length*(offline?3:1)+4
  let mapsReady=offline
  canvas.dataset.detail=offline?'ready':'loading'
  const skyRequest=fetch(globalThis.embeddedTextures?.[panorama]??'assets/'+panorama).then(async response=>{
@@ -141,9 +159,10 @@ export async function createRenderer(canvas,progress,look){
    if(!j||offline)progress(++done/total)
  }
  const firstMaps=offline?[0,1,2]:[0]
- await Promise.all([woodRequest,skyRequest,finishPrograms().then(()=>progress(++done/total)),
+ await Promise.all([Promise.all([flora,terrain].map(part=>part.load(file=>globalThis.embeddedTextures?.[file]??'assets/'+file))).then(()=>progress(++done/total)),woodRequest,skyRequest,finishPrograms().then(()=>progress(++done/total)),
    ...materials.flatMap((_,k)=>firstMaps.map(j=>layer(k,j)))])
  for(const i of firstMaps){gl.bindTexture(A,loaded[i]);gl.generateMipmap(A)}
+ flora.bake(1)
  // Start with neutral micro-normals and scalar roughness. Limit simultaneous
  // decodes and publish both complete mip chains atomically.
  async function refine(){
@@ -210,7 +229,8 @@ export async function createRenderer(canvas,progress,look){
  }
  const firstTarget=target(1,1)
  const exposure=[target(1,1),target(1,1)]
- let samples=0,lastPose=[],samplePoint=0
+ let samples=0,lastPose=[],lastEye=null,frameIndex=0,fresh=true,lastVP=null,grove=null,ground=terrain.survey(null,null)
+ const halton=(i,b)=>{let f=1,r=0;while(i>0){f/=b;r+=f*(i%b);i=Math.floor(i/b)}return r-.5}
  let w=0,h=0,targets={},scene=[],dynamic=[],bake=true,first=true
  const levels=new Float32Array(5*16)
  levels.set(product(perspective(1.68,1,.45,64),view([-3.9,19.85,5],[.22,-1,-.22])),0)
@@ -219,15 +239,15 @@ export async function createRenderer(canvas,progress,look){
  const sun=norm([-.58,1,-.32]),yardSun=norm([-.91,.335,-.414]),westLight=norm([-1,1.065,-.718])
  levels.set(product(ortho(56,.4,205),view(add([0,0,21],mul(sun,97)),mul(sun,-1))),32)
  function resize(){
-   const scale=Math.min(devicePixelRatio,Math.sqrt(2410000/(innerWidth*innerHeight)))*look.scale
+   const scale=Math.min(devicePixelRatio,Math.sqrt(2410000/(innerWidth*innerHeight)))*look.scale*(look.tier<0?quality.scale:1)
    const W=Math.max(16,Math.floor(innerWidth*scale)),H=Math.max(16,Math.floor(innerHeight*scale))
    if(W===w&&H===h)return
    for(const t of Object.values(targets)){
     gl.deleteFramebuffer(t.fb);gl.deleteTexture(t.tex);if(t.depth)gl.deleteTexture(t.depth)
    }
-   samples=0;w=canvas.width=W;h=canvas.height=H
+   fresh=true;samples=0;w=canvas.width=W;h=canvas.height=H
    targets={
-    next:target(w,h),previous:target(w,h),frame:target(w,h,true,true),mirror:target(w>>1,h>>1,true,true),
+    next:target(w,h),previous:target(w,h),current:target(w,h),frame:target(w,h,true,true),mirror:target(w>>1,h>>1,true,true),
     atmos:target(w>>2,h>>2),blur:target(w>>3,h>>3),soft:target(w>>3,h>>3,false,true)
    }
  }
@@ -237,21 +257,23 @@ export async function createRenderer(canvas,progress,look){
  function mipmap(t){gl.bindTexture(D,t.tex);gl.generateMipmap(D)}
  function full(){gl.drawArrays(gl.TRIANGLES,0,3)}
  function render(eye,front,era,torch,time,dt,bodycam=false,roll=0,site=false,day=false,zone=0,lights=null,rainfall=0,zoom=1){
+  if(look.tier!==tierSet){tierSet=look.tier;adopt()}
   resize()
   const {frame,mirror,atmos,blur,soft}=targets
-  const mirrorY=lights?.basin?.[1]??(site||zone?0:closestFloor(eye[1]-1.57).y)
   const lens=bodycam?look.lens:0
   const wide=lens*.239+Math.min(1.50,Math.max(1.235,1.722/Math.sqrt(w/h)))
   const fovy=2*Math.atan(Math.tan(wide/2)/zoom)
   const fy=Math.tan(fovy/2),fx=fy*w/h,proj=site?perspective(fovy,w/h,.145,5100):perspective(fovy,w/h,.06,1080)
-  // A stationary camera converges to subpixel samples without smearing the view during movement.
-  const pose=[...eye,...front,era,+torch,+bodycam,roll,+site,+day,zone,zoom,...Object.values(look)]
-  if(pose.some((v,i)=>Math.abs(v-lastPose[i])>.000009)||!lastPose.length)samples=0
-  lastPose=pose
-  const jitter=[[.125,-.375],[-.125,.375],[.375,.125],[-.375,-.125],[-.25,.25],[.25,-.25],[-.45,.45],[.45,-.45],[0,0]]
-  const [jx,jy]=jitter[samplePoint++%jitter.length]
-  if(samples>0){proj[8]=jx*2/w;proj[9]=jy*2/h}
+  // The temporal pass follows walking and turning. Only a cut to another place or light starts afresh.
+  const pose=[era,+torch,+bodycam,roll,+site,+day,zone,...Object.values(look)]
+  if(pose.some((v,i)=>v!==lastPose[i]))samples=0
+  if(!lastEye||Math.hypot(...eye.map((v,i)=>v-lastEye[i]))>3){samples=0;fresh=true}
+  lastPose=pose;lastEye=[...eye]
+  const steady=proj.slice(),step=1+frameIndex++%16,jx=halton(step,2),jy=halton(step,3)
+  proj[8]=jx*2/w;proj[9]=jy*2/h
   const up=[Math.sin(roll),Math.cos(roll),0]
+  const lakeView=site&&ground.water&&eye[1]<60&&(()=>{const m=product(steady,view(eye,front,up)),far=eye[1]>12?420:700;return ground.water.some(c=>Math.hypot(Math.max(c.min[0]-eye[0],0,eye[0]-c.max[0]),Math.max(c.min[2]-eye[2],0,eye[2]-c.max[2]))<far&&visible(c,m))})(),mirrorsWater=lakeView&&quality.mirror>0&&eye[1]>ground.level
+  const mirrorY=(site&&ground?.water?ground.level:null)??lights?.basin?.[1]??(site||zone?0:closestFloor(eye[1]-1.57).y)
   const x=norm(cross(front,up)),y=cross(x,front)
   const roomSun=zone===3?lights.sun:yardSun
   if(site||zone===3){
@@ -309,9 +331,10 @@ export async function createRenderer(canvas,progress,look){
   if(relight)levels.set(product(perspective(2.54,1,.095,19),view(lamp,[0,-1,0],[0,0,-1])),64)
   lastLamp=key
   if(torch)levels.set(product(perspective(1.175,1,.065,55),view(eye,front)),48)
+  const VP=product(steady,view(eye,front,up))
   function setup(name,cam=eye){
    const {l,sampler}=use(name)
-   gl.uniform1f(l.rainfall,rainfall)
+   gl.uniform1f(l.rainfall,rainfall);gl.uniform1f(l.frameIndex,frameIndex)
    gl.uniform1i(l.mapsReady,+mapsReady)
    gl.uniform1i(l.zone,zone);gl.uniform3fv(l.roomSun,roomSun)
    gl.uniform4fv(l.dayWindow,windowLight||[0,0,0,0])
@@ -326,13 +349,14 @@ export async function createRenderer(canvas,progress,look){
    gl.uniformMatrix4fv(l.lightVP,false,levels)
    gl.uniform2f(l.screen,w,h);gl.uniform2f(l.fov,fx,fy)
    gl.uniformMatrix3fv(l.axes,false,[...x,...y,...front])
-   sampler('maps',maps,A);sampler('horizon',horizon)
+   gl.uniform4fv(l.canopyFrame,ground.canopyFrame);gl.uniform4fv(l.shoreFrame,ground.shoreFrame);gl.uniform1i(l.mirrored,+mirrorsWater)
+   sampler('maps',maps,A);sampler('horizon',horizon);sampler('canopy',ground.canopy);sampler('shore',ground.shore)
    return {l,sampler}
   }
-  gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK)
+  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LESS);gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK)
   if(bake||torch||relight){
    const {l,sampler}=use('depth')
-   sampler('signs',signs)
+   sampler('signs',signs);sampler('shore',ground.shore);gl.uniform4fv(l.shoreFrame,ground.shoreFrame)
    gl.uniform1f(l.rainfall,rainfall);gl.uniform1f(l.time,time)
    gl.bindFramebuffer(FB,shadows);gl.viewport(0,0,shadowSize,shadowSize)
    gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.6,2)
@@ -342,22 +366,39 @@ export async function createRenderer(canvas,progress,look){
     gl.framebufferTextureLayer(FB,DEP,maps,0,i);gl.clear(gl.DEPTH_BUFFER_BIT)
     gl.uniformMatrix4fv(l.vp,false,levels.subarray(i*16,i*16+16))
     draw(scene,levels.subarray(i*16,i*16+16));draw(dynamic)
+    if(grove&&(i===1||i===2||i===3)){
+     const lvp=levels.slice(i*16,i*16+16),ix=Math.round(eye[0]/28)*28,iz=Math.round(eye[2]/28)*28
+     flora.draw(grove,{vp:lvp,eye:i===3?eye:[ix,0,iz],depth:true,range:i===2?null:i===3?40:150,distantOnly:i===2,sun:roomSun,setup:name=>{
+      const {l}=use(name);gl.uniform1f(l.rainfall,rainfall);gl.uniform1f(l.time,time);gl.uniformMatrix4fv(l.vp,false,lvp)
+      return {l,unit:0}
+     }})
+     use('depth')
+    }
    }
    gl.disable(gl.POLYGON_OFFSET_FILL);bake=false
   }
-  for(let i=site?0:1;i>=0;i--){
+  if(site)terrain.probe(eye,setup,vp=>draw(scene,vp))
+  for(let i=site?+mirrorsWater:1;i>=0;i--){
    const cam=eye.slice(),direction=front.slice()
    if(i){cam[1]=mirrorY*2-cam[1];direction[1]*=-1}
    const mat=product(proj,view(cam,direction,i?[-up[0],up[1],0]:up))
    if(i)for(let j=1;j<16;j+=4)mat[j]*=-1
+   bind(i?mirror:frame);gl.cullFace(i?gl.FRONT:gl.BACK)
+   // Open sky stays empty in the mirror. The water adds it with its own ripples.
+   if(i&&site)gl.clearColor(0,0,0,0);else gl.clearColor(.031,.046,.062,1)
+   gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
    const {l,sampler}=setup('material',cam)
    gl.uniformMatrix4fv(l.vp,false,mat);gl.uniform1i(l.reflected,i)
    sampler('albedo',loaded[0],A);sampler('details',loaded[1],A);sampler('roughness',loaded[2],A);sampler('signs',signs)
-   sampler('mirror',i?firstTarget.tex:mirror.tex)
-   bind(i?mirror:frame)
-   gl.cullFace(i?gl.FRONT:gl.BACK)
-   gl.clearColor(.031,.046,.062,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+   sampler('mirror',i?firstTarget.tex:mirror.tex);sampler('soil',terrain.soil.soil,A);sampler('soilNormals',terrain.soil.soilNormals,A)
    draw(scene,mat);draw(dynamic)
+   if(grove){
+    flora.draw(grove,{vp:mat,eye:cam,zoom:Math.min(1.25,zoom)*(i?.35:1),setup:name=>{
+     const {l}=setup(name,cam);gl.uniformMatrix4fv(l.vp,false,mat);gl.uniform1i(l.reflected,i)
+     return {l,unit:5}
+    }})
+   }
+   if(site&&!i)terrain.grass({vp:mat,eye,setup,late:era===2,zoom})
    if(zone===3){
     gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)
     gl.depthMask(false);draw(scene,mat,true)
@@ -401,14 +442,21 @@ export async function createRenderer(canvas,progress,look){
   gl.uniform1f(ad.l.dt,first?10:dt)
   full()
   first=false
-  bind(targets.next)
+  bind(targets.current)
   const {sampler,l}=setup('final')
   sampler('history',targets.previous.tex)
-  gl.uniform1f(l.blend,samples/(samples+1))
-  samples=Math.min(site&&rainfall>.04?1:era===1?3:10,samples+1)
+  gl.uniform1f(l.blend,0)
   sampler('frame',frame.tex);sampler('ztex',frame.depth);sampler('atmos',atmos.tex)
   sampler('soft',soft.tex);sampler('exposure',exposure[0].tex)
   full()
+  bind(targets.next)
+  const taa=setup('temporal')
+  taa.sampler('current',targets.current.tex);taa.sampler('history',targets.previous.tex);taa.sampler('ztex',frame.depth)
+  samples=Math.min(16,samples+1)
+  gl.uniform1i(taa.l.fresh,+(fresh||!lastVP));gl.uniform1f(taa.l.blend,Math.max(1/samples,.1))
+  gl.uniformMatrix4fv(taa.l.lastVP,false,lastVP||VP)
+  full()
+  lastVP=VP;fresh=false
   bind(null)
   const show=use('present')
   show.sampler('source',targets.next.tex)
@@ -424,16 +472,22 @@ export async function createRenderer(canvas,progress,look){
  const towns=new Map()
  let cached=false
  function world(build,city){
-   if(!cached)release(scene)
+   if(!cached){release(scene);flora.release(grove);terrain.release(ground)}
    cached=city!=null
    let item=towns.get(city)
    if(!item){
      const {batch,barriers,plots}=build()
-     item={parts:upload(batch,cached?320:24),barriers,plots}
+     item={parts:upload(batch,cached?320:24),flora:flora.upload(batch.flora),barriers,plots}
+     item.ground=terrain.survey(item.flora,batch.land)
      if(cached)towns.set(city,item)
    }
-   samples=0;scene=item.parts;bake=true
+   samples=0;fresh=true;scene=item.parts;grove=item.flora;ground=item.ground;terrain.reset();bake=true
    return item
  }
- return {render,world,resetExposure(){first=true;samples=0},doors(batch,settled){samples=0;release(dynamic);dynamic=upload(batch);if(settled)bake=true}}
+ /** Report the time since the last frame while someone walks outdoors. */
+ function pace(dt){
+  if(look.tier>=0||!grove||!governor.sample(dt))return
+  adopt();try{localStorage.setItem(key,JSON.stringify(governor.level))}catch{}
+ }
+ return {render,world,pace,quality,programs,stats:flora.stats,resetExposure(){first=true;fresh=true;samples=0},doors(batch,settled){release(dynamic);dynamic=upload(batch);if(settled)bake=true}}
 }

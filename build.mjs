@@ -3,6 +3,8 @@ import { readFileSync, readdirSync, writeFileSync, mkdirSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 import { panorama } from './src/sky.js'
 import { materials } from './src/textures.js'
+import { floraFiles } from './src/flora-gl.js'
+import { soilFiles } from './src/ground.js'
 const text=path=>readFileSync(path,'utf8').replace(/^\uFEFF/,'')
 const imports={},images={}
 for(const name of readdirSync('src').filter(name=>name.endsWith('.js'))){
@@ -13,7 +15,8 @@ for(const material of materials) for(const type of ['Diffuse','nor_gl','Rough'])
   const file=material+'_'+type+'.jpg'
   images[file]='data:image/jpeg;base64,'+readFileSync('assets/'+file).toString('base64')
 }
-// Lossless compression keeps the self-contained file under 50 MiB.
+for(const [,,name] of [...floraFiles,...soilFiles])images[name+'.jpg']='data:image/jpeg;base64,'+readFileSync('assets/'+name+'.jpg').toString('base64')
+// Lossless compression keeps the self-contained file well under GitHub's 100 MB limit.
 images['herringbone_parquet_Diffuse.jpg']='data:image/jpeg;base64,'+readFileSync('assets/herringbone_parquet_Diffuse.jpg').toString('base64')
 images[panorama]='data:application/gzip;base64,'+gzipSync(readFileSync('assets/'+panorama),{level:9}).toString('base64')
 const html=text('index.html')

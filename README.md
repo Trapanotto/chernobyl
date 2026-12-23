@@ -194,13 +194,13 @@ Der [Zentralplatz](dist/Zentralplatz.jpg), das Riesenrad, das Stadion und weiter
 
 ## Technik
 
-**Leistung** · Bei niedrigeren Bildraten kannst du unter **I** die Renderauflösung zunächst auf 75 % setzen. Das reduziert die Anzahl der Bildpunkte um etwa 44 %. Die Bedienelemente bleiben in voller Auflösung. Für feinere Kanten sind bis zu 125 % möglich. 100 % entspricht der Standardauflösung der Engine mit höchstens rund 2,41 Millionen Bildpunkten.
+**Leistung** · Unter **I** stehen die Detailstufen Automatisch, Niedrig, Mittel und Hoch. Automatisch beobachtet die Bildrate und passt Baumdetails, Gras, Wasserspiegelung und Auflösung an. Die gefundene Stufe bleibt im Browser gespeichert. Zusätzlich kannst du die Renderauflösung auf 75 % setzen. Das reduziert die Anzahl der Bildpunkte um etwa 44 %. Die Bedienelemente bleiben in voller Auflösung. Für feinere Kanten sind bis zu 125 % möglich. 100 % entspricht der Standardauflösung der Engine mit höchstens rund 2,41 Millionen Bildpunkten.
 
 Online lädt die Engine zuerst die Farbtexturen und den HDR-Himmel. Sobald du gehen kannst, folgen die Normalen- und Rauheitskarten mit bis zu drei parallelen Ladevorgängen. Bis dahin verwendet die Engine die Grundwerte der Materialien. Die Offline-Datei enthält alle Karten direkt.
 
 Die Engine fasst nahe Instanzen räumlich zusammen und prüft ihre Sichtbarkeit pro Kamera und Schattenkarte. Sie speichert die beiden statischen Varianten von Prypjat nach dem ersten Besuch im Grafikspeicher. Das beschleunigt die Rückkehr aus Innenräumen und den Zeitwechsel und belegt zusätzlichen Grafikspeicher. Hinter Karte und Hilfe wird die 3D-Ansicht auf höchstens acht Bilder pro Sekunde begrenzt. Im Zeitvergleich ruht die laufende 3D-Ansicht.
 
-Die eigene WebGL2-Engine verwendet instanzierte Geometrie, Materialien mit Normalen- und Rauheitskarten, Schattenkarten, eine Spiegelkamera für horizontale Flächen und eine Tiefenkarte für die Umgebungsverdeckung. Lichtstreuung und Rauch werden entlang des Sichtstrahls berechnet. Die Kamera passt die Belichtung anhand der Bildhelligkeit an. Die Bodycam sitzt auf 1,49 m, die Augenhöhe auf 1,65 m. Die Bodycam startet mit 29 % Objektiveffekt, 28 % Schrittbewegung und 14 % Bildkorn. In der intakten Halle fällt warmes Seitenlicht durch die hohen Fenster. Eine gerichtete Schattenkarte berücksichtigt dabei Maschinen, Stege und Einbauten. Die Lichtstimmung orientiert sich am [Afterlight-Rundgang](https://afterlight-piscine-des-ormes.openai.chatgpt.site/). Bei ruhiger Kamera werden versetzte Abtastungen über mehrere Bilder kombiniert. Der Ton wird mit Web Audio synthetisiert.
+Die eigene WebGL2-Engine verwendet instanzierte Geometrie, Materialien mit Normalen- und Rauheitskarten, Schattenkarten, eine Spiegelkamera für horizontale Flächen und eine Tiefenkarte für die Umgebungsverdeckung. Lichtstreuung und Rauch werden entlang des Sichtstrahls berechnet. Die Kamera passt die Belichtung anhand der Bildhelligkeit an. Die Bodycam sitzt auf 1,49 m, die Augenhöhe auf 1,65 m. Die Bodycam startet mit 29 % Objektiveffekt, 28 % Schrittbewegung und 14 % Bildkorn. In der intakten Halle fällt warmes Seitenlicht durch die hohen Fenster. Eine gerichtete Schattenkarte berücksichtigt dabei Maschinen, Stege und Einbauten. Die Lichtstimmung orientiert sich am [Afterlight-Rundgang](https://afterlight-piscine-des-ormes.openai.chatgpt.site/). Versetzte Abtastungen werden über mehrere Bilder kombiniert, auch beim Gehen und Umsehen. Dafür wird das vorige Bild anhand der Tiefe auf die neue Kameraposition übertragen. Der Ton wird mit Web Audio synthetisiert.
 
 - `src/survey.js` enthält die Maße, Planumrechnung und Ziele. `src/site.js` erzeugt das Außengelände. `src/map.js` und `src/evidence.js` zeigen Karte, Messung und Quellenlage. `src/minimap.js` zeichnet den drehbaren Ausschnitt zur Laufzeit.
 - `src/world.js` modelliert die Räume und Zeitstände. `src/geometry.js` erzeugt die Meshes und Instanzen.
@@ -217,6 +217,9 @@ Die eigene WebGL2-Engine verwendet instanzierte Geometrie, Materialien mit Norma
 - `src/town-plans.js` erzeugt die Modellgrundrisse, `src/homes.js` die Innenräume mit Treppen und Fenstern, `src/town-objects.js` die Einrichtung und `src/house-map.js` die Raumwahl.
 - `src/prypjat.js` baut die Stadt aus [den abgeleiteten Kartendaten](src/city-data.js) von © OpenStreetMap-Mitwirkenden ([ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)) auf.
 - `src/sky.js` dekodiert das HDR-Panorama für Außenlicht und Reflexionen.
+- `src/flora.js` lässt Bäume, Sträucher und Schilf aus Zahlenwerten wachsen. `src/flora-gl.js` und `src/nature-shaders.js` zeichnen sie je nach Entfernung als feines Modell, als einfaches Modell oder als vorab gerendertes Bild. `src/woodland.js` verteilt sie im Gelände.
+- `src/ground.js`, `src/ground-shaders.js`, `src/terrain.js` und `src/shoreline.js` erzeugen Gras, Laub, Moos, Ufer und Wasser. `src/quality.js` enthält die Detailstufen.
+- `tools/flora-bake.js` setzt aus gescannten Blättern die Zweige und Kräuter im Texturatlas zusammen.
 - `src/main.js` verbindet Eingabe, Szene, Ton und Bedienung.
 
 Für die Entwicklung genügt Node.js. `npm start` startet den lokalen Server auf dem in der Konsole genannten Port. Unter Windows öffnet `Start.cmd` die lokale Fassung im Browser. `npm test` prüft die Instanzdaten, Modellmaße, Kartenebenen und die Laufwege einschließlich Treppen und Brücken in allen drei Zeitständen. `npm run build` erzeugt die Offline-Datei neu. Es sind keine npm-Pakete erforderlich.
@@ -242,5 +245,7 @@ Die lokal mitgelieferten Texturkarten stammen von [Poly Haven](https://polyhaven
 - [concrete_floor_worn_02](https://polyhaven.com/a/concrete_floor_worn_02)
 - [concrete_tile_facade](https://polyhaven.com/a/concrete_tile_facade)
 - [sparse_grass](https://polyhaven.com/a/sparse_grass)
+
+Für Boden und Rinde kommen [leaves_forest_ground](https://polyhaven.com/a/leaves_forest_ground), [forrest_ground_01](https://polyhaven.com/a/forrest_ground_01) und [pine_bark](https://polyhaven.com/a/pine_bark) von Poly Haven hinzu. Die Birkenrinde nutzt [Bark012](https://ambientcg.com/a/Bark012) von [ambientCG](https://docs.ambientcg.com/license/), ebenfalls CC0. Die einzelnen Blattscans für die Zweige und Kräuter stehen in den [Quellen](SOURCES.md#pflanzen-und-wasser).
 
 Der fotografische Himmel [Evening Road 01 Pure Sky](https://polyhaven.com/a/evening_road_01_puresky) ist ein 2K-HDR-Panorama von Poly Haven unter CC0. Licht und Wetter sind künstlerisch gewählt.

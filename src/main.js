@@ -445,14 +445,17 @@ async function start(){
    else sound.ctx?.resume()
  })
  document.addEventListener('keyup',e=>keys.delete(e.code))
+ // Development hook (?lab): fixed viewpoints and time steps for image checks.
+ const lab=new URLSearchParams(location.search).has('lab')?globalThis.lab={renderer,look,arrival,jump,change,player:()=>player,view:null,step:0,walk:null,times:[]}:null
  let lastMapFrame=-Infinity
  function tick(now){
   if(dialog.open||archive.open){last=now;requestAnimationFrame(tick);return}
   // No active controls behind a modal. Only refresh the obscured view at 8 Hz.
   if((!map.hidden||!guide.hidden)&&now-lastMapFrame<125){requestAnimationFrame(tick);return}
   lastMapFrame=now
-  const dt=clamp((now-last)/1000,.0001,.08)
-  elapsed+=dt;last=now
+  const gap=(now-last)/1000,dt=clamp(gap,.0001,.08)
+  elapsed+=lab?.step||dt;last=now
+  if(lab)lab.times.push(now)
   const targetRain=weatherMode===2?clamp(.48+.73*Math.sin((elapsed-weatherAt)*.088),0,1):weatherMode
   rainfall+=(targetRain-rainfall)*(1-Math.exp(-dt*.91))
   if(rainfall<.001)rainfall=0
@@ -471,7 +474,7 @@ async function start(){
     change(era,false);note(floorTitle(home(),player.floor))
   }
   player.lean=(player.lean||0)*Math.exp(-dt*9)
-  const [eye,dir,roll=0]=viewpoint()
+  const [eye,dir,roll=0]=lab?.view?(([p,d,r])=>[p,d.map(v=>v/Math.hypot(...d)),r])(lab.view(elapsed)):viewpoint()
   sound.update(eye,dir,openAir(),rainfall)
   const name=locationName(player,era)
   const sector=indoors()||player.city?'PRYPJAT':player.plan!=null?(levels[player.plan].cells[0].x>0?'BLOCK 03 / 04':'BLOCK 04'):player.site?'GELÄNDE':player.x>690?'HAUPTEINGANG':player.x>410?'BLOCK 01':player.x>215?'BLOCK 02':player.x>80?'BLOCK 03':'BLOCK 04'
@@ -487,7 +490,9 @@ async function start(){
   $('#use').hidden=!(action||facing)||!guide.hidden||!map.hidden||!panel.hidden
   if(action||i>=0)$('#use span').textContent=action==='house'?nearbyHouse(player).title+' · Eintreten':action?actions[action]:target[i]?'Tür schließen':indoors()||player.plan!=null?'Tür öffnen':i===2?'Goldener Korridor':i===0?(player.z<22?'Zum Treppenhaus':'Zur Reaktorhalle'):'Tür öffnen'
   if(!mini.hidden&&map.hidden&&guide.hidden)updateMini(player,barriers,open,plots,era,now)
-  renderer.render(eye,dir,era,torch,elapsed,dt,look.bodycam,roll,openAir(),day,zone(),lights,rainfall,zoom)
+  if(map.hidden&&guide.hidden&&!lab?.hold)renderer.pace(gap)
+  if(lab)Object.assign(renderer.stats,{near:0,mid:0,far:0,calls:0})
+  renderer.render(eye,dir,era,torch,elapsed,lab?.step||dt,look.bodycam,roll,openAir(),day,zone(),lights,rainfall,zoom)
   requestAnimationFrame(tick)
  }
  tick(performance.now())

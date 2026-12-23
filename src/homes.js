@@ -5,7 +5,7 @@ import {hotelRoom} from './hotel-rooms.js'
 import {hotel,rooftop,square} from './polissya.js'
 import {Batch,surface as s,lit,tint} from './geometry.js'
 import {sin,cos,PI,rot,rng,norm,clamp} from './math.js'
-import {blocks,segments} from './prypjat.js'
+import {blocks,segments,cityBlocked} from './prypjat.js'
 import {roads} from './city-data.js'
 import {study,roomType,roomAt,visitHome} from './town-plans.js'
 import {bathhouse,learnerPool,showers} from './azure.js'
@@ -132,14 +132,9 @@ function district(b,m,f,late){
   for(let j=0;j<(late?710:320);j++){
     const X=x+(R()-.5)*263,Z=z+(R()-.5)*263,h=4+R()*(late?16:7)
     if(X>m.b.l-4&&X<m.b.r+4&&Z>m.b.t-4&&Z<m.b.b+4)continue
-    b.cyl(X,h*.34,Z,.133,h*.68,wood,undefined,'pipe')
-    for(let k=0;k<6;k++){
-      const turn=k*2.4+j*1.824
-      const xx=X+cos(turn)*h*.139,zz=Z+sin(turn)*h*.139
-      const y=h*(.48+.064*k)
-      if(Math.hypot(X-x,Z-z)<78)b.link([X,h*.27,Z],[xx,y,zz],.083,wood,0,'twig')
-      b.sign(xx,y,zz,h*(k<4?.53:.412),h*.539,28+(j+k)%4,rot(turn))
-    }
+    if(cityBlocked(null,X,Z,late?2:0))continue
+    const pick=(j*.618)%1
+    b.tree(late?pick<.5?'birch':pick<.76?'poplar':pick<.9?'pine':'maple':h<6.4?'young':'poplar',X,-.05,Z,h,{seed:j,autumn:late?.1+.8*((j*.377)%1):0,full:.85})
   }
  })
 }

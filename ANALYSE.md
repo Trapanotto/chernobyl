@@ -1,5 +1,23 @@
 # Rundgang durch Block 4 und Prypjat
 
+## Pflanzen, Wasser und Detailstufen
+
+Alle Bäume, Gräser und Ufer sind neu aufgebaut. 2019 stehen in der Stadt und im Umland rund 197.000 Bäume und Sträucher, 1986 rund 62.000. Hinzu kommt Schilf an den Ufern.
+
+| Zeit pro Bild bei 1920 × 1080 | Hoch | Mittel | Niedrig |
+| --- | ---: | ---: | ---: |
+| Hotelplatz 2019 | 8,2 ms | 6,0 ms | 4,7 ms |
+| Zentralplatz 2019 | 7,4 ms | 6,2 ms | 4,0 ms |
+| Riesenrad 2019 | 6,5 ms | 4,6 ms | 3,8 ms |
+| Dachterrasse 2019 | 6,1 ms | 9,0 ms | 5,1 ms |
+| Zentralplatz 1986 | 5,5 ms | 5,6 ms | 3,5 ms |
+
+Gemessen in Microsoft Edge auf einer GeForce RTX 3080, jeweils der schnellste von mehreren kurzen Durchgängen. Einzelne Werte schwanken um einige Millisekunden, deshalb liegt die Dachterrasse auf Mittel über Hoch. Integrierte Grafik wurde nicht gemessen.
+
+Das Flimmern wurde an aufeinanderfolgenden Bildern bei festem Zeitschritt geprüft. Am Riesenrad sprangen bei stehender Kamera anfangs 10,1 % der Bildpunkte deutlich, jetzt 0,03 %. Beim Gehen und Drehen enthält derselbe Wert auch echte Bewegung und eignet sich nicht als Maß für Flimmern.
+
+Der große Materialshader braucht beim ersten Start länger zum Übersetzen als vor dem Umbau, im direkten Vergleich etwa 1,5- bis 1,9-mal so lange. Je nach Auslastung der Grafikkarte waren das 16 bis 26 statt 8 bis 17 Sekunden. Danach nutzt der Browser seinen Zwischenspeicher.
+
 ## Freizeitpark Prypjat
 
 Der Park lässt sich an der untersten Gondel und auf der Fahrbahn aus der Sitzhöhe erkunden. Die Kollisionsprüfung verwendet dieselben lokalen Achsen wie das Modell. Die Spielfigur behält beim Einsteigen ihren letzten freien Standpunkt. Dadurch führen ein Zeitwechsel am Sitz und das anschließende Aussteigen wieder auf begehbaren Boden. Mit **Q** lassen sich die Maße, Quellen und Unsicherheiten vor Ort nachlesen.
@@ -92,7 +110,7 @@ Der Ortswechsel zeigt die Größe der Stadt. An einem Ort länger zu bleiben loh
 ## Was weiterhin auffällt
 
 - **Historische Genauigkeit** hat die höchste Priorität für den weiteren Ausbau. Ein öffentlich belegtes, raumweise abgeglichenes Gebäude würde die Aussagekraft stärker erhöhen als zusätzliche Varianten derselben Möbel. Für Lasurnyj fehlen bemaßte Bauzeichnungen für die Schräge, die Durchgänge und die Nebenräume. Das Lehrbecken ist modelliert, seine Lage und Größe bleiben offen.
-- **Grafik aus der Nähe** bleibt die größte optische Schwäche. Wiederholte Fassaden, kreuzweise dargestellte Baumkronen und vereinfachte Gegenstände sind sichtbar. Die Fensterblicke benutzen vereinfachte Außenmodelle. Innenräume und Straße werden getrennt geladen.
+- **Grafik aus der Nähe** bleibt die größte optische Schwäche. Wiederholte Fassaden und vereinfachte Gegenstände sind sichtbar. Ferne Bäume sind vorab gerenderte Ansichten und wirken aus erhöhter Position weicher als nahe. Die Fensterblicke benutzen vereinfachte Außenmodelle. Innenräume und Straße werden getrennt geladen.
 - **Langzeitmotivation** lässt sich erst durch Tests mit Menschen einschätzen. Beobachten würde ich, ob neue Besucher ohne Anleitung einen Raum finden, den Vergleich entdecken und ein zweites Motiv selbst wählen.
 - **Gerätevielfalt** bleibt ungeprüft. Die Einstellmöglichkeit für die Auflösung hilft bei hoher Pixelbelastung. Das Laden der Texturen und der Speicherbedarf der Stadt bleiben auch bei 75 % relevant. Maus, Tastatur und ein WebGL2-fähiger Desktop-Browser sind weiterhin vorgesehen.
 

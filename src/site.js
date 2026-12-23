@@ -1,6 +1,8 @@
 import {Batch,surface as s,tint,lit} from './geometry.js'
 import {PI,TAU,rng,sin,cos,rot} from './math.js'
 import {dimensions,west,east,front,back,deck,northEntrance,annexes,roads,waters} from './survey.js'
+import {banks} from './shoreline.js'
+import {plantSite} from './woodland.js'
 const H=PI/2, north=rot(PI), right=rot(H), left=rot(-H), horiz=rot(0,0,H)
 const ivory=s(0xd4d3c5,0,.75,.04,.103), grey=s(0x999b96,0,.76,.07,.13), base=s(0x756f65,11,.79,.05,.092)
 const dark=s(0x41484b,9,.53,.48,.27),black=s(0x24292c,2,.57,.44,.42),steel=s(0x858d8e,2,.42,.61,.5)
@@ -9,6 +11,8 @@ const green=s(0x58726a,3,.56,.18,.42)
 const floor=s(0x7c8581,1,.44,.33,.19),asphalt=s(0x555350,6,.78,.05,.115),paint=s(0xe0d9bc,3,.53,.12,.41)
 const ribbed=s(0xa6b2b7,13,.47,.42,1),windowBand=s(0x354753,14,.24,.53,1),water=s(0x274549,15,.21,.33,1)
 const lawn=s(0x6a7041,10,.96,0,.089),rust=s(0x794634,4,.8,.22,.12)
+const slabs=s(0xa5a094,12,.86,.03,.31)
+const railing=s(0x8f9593,3,.5,.25,.12)
 const tube='tube',rod='pipe'
 export function buildSite(era){
  const b=new Batch(),B=b.box.bind(b),C=b.cyl.bind(b),S=b.sign.bind(b),L=b.link.bind(b),G=b.group.bind(b),W=b.wire.bind(b)
@@ -33,7 +37,7 @@ export function buildSite(era){
   return false
  }
  // A road grid shared with the site map. Breaks in the quays are road bridges.
- B(920,-.87,174,3360,1.63,1820,lawn)
+ B(920,-.87,174,9800,1.63,9800,lawn)
  for(const [i,[x1,z1,x2,z2]] of roads.entries()){
    const along=x1===x2,n=Math.hypot(x1-x2,z1-z2),w=i===2||i===6?14.4:10.4
    G((x1+x2)/2,0,(z1+z2)/2,rot(along?H:0),()=>{
@@ -42,9 +46,13 @@ export function buildSite(era){
     for(let u=3;u<n;u+=8)B(u-n/2,.029,0,3.57,.013,.106,paint)
    })
  }
+ const outlines=waters.map(([x,z,w,d])=>[x-w/2,z-d/2,x+w/2,z-d/2,x+w/2,z+d/2,x-w/2,z+d/2])
+ b.land={level:-1.6,water:outlines,frame:[-620,-1000,3080,3080]}
  for(let i=0;i<waters.length;i++){
    const [x,z,w,d]=waters[i]
-   B(x,-.022,z,w,.035,d,water)
+   B(x,-1.62,z,w,.035,d,water)
+   // The canals and the cooling pond are lined with sloping concrete slabs.
+   banks(b,outlines[i],[[0,-.05],[.5,-.09],[3.3,-1.85],[5.4,-3.1]],slabs,{step:6,uneven:.03})
    if(i===3||i===4)continue
    const along=w<d,n=along?d:w,k=(along?w:d)*.5
    G(x,0,z,rot(along?H:0),()=>{
@@ -54,8 +62,8 @@ export function buildSite(era){
        if(i===0&&Math.abs(x+u-792)<10||i===1&&Math.abs(z-u-134)<10)continue
        B(u,.14,f*(k+.36),5.96,.41,.74,grey)
        if(i>1)continue
-       for(let y of [.71,1.3])B(u,y,f*(k+.36),6,.065,.065,steel)
-       for(let j2 of [-1.5,1.5])B(u+j2,.74,f*(k+.36),.072,1.21,.069,steel)
+       for(let y of [.71,1.3])B(u,y,f*(k+.36),6,.05,.05,railing)
+       for(let j2 of [-1.5,1.5])B(u+j2,.74,f*(k+.36),.06,1.21,.06,railing)
      }
     }
    })
@@ -558,12 +566,8 @@ export function buildSite(era){
  }
  // Peripheral woodland, birches along the canals and occasional clusters on the hardstand.
  function tree(x,z,h){
-   C(x,h*.4,z,.168,h*.8,dark,undefined,rod)
-   for(let i=0;i<4;i++){
-    const a=i*H+range(-.4,.4)
-    S(x,h*.69,z,h*.88,h*.97,28+i,rot(a,range(-.24,.24),.05))
-    S(x+cos(a)*h*.18,h*.53,z+sin(a)*h*.18,h*.72,h*.83,31-i,rot(a+.6,-.07))
-   }
+   const q=rnd(),autumn=late?.1+.75*rnd():0
+   b.tree(h<5.6?'young':q<.38?'pine':q<.8?'birch':'poplar',x,-.1,z,h,{seed:q*91,autumn,full:.8+.2*rnd()})
  }
  for(let i=0;i<520;i++){
   const x=range(-406,2370)
@@ -589,6 +593,7 @@ export function buildSite(era){
    B(x,.89,z,range(2,6),range(1,3.6),range(2,5),j%2?rust:base,rot(rnd()*.53))
  }
  for(let i=0;i<120;i++)tree(range(1040,1490),range(-242,59),range(5,18))
+ plantSite(b,late,waters)
  return {batch:b,barriers:{blocked},plots}
 }
 

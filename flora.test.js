@@ -1,0 +1,67 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {existsSync} from 'node:fs'
+import {species,models,grow,kinds,STRIDE,INSTANCE} from './src/flora.js'
+import {floraFiles} from './src/flora-gl.js'
+import {shoreField,soilFiles} from './src/ground.js'
+import {tiers,ladder,createGovernor} from './src/quality.js'
+import {buildCity,houses,inside} from './src/prypjat.js'
+import {buildSite} from './src/site.js'
+
+function each({data},fn){for(let i=0;i<data.length;i+=INSTANCE)fn(data[i+11],data[i],data[i+1],data[i+2],data[i+3]*species[data[i+11]].height)}
+
+test('Every plant model is finite, reaches its stated height and grows the same way twice',()=>{
+ models().forEach((m,i)=>{
+  for(const mesh of [m.near,m.mid]){
+   assert.equal(mesh.length%(3*STRIDE),0)
+   assert.ok(mesh.every(Number.isFinite),species[i].name)
+  }
+  assert.ok(m.mid.length<m.near.length*.75,species[i].name+' needs a lighter mesh for the middle distance')
+  if(!species[i].reeds){
+   let top=0;for(let k=1;k<m.near.length;k+=STRIDE)top=Math.max(top,m.near[k])
+   assert.ok(Math.abs(top-species[i].height)<.01,species[i].name+' '+top)
+  }
+ })
+ assert.deepEqual(grow(species[0]).near,models()[0].near)
+ for(const list of Object.values(kinds))for(const k of list)assert.ok(species[k])
+})
+test('All scanned and baked plant textures are present',()=>{
+ for(const [,,name] of [...floraFiles,...soilFiles])assert.ok(existsSync('assets/'+name+'.jpg'),name)
+})
+test('The shore distance is positive over water, negative on land and exact in metres',()=>{
+ const f=shoreField([[20,20,80,20,80,80,20,80]],100,[0,0,100,100]),at=(x,z)=>f[z*100+x]
+ assert.ok(Math.abs(at(30,50)-10.5)<1e-4)
+ assert.ok(Math.abs(at(10,50)+9.5)<1e-4)
+ assert.ok(at(50,50)>29&&at(2,2)<-20)
+})
+for(const era of [0,2])test('Trees keep clear of houses and of the river, phase '+era,()=>{
+ const {batch}=buildCity(era),late=era===2,field=shoreField(batch.land.water,600,batch.land.frame),[l,t,w,h]=batch.land.frame
+ let trees=0,wet=0,indoors=0
+ const cells=new Map(),key=(x,z)=>Math.floor(x/60)+','+Math.floor(z/60)
+ for(const b of houses)for(let x=b.l-60;x<b.r+60;x+=60)for(let z=b.t-60;z<b.b+60;z+=60){const k=key(x,z);(cells.get(k)||cells.set(k,new Set()).get(k)).add(b)}
+ each(batch.flora,(kind,x,y,z,height)=>{
+  assert.ok([x,y,z,height].every(Number.isFinite)&&height>0)
+  if(kinds.reed.includes(kind))return
+  trees++
+  const i=Math.floor((x-l)/w*600),j=Math.floor((z-t)/h*600)
+  if(i>=0&&j>=0&&i<600&&j<600&&field[j*600+i]>4)wet++
+  for(const b of cells.get(key(x,z))||[])if(inside(b,x,z)){indoors++;break}
+ })
+ assert.equal(wet,0);assert.equal(indoors,0)
+ assert.ok(late?trees>120000:trees>40000&&trees<90000,String(trees))
+})
+test('The plant grounds have woods on the horizon but none on the open yards',()=>{
+ const {batch}=buildSite(2);let far=0,yard=0
+ each(batch.flora,(kind,x,y,z)=>{if(Math.hypot(x-600,z-150)>1500)far++;if(x>-100&&x<760&&z>-60&&z<60)yard++})
+ assert.ok(far>5000,String(far));assert.equal(yard,0)
+})
+test('The governor lowers detail when slow, recovers when fast and never flips back and forth',()=>{
+ const run=(g,ms,seconds)=>{let changes=0;for(let t=0;t<seconds;t+=ms/1000)if(g.sample(ms/1000))changes++;return changes}
+ const slow=createGovernor(6);run(slow,30,60);assert.equal(slow.level,0)
+ const fast=createGovernor(2);run(fast,16.7,60);assert.equal(fast.level,ladder.length-1)
+ const mixed=createGovernor(5);let last=mixed.level,ups=0
+ for(let i=0;i<12000;i++){mixed.sample(mixed.level>4?.03:.0167);if(mixed.level>last)ups++;last=mixed.level}
+ assert.equal(mixed.level,4);assert.ok(ups<=1)
+ const paused=createGovernor(6);assert.equal(run(paused,2000,200),0)
+ for(const [tier,scale] of ladder)assert.ok(tiers[tier]&&scale>.5&&scale<=1)
+})

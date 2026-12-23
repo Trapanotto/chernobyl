@@ -1,5 +1,5 @@
 // Defaults are specific to this scene. All relative strengths are linear.
-export const defaults=Object.freeze({bodycam:true,lens:.29,motion:.28,grain:.14,ev:0,sun:1,shafts:.87,bounce:1,glow:.73,scale:1})
+export const defaults=Object.freeze({bodycam:true,lens:.29,motion:.28,grain:.14,ev:0,sun:1,shafts:.87,bounce:1,glow:.73,scale:1,tier:-1})
 export const controls=[
  ['scale','Renderauflösung',.6,1.25,.05],
  ['ev','Belichtung',-1.5,1.5,.05],
@@ -14,6 +14,7 @@ export const controls=[
 export function getSettings(values={}){
  const out={...defaults}
  if(typeof values?.bodycam==='boolean')out.bodycam=values.bodycam
+ if([-1,0,1,2].includes(values?.tier))out.tier=values.tier
  for(const [k,,min,max] of controls)if(Number.isFinite(values?.[k]))out[k]=Math.max(min,Math.min(max,values[k]))
  return out
 }
@@ -25,12 +26,14 @@ export function setupOptics(node){
  node.innerHTML='<div class="title"><b>KAMERA &amp; LICHT</b><button aria-label="Schließen" id="closeLight">×</button></div>'+
   '<div class="modes" role="group" aria-label="Kameramodus"><button id="lensMode">Dezente Bodycam</button><button id="eyeMode">Augenhöhe</button></div>'+
   '<div class="modes" role="group" aria-label="Außenwetter (Z)"><button data-weather aria-pressed="true">Trocken</button><button data-weather>Regen</button><button data-weather>Wechselnd</button></div>'+
+  '<div class="modes" role="group" aria-label="Detailgrad">'+['Automatisch','Niedrig','Mittel','Hoch'].map((n,i)=>'<button data-tier="'+(i-1)+'">'+n+'</button>').join('')+'</div>'+
   controls.map(([k,label,min,max,step])=>'<label for="opt-'+k+'">'+label+'<output></output><input type="range" id="opt-'+k+'" min="'+min+'" max="'+max+'" step="'+step+'"></label>').join('')+
-  '<small>75 % entlastet die Grafikkarte. Über 100 % verfeinert Kanten. Objektiv und Korn aktivieren die Bodycam.</small><div class="actions"><button id="resetLook">Zurücksetzen</button><button id="backToView">Weitergehen</button></div>'
+  '<small>Automatisch passt Pflanzen, Spiegelungen und Auflösung an die Bildrate an. Über 100 % verfeinert Kanten. Objektiv und Korn aktivieren die Bodycam.</small><div class="actions"><button id="resetLook">Zurücksetzen</button><button id="backToView">Weitergehen</button></div>'
  function save(){try{localStorage.setItem(key,JSON.stringify(look))}catch{}}
  function sync(){
   node.querySelector('#lensMode').setAttribute('aria-pressed',look.bodycam)
   node.querySelector('#eyeMode').setAttribute('aria-pressed',!look.bodycam)
+  node.querySelectorAll('[data-tier]').forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.tier)===look.tier))
   for(const [k] of controls){
     const input=node.querySelector('#opt-'+k)
     input.value=look[k]
@@ -44,6 +47,7 @@ export function setupOptics(node){
     sync();save()
   }
  }
+ node.querySelectorAll('[data-tier]').forEach(b=>b.onclick=()=>{look.tier=Number(b.dataset.tier);sync();save()})
  function setCamera(enabled){look.bodycam=enabled;sync();save()}
  node.querySelector('#lensMode').onclick=()=>setCamera(true)
  node.querySelector('#eyeMode').onclick=()=>setCamera(false)
