@@ -143,7 +143,14 @@ void main(){
    }
    c=lit;
  }
- vec4 fog=texture(atmos,uv)*.4;for(int i=0;i<4;i++)fog+=texture(atmos,uv+(vec2(i&1,i>>1)*2.-1.)*1.6/screen)*.15;
+ // Smoke and haze are computed at quarter size. Prefer samples at a similar distance,
+ // or bright seams of sky appear around everything in front of the smoke.
+ vec4 fog=vec4(0.);float share9=0.;vec2 low=vec2(textureSize(atmos,0)),spot=uv*low-.5,base9=floor(spot+.5);
+ for(int j=-1;j<2;j++)for(int i=-1;i<2;i++){
+   vec2 q=clamp(base9+vec2(i,j),vec2(0.),low-1.),e=q-spot;float zq=min(depthAt(textureLod(ztex,(q+.5)/low,0.).r),900.),zz=min(z,900.);
+   float w=exp(-dot(e,e)*1.1)/(.004+abs(zq-zz)/zz);fog+=w*texelFetch(atmos,ivec2(q),0);share9+=w;
+ }
+ fog/=share9;
  c=c*fog.a+fog.rgb;
  vec3 P=eye+d*(open?4000.:z)/max(.05,dot(d,front));vec4 h=lastVP*vec4(P,1.);
  vec2 moved=h.w>0.?uv-(h.xy/h.w*.5+.5):vec2(0.);

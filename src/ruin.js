@@ -17,17 +17,15 @@ const jag=(x,y)=>{const a=x+.6*noise(x*1.7,y),b=y+.6*noise(y*1.7,x+9);return .62
 export const crater=[8,30,-2]
 
 /**
- * Plate cut from a field: solid where field(u,v) is positive. Broken outlines follow the
- * contour of the field, and their faces are marked as fractures in the first texture coordinate.
+ * Plate made of cells between the grid lines us and vs. solid(i,j,u,v) answers for one cell:
+ * 0 empty, 1 whole, or a list of straight cuts {u,v,a,b}, each keeping the side its normal (a,b)
+ * points to. Straight cuts per cell give the angular breaks of concrete and cladding. Fracture
+ * faces are marked in the first texture coordinate, cast edges and joints are not.
  */
-function plate(out,{o,U,V,w,h,t,size=.5,field,clean=()=>false,broken=null}){
- const N=cross(U,V),nx=Math.max(1,Math.round(w/size)),ny=Math.max(1,Math.round(h/size)),dx=w/nx,dy=h/ny
+function plate(out,{o,U,V,t,us,vs,solid,hole=()=>false,cast=false,broken=null}){
+ const N=cross(U,V),nx=us.length-1,ny=vs.length-1
  const at=(u,v,k)=>[0,1,2].map(i=>o[i]+U[i]*u+V[i]*v+N[i]*k*t/2)
  const put=(p,n,tan,f)=>out.push(...p,...n,...tan,f,1)
- const face=(pts,k)=>{
-  const n=mul(N,k)
-  for(let i=1;i<pts.length-1;i++)for(const q of k>0?[pts[0],pts[i],pts[i+1]]:[pts[0],pts[i+1],pts[i]])put(at(q[0],q[1],k),n,U,0)
- }
  function side(a,b,f){
   // The solid lies to the left of a → b.
   const d=norm([b[0]-a[0],b[1]-a[1],0]),n=add(mul(U,d[1]),mul(V,-d[0])),T=add(mul(U,d[0]),mul(V,d[1]))
@@ -36,36 +34,80 @@ function plate(out,{o,U,V,w,h,t,size=.5,field,clean=()=>false,broken=null}){
    const P=(q,k)=>k?at(q[0],q[1],k):m(q),quad=[P(a,k),P(b,k),P(b,l),P(a,l)],g=norm(add(n,mul(N,f?(k+l)*.5*bulge/(t/2+.01):0)))
    for(const i of [0,1,2,0,2,3])put(quad[i],g,T,f)
   }
+  if(f&&broken)broken(at((a[0]+b[0])/2,(a[1]+b[1])/2,0),n)
  }
- const val=Array.from({length:ny+1},(_,j)=>Float32Array.from({length:nx+1},(_,i)=>field(i*dx,j*dy)))
- for(let j=0;j<ny;j++){
-  let run=-1
-  const flush=i=>{if(run>=0)for(const k of [1,-1])face([[run*dx,j*dy],[i*dx,j*dy],[i*dx,j*dy+dy],[run*dx,j*dy+dy]],k);run=-1}
-  for(let i=0;i<nx;i++){
-   const c=[[i,j],[i+1,j],[i+1,j+1],[i,j+1]],f=c.map(([a,b])=>val[b][a]),full=f.every(v=>v>0)
-   for(const [k,edge] of [[0,j===0],[1,i===nx-1],[2,j===ny-1],[3,i===0]]){
-    const a=k,b=(k+1)%4
-    if(edge&&f[a]>0&&f[b]>0)side([c[a][0]*dx,c[a][1]*dy],[c[b][0]*dx,c[b][1]*dy],0)
-   }
-   if(full){if(run<0)run=i;continue}
-   flush(i)
-   if(f.every(v=>v<=0))continue
-   const poly=[],cuts=[]
-   for(let k=0;k<4;k++){
-    const l=(k+1)%4,a=f[k],b=f[l]
-    if(a>0)poly.push([c[k][0]*dx,c[k][1]*dy])
-    if(a>0!==b>0){const r=a/(a-b),p=[mix(c[k][0],c[l][0],r)*dx,mix(c[k][1],c[l][1],r)*dy];poly.push(p);cuts.push([p,a>0])}
-   }
-   if(poly.length>2)for(const k of [1,-1])face(poly,k)
-   if(cuts.length===2){
-    const [p,q]=cuts[0][1]?[cuts[0][0],cuts[1][0]]:[cuts[1][0],cuts[0][0]],m=[(p[0]+q[0])/2,(p[1]+q[1])/2],f=clean(...m)?0:1
-    if(Math.hypot(p[0]-q[0],p[1]-q[1])<1e-4)continue
-    side(p,q,f)
-    if(f&&broken){const d=norm([q[0]-p[0],q[1]-p[1],0]);broken(at(...m,0),add(mul(U,d[1]),mul(V,-d[0])))}
+ // Each point carries the edge that starts there: 0-3 are the cell borders, 4 is a fracture.
+ function clip(poly,{u,v,a,b}){
+  const res=[],g=p=>(p[0]-u)*a+(p[1]-v)*b
+  for(let i=0;i<poly.length;i++){
+   const p=poly[i],q=poly[(i+1)%poly.length],x=g(p),y=g(q)
+   if(x>0)res.push(p)
+   if(x>0!==y>0){const r=x/(x-y);res.push([mix(p[0],q[0],r),mix(p[1],q[1],r),x>0?4:p[2]])}
+  }
+  return res
+ }
+ const cells=[]
+ for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
+  const c=solid(i,j,(us[i]+us[i+1])/2,(vs[j]+vs[j+1])/2)
+  if(!c){cells.push(null);continue}
+  let poly=[[us[i],vs[j],0],[us[i+1],vs[j],1],[us[i+1],vs[j+1],2],[us[i],vs[j+1],3]]
+  for(const k of c===1?[]:c)poly=clip(poly,k)
+  cells.push(poly.length<3?null:{poly,whole:poly.length===4&&poly.every((p,k)=>p[2]===k)})
+ }
+ // Only the largest connected part stays up. Pieces without any hold have fallen.
+ const share=(c,k)=>c.poly.reduce((a,p,i)=>{const q=c.poly[(i+1)%c.poly.length];return p[2]===k?a+Math.hypot(q[0]-p[0],q[1]-p[1]):a},0)
+ const seen=new Uint8Array(cells.length);let best=[]
+ for(let s=0;s<cells.length;s++){
+  if(!cells[s]||seen[s])continue
+  const part=[s];seen[s]=1
+  for(let m=0;m<part.length;m++){
+   const a=part[m],i=a%nx,j=(a-i)/nx
+   for(const [k,x,y] of [[0,0,-1],[1,1,0],[2,0,1],[3,-1,0]]){
+    const b=(j+y)*nx+i+x
+    if(i+x<0||i+x>=nx||j+y<0||j+y>=ny||!cells[b]||seen[b]||share(cells[a],k)<.12||share(cells[b],(k+2)%4)<.12)continue
+    seen[b]=1;part.push(b)
    }
   }
-  flush(nx)
+  if(part.length>best.length)best=part
  }
+ const kept=new Set(best);for(let s=0;s<cells.length;s++)if(!kept.has(s))cells[s]=null
+ for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
+  const c=cells[j*nx+i];if(!c)continue
+  // Whole cells in a row share one pair of faces.
+  let last=i;if(c.whole&&!(i&&cells[j*nx+i-1]?.whole)){while(last+1<nx&&cells[j*nx+last+1]?.whole)last++}else if(c.whole)last=-1
+  let pts=c.poly
+  if(!c.whole){
+   // Long fractures are chipped along their length.
+   pts=[]
+   for(let k=0;k<c.poly.length;k++){
+    const p=c.poly[k],q=c.poly[(k+1)%c.poly.length],l=Math.hypot(q[0]-p[0],q[1]-p[1]);pts.push(p)
+    if(p[2]!==4||l<.5)continue
+    const n=Math.min(6,Math.ceil(l/.42))
+    for(let m=1;m<n;m++){const r=(m+.5*(cell(p[0]*7+m,p[1]*5)-.5))/n,h=.2*(cell(p[0]*3+m*5,p[1]*11)-.5);pts.push([mix(p[0],q[0],r)-(q[1]-p[1])/l*h,mix(p[1],q[1],r)+(q[0]-p[0])/l*h,4])}
+   }
+  }
+  const mid=[0,1].map(k=>pts.reduce((a,p)=>a+p[k],0)/pts.length)
+  for(let k=0;k<pts.length;k++){
+   const p=pts[k],q=pts[(k+1)%pts.length]
+   if(!c.whole||last>=0&&k<2)for(const f of [1,-1]){
+    const tri=c.whole?[[0,1,2],[0,2,3]][k].map(i=>[i===1||i===2?us[last+1]:pts[i][0],pts[i][1]]):[mid,p,q],n=mul(N,f)
+    for(const v of f>0?tri:[tri[0],tri[2],tri[1]])put(at(v[0],v[1],f),n,U,0)
+   }
+   if(Math.hypot(p[0]-q[0],p[1]-q[1])<1e-3)continue
+   if(p[2]===4){side(p,q,1);continue}
+   const [x,y]=[[0,-1],[1,0],[0,1],[-1,0]][p[2]],a=i+x,b=j+y,border=a<0||b<0||a>=nx||b>=ny,next=border?null:cells[b*nx+a]
+   if(!next?.whole)side(p,q,cast||border||hole((us[a]+us[a+1])/2,(vs[b]+vs[b+1])/2)?0:1)
+  }
+ }
+}
+/** Straight cut along the zero line of a field near (u,v), turned and shifted a little. */
+function crack(f,u,v,turn=0,shift=0){
+ const e=.15,x=(f(u+e,v)-f(u-e,v))/(2*e),y=(f(u,v+e)-f(u,v-e))/(2*e),n=x*x+y*y||1,d=(f(u,v)+shift)/n,c=cos(turn),z=sin(turn),l=Math.sqrt(n)
+ return {u:u-x*d,v:v-y*d,a:(x*c-y*z)/l,b:(x*z+y*c)/l}
+}
+const lines=(w,size,extra=[])=>{
+ const n=Math.max(1,Math.round(w/size)),all=[...Array.from({length:n+1},(_,i)=>i===n?w:i*(w/n)),...extra.filter(v=>v>0&&v<w)].sort((a,b)=>a-b)
+ return all.filter((v,i)=>!i||v-all[i-1]>.02)
 }
 
 /** Unit parts for the rubble. Texture x marks fractures. */
@@ -74,8 +116,12 @@ export function ruinMeshes(shapes){
  // Precast slabs with three cast edges and one torn one.
  for(let k=0;k<5;k++){
   const out=[]
-  plate(out,{o:[-.5,0,.5],U:X,V:[0,0,-1],w:1,h:1,t:1,size:1/7,
-   field:(u,v)=>Math.min(.82-.22*(k%3)*Math.abs(v-.4)+.42*jag(v*3+k*9,k*3.7)-u,k>2?1.2-u*.5-v*.75+.42*jag(u*3+k,9):1),clean:()=>false})
+  const torn=(u,v)=>.82-.22*(k%3)*Math.abs(v-.4)-u,corner=(u,v)=>1.2-u*.5-v*.75
+  plate(out,{o:[-.5,0,.5],U:X,V:[0,0,-1],t:1,us:[0,1],vs:[0,.21+.03*k,.45,.72-.04*k,1],cast:true,solid:(i,j,u,v)=>{
+   const r=cell(k*7,j*3),cuts=[crack(torn,.7,v,1.3*(r-.5),.3*(cell(j,k*5)-.5))]
+   if(k>2)cuts.push(crack(corner,.8,v,.5*(r-.5)))
+   return cuts
+  }})
   shapes['slab'+k]=out
  }
  // Lumps: a cube cut by random planes, then roughened.
@@ -161,7 +207,7 @@ export function heap(x,z){
 }
 
 export function buildRuin(b,obstacle){
- const rnd=rng(260486),range=(a,c)=>a+(c-a)*rnd(),pick=a=>a[Math.floor(rnd()*a.length)]
+ const chip=rng(4861),rnd=rng(260486),range=(a,c)=>a+(c-a)*rnd(),pick=a=>a[Math.floor(rnd()*a.length)]
  const M=b.shape.bind(b),L=b.link.bind(b),W=b.wire.bind(b)
  // Kind 49 is baked in metres, kind 50 is loose rubble. The last value is the ambient light that reaches it.
  const white=s(0xd6d6cf,49,.72,0),raw=s(0xa3a19a,49,.86,0),dustHeap=s(0x96948d,49,.95,0)
@@ -175,27 +221,43 @@ export function buildRuin(b,obstacle){
   const y=norm(add(d,[range(-.35,.35),range(-.5,.25),range(-.35,.35)])),x=norm(cross(y,[rnd()-.5,.1,rnd()-.5]))
   M('rebar'+Math.floor(rnd()*4),...p,len,len,len,bar,[x,y,cross(x,y)])
  }
- const fringe=(chance,len=1.3)=>(p,d)=>{if(rnd()<chance)for(let i=rnd()<.4?2:1;i--;)rebar(add(p,[range(-.2,.2),range(-.1,.1),range(-.2,.2)]),d,range(.4,1)*len)}
+ const fringe=(chance,len=1.3)=>(p,d)=>{if(chip()<chance)for(let i=chip()<.4?2:1;i--;)rebar(add(p,[range(-.2,.2),range(-.1,.1),range(-.2,.2)]),d,range(.4,1)*len)}
  /** Upright wall from (x0,z0) to (x1,z1). top(u) is its broken crest; holes are openings [u,v,w,h]. */
  function wall(out,x0,z0,x1,z1,y0,y1,t,{top=()=>99,holes=[],left=-9,right=1e3,bite=[],size=.5,chance=.16}={}){
-  const w=Math.hypot(x1-x0,z1-z0),U=[(x1-x0)/w,0,(z1-z0)/w]
-  const open=(u,v)=>Math.max(-9,...holes.map(([a,c,p,q])=>Math.min(u-a,a+p-u,v-c,c+q-v)))
-  plate(out,{o:[x0,y0,z0],U,V:[0,1,0],w,h:y1-y0,t,size,clean:(u,v)=>Math.abs(open(u,v))<.12,broken:fringe(chance),
-   field:(u,v)=>{
-    // Cladding tears along its panel joints, cast concrete breaks anywhere.
-    const tear=(u,v,j)=>{let f=Math.min(top(u)-y0-v+j,u-left+j,right-u+j);for(const [a,c,r] of bite)f=Math.min(f,Math.hypot(u-a,(v-c)*1.1)-r+1.6*j);return f}
-    let f=tear(u,v,1.7*jag(u*.62+x0,v*.62+z0))
-    if(out===facade){
-     const a=Math.floor(u/3),c=Math.floor(v/1.5),r=cell(a+x0*3,c+z0),q=tear(a*3+1.5,c*1.5+.75,4.4*(r-.5)),e=Math.min(u-a*3,a*3+3-u,v-c*1.5,c*1.5+1.5-v)
-     // Some panels were blown out on their own, mostly high up.
-     const lost=q<=0||y0+v>9&&r>.988-.12*step(18,40,y0+v)
-     f=(lost?-.25:.25)+.16*jag(u*1.6+x0,v*1.6)
-    }
-    return Math.min(f,-open(u,v))
-   }})
+  const w=Math.hypot(x1-x0,z1-z0),h=y1-y0,U=[(x1-x0)/w,0,(z1-z0)/w],panels=out===facade
+  const hole=(u,v)=>holes.some(([a,c,p,q])=>u>a&&u<a+p&&v>c&&v<c+q)
+  const tear=(u,v)=>{let f=Math.min(top(u)-y0-v,u-left,right-u);for(const [a,c,r] of bite)f=Math.min(f,Math.hypot(u-a,(v-c)*1.1)-r);return f}
+  const X=holes.flatMap(([a,,p])=>[a,a+p]),Y=holes.flatMap(([,c,,q])=>[c,c+q])
+  // Cladding is hung in panels of 3 × 1.5 m, cast concrete breaks into smaller pieces.
+  const grid=(w,p)=>Array.from({length:Math.ceil(w/p)-1},(_,i)=>(i+1)*p)
+  const us=lines(w,panels?w:size*2.2,panels?[...X,...grid(w,3)]:X),vs=lines(h,panels?h:size*1.7,panels?[...Y,...grid(h,1.5)]:Y)
+  plate(out,{o:[x0,y0,z0],U,V:[0,1,0],t,us,vs,hole,cast:false,broken:fringe(panels?chance*.6:chance),solid:(i,j,u,v)=>{
+   if(hole(u,v))return 0
+   if(!panels){
+    const r=cell(i+x0,j+z0*3),q=tear(u,v)+1.1*(r-.5)
+    return q>1.3?1:q<-1.3?0:[crack(tear,u,v,1.5*(cell(j+x0,i+z0)-.5),1.1*(r-.5))]
+   }
+   const a=Math.floor(u/3),c=Math.floor(v/1.5),cu=a*3+1.5,cv=c*1.5+.75,r=cell(a+x0*3,c+z0),k=cell(a*3+z0,c*5+x0),q=tear(cu,cv)+3.6*(r-.5)
+   // Some panels were blown out on their own, mostly high up.
+   if(q<-.5||y0+v>9&&r>.988-.12*step(18,40,y0+v))return 0
+   const cuts=[]
+   if(q<1.1&&k<.6)cuts.push(crack(tear,cu,cv,2.2*(cell(a+7,c*3+x0)-.5),.55*(q-.1)-tear(cu,cv)))
+   // Corners chip off where neighbours were torn away.
+   if(q<4.5)for(const [m,x,y] of [[1,1,1],[2,-1,1],[3,1,-1],[4,-1,-1]]){const d=cell(a*5+m*9+z0,c*7+m);if(d<.22)cuts.push({u:cu+x*(1.5-.2-d*2),v:cv+y*.75,a:-x*(.5+d),b:-y*(1-d*2)})}
+   return cuts.length?cuts:1
+  }})
  }
  function floor(x0,z0,x1,z1,y,t,cut,size=.6,chance=.3){
-  plate(shell,{o:[x0,y,z1],U:[1,0,0],V:[0,0,-1],w:x1-x0,h:z1-z0,t,size,broken:fringe(chance,1.7),field:(u,v)=>{const k=Math.floor(v/1.2),z=z1-k*1.2-.6;return cut(x0+u,z)+3.4*(cell(k*3.1,y)-.5)+.7*jag((x0+u)*1.1+y,(z1-v)*1.1)}})
+  // Precast planks, 1.2 m wide: each one snapped off at its own length and angle.
+  const w=x1-x0,h=z1-z0,f=(u,v)=>cut(x0+u,z1-v)
+  plate(shell,{o:[x0,y,z1],U:[1,0,0],V:[0,0,-1],t,us:lines(w,size*2.5),vs:lines(h,1.2),broken:fringe(chance,1.7),solid:(i,j,u,v)=>{
+   const r=cell(j*3.1,y),a=2.6*(r-.5),q=f(u,v)+a
+   if(q>2.2)return 1
+   if(q<-2.2)return 0
+   const cuts=[crack(f,u,v,1.1*(cell(j,y+4)-.5),a)]
+   if(r>.55){cuts.push(crack(f,u,v+(r<.8?.35:-.35),r<.8?.9:-.9,a-.1))}
+   return cuts
+  }})
  }
  const strips=(w,rows,h,from=1.5)=>rows.flatMap(y=>Array.from({length:Math.floor((w-from)/3)},(_,i)=>[from+i*3,y,2,h]))
 
