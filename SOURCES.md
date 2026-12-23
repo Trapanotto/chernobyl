@@ -195,3 +195,12 @@ Die Koordinaten in [park.js](src/park.js) beziehen sich auf das Meterraster des 
 - Das [Karussell mit Holzsitzen](https://commons.wikimedia.org/wiki/File:Chornobyl_DSC_0319_14.JPG) und die [Bootsschaukeln mit Blumenornamenten](https://commons.wikimedia.org/wiki/File:Chornobyl_DSC_0278_37.JPG) geben Bauform und Material vor. Die Anzahl der Sitze und die Position der beschädigten Teile sind geschätzt.
 
 Die verlinkten Fotografien wurden zur Sichtkontrolle verwendet. Die Abbildungen in diesem Projekt sind Renderings der eigenen Geometrie. Die Oberflächen verwenden die oben aufgeführten Materialien.
+
+## Ruine von Block 4 am 26. April 1986
+
+Form und Farbe der Ruine folgen Fotografien aus dem Jahr 1986:
+
+- [Luftaufnahme der IAEA (02790015) auf Wikimedia Commons](https://commons.wikimedia.org/w/index.php?search=Chernobyl+reactor+4+1986+destroyed&ns6=1&title=Special:MediaSearch&type=image)
+- [Drei Aufnahmen bei Rare Historical Photos](https://rarehistoricalphotos.com/chernobyl-disaster-pictures-1986/): Blick vom Dach von Block 3 und zwei Luftbilder von Süden und Norden
+
+Belegt sind die nach Norden offene Halde, die stehen gebliebenen Wände, die offenen Geschosse und das beschädigte Dach der Maschinenhalle. Alle Maße und die Lage einzelner Trümmer, fehlender Platten, Rohre und Graphitblöcke sind aus den Bildern geschätzt oder frei verteilt. Die Aufnahmen entstanden Tage bis Monate nach dem Unfall. Zustand, Rauch und Glut der ersten Nacht sind eine Annäherung.

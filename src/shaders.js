@@ -39,7 +39,7 @@ void main(){
  N=normalize(m*normal);
  T=normalize(m*tangent);
  vec3 bitan=cross(normal,tangent);
- uv=a.w<0.||a.w==30.||a.w==33.||a.w==38.?texco:(texco-.5)*vec2(length(m*tangent),length(m*bitan))*d.w+vec2(dot(d.xyz,vec3(.49,.12,.54)),dot(d.xyz,vec3(.36,-.52,.77)));
+ uv=a.w<0.||a.w>48.5||a.w==30.||a.w==33.||a.w==38.?texco:(texco-.5)*vec2(length(m*tangent),length(m*bitan))*d.w+vec2(dot(d.xyz,vec3(.49,.12,.54)),dot(d.xyz,vec3(.36,-.52,.77)));
  vec2 size=vec2(length(m*tangent),length(m*bitan));
  edgeDistance=vec4((texco-.5)*size,.5*size);
  mat=vec4(a.w,b.w,c.w,d.w);
@@ -242,6 +242,50 @@ if(kind==15.&&site){vec3 w=water(v);if(day)w*=vec3(1.01,.955,.9);result=vec4(aer
      n=normalize(ng*.41+vec3(0.,.84,0.));
      rough=.94;
    }else if(era==2)base*=.64;
+ }else if(kind>48.5){
+   // Broken concrete, baked walls (49) and loose rubble (50). uv.x marks torn faces, uv.y or mat.w the ambient light.
+   float torn=uv.x,up=smoothstep(.35,.85,ng.y),near=1.-smoothstep(25.,90.,distance(P,eye));
+   vec3 tx=normalize(T),ty=cross(ng,tx);if(kind==49.&&ng.y>.4&&torn>.5){tx=normalize(vec3(1.,-ng.x/max(ng.y,.2),0.));ty=cross(ng,tx);}
+   vec2 q=vec2(dot(P,tx),dot(P,ty));if(kind==50.)q+=7.3*fract(col.rg*91.);
+   vec3 cast_=texture(albedo,vec3(q*.23,0.)).rgb,crush=texture(albedo,vec3(q*.41,5.)).rgb,fine=texture(albedo,vec3(q*1.3,5.)).rgb;
+   float broad=vnoise(q*.19+P.y*.05)*.6+vnoise(q*.71)*.4,lum=dot(crush,vec3(.33))*1.75;
+   bool clad=kind==49.&&col.b>.72;
+   vec3 face=base*(.62+.8*cast_.g)*(.8+.34*broad);
+   if(clad&&torn<.5){
+     // Prefabricated wall panels with open joints and run-off below them.
+     float u=abs(ng.x)>abs(ng.z)?P.z:P.x;vec2 g=vec2(u/3.,P.y/1.5),e=abs(fract(g)-.5)*vec2(3.,1.5),w=fwidth(vec2(u,P.y));
+     float joint=max(smoothstep(1.482-w.x,1.49,e.x),smoothstep(.732-w.y,.74,e.y))/(1.+max(w.x,w.y)*12.);
+     face=base*(.88+.16*cast_.g)*(.93+.1*hash(floor(g)+3.))*(1.-.6*joint);
+     // Dust of the blast, splashes and run-off take the evenness out of the paint.
+     face=mix(face,vec3(.45,.43,.4)*(.6+.7*lum),.5*smoothstep(.42,.8,vnoise(q*.11+4.)*.6+broad*.45)+.35*smoothstep(7.,0.,P.y));
+     // Smoke came out of the openings and left dark tongues above them.
+     float above=mod(P.y-5.5,5.5);face*=1.-.75*exp(-above*.75)*step(P.y,37.)*smoothstep(.45,.75,vnoise(vec2(u*.31,floor((P.y-5.5)/5.5)*7.+ng.x*9.)))*smoothstep(.2,.7,vnoise(vec2(u*1.4,P.y*.5)));
+     face*=1.-.2*smoothstep(.55,.95,vnoise(vec2(u*1.9,P.y*.11))*.6+.55*broad);
+   }else if(kind==49.&&torn<.5&&abs(ng.y)<.5){
+     float board=abs(fract(P.y/1.25)-.5);face*=1.-.3*smoothstep(.484,.496,board);
+     face=mix(face,vec3(.33,.2,.12),.42*smoothstep(.62,.9,vnoise(vec2((P.x+P.z)*.9,P.y*.11))));
+   }
+   vec3 inside=base*vec3(.93,.91,.88)*(.38+.72*lum)*(.82+.36*fine.g);
+   base=mix(face,inside,torn);
+   // Settled dust lies pale on everything that faces up.
+   base=mix(base,vec3(.55,.545,.53)*(.45+.75*lum)*(.7+.5*fine.g),up*(.3+.4*broad)*(kind==49.?.75:1.));
+   // Soot gathers around the crater, above openings and in streaks.
+   float reach=length((P-vec3(8.,37.,-3.))*vec3(1.,.72,1.)),soot=smoothstep(34.,9.,reach+17.*(vnoise(P.xz*.13+P.y*.09)-.45)+6.*(broad-.5));
+   soot=max(soot,.6*smoothstep(.62,1.,vnoise(vec2((P.x-P.z)*.13,P.y*.06+3.))*.7+.5*vnoise(q*.33))*smoothstep(52.,22.,reach));
+   base*=mix(vec3(1.),vec3(.14,.125,.115),soot*(kind==50.&&col.r>.2?.72:.86));
+   vec3 g1=microNormal(vec3(q*.41,5.)).xyz*2.-1.,g2=microNormal(vec3(q*.23,0.)).xyz*2.-1.,g3=microNormal(vec3(q*1.3,5.)).xyz*2.-1.;
+   vec2 bump=mix(g2.xy*.35,g1.xy*1.15+g3.xy*.6*near,max(torn,up*.5));
+   if(kind==49.&&torn>.5&&up>.05){
+     // Crushed concrete between the loose parts, projected along the dominant axis.
+     vec2 g=ng.y>.6?P.xz:abs(ng.x)>abs(ng.z)?P.zy:P.xy;vec3 a=texture(albedo,vec3(g*.83,5.)).rgb,b=texture(albedo,vec3(g.yx*2.9+.3,5.)).rgb;
+     float grit=dot(a+b,vec3(.33))*.9,hollow=smoothstep(.25,.6,vnoise(g*2.1)*.6+vnoise(g*6.3)*.4);
+     base*=(.35+.65*grit)*mix(.42,1.,hollow);
+     bump+=((microNormal(vec3(g*.83,5.)).xy+microNormal(vec3(g.yx*2.9+.3,5.)).yx)-1.)*1.5*near;
+   }
+   if(kind==49.&&torn<.5&&ng.y>.9&&P.y>39.)base=mix(base,vec3(.2,.195,.19)*(.5+lum),.72); // roofing felt
+   n=normalize(ng+tx*bump.x-ty*bump.y);
+   rough=clamp(mix(mat.y,.94,max(torn,up)),.3,.96);
+   if(col.r<.12){metal=.2;rough=.45;}else if(col.r>.36)base=mix(vec3(dot(base,vec3(.33))),base,.55)*(day?vec3(.95,.99,1.05):vec3(1.,.97,.9)); // ash grey
  }else if(kind==48.&&abs(ng.y)<.5){
    // Raw concrete sides of the wells, with board marks and run-off below the edge.
    vec2 q=vec2(P.x+P.z,P.y);vec3 poured=texture(albedo,vec3(q*.21,0.)).rgb;
@@ -699,8 +743,12 @@ if(kind==15.&&site){vec3 w=water(v);if(day)w*=vec3(1.01,.955,.9);result=vec4(aer
    base=mix(base,base*vec3(.3,.36,.24),tide);rough=mix(rough,.35,smoothstep(-1.35,-1.55,P.y));
  }
  if(site&&zone==2&&era==2&&!natural&&kind>=0.&&ng.y>.9&&P.y<.32&&kind!=38.)overgrown(P.xz,base,n,rough);
+ if(site&&zone==0&&era==1&&kind>=0.&&kind<48.5&&ng.y>.8&&P.y<.4){
+   float away=length(max(abs(P.xz-vec2(4.,-44.))-vec2(24.,9.),0.)),k=vnoise(P.xz*.21)*.6+vnoise(P.xz*.9)*.4,dust=smoothstep(1.,.15,away/34.+.75*(k-.35));
+   base=mix(base,vec3(.47,.465,.45)*(.55+.6*vnoise(P.xz*6.)),dust*.86);rough=mix(rough,.95,dust);
+ }
  // Round highlights at small architectural edges in the near field.
- if((zone==3||site)&&kind>=0.&&kind!=38.&&distance(P,eye)<18.&&abs(ng.y)<.99){
+ if((zone==3||site)&&kind>=0.&&kind<48.5&&kind!=38.&&distance(P,eye)<18.&&abs(ng.y)<.99){
    vec2 reach=edgeDistance.zw-abs(edgeDistance.xy);
    vec2 aa=fwidth(edgeDistance.xy);
    vec2 lip=1.-smoothstep(vec2(0.),.008+min(aa,vec2(.002)),reach);
@@ -763,10 +811,21 @@ if(kind==15.&&site){vec3 w=water(v);if(day)w*=vec3(1.01,.955,.9);result=vec4(aer
    }else if(!day){
       float z=abs(P.z+99.)<abs(P.z-131.)?-99.:P.z>391.?479.:P.z>218.?298.:131.;
       if(P.x<894.&&P.x> -205.)incoming+=local(vec3(grid(P.x,36.,0.),11.,z),warm*27.,28.);
-      if(abs(P.z+36.)<35.)incoming+=local(vec3(grid(P.x,24.,3.),8.,-41.),warm*11.,22.);
+      if(abs(P.z+36.)<35.&&(era!=1||P.x>62.))incoming+=local(vec3(grid(P.x,24.,3.),8.,-41.),warm*11.,22.);
       if(era==1){
-       vec3 l=vec3(0.,63.,0.)-P;
-       incoming+=direct(normalize(l),vec3(5400.,800.,135.)*fire()/(dot(l,l)+180.));
+       // The fire burns below the rim. Outside, only what looks over the walls is lit by it.
+       vec3 l=vec3(8.,35.,-3.)-P;float seen=1.;
+       if(P.x< -29.||P.x>51.||P.z< -36.||P.z>36.){
+        vec3 inv=1./(l+vec3(1e-4)),a=(vec3(-29.,0.,-36.)-P)*inv,b=(vec3(51.,0.,36.)-P)*inv;vec3 m=min(a,b);float t=max(m.x,m.z);vec3 at=P+l*t;
+        float rim=m.z>m.x?(P.z<0.?mix(43.,17.,smoothstep(-13.,-8.,at.x)*smoothstep(31.,26.,at.x)):40.):P.x<0.?46.:71.;
+        seen=smoothstep(rim-1.,rim+7.,at.y);
+       }
+       // Floors and partitions of the open wings cut the light into rooms.
+       if(P.y<49.&&abs(P.z)<36.&&P.x> -29.&&P.x<51.&&(P.x< -11.5||P.x>29.9)){float side=P.x<0.?-11.:29.5,t=(side-P.x)/l.x;vec3 at=P+l*t;
+        seen*=mix(1.,.05,smoothstep(.0,.5,abs(floor(at.y/6.)-floor((P.y+.1)/6.))));float w=P.x<0.?step(-28.,at.z)+step(-19.,at.z)+step(-9.,at.z)-step(-28.,P.z)-step(-19.,P.z)-step(-9.,P.z):step(-35.,at.z)+step(-28.,at.z)+step(-20.,at.z)-step(-35.,P.z)-step(-28.,P.z)-step(-20.,P.z);seen*=mix(1.,.07,min(1.,abs(w)));}
+       incoming+=direct(normalize(l),vec3(1900.,330.,48.)*fire()*seen/(dot(l,l)*(1.+dot(l,l)*.00045)+60.));
+       // The underside of the smoke glows and lights roofs and ground softly.
+       vec3 s=vec3(14.,82.,-3.)-P;incoming+=base*vec3(330.,72.,17.)*fire()*(.35+.65*sat(dot(n,normalize(s))))/(dot(s,s)+1500.);
       }
    }
    if(kind<=-29.&&kind>=-32.){
@@ -1032,6 +1091,8 @@ if(kind==15.&&site){vec3 w=water(v);if(day)w*=vec3(1.01,.955,.9);result=vec4(aer
  vec2 split=envBRDF(rough,nv);vec3 spec=f0*split.x+split.y;energy=1.+lumi(f0)*(1./(split.x+split.y)-1.);spec*=energy;
  // Indoors the live probe supplies direction and colour. The lamps of each room set its level.
  bool enclosed=!site||(zone==0&&P.z>53.25&&P.z<103.71&&P.x>-124.&&P.x<626.&&y<32.32);
+ if(kind>48.5){float open=kind==49.?uv.y:mat.w;open*=mix(1.,.45,sat(-ng.y));ambient*=open;env*=open*.6;
+  if(site&&era==1){float d=length((P-vec3(8.,22.,-3.))*vec3(1.,.55,1.));float ember=smoothstep(12.,3.,d)*smoothstep(.58,.86,vnoise(P.xz*1.7+P.y)*.55+vnoise(P.xz*5.3)*.45);incoming+=vec3(34.,5.6,.5)*ember*fire()*(day?.5:1.);}}
  float level=1.,planar=0.;
  if(enclosed){
    vec3 irr=textureLod(roomProbe,n,4.).rgb,back=textureLod(roomProbe,-n,4.).rgb;
@@ -1107,20 +1168,25 @@ void main(){
  vec3 d=ray(uv);
  if(site&&era==1&&zone==0){
    float dist=depthAt(texture(ztex,uv).r)/dot(d,front);
-   float t0=max(0.,dot(vec3(0.,81.,0.)-eye,d));
+   float t0=max(0.,dot(vec3(25.,95.,-3.)-eye,d));
    vec3 smoke=vec3(0.);
    float remain=1.;
    for(int j=0;j<43;j++){
      float t=max(.05,t0-122.)+(float(j)+fract(hash(gl_FragCoord.xy)+time*4.))*6.;
      if(t>dist)break;
      vec3 p=eye+t*d;
-     if(p.y<44.)continue;
-     vec3 q=p-vec3(0.,47.,0.);
-     q.x-=.36*q.y;
-     float f=noise(q*.053-vec3(.12,.51,0.)*time)+.52*noise(q*.153-time*.36);
-     float a=sat(1.-length(q.xz)/(27.+max(0.,q.y)*.3))*smoothstep(.22,1.2,f)*.67*(1.-smoothstep(82.,172.,q.y));
-     float burn=pow(sat(1.-q.y*.031),3.)*f;
-     smoke+=remain*a*(vec3(.022,.022,.021)+vec3(10.,1.23,.093)*burn*fire());
+     if(p.y<18.)continue;
+     vec3 q=p-vec3(8.,22.,-3.);
+     q.x-=.3*q.y+.0011*q.y*q.y;q.z-=.07*q.y;
+     // Most rays never touch the plume: skip the costly noise there.
+     float width=8.+max(0.,q.y)*.27,edge=length(q.xz)/width;
+     if(edge>1.9||q.y>230.)continue;
+     // Rising, curling billows: large rolls carry smaller ones.
+     vec3 w=mat3(.8,.36,-.48,-.6,.48,-.64,0.,.8,.6)*(q*.047-vec3(.03,.2,0.)*time);float roll=noise(w),f0=roll,lit_=roll-noise(w+vec3(-.32,.16,-.14)),f=roll+.5*noise(w*2.3+roll*1.7-vec3(0.,.12,.05)*time)+.27*noise(w*5.1+roll*2.)+.15*noise(w*11.+f0*3.);
+     float body=sat(1.38-edge-1.6*(1.1-f));
+     float a=1.-exp(-body*(3.2*exp(-q.y*.011)+.25));a*=smoothstep(-4.,6.,q.y)*(1.-smoothstep(120.,230.,q.y));
+     float burn=exp(-max(q.y,0.)*.085)*pow(sat(1.35-f),1.6),shade=clamp(.62+1.5*lit_-.3*q.x/width+.5*(f-1.),.18,1.5);
+     smoke+=remain*a*((day?vec3(.19,.185,.18):vec3(.018,.02,.023))*shade+vec3(3.,.46,.045)*burn*fire()*(day?.03:.8));
      remain*=1.-a;
    }
    result=vec4(smoke,remain);return;

@@ -186,6 +186,7 @@ Die horizontale Position und Blickrichtung bleiben beim Zeitwechsel erhalten. Di
 
 | Außengelände 1986 | Maschinenhalle | Schutzhülle 2019 |
 | --- | --- | --- |
+| ![Ruine am 26. April 1986 bei Tageslicht](dist/Ruine-Tag.jpg) | ![Ruine in der Unfallnacht](dist/Ruine-Nacht.jpg) | |
 | ![Block 4 im Freien](dist/Gelaende.jpg) | ![Blick entlang der Turbogeneratoren](dist/Maschinenhalle.jpg) | ![Außenansicht der Schutzhülle](dist/Schutzhuelle.jpg) |
 
 Der Rundgang verbindet eine begehbare Reaktorhalle und ausgewählte Räume mit einem weitläufigen Außenmodell. Du kannst die Maschinenhalle durchqueren, über die Kanäle gehen und die Baustelle der Blöcke 5 und 6 erkunden. Die meisten Nebengebäude sind Außenmodelle. Die neun Modellhöhen und der Abschnitt des Goldenen Korridors bilden einen begehbaren Ausschnitt. Die Nebenräume und der Rohrstollen sind gestalterische Ergänzungen. Die Lage vieler Gebäude, Innenräume, Aufzug, Zugänge, Unfallfolgen und späte Innenansicht sind angenähert oder frei gestaltet. Der Kühlteich ist nur teilweise dargestellt. Die Anzeigen sind Kulisse. Eine physikalische Reaktorsimulation ist nicht enthalten.
@@ -209,6 +210,7 @@ Die Engine fasst nahe Instanzen räumlich zusammen und prüft ihre Sichtbarkeit 
 Die eigene WebGL2-Engine verwendet instanzierte Geometrie, Materialien mit Normalen- und Rauheitskarten, Schattenkarten, eine Spiegelkamera für horizontale Flächen und eine Tiefenkarte für die Umgebungsverdeckung. Lichtstreuung und Rauch werden entlang des Sichtstrahls berechnet. Die Kamera passt die Belichtung anhand der Bildhelligkeit an. Die Bodycam sitzt auf 1,49 m, die Augenhöhe auf 1,65 m. Die Bodycam startet mit 29 % Objektiveffekt, 28 % Schrittbewegung und 14 % Bildkorn. In der intakten Halle fällt warmes Seitenlicht durch die hohen Fenster. Eine gerichtete Schattenkarte berücksichtigt dabei Maschinen, Stege und Einbauten. Die Lichtstimmung orientiert sich am [Afterlight-Rundgang](https://afterlight-piscine-des-ormes.openai.chatgpt.site/). Versetzte Abtastungen werden über mehrere Bilder kombiniert, auch beim Gehen und Umsehen. Dafür wird das vorige Bild anhand der Tiefe auf die neue Kameraposition übertragen. Der Ton wird mit Web Audio synthetisiert.
 
 - `src/survey.js` enthält die Maße, Planumrechnung und Ziele. `src/site.js` erzeugt das Außengelände. `src/map.js` und `src/evidence.js` zeigen Karte, Messung und Quellenlage. `src/minimap.js` zeichnet den drehbaren Ausschnitt zur Laufzeit.
+- `src/ruin.js` erzeugt die Ruine von Block 4 am 26. April 1986: gebrochene Fassaden und Decken, Schutthalde, Stahlknäuel, Glut und Auswurf im Hof.
 - `src/world.js` modelliert die Räume und Zeitstände. `src/geometry.js` erzeugt die Meshes und Instanzen.
 - `src/levels.js` beschreibt die Ebenen, Treppen und Übergänge. `src/rooms.js` und `src/east.js` erzeugen Treppenhaus, Räume und Korridor. `src/directory.js` steuert die Etagenwahl.
 - `src/engine.js` und `src/shaders.js` berechnen unter anderem eine etagenabhängige Spiegelung, Schatten der jeweils nahen Leuchte und eine Annäherung an reflektiertes Streulicht anhand der sichtbaren Oberflächen.

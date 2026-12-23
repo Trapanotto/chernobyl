@@ -3,6 +3,7 @@ import {PI,TAU,rng,sin,cos,rot} from './math.js'
 import {dimensions,west,east,front,back,deck,northEntrance,annexes,roads,waters} from './survey.js'
 import {banks} from './shoreline.js'
 import {buildMachines,sets,wells} from './machines.js'
+import {buildRuin} from './ruin.js'
 import {plantSite} from './woodland.js'
 const H=PI/2, north=rot(PI), right=rot(H), left=rot(-H), horiz=rot(0,0,H)
 const ivory=s(0xd4d3c5,0,.75,.04,.103), grey=s(0x999b96,0,.76,.07,.13), base=s(0x756f65,11,.79,.05,.092)
@@ -80,8 +81,8 @@ export function buildSite(era){
    })
  }
  // North façades, interrupted window bands and prefabricated panel seams.
- function shell(x,z,w,d,h,kind=0){
-   footprint(x,z,w,d)
+ function shell(x,z,w,d,h,kind=0,plot=true){
+   if(plot)footprint(x,z,w,d)
    B(x,h/2,z,w,h,d,kind===1?ivory:grey)
    B(x,h+.16,z,w+.68,.32,d+.68,dark)
    B(x,1.1,z,w+.31,2.21,d+.31,base)
@@ -107,44 +108,31 @@ export function buildSite(era){
    }
  }
  // The twin units share a building and a stack. The 1/2 pair has a lower silhouette.
- function highBay(x,w,h,broken,no){
+ function highBay(x,w,h,no){
    const bottom=no<3?36:dimensions.pair.roof
    const depth=no<3?30:24
-   if(!broken){
-    B(x,(bottom+h)/2,0,w,h-bottom,depth,ribbed)
-    for(const f of [-1,1]){
-     B(x,bottom+5.2,f*(depth/2+.16),w,6.87,.24,windowBand)
-     B(x+f*(w/2+.16),bottom+5.2,0,.24,6.87,depth,windowBand)
-     for(let a=-w/2;a<=w/2;a+=4)B(x+a,(bottom+h)/2,f*(depth/2+.38),.3,h-bottom,.32,ivory)
-     for(let j=-depth/2;j<=depth/2;j+=4)B(x+f*(w/2+.35),(bottom+h)/2,j,.36,h-bottom,.26,ivory)
-     B(x,h-5.46,f*(depth/2+.22),w+.54,9.75,.48,ivory)
-     S(x,h-5.5,f*(depth/2+.51),11,8.8,43+no,f<0?north:undefined)
-    }
-    B(x,h-.21,0,w+1,.42,depth+1,dark)
-    for(let i=-w/2+2;i<w/2;i+=8)B(x+i,h+.43,0,.41,.85,depth,steel)
-   }else{
-    for(let f of [-1,1])for(let a=-w/2;a<w/2;a+=4){
-     const good=a>18||a< -27
-     const t=good?h:bottom+range(.31,12)
-     B(x+a,(bottom+t)/2,f*depth/2,3.97,t-bottom,.45,good?grey:base)
-     L([x+a,bottom,depth/2*f],[x+a+range(-3,3),t+range(1,5),depth/2*f],.24,dark,.28)
-     if(good)B(x+a,h,0,4,.55,depth,ribbed)
-     else L([x+a,t,f*depth/2],[x+a+range(-6,6),bottom,0],.46,dark,.38)
-    }
-    for(let j=0;j<185;j++){
-      const a=range(-27,23),z=range(-23,23)
-      b.shape('stone'+j%3,x+a,bottom,z,range(.7,4.7),range(1,5),range(1,4),j%5?base:dark,rot(rnd(),rnd(),rnd()))
-      if(j%6===0)B(x+a,bottom+1.6,z,3,range(1,4),1,lit(0xff6318,12))
-    }
+   B(x,(bottom+h)/2,0,w,h-bottom,depth,ribbed)
+   for(const f of [-1,1]){
+    B(x,bottom+5.2,f*(depth/2+.16),w,6.87,.24,windowBand)
+    B(x+f*(w/2+.16),bottom+5.2,0,.24,6.87,depth,windowBand)
+    for(let a=-w/2;a<=w/2;a+=4)B(x+a,(bottom+h)/2,f*(depth/2+.38),.3,h-bottom,.32,ivory)
+    for(let j=-depth/2;j<=depth/2;j+=4)B(x+f*(w/2+.35),(bottom+h)/2,j,.36,h-bottom,.26,ivory)
+    B(x,h-5.46,f*(depth/2+.22),w+.54,9.75,.48,ivory)
+    S(x,h-5.5,f*(depth/2+.51),11,8.8,43+no,f<0?north:undefined)
    }
+   B(x,h-.21,0,w+1,.42,depth+1,dark)
+   for(let i=-w/2+2;i<w/2;i+=8)B(x+i,h+.43,0,.41,.85,depth,steel)
  }
  const pair=dimensions.pair
- shell(51,0,pair.width,pair.depth,pair.roof,1)
+ const ruined=era===1
+ if(ruined){footprint(51,0,pair.width,pair.depth);shell(91,0,80,pair.depth,pair.roof,1,false)}
+ else shell(51,0,pair.width,pair.depth,pair.roof,1)
  shell(414,4,232,68,36,1)
  shell(257,44.5,642,17,37.9,1)
- highBay(11,80,pair.ridge,era===1,4);highBay(91,80,pair.ridge,false,3)
- highBay(328,65,56,false,2);highBay(498,65,56,false,1)
+ if(!ruined)highBay(11,80,pair.ridge,4);highBay(91,80,pair.ridge,3)
+ highBay(328,65,56,2);highBay(498,65,56,1)
  for(const [x,z,w,y] of [[9,-36.4,69,42],[95,-36.4,58,42],[328,-30.4,65,30],[498,-30.4,65,30]]){
+   if(ruined&&x===9)continue
    B(x,y-7,z-.05,w,8.73,.22,windowBand)
    for(let j=-w*.5;j<w*.5;j+=2)B(x+j,y-7,z-.21,.113,8.85,.28,ivory)
    B(x,y-1.87,z,w+.62,.75,.76,ivory)
@@ -152,7 +140,8 @@ export function buildSite(era){
  }
  // Leading edge of the concrete block, roof plant, façade galleries and exterior downpipes.
  for(const f of [-1,1]){
-  const x=51+f*80
+  const x=51+f*80,gone=ruined&&f<0
+  if(!gone){
   for(let z of [-32,-17,16,31]){
     B(x+f*.31,22.35,z,.72,44.7,1.55,ivory)
     C(x+f*.81,22.31,z,.21,44.62,steel,undefined,rod)
@@ -170,8 +159,10 @@ export function buildSite(era){
    B(x+f*.43,18,z,.98,4.21,5.92,dark)
    S(x+f*.96,18,z,5.71,4,8,f<0?left:right)
   }
+  }
   for(let j=0;j<11;j++){
     const u=-21+14.3*j
+    if(ruined&&u<56)continue
     B(u,50.56,23*f,8.63,2.04,5.22,grey)
     for(let a of [-2,2]){
       C(u+a,52.06,f*23,1.5,1.22,dark,undefined,rod)
@@ -180,6 +171,7 @@ export function buildSite(era){
   }
  }
  for(let x of [-27,-14,29,48,52,76,116,129]){
+  if(ruined&&x<52)continue
   B(x,23.07,-36.54,.89,46.14,.97,grey)
   C(x+.76,22.35,-36.81,.19,44.72,dark,undefined,rod)
   for(let y of [7,16,24,33,42])B(x+.48,y,-36.8,1.39,.17,.52,steel)
@@ -572,6 +564,7 @@ export function buildSite(era){
  }
  for(let i=0;i<120;i++)tree(range(1040,1490),range(-242,59),range(5,18))
  plantSite(b,late,waters)
+ if(ruined){b.wreck=new Batch();buildRuin(b.wreck,obstacle)}
  b.inner=hall.batch
  return {batch:b,barriers:{blocked},plots}
 }

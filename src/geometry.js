@@ -1,6 +1,7 @@
 import {Grove} from './flora.js'
 import {parkMeshes} from './park-meshes.js'
 import {machineMeshes} from './machines.js'
+import {ruinMeshes} from './ruin.js'
 import {PI,TAU,add,sub,mul,cross,norm,identity,rot,transform,cos,sin} from './math.js'
 export const color=c=>typeof c==='number' ? [c>>16,(c>>8)&255,c&255].map(v=>v/255) : c
 export const surface=(c,tex=2,rough=.56,metal=.18,scale=1,glow=0)=>[...color(c),metal,tex,rough,glow,scale]
@@ -100,7 +101,7 @@ export function meshes(){
  shapes.pane=shapes.sheet
  shapes.pipe=round(10);shapes.tube=round(26);shapes.drum=round(72)
  shapes.rim=round(144,.97);shapes.ring=round(32,.85)
- parkMeshes(shapes);machineMeshes(shapes)
+ parkMeshes(shapes);machineMeshes(shapes);ruinMeshes(shapes)
  return shapes
 }
 // Store an affine transform and material per instance. Local frames nest for machinery and doors.

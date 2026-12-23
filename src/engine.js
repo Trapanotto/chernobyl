@@ -117,7 +117,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0]){
   geo[name]={buffer,count:points.length/11}
  }
  // Far away, rounded shapes swap to plainer ones of the same outline.
- const plainer={pillow:'box',tube:'pipe',drum:'tube'}
+ const plainer={gravel0:'scree0',gravel1:'scree1',gravel2:'scree2',pillow:'box',tube:'pipe',drum:'tube',crag0:'bit0',crag1:'bit1',crag2:'bit2',crag3:'bit3',bit0:'grit0',bit1:'grit1',bit2:'grit2',bit3:'grit3'}
  /** Split instances by size, so that the small ones can be left out in the distance. */
  function bySize(arr){
   const lists=[[],[],[]]
@@ -127,8 +127,21 @@ export async function createRenderer(canvas,progress,look,opening=[false,0]){
   }
   return lists.map((list,i)=>[list,[42,105,Infinity][i]]).filter(([list])=>list.length)
  }
+ /** A mesh in world coordinates that belongs to one batch only. */
+ function baked(points,paint){
+  const buffer=gl.createBuffer(),own=gl.createBuffer(),vao=gl.createVertexArray(),box={min:[1e9,1e9,1e9],max:[-1e9,-1e9,-1e9]}
+  for(let i=0;i<points.length;i+=11)for(let k=0;k<3;k++){box.min[k]=Math.min(box.min[k],points[i+k]);box.max[k]=Math.max(box.max[k],points[i+k])}
+  gl.bindVertexArray(vao)
+  gl.bindBuffer(BUF,buffer);gl.bufferData(BUF,new Float32Array(points),gl.STATIC_DRAW)
+  for(let j=0;j<4;j++){gl.enableVertexAttribArray(j);gl.vertexAttribPointer(j,j===3?2:3,gl.FLOAT,false,44,j*12)}
+  gl.bindBuffer(BUF,own);gl.bufferData(BUF,new Float32Array(paint),gl.STATIC_DRAW)
+  for(let j=4;j<9;j++){gl.enableVertexAttribArray(j);gl.vertexAttribPointer(j,4,gl.FLOAT,false,80,(j-4)*16);gl.vertexAttribDivisor(j,1)}
+  gl.bindVertexArray(null)
+  return {reach:Infinity,low:null,glass:false,buf:own,mesh:buffer,vao,count:points.length/11,instances:1,box}
+ }
  function upload(batch,tile=0,sized=false){
    const parts=[]
+   for(const [name,points] of Object.entries(batch.baked??{})){parts.push(baked(points,batch.sets[name]));delete batch.sets[name];delete batch.baked[name]}
    for(const [name,all] of Object.entries(batch.sets))for(const [arr,reach] of sized?bySize(all):[[all,Infinity]]){
      const buf=gl.createBuffer(),{buffer,count}=geo[name],low=sized&&geo[plainer[name]]
      // A few dozen swept shells may cost more vertices than thousands of boxes.
@@ -151,26 +164,28 @@ export async function createRenderer(canvas,progress,look,opening=[false,0]){
        }
        return vao}
        const vao=lay(buffer)
-       parts.push({reach,low:low?{vao:lay(low.buffer),count:low.count}:null,glass:name==='pane',buf:g.start===0?buf:null,vao,count,instances:g.size,box:grouped?g:null})
+       parts.push({name,reach:/^(rebar|gravel)/.test(name)?Math.min(reach,65):reach,low:low?{vao:lay(low.buffer),count:low.count}:null,glass:name==='pane',buf:g.start===0?buf:null,vao,count,instances:g.size,box:grouped?g:null})
      }
      gl.bindVertexArray(null)
    }
    return parts
  }
  function release(parts){
-   for(const p of parts){if(p.buf)gl.deleteBuffer(p.buf);gl.deleteVertexArray(p.vao);if(p.low)gl.deleteVertexArray(p.low.vao)}
+   for(const p of parts){if(p.buf)gl.deleteBuffer(p.buf);if(p.mesh)gl.deleteBuffer(p.mesh);gl.deleteVertexArray(p.vao);if(p.low)gl.deleteVertexArray(p.low.vao)}
  }
  // The turbine hall is closed, so its contents are only drawn from inside or its gates.
  let inHall=false
  let standing=[0,0,0]
- function draw(parts,vp,glass=false){
-  for(const {vao,count,instances,box,glass:pane,inner,reach,low} of parts){
+ function draw(parts,vp,glass=false,coarse=false){
+  const fine=quality.rubble??1
+  for(const {vao,count,instances,box,glass:pane,inner,reach,low,loose} of parts){
+   if(coarse&&loose)continue
    if(pane!==glass||(inner&&!inHall))continue
    if(box&&!visible(box,vp))continue
    if(box&&(low||reach<1e3)){
     const away=Math.hypot(...[0,1,2].map(k=>Math.max(box.min[k]-standing[k],0,standing[k]-box.max[k])))
-    if(away>reach)continue
-    if(low&&away>38){gl.bindVertexArray(low.vao);gl.drawArraysInstanced(gl.TRIANGLES,0,low.count,instances);continue}
+    if(away>(loose&&fine<1?Math.min(reach,170)*fine:reach))continue
+    if(low&&away>(loose?15:38)*fine){gl.bindVertexArray(low.vao);gl.drawArraysInstanced(gl.TRIANGLES,0,low.count,instances);continue}
    }
    gl.bindVertexArray(vao);gl.drawArraysInstanced(gl.TRIANGLES,0,count,instances)
   }
@@ -478,7 +493,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0]){
     gl.framebufferTextureLayer(FB,DEP,maps,0,i);gl.clear(gl.DEPTH_BUFFER_BIT)
     gl.uniformMatrix4fv(l.vp,false,levels.subarray(i*16,i*16+16))
     gl.uniform1f(l.hallCut,inHall&&i===1?hall.back-1:0)
-    draw(inHall&&i!==3?scene.filter(p=>p.inner):scene,levels.subarray(i*16,i*16+16));draw(dynamic)
+    draw(inHall&&i!==3?scene.filter(p=>p.inner):scene,levels.subarray(i*16,i*16+16),false,true);draw(dynamic)
     if(grove&&!enclosed&&(i===1||i===2||i===3)){
      const lvp=levels.slice(i*16,i*16+16),ix=Math.round(eye[0]/28)*28,iz=Math.round(eye[2]/28)*28
      flora.draw(grove,{vp:lvp,eye:i===3?eye:[ix,0,iz],depth:true,range:i===2?null:i===3?40:150,distantOnly:i===2,sun:roomSun,setup:name=>{
@@ -490,7 +505,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0]){
    }
    gl.disable(gl.POLYGON_OFFSET_FILL);bake=false
   }
-  if(site&&!enclosed)terrain.probe(eye,setup,vp=>draw(scene,vp))
+  if(site&&!enclosed)terrain.probe(eye,setup,vp=>draw(scene,vp,false,true))
   const materialMaps=(sampler,reflection)=>{
    sampler('albedo',loaded[0],A);sampler('details',loaded[1],A);sampler('roughness',loaded[2],A);sampler('signs',signs)
    sampler('mirror',reflection);sampler('soil',terrain.soil.soil,A);sampler('soilNormals',terrain.soil.soilNormals,A)
@@ -529,7 +544,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0]){
     draw(scene,mat);draw(dynamic);gl.colorMask(true,true,true,true);gl.depthFunc(gl.LEQUAL)
    }
    surfaces('material')
-   draw(scene,mat);draw(dynamic)
+   draw(scene,mat,false,!!i);draw(dynamic)
    if(early)gl.depthFunc(gl.LESS)
    if(gate&&!shot){
     const {loc}=programs[areaOf(site,zone)]
@@ -645,7 +660,10 @@ export async function createRenderer(canvas,progress,look,opening=[false,0]){
    if(!item){
      const {batch,barriers,plots}=build()
      const inner=batch.inner?upload(batch.inner,30,true):[];for(const p of inner)p.inner=true
-     item={parts:[...upload(batch,city!=null?320:72),...inner],flora:flora.upload(batch.flora),barriers,plots}
+     const wreck=batch.wreck?upload(batch.wreck,16,true):[]
+     // Bars and gravel are too fine for shadow maps and for reflections in the water.
+     for(const p of wreck)p.loose=p.reach<1e3||/^(rebar|bit|gravel|bent)/.test(p.name)
+     item={parts:[...upload(batch,city!=null?320:72),...wreck,...inner],flora:flora.upload(batch.flora),barriers,plots}
      item.ground=terrain.survey(item.flora,batch.land)
      if(keep)towns.set(id,item)
    }else if(city==null){towns.delete(id);towns.set(id,item)}

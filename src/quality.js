@@ -1,10 +1,10 @@
 // Detail tiers and the governor that picks one. Distances are metres for a tree
 // twelve metres high.
 export const tiers=[
- {name:'Niedrig',impostor:128,near:9,mid:34,grass:0,mirror:0,occlusion:[1,4],reflections:14,blur:false,prepass:true},
- {name:'Mittel',impostor:192,near:17,mid:58,grass:1,mirror:.33,occlusion:[2,4],reflections:20,blur:true,prepass:true},
- {name:'Hoch',impostor:192,near:30,mid:100,grass:3,mirror:.5,occlusion:[3,5],reflections:30,blur:true,prepass:true},
- {name:'Mobil',impostor:128,near:5,mid:20,grass:0,mirror:0,occlusion:[1,3],reflections:0,blur:false,prepass:false}
+ {name:'Niedrig',rubble:0.5,impostor:128,near:9,mid:34,grass:0,mirror:0,occlusion:[1,4],reflections:14,blur:false,prepass:true},
+ {name:'Mittel',rubble:0.75,impostor:192,near:17,mid:58,grass:1,mirror:.33,occlusion:[2,4],reflections:20,blur:true,prepass:true},
+ {name:'Hoch',rubble:1,impostor:192,near:30,mid:100,grass:3,mirror:.5,occlusion:[3,5],reflections:30,blur:true,prepass:true},
+ {name:'Mobil',rubble:0.35,impostor:128,near:5,mid:20,grass:0,mirror:0,occlusion:[1,3],reflections:0,blur:false,prepass:false}
 ]
 // From weak laptops to desktop cards: tier and render scale.
 export const ladder=[[0,.55],[0,.7],[0,.85],[0,1],[1,.85],[1,1],[2,1]]
