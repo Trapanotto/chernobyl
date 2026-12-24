@@ -330,21 +330,33 @@ export function buildCity(era){
    }
  }
 
+ b.small=new Batch();b.small.flora=b.flora
  for(const bld of houses){
    if(bld.id===hotel.id||bld.id===palace.id)continue
    const {x,z,a}=bld.entry
    const w=Math.min(1.65,Math.max(.74,Math.min(bld.r-bld.l,bld.b-bld.t)*.66))
    const gap=fronts.has(bld.id)?1.06:.39
    b.group(x,0,z,rot(a),()=>{
-     const off=gap
-     B(0,1.27,off,w+.22,2.54,.16,steel);B(0,2.76,.78,3.25,.156,1.69,cream)
+     const off=gap,frame=s(late?0x6d6a62:0x8b8f86,3,.6,.08,.7),pane=s(late?0x20262a:0x2c363a,9,.16,.35,.4)
+     B(0,1.27,off,w+.22,2.54,.16,frame);B(0,2.76,.78,3.25,.156,1.69,cream)
      if(bld.n>2)B(0,-.026,off+2.9,2.6,.104,5.6,pavers)
      B(0,1.18,off+.096,w,2.32,.087,late?rusty:blue)
      for(let k of [-1,1]){
-       B(k*w*.245,1.669,off+.156,w*.396,.764,.059,black)
+       B(k*w*.245,1.669,off+.156,w*.396,.764,.059,pane)
        B(k*.085,1.084,off+.24,.054,.38,.112,cream)
      }
      B(0,2.56,off+.177,w*.694,.236,.08,lamp)
+     if(w>1.2&&bld.n>1){const n=b.small||b,box=n.box.bind(n),pin=(bld.key*7)%5,edge=tint(late?rusty:blue,.72),sheet=[0xe6e1d0,0xd8cda9,0xcfd8d6].map(c=>s(late?c-0x282828:c,3,.85)),g=off+.14
+      n.group(x,0,z,rot(a),()=>{for(const k of [-1,1]){const u=k*w*.245
+       for(const v of [.36,.78])box(u,v,g+.006,w*.36,.34,.014,tint(late?rusty:blue,.88));box(u,.13,g+.012,w*.46,.2,.012,frame)
+       for(const q of [-.5,.5])box(u,1.669+q*.8,g+.05,w*.42,.045,.03,edge);for(const q of [-.5,0,.5])box(u+q*w*.4,1.669,g+.05,.035,.8,.03,edge);if((bld.key+k)%3===0)box(u,1.5,g+.048,w*.39,.42,.006,s(0xb8ad92,28,.9,0,.6))
+       for(const y of [.5,1.9])n.cyl(k*(w*.49),y,g+.02,.018,.15,steel)}
+      box(0,1.18,g+.016,.022,2.2,.014,edge)
+      // Notices of the house committee, some half torn off.
+      for(let i=0;i<2+pin;i++){const u=(i%2?1:-1)*(.3+.13*((i*3+pin)%3)),y=1.06+.09*((i*5+bld.key)%4);if(late&&i%2)continue;box(u,y,g+.018+i*.0008,.15+.03*(i%2),.2,.002,sheet[i%3],rot(0,0,.05*((i*7+pin)%3-1)));for(let j=0;j<4;j++)box(u,y+.055-j*.032,g+.0205+i*.0008,.1,.008,.001,black)}
+      box(w/2+.055,1.5,off+.1,.095,.3,.035,cream);for(let i=0;i<10;i++)n.cyl(w/2+.036+(i%2)*.038,1.61-(i>>1)*.052,off+.12,.009,.012,black,rot(0,H))
+      if(!late){box(0,.034,off+.72,w*.8,.018,.5,s(0x3f3a33,28,.97,0,.8));for(let i=0;i<9;i++)box(0,.045,off+.52+i*.05,w*.78,.006,.012,black)}
+      n.shape('globe',w/2+.42,2.35,off-.1,.17,.2,.17,lamp);n.cyl(w/2+.42,2.47,off-.12,.06,.05,steel)})}
      S(0,2.56,off+.223,w*.662,.215,95,undefined,late?.18:.45)
    })
  }
@@ -373,7 +385,7 @@ export function buildCity(era){
  }
  palaceExterior(b,late)
  hotelExterior(b,late)
- b.small=new Batch();b.small.flora=b.flora;if(!late)fairground(b.small);furnishStreets(b.small,life,late);palaceWalls(b,b.small,late)
+ if(!late)fairground(b.small);furnishStreets(b.small,life,late);palaceWalls(b,b.small,late)
  dressTown(b.small,{houses,roads,segments,inside,blocked:(x,z)=>cityBlocked(null,x,z,era),paved:(x,z)=>grounds.some(a=>x>a.l-1&&x<a.r+1&&z>a.t-1&&z<a.b+1&&inside(a,x,z))||inPark(x,z),glass:[9198635,357266685,84141486,84141808,209878496,84141949,4122139],fronts,special:[hotel.id,palace.id,769145670,769145671,776372948,776615158]},late)
  square(b,late)
  const mid=[hotel.x+cos(hotel.a)*34+sin(hotel.a)*128.88,hotel.z-sin(hotel.a)*34+cos(hotel.a)*128.88]

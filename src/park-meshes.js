@@ -53,5 +53,6 @@ export function parkMeshes(shapes){
    return [sin(a)*r,y,cos(a)*r-.322+.143*y]
  },true)
  surface('hoop',Array.from({length:7},(_,i)=>[.493+.007*sin(TAU*i/6),-.49*cos(TAU*i/6)]),40,(u,[r,h])=>radial(u*TAU,r,h))
+ surface('loop',Array.from({length:5},(_,i)=>[.493+.007*sin(TAU*i/4),-.49*cos(TAU*i/4)]),16,(u,[r,h])=>radial(u*TAU,r,h))
  surface('wheelRim',Array.from({length:9},(_,i)=>[.452+.048*sin(TAU*i/8),-.49*cos(TAU*i/8)]),30,(u,[r,h])=>radial(u*TAU,r,h))
 }

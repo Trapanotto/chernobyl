@@ -285,7 +285,11 @@ export function buildHome(key,f,era){
       const u=l+.9+debris()*(w-1.8),v=top+.9+debris()*(d-1.8),a=debris()*6;if(!inside(u,v,.8))continue
       const what=i%6
       if(what===0)b.group(u,.22,v,rot(a,i%4?H-.12:0,i%4?0:H),()=>b.group(0,-.2,0,rot(),()=>stackingChair(b,lath,true)))
-      else if(what===1){B(u,.075,v,.82,.045,1.96,s(0x8b8f82,51,.7,.02,.5),rot(a,.02,.03));B(u+.1,.105,v-.1,.6,.02,.8,s(0x6d6f64,51,.7,.02,.5),rot(a+.3,.05))}
+      else if(what===1){
+        // A door leaf, split or broken through, with plaster lying on it.
+        const leaf=s([0x8b8f82,0x7d7a6c,0x8d8672][i%3],51,.8,.02,.5),long=i%12===1?1.96:.8+.7*debris();B(u,.05,v,.8,.032,long,leaf,rot(a,.02,.03));for(const k of [-1,1])B(u+k*.33*Math.cos(a),.07,v-k*.33*Math.sin(a),.1,.012,long*.97,tint(leaf,.8),rot(a,.02,.03))
+        for(let j=0;j<4;j++)B(u+Math.sin(a)*(long/2+.05)+(debris()-.5)*.6*Math.cos(a),.05,v+Math.cos(a)*(long/2+.05)-(debris()-.5)*.6*Math.sin(a),.05+.1*debris(),.024,.2+.3*debris(),leaf,rot(a+.5*debris()-.25,.05))
+        for(let j=0;j<30;j++){const p=(debris()-.5)*.8,q=(debris()-.5)*long,z=.02+.07*debris()**2;b.shape('bit'+j%4,u+p*Math.cos(a)+q*Math.sin(a),.075,v-p*Math.sin(a)+q*Math.cos(a),z*1.5,z*.6,z*1.2,j%3?render:earth,rot(debris()*6,debris()*.4))}}
       else if(what===2){B(u,.07,v,.17,.08,1.24,iron,rot(a,.04,.15));for(const q of [-1,1])b.cyl(u+q*.3,.03,v+.2*q,.018,.7,s(0xd9d9d0,3,.3,.02),rot(a+q,H))}
       else if(what===3)for(let j=0;j<26;j++){const [p,q]=around([u,v],.95);if(inside(p,q,.15))B(p,.006+j*.0012,q,.148,.0012,.21,s([0xb9ad90,0xa3977a,0x8f8468][j%3],3,.9,0,.6),rot(debris()*6,.14*debris()-.07,.14*debris()-.07))}
       else if(what===4)for(let j=0;j<4;j++){const [p,q]=around([u,v],.4);b.cyl(p,.036,q,.034,.2,s([0x3b5a3a,0x5a4226,0x9fb0ac][j%3],3,.18,.1,.3),rot(debris()*6,H))}

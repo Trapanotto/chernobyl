@@ -1,7 +1,8 @@
 // Furniture is illustrative. The room numbers are model identifiers.
 import {surface as s,lit} from './geometry.js'
-import {rng,rot,PI} from './math.js'
+import {rng,rot,PI,sin,cos} from './math.js'
 import {woven} from './murals.js'
+import {decorate} from './wall-decor.js'
 import {diningChair,placeSetting,bedding,housePlant} from './furniture.js'
 const H=PI/2
 const oak=s(0xbd8051,27,.423,.139,.43),walnut=s(0x673d29,27,.41,.16,.52)
@@ -146,6 +147,9 @@ function cafe(spec,c){
      C(.52,.97,.02,.05,.21,s(0x2c4a3a,3,.12,.1,3));C(.52,1.12,.02,.017,.1,s(0x2c4a3a,3,.12,.1,3));C(.64,.97,-.05,.05,.21,s(0x5a2a1a,3,.12,.1,3));C(.64,1.12,-.05,.017,.1,s(0x5a2a1a,3,.12,.1,3))
    })
  }
+ // Slatted panels and pilasters cover what doors, windows and sideboards leave free.
+ {const {m,f}=spec,walls=m.walls.filter(q=>q.c===c),hung=[];for(const W of walls)for(const [q,e,g,h] of obstacles){const px=(q+g)/2-W.x,pz=(e+h)/2-W.z;if(Math.abs(px*sin(W.a)+pz*cos(W.a))<.7)hung.push([W,px*cos(W.a)-pz*sin(W.a),Math.max(g-q,h-e)])}
+  decorate({b,m,c,kind:'cafe',walls,hung,late,f})}
  for(const a of [-1,1])for(let i=0;i<2;i++)for(const row of rows){
    const x=c.x+a*(2.01+i*3.33),z=c.z+row
    obstacles.push([x-.824,z-1.282,x+.824,z+1.282])

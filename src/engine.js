@@ -118,7 +118,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0]){
   geo[name]={buffer,count:points.length/11}
  }
  // Far away, rounded shapes swap to plainer ones of the same outline.
- const plainer={gravel0:'scree0',gravel1:'scree1',gravel2:'scree2',pillow:'box',tube:'pipe',globe:'ball',curtain:'drape',ring:'band',pipe:'stick',drum:'tube',crag0:'bit0',crag1:'bit1',crag2:'bit2',crag3:'bit3',bit0:'grit0',bit1:'grit1',bit2:'grit2',bit3:'grit3'}
+ const plainer={hoop:'loop',gravel0:'scree0',gravel1:'scree1',gravel2:'scree2',pillow:'box',tube:'pipe',globe:'ball',curtain:'drape',ring:'band',pipe:'stick',drum:'tube',crag0:'bit0',crag1:'bit1',crag2:'bit2',crag3:'bit3',bit0:'grit0',bit1:'grit1',bit2:'grit2',bit3:'grit3'}
  /** Split instances by size, so that the small ones can be left out in the distance. */
  function bySize(arr){
   const lists=[[],[],[]]
@@ -206,7 +206,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0]){
   shadeCount=Math.min(24,capsules.length);for(let i=0;i<shadeCount;i++)shades.set(capsules[i],i*4)
  }
  // The turbine hall is closed, so its contents are only drawn from inside or its gates.
- let inHall=false,inView=null
+ let inHall=false,shut=false,inView=null
  /** Limit drawing to some rooms of a storey. Null draws everything. */
  function limit(rooms){
   const a=rooms&&[...rooms].sort().join(),b=inView&&[...inView].sort().join()
@@ -225,16 +225,18 @@ export async function createRenderer(canvas,progress,look,opening=[false,0]){
   sifted.parts=parts;sifted.vp=vp;sifted.coarse=coarse;const {list,plain}=sifted;list.length=plain.length=0
   const fine=quality.rubble??1,near=standing
   for(const part of parts){
-   const {box,inner,reach,low,loose,room,only}=part
+   const {box,inner,reach,low,loose,room,only,soon}=part
    if(only&&!convoy)continue
    if(room!=null&&inView&&!inView.has(room))continue
    if(coarse&&loose)continue
    if(inner&&!inHall)continue
+   // Nothing outside can be seen through the frosted panes of the closed hall.
+   if(shut&&coarse!==true&&!inner&&box&&(box.max[2]<hall.front-1||box.min[2]>hall.back+1)&&Math.min(Math.abs(box.min[2]-near[2]),Math.abs(box.max[2]-near[2]))>9)continue
    let simple=false
    if(box&&(low||reach<1e3)){
     const {min,max}=box,x=Math.max(min[0]-near[0],0,near[0]-max[0]),y=Math.max(min[1]-near[1],0,near[1]-max[1]),z=Math.max(min[2]-near[2],0,near[2]-max[2]),away=Math.sqrt(x*x+y*y+z*z)
     if(away>(loose&&fine<1?Math.min(reach,170)*fine:reach)*(coarse===2?.45:1))continue
-    if(low&&away>(loose?15:38)*fine*(coarse===2?.3:1))simple=true
+    if(low&&away>(loose?15:soon?20:38)*fine*(coarse===2?.3:1))simple=true
    }
    if(box&&!visible(box,vp))continue
    list.push(part);plain.push(simple)
@@ -430,6 +432,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0]){
   inHall=site&&!zone&&eye[2]>hall.front-2&&eye[2]<hall.back+2&&eye[0]>hall.west-90&&eye[0]<hall.east+90&&eye[1]<33
   // Between closed walls no plant and no lake can be seen.
   const enclosed=inHall&&eye[2]>hall.front+.6&&eye[2]<hall.back-.6&&eye[0]>hall.west+1&&eye[0]<hall.east-1
+  shut=enclosed&&era===0&&!shot
   const lens=bodycam?look.lens:0
   const wide=lens*.239+Math.min(1.50,Math.max(1.235,1.722/Math.sqrt(w/h)))
   const fovy=2*Math.atan(Math.tan(wide/2)/zoom)
@@ -728,7 +731,8 @@ export async function createRenderer(canvas,progress,look,opening=[false,0]){
    let item=towns.get(id)
    if(!item){
      const {batch,barriers,plots}=build()
-     const inner=batch.inner?upload(batch.inner,30,true):[];for(const p of inner)p.inner=true
+     const inner=batch.inner?upload(batch.inner,30,true):[];// The aisles are 750 m long: tools and trays end after a few dozen metres, round parts become plain earlier.
+     for(const p of inner){p.inner=true;if(p.reach<50)p.reach=26;else if(p.reach<1e3)p.reach=72;p.soon=true}
      const wreck=batch.wreck?upload(batch.wreck,16,true):[]
      // Bars and gravel are too fine for shadow maps and for reflections in the water.
      for(const p of wreck)p.loose=p.reach<1e3||/^(rebar|bit|gravel|bent)/.test(p.name)
@@ -737,7 +741,9 @@ export async function createRenderer(canvas,progress,look,opening=[false,0]){
      for(const p of small){p.reach=Math.min(p.reach,p.name.startsWith('bed')?110:p.name.startsWith('car')?420:260);p.loose=p.reach<50}
      const rooms=[];for(const [room,sets] of batch.rooms??[])for(const p of upload({sets})){p.room=room;rooms.push(p)}
      const column=batch.convoy?upload(batch.convoy,96,true):[];for(const p of column){p.only=true;p.reach=Math.min(p.reach,520)}
-     item={parts:[...column,...rooms,...upload(batch,city!=null?320:72),...small,...wreck,...inner],flora:flora.upload(batch.flora),barriers,plots}
+     // Out of doors small and round parts of the main batch step down with the distance as well.
+     const open=upload(batch,city!=null?320:72,!!batch.land);if(batch.land)for(const p of open){if(p.reach<50)p.reach=140;else if(p.reach<1e3)p.reach=340}
+     item={parts:[...column,...rooms,...open,...small,...wreck,...inner],flora:flora.upload(batch.flora),barriers,plots}
      item.ground=terrain.survey(item.flora,batch.land)
      if(keep)towns.set(id,item)
    }else if(city==null){towns.delete(id);towns.set(id,item)}

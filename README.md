@@ -17,7 +17,7 @@
 
 **E** setzt dich am Ende der Treppe in die unterste Gondel oder auf der Fahrfläche in den Wagen vor dir. Mit der Maus kannst du dich umsehen. **X** vergleicht beide Jahre vom selben Sitz aus. Mit **E** oder **WASD** steigst du wieder aus. Die Fahrgeschäfte bleiben in allen Zeitständen stehen.
 
-**Q** öffnet die [Maßskizze mit neun Sprungzielen](dist/Freizeitpark-Quellen.jpg), **K** den Stadtplan. Die [Quellennotizen](SOURCES.md#freizeitpark-prypjat) erklären den Unterschied zwischen fotografischen Befunden, heutigen Kartenmaßen und geschätzten Details.
+**Q** öffnet die [Maßskizze mit neun Sprungzielen](dist/Freizeitpark-Quellen.jpg), **M** den Stadtplan. Die [Quellennotizen](SOURCES.md#freizeitpark-prypjat) erklären den Unterschied zwischen fotografischen Befunden, heutigen Kartenmaßen und geschätzten Details.
 
 ## Kulturpalast Energetik am Zentralplatz
 
@@ -101,7 +101,7 @@ Das Stadtmodell enthält 702 geschlossene Gebäudeumrisse mit insgesamt 1.967 be
 
 - **O** öffnet die [Grundrisse von Block 4 und dem Zwischenbau](dist/Blockplan.jpg). Wähle links eine Höhe und klicke im Plan oder rechts in der Liste auf einen Raum. Wähle für einen ersten Vergleich **+12,50 m → 402/4 · Pumpenmotoren Nord** und wechsle am selben Standort mit **1** und **3** die Zeit.
 - **J** öffnet den [Stadtplan von Prypjat](dist/Stadtplan.jpg). Wähle eines der 18 Ziele oder klicke auf eine freie Fläche. In beiden Karten kannst du am Mauszeiger zoomen und den Ausschnitt durch Ziehen verschieben.
-- **K** öffnet die Karte der aktiven Szene. Oben wechselst du zwischen Grundrissen, Rundgang, dem Kraftwerksgelände und Prypjat. Drücke **Esc**, um die Maus freizugeben. Klicke nach der Zielwahl wieder ins Bild.
+- **M** öffnet die Karte der aktiven Szene. Oben wechselst du zwischen Grundrissen, Rundgang, dem Kraftwerksgelände und Prypjat. Drücke **Esc**, um die Maus freizugeben. Klicke nach der Zielwahl wieder ins Bild.
 - **P** öffnet den Rundgang mit der Galerie und dem durchgehenden Treppenhaus. **R** bringt dich aus allen Szenen zur Galerie zurück.
 
 | Pumpensaal auf +12,50 m | Busbahnhof in Prypjat |
@@ -137,7 +137,7 @@ Die Minimap oben links dreht sich mit dem Blick. Der gelbe Pfeil zeigt deinen St
 
 Über das Erdgeschoss des Treppenhauses erreichst du einen zweiten Ausgang. Geh dafür im Werksgang nach links und am Ende erneut nach links bis zur Außentür an Block 3. Die Ebene −5 m führt in den Rohrstollen.
 
-**G** führt direkt zur Nordseite von Block 4. Mit **K** öffnest du den [Geländeplan](dist/Gelaendeplan.jpg). Wähle einen der zwölf Standorte, dann klicke wieder ins Bild. Bei „Strecke messen“ setzt du zwei Punkte auf die Karte. Unter [„Maße & Belege“](dist/Masse.jpg) zeigt ein Klick auf markierte Gebäude, wie die Abmessungen hergeleitet wurden. Die Strecke ist die Luftlinie im Modell.
+**G** führt direkt zur Nordseite von Block 4. Mit **M** öffnest du den [Geländeplan](dist/Gelaendeplan.jpg). Wähle einen der zwölf Standorte, dann klicke wieder ins Bild. Bei „Strecke messen“ setzt du zwei Punkte auf die Karte. Unter [„Maße & Belege“](dist/Masse.jpg) zeigt ein Klick auf markierte Gebäude, wie die Abmessungen hergeleitet wurden. Die Strecke ist die Luftlinie im Modell.
 
 | Taste | Aktion |
 | --- | --- |
@@ -150,10 +150,11 @@ Die Minimap oben links dreht sich mit dem Blick. Der gelbe Pfeil zeigt deinen St
 | J | Stadtplan von Prypjat |
 | U | Gebäude suchen, Etage und Raum wählen |
 | P | Etagen und Räume des Rundgangs auswählen |
-| K | Karte, Standortwahl, Messwerkzeug und Quellen |
+| M | Karte, Standortwahl, Messwerkzeug und Quellen |
 | N | Minimap ein- und ausblenden |
 | G | Zur Nordseite von Block 4 |
-| L | In Prypjat und auf dem Kraftwerksgelände zwischen Tag und Nacht wechseln |
+| L | In Prypjat und auf dem Kraftwerksgelände zwischen Tag und Nacht wechseln. In Prypjat zeigt der Tag im zweiten Zeitstand die Evakuierung am 27. April 1986 |
+| Leertaste | Hüpfen |
 | W A S D | Gehen |
 | Maus oder Pfeiltasten | Umsehen |
 | Umschalt | Schneller gehen |
@@ -164,7 +165,7 @@ Die Minimap oben links dreht sich mit dem Blick. Der gelbe Pfeil zeigt deinen St
 | 1 · 2 · 3 | 25. April 1986, 26. April 1986 oder 2019 |
 | H | Steuerung einblenden oder schließen |
 | R | Zur Galerie zurückkehren |
-| M | Ton umschalten |
+| K | Ton umschalten |
 | V | Vollbild umschalten |
 | Esc | Maus freigeben |
 
@@ -192,6 +193,16 @@ Die horizontale Position und Blickrichtung bleiben beim Zeitwechsel erhalten. Di
 Der Rundgang verbindet eine begehbare Reaktorhalle und ausgewählte Räume mit einem weitläufigen Außenmodell. Du kannst die Maschinenhalle durchqueren, über die Kanäle gehen und die Baustelle der Blöcke 5 und 6 erkunden. Die meisten Nebengebäude sind Außenmodelle. Die neun Modellhöhen und der Abschnitt des Goldenen Korridors bilden einen begehbaren Ausschnitt. Die Nebenräume und der Rohrstollen sind gestalterische Ergänzungen. Die Lage vieler Gebäude, Innenräume, Aufzug, Zugänge, Unfallfolgen und späte Innenansicht sind angenähert oder frei gestaltet. Der Kühlteich ist nur teilweise dargestellt. Die Anzeigen sind Kulisse. Eine physikalische Reaktorsimulation ist nicht enthalten.
 
 [Quellen, Grenzen des Maßstabs und nächste Ausbauschritte](SOURCES.md) dokumentieren die Maßangaben und einen Vergleich der Gebäudeabmessungen mit dem schematischen Lageplan.
+
+### Leben in Stadt und Kraftwerk
+
+Am 25. April 1986 sind Straßen, Höfe und Räume bewohnt. Passanten folgen den Wegen und Trampelpfaden, warten an Bushaltestellen, stehen am Kwasswagen an oder sitzen vor den Häusern. In den Gebäuden lesen, essen und lernen Gäste. Im Werk arbeiten Schichtpersonal in der Leitwarte, Schlosser in der Maschinenhalle und Trupps an der Südstraße. Alle Personen sind erfunden.
+
+| [Zentralplatz](https://trapanotto.github.io/chernobyl/#zentrum) am 25. April 1986 | Evakuierung am 27. April 1986 |
+| --- | --- |
+| ![Belebter Zentralplatz](dist/Zentralplatz.jpg) | ![Buskolonne und wartende Bewohner](dist/Evakuierung.jpg) |
+
+Für die Evakuierung wähle in Prypjat mit **2** den zweiten Zeitstand und schalte mit **L** auf Tag. [Belege und Annahmen](SOURCES.md#menschen-und-alltag) stehen in den Quellennotizen.
 
 Als visuelle Vorlagen dienten die [Fotogalerie des Kraftwerks](https://chnpp.gov.ua/en/infocenter/photos/category/26-chornobilska-aes-3), Aufnahmen der [Halle und Leitwarte von Block 2](https://carlwillis.wordpress.com/2017/01/18/chernobyl-unit-2-november-2016-part-2/) und der [Pumpenhallen](https://carlwillis.wordpress.com/tag/chernobyl/). Die Aufnahmen aus anderen Blöcken sind Vergleichsmaterial. Es wurden keine Fotos in die Räume projiziert.
 
@@ -232,6 +243,12 @@ Die eigene WebGL2-Engine verwendet instanzierte Geometrie, Materialien mit Norma
 - `src/machines.js` erzeugt die Turbinensätze und die Einrichtung der Maschinenhalle, `src/furniture.js` Stühle und Tische.
 - `src/passages.js` verbindet die Bereiche an den Türen, `src/aim.js` glättet die Mausbewegung.
 - `src/assets.js` lädt Bilder und berechnet den Fortschritt. `src/device.js` und `src/touch.js` erkennen Handys und steuern die Bedienung per Finger.
+- `src/people.js` formt und bewegt die Figuren, `src/cloth-meshes.js` weiche Stoffe. `src/crowd.js` verteilt Passanten und Verkehr in der Stadt, `src/guests.js` Personen in den Gebäuden, `src/staff.js` die Schicht im Kraftwerk. `src/evacuation.js` stellt den 27. April 1986 dar.
+- `src/streetlife.js`, `src/street-meshes.js` und `src/kiosks.js` erzeugen Straßenmöbel, Fahrzeuge, Spielplätze, Haltestellen und Verkaufsstände. `src/town-details.js` ergänzt die Hausfassaden, `src/pavement.js` die Platzflächen, `src/trails.js` Trampelpfade und `src/fairground.js` die Arbeiten im Freizeitpark.
+- `src/park.js`, `src/park-rides.js`, `src/dodgems.js` und `src/park-meshes.js` enthalten Maße und Fahrgeschäfte des Freizeitparks.
+- `src/wall-decor.js`, `src/posters.js` und `src/murals.js` gestalten Wände, Plakate und Wandbilder.
+- `src/works.js`, `src/transformers.js`, `src/fittings.js` und `src/control-room.js` ergänzen Werksfassaden, Arbeitstrupps, Blocktransformatoren, Leitungen und die Leitwarte.
+- `src/visibility.js` fasst nahe Instanzen zusammen, `src/comparison.js` steuert den Bildvergleich, `src/math.js` enthält Rechenhilfen.
 - `src/main.js` verbindet Eingabe, Szene, Ton und Bedienung.
 
 Für die Entwicklung genügt Node.js. `npm start` startet den lokalen Server auf dem in der Konsole genannten Port. Unter Windows öffnet `Start.cmd` die lokale Fassung im Browser. `npm test` prüft die Instanzdaten, Modellmaße, Kartenebenen und die Laufwege einschließlich Treppen und Brücken in allen drei Zeitständen. `npm run build` erzeugt die Offline-Datei neu. Sie enthält verkleinerte WebP-Kopien der meisten Texturen aus `assets/offline` und bleibt so unter 50 MiB. Nach Änderungen an den JPEG-Texturen erneuert `node tools/pack-textures.mjs` diese Kopien und die kleinen Handytexturen in `assets/mobile`, dafür wird ffmpeg benötigt. Es sind keine npm-Pakete erforderlich.

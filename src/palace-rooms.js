@@ -306,6 +306,7 @@ function readingRoom({B,S,C,b,m,obstacles,late},c){
    }
  }
  const lampFoot=s(0x2b2c2a,2,.35,.5,1),shade=late?s(0x33513d,3,.3,.1,1):lit(0x4f9a63,.55)
+ const shown=[]
  // Card catalogue and plants along the wall opposite the windows.
  for(let i=0;i<2;i++){
   const z=c.b-.42,x=[3.2+9.9*i,4.6+9.9*i,6+9.9*i,7.6+8*i].map(q=>c.l+q).find(q=>m.doors.every(e=>(e.u!==c.i&&e.v!==c.i)||Math.hypot(Math.max(0,Math.abs(e.x-q-.4)-1.4),e.z-z)>1.1))
@@ -319,7 +320,27 @@ function readingRoom({B,S,C,b,m,obstacles,late},c){
   }
   if(!late)for(let k=0;k<4;k++)B(x-.7+.34*k,1.41,z,.2,.03+.02*(k%3),.27,tint(s([0x6b3128,0x364f55,0xa8977a,0x4b5145][k],3,.72,.04),1),rot(.2*k))
   housePlant(b,x+1.55,z-.05,1.6,late);obstacles.push([x+1.37,z-.23,x+1.73,z+.13])
-  b.shape('sheet',x+2.9,1.8,c.b-.12,.72,.956,.001,poster(i?'atom':'books'),rot(PI))
+  shown.push(x+2.9);b.shape('sheet',x+2.9,1.8,c.b-.12,.72,.956,.001,poster(i?'atom':'books'),rot(PI))
+ }
+ // The rest of that wall: writers in frames, newspapers on rods, journals face out, a clock and a motto.
+ {const taken=obstacles.filter(o=>o[3]>c.b-.8).map(o=>[o[0],o[2]]),clear=(x,q)=>x-q>c.l+.3&&x+q<c.r-.3&&!taken.some(([a,e])=>x+q>a&&x-q<e)&&!m.doors.some(e=>(e.u===c.i||e.v===c.i)&&Math.abs(e.z-c.b)<1&&Math.abs(e.x-x)<e.half+q+.25)
+  const cover=[0x9d3b30,0x3f6484,0xc7a24a,0x55734f,0xd9d0b8,0x7a5a72],sepia=[0xa8977c,0x9a8a72,0xb3a48a];let kind=0
+  for(const x of shown)taken.push([x-.4,x+.4]);
+  for(let x=c.l+1.3;x<c.r-1.2;x+=.55){
+   if(!clear(x,.8)){if(clear(x,.32))b.group(x,0,c.b-.115,rot(PI),()=>author(0,2.42));continue}
+   b.group(x,0,c.b-.115,rot(PI),()=>{const n=kind++%4;author(-.48,2.42);author(.48,2.42)
+    if(n===0){B(0,1.25,.05,1.35,1.12,.03,late?dusty:walnut);for(let i=0;i<6;i++){const y=1.7-i*.17;C(0,y,.1+i*.012,.011,1.3,late?dusty:oak,rot(0,0,H));if(!late||R()<.3){B(0,y-.17,.105+i*.012,1.02,.33,.008,tint(white,.78+.05*i));B(-.18,y-.045,.111+i*.012,.5,.05,.002,s(i%2?0x8c2f28:0x2a2a2a,3,.8));for(let k=0;k<4;k++)B(-.36+k*.24,y-.1,.111+i*.012,.18,.02,.002,s(0x77736a,3,.9))}}}
+    else if(n===1||n===3){for(let j=0;j<4;j++){const y=.62+j*.36;B(0,y,.12,1.42,.022,.2,late?dusty:oak,rot(0,.25));B(0,y+.03,.215,1.42,.05,.014,late?dusty:walnut);for(let i=0;i<6;i++)if(R()<(late?.18:.88))B(-.58+i*.232,y+.17,.13,.18,.26,.008,tint(s(cover[Math.floor(R()*6)],3,.5,.02,.6),.85+.3*R()),rot(0,-.25,late?R()*.5:0)),B(-.58+i*.232,y+.245,.147,.13,.035,.004,white,rot(0,-.25))}for(const k of [-1,1])B(k*.72,1.15,.11,.03,1.35,.22,late?dusty:walnut)}
+    else{B(0,1.42,.02,1.3,.86,.03,late?dusty:walnut);B(0,1.42,.038,1.22,.78,.006,s(0x6a7d6b,28,.9,0,.6));for(let i=0;i<8;i++)if(!late||R()<.4)B(-.45+(i%4)*.3,1.6-(i>>2)*.36,.044,.2,.27,.003,tint(white,.85+.1*R()),rot(0,0,(R()-.5)*(late?.5:.06)))}
+   });taken.push([x-.95,x+.95]);x+=.9
+  }
+  function author(x,y){if(late&&R()<.55)return;B(x,y,.02,.44,.58,.03,late?dusty:walnut);B(x,y,.037,.36,.5,.004,s(sepia[Math.floor(R()*3)],3,.7,0,.4));const far=s(0x8d8068,3,.8,0,.4),near=s(0x5f543f,3,.8,0,.4),pale=s(0xe0d3b4,3,.7,0,.4),n=Math.floor(R()*3)
+   // Old views of town and river in sepia: sky, far bank, and a church, a mill or a steamer.
+   B(x,y+.1,.04,.32,.26,.002,pale);B(x,y-.13,.04,.32,.2,.002,far);for(let i=0;i<7;i++){const h=.03+.05*R();B(x-.135+i*.045,y-.03+h/2,.042,.043,h,.002,i%2?near:far)}
+   if(n===0){B(x+.03,y+.03,.044,.07,.12,.002,near);b.shape('globe',x+.03,y+.115,.045,.06,.075,.003,near);B(x+.03,y+.17,.045,.004,.05,.002,near)}
+   else if(n===1){B(x-.04,y+.02,.044,.06,.11,.002,near);for(const q of [.4,1.97])B(x-.04,y+.08,.046,.2,.012,.002,near,rot(0,0,q))}
+   else{B(x,y-.1,.044,.2,.035,.002,near);B(x+.01,y-.065,.044,.12,.03,.002,far);B(x+.01,y-.02,.045,.018,.07,.002,near)}
+   for(let i=0;i<4;i++)B(x-.09+i*.06,y-.16-.012*(i%2),.043,.07,.004,.002,pale)}
  }
  const spots=[];for(let x=c.l+4.55;x<c.r-2.6;x+=5.53)spots.push(x)
  for(const x of spots){

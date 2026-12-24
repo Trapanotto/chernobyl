@@ -53,7 +53,7 @@ export function decorate({b,m,c,kind,walls,hung,late,f}){
   const free=(u,r)=>Math.abs(u)<W.len/2-r&&!hung.some(([w,o,size])=>w===W&&Math.abs(o-u)<r+Math.max(size,0)/2+.05)&&(()=>{const X=W.x+u*cos(W.a),Z=W.z-u*sin(W.a);return !m.doors.some(e=>near(e)&&Math.hypot(e.x-X,e.z-Z)<e.half+r+.25)&&!(!f&&Math.hypot(m.gate.x-X,m.gate.z-Z)<r+1.15)&&!(m.stairs?.room===c&&Math.abs(X-m.stairs.x)<m.stairs.w/2+r+.2&&Math.abs(Z-m.stairs.z)<1.4)})()
   for(let i=0;i<=nn;i++){const u=-W.len/2+i*step;if(!free(u,.2))continue;const [X,Z]=[W.x+u*cos(W.a),W.z-u*sin(W.a)]
    b.group(X,0,Z,rot(W.a),()=>{B(0,1.42,F+.03,.3,2.84,.07,stone);B(0,.12,F+.045,.36,.24,.1,stone);if(late&&i%2)return;for(const k of [-1,1]){L([0,1.92,F+.07],[k*.12,1.98,F+.17],.014,brass);C(k*.12,2.07,F+.17,.05,.15,late?s(0xa29c88,3,.6):cream,undefined,'tube')}B(0,1.92,F+.075,.08,.16,.02,brass)});hung.push([W,u,.34])}
-  for(let i=0;i<nn;i+=2){const u=-W.len/2+(i+.5)*step,half=step/2-.32;if(!free(u,half))continue;const [X,Z]=[W.x+u*cos(W.a),W.z-u*sin(W.a)]
+  let beside=-9;for(let i=0;i<nn;i++){if(i-beside<2)continue;const u=-W.len/2+(i+.5)*step,half=step/2-.32;if(!free(u,half))continue;beside=i;const [X,Z]=[W.x+u*cos(W.a),W.z-u*sin(W.a)]
    b.group(X,0,Z,rot(W.a),()=>{for(let q=-half;q<half;q+=.092)if(!late||R()<.8)B(q+.04,1.36,F+.02,.066,2.3,.035,tint(slat,range(.86,1.08)));for(const y of [.22,2.5])B(0,y,F+.03,half*2+.05,.05,.05,slat);M('ring',0,1.6,F+.06,.8,.02,.8,copper,rot(0,H));M('globe',0,1.6,F+.05,.34,.34,.05,copper);for(let k=0;k<12;k++){const a=k*PI/6;L([.2*cos(a),1.6+.2*sin(a),F+.06],[.37*cos(a),1.6+.37*sin(a),F+.06],.016,copper)}});hung.push([W,u,half*2])}
  }
  for(const W of walls){

@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {buildSite} from './src/site.js'
 import {buildHome,homeBlocked} from './src/homes.js'
-import {blocks,inhabitants} from './src/prypjat.js'
+import {blocks,inhabitants,evacuation,trails,cityBlocked} from './src/prypjat.js'
 import {onDuty} from './src/staff.js'
 import {guests} from './src/guests.js'
 import {live,heard} from './src/crowd.js'
@@ -36,4 +36,19 @@ test('Voices and engines come from the people and cars nearby',()=>{
  const town=inhabitants(),eye=[50,1.65,60];live(town,eye,1/30,0,{range:150})
  const {voices,cars,steps}=heard(town,eye);assert.ok(voices.length&&voices.length<=4&&cars.length<=3&&steps.length<=2)
  for(const q of [...voices,...cars])assert.ok(Math.hypot(q.x-50,q.z-60)<70)
+})
+test('The buses of 27 April leave each other and the houses room, and nobody stands inside one',()=>{
+ const {parked,luggage,blocked,town}=evacuation(),buses=parked.filter(q=>q.kind==='bus')
+ assert.ok(buses.length>60&&luggage.length>100&&town.still.length>300)
+ for(const [i,q] of buses.entries()){
+  assert.ok(!cityBlocked(null,q.x,q.z),q.x+', '+q.z)
+  for(const r of buses.slice(i+1))assert.ok(Math.hypot(q.x-r.x,q.z-r.z)>3,q.x+', '+q.z)
+ }
+ for(const q of town.still)if(q.mode==='stand')assert.ok(!blocked(q.x,q.z)&&!cityBlocked(null,q.x,q.z),q.x+', '+q.z)
+ for(let i=0;i<60;i++){const {sets}=live(town,[112,1.65,30],1/30,i/30,{range:120});if(i%30===0)assert.ok(finite(sets)>0)}
+})
+test('Beaten paths stay finite, narrow and clear of the houses',()=>{
+ const {spots,ways}=trails();assert.ok(spots.length>200&&ways.length>10)
+ for(const q of spots){assert.ok(q.every(Number.isFinite));assert.ok(q[4]>0&&q[4]<6&&q[5]>0&&q[5]<=1.2)}
+ for(const line of ways)for(const [x,z] of line)assert.ok(!cityBlocked(null,x,z),x+', '+z)
 })
