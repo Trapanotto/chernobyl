@@ -227,6 +227,7 @@ export const roomAt=(p)=>levels[p.plan]?.cells.find(c=>p.x>=c.l&&p.x<=c.r&&p.z>=
 export function visit(plan,room=0){
  const c=levels[plan].cells[room]
  if(c.kind==='y')return {site:false,x:0,y:0,z:18.7,yaw:0,pitch:.04}
+ if(/^Separatoren/.test(c.name)&&c.kind==='m')return {plan,site:false,x:c.l+1.5,y:0,z:c.z,yaw:1.5,pitch:.03}
  if(c.kind==='m'&&c.w>25&&c.d>=10)return {plan,site:false,x:c.l+3.74,y:0,z:c.z+3.334,yaw:1.276,pitch:.231}
  const north=c.d>c.w||c.kind==='l'
  return {plan,site:false,x:c.x,y:0,z:c.z,yaw:north?0:Math.PI*.5,pitch:-.053}

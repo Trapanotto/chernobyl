@@ -13,12 +13,12 @@ export const species=[
  {name:'birch',height:14,girth:.125,bark:'birch',twig:'birch',from:.2,limbs:48,reach:.2,crown:t=>sin(PI*min(1,max(0,(t-.13)/.89))**.56)*(1.08-.46*t),rise:.92,droop:.95,sub:6,card:.84,seed:41,lean:.05},
  {name:'birch',height:12,girth:.11,bark:'birch',twig:'birch',from:.16,limbs:43,reach:.235,crown:t=>sin(PI*min(1,max(0,(t-.1)/.92))**.64)*(1.06-.42*t),rise:.8,droop:1.1,sub:6,card:.8,seed:97,lean:.09,fork:.36},
  {name:'birch',height:17,girth:.135,bark:'birch',twig:'birch',from:.42,limbs:41,reach:.155,crown:t=>sin(PI*min(1,max(0,(t-.36)/.66))**.6)*(1.12-.36*t),rise:.9,droop:.8,sub:6,card:.9,seed:154,lean:.05},
- {name:'poplar',height:15,girth:.17,bark:'grey',twig:'poplar',from:.07,limbs:72,reach:.128,crown:t=>min(1,(t+.02)*5.4)*min(1,(1.04-t)*1.7)*(.95+.07*sin(t*17)),rise:1.27,droop:-.34,sub:5,card:.54,seed:211,lean:.02},
- {name:'poplar',height:12,girth:.15,bark:'grey',twig:'poplar',from:.09,limbs:61,reach:.155,crown:t=>min(1,(t+.02)*4.8)*min(1,(1.05-t)*1.5)*(.94+.08*sin(t*13+2)),rise:1.2,droop:-.26,sub:5,card:.52,seed:263,lean:.035},
+ {name:'poplar',height:15,girth:.17,bark:'grey',twig:'poplar',from:.07,limbs:72,reach:.128,crown:t=>min(1,(t+.02)*5.4)*min(1,(1.04-t)*1.7)*(.95+.07*sin(t*17)),rise:1.27,droop:-.34,sub:8,card:.4,seed:211,lean:.02},
+ {name:'poplar',height:12,girth:.15,bark:'grey',twig:'poplar',from:.09,limbs:61,reach:.155,crown:t=>min(1,(t+.02)*4.8)*min(1,(1.05-t)*1.5)*(.94+.08*sin(t*13+2)),rise:1.2,droop:-.26,sub:8,card:.39,seed:263,lean:.035},
  {name:'pine',height:18,girth:.19,bark:'pine',twig:'pine',from:.5,limbs:39,reach:.158,crown:dome(.42,1.04),rise:.28,droop:-.55,sub:9,card:.52,seed:307,lean:.04,stubs:15},
  {name:'pine',height:8.5,girth:.105,bark:'pine',twig:'pine',from:.1,limbs:52,reach:.25,crown:t=>(1.05-t)**.82*min(1,.55+t*3),rise:.33,droop:-.5,sub:9,card:.46,seed:349,lean:.015,whorl:6},
- {name:'maple',height:10.5,girth:.16,bark:'grey',twig:'maple',from:.2,limbs:34,reach:.35,crown:dome(.1,1.05),rise:.78,droop:.08,sub:6,card:.82,seed:401,lean:.04,fork:.3},
- {name:'maple',height:13.5,girth:.18,bark:'grey',twig:'maple',from:.27,limbs:38,reach:.27,crown:dome(.17,1.04),rise:.88,droop:.1,sub:6,card:.84,seed:443,lean:.05,fork:.42},
+ {name:'maple',height:10.5,girth:.16,bark:'grey',twig:'maple',from:.2,limbs:34,reach:.35,crown:dome(.1,1.05),rise:.78,droop:.08,sub:9,card:.62,seed:401,lean:.04,fork:.3},
+ {name:'maple',height:13.5,girth:.18,bark:'grey',twig:'maple',from:.27,limbs:38,reach:.27,crown:dome(.17,1.04),rise:.88,droop:.1,sub:9,card:.64,seed:443,lean:.05,fork:.42},
  {name:'young',height:5,girth:.042,bark:'birch',twig:'birch',from:.24,limbs:25,reach:.19,crown:t=>sin(PI*min(1,max(0,(t-.18)/.86))**.75),rise:.95,droop:.4,sub:3,card:.6,seed:487,lean:.03},
  {name:'young',height:4.6,girth:.05,bark:'grey',twig:'maple',from:.38,limbs:22,reach:.25,crown:dome(.31,1.05),rise:.85,droop:.05,sub:4,card:.66,seed:523,lean:.02},
  {name:'shrub',height:2.5,girth:.022,bark:'grey',twig:'shrub',stems:8,from:.2,limbs:8,reach:.29,crown:dome(-.18,1.08),rise:.9,droop:.2,sub:2,card:.62,seed:571,lean:.42},
@@ -81,7 +81,7 @@ export function grow(spec){
    for(let i=0;i<limbs;i++){
      const ring=spec.whorl?Math.floor(i/spec.whorl)/Math.ceil(limbs/spec.whorl):(i+R()*.7)/limbs
      const t=start+(.985-start)*ring**(spec.whorl?.9:.93),y=t*height/H
-     const len=max(.16,spec.crown(min(1,y+.02))*spec.reach*H*r(.74,1.16))*(spec.stems?.72:1)
+     const len=max(.16,spec.crown(min(1,y+.02))*spec.reach*H*(spec.stems?r(.4,1.5)*.8:r(.74,1.16)))
      const a=spec.whorl?(i%spec.whorl)*TAU/spec.whorl+ring*31+r(-.2,.2):i*2.39996+r(-.45,.45)
      const e=min(1.42,spec.rise*(.66+.56*t)+r(-.13,.13))
      branch(at(t),around(0,a,e),len/max(.42,cos(e*.72)),max(.008,rad*(1-t)**.8*.5+.006),1,.12+.4*t*t,phase+i*1.7)
@@ -93,7 +93,7 @@ export function grow(spec){
    }
    card(at(.985),[r(-.2,.2),1,r(-.2,.2)],spec.card,.6,phase)
  }
- if(spec.stems)for(let i=0;i<spec.stems;i++){const a=i*2.39996,d=.05+.13*R();trunk([cos(a)*d,0,sin(a)*d],a+r(-.4,.4),H*r(.62,1),spec.girth*r(.7,1.1),spec.limbs,spec.from)}
+ if(spec.stems)for(let i=0;i<spec.stems;i++){const a=i*2.39996,d=.05+.13*R();trunk([cos(a)*d,0,sin(a)*d],a+r(-.4,.4),H*r(.42,1),spec.girth*r(.7,1.1),spec.limbs,spec.from)}
  else{
    trunk([0,0,0],R()*TAU,H,spec.girth,spec.limbs,spec.from)
    if(spec.fork){

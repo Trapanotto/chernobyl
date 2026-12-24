@@ -54,7 +54,7 @@ export function palaceView(p,c,f){
  const H=PI/2
  const positions={
   cinema:[c.r-2.31,c.z,-H,.112],court:[c.r-2.4,c.b-4.6,-1.31,.035],
-  stand:[c.r-3.71,c.t+1.34,-1.149,-.262],foyer:[axis,face-1.27,-.035,.09],
+  stand:[c.r-3.71,c.t+1.34,-1.149,-.262],foyer:[axis-2.6,c.t+.42,.2,.05],
   dance:[c.l+1.42,c.t+1.36,1.732,.035],plunge:[c.r-1.22,c.t+1.4,-1.91,-.158],
   boxing:[c.x,c.b-1.04,0,.013],tickets:[c.r-3.77,c.z,-H,-.094],
   reading:[c.r-2,c.b-1.44,-1.038,-.063],rehearsal:[c.x,c.b-1.48,.03,-.076]
@@ -62,7 +62,7 @@ export function palaceView(p,c,f){
  if(positions[c.k])[p.x,p.z,p.yaw,p.pitch]=positions[c.k]
  return p
 }
-export const parked=[[-1,45.7,0xb74d32],[5.4,45.5,0x86aba3],[30,45.2,0xd9ccaa]]
+export const parked=[[-1,45.7,0xb74d32],[5.4,45.5,0x86aba3],[30,45.2,0xd9ccaa],[-8.4,45.4,0x3f5b74],[23.2,45.6,0x7d8f63],[36.6,45.5,0xc9c5b6]]
 export const trees=[[-20,39,11],[-23,48,14],[-4,51,8],[27,54,11],[40,46,12],[46,50,17],[-2,63,7],[4,76,13],[36,64,8],[-19,81,10]]
 export function forecourtBlock(x,z,era){
  const [u,v]=toPalace(x,z)

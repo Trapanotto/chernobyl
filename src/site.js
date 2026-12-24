@@ -5,12 +5,15 @@ import {banks} from './shoreline.js'
 import {buildMachines,sets,wells} from './machines.js'
 import {buildRuin} from './ruin.js'
 import {plantSite} from './woodland.js'
+import {dressWorks} from './works.js'
+import {transformer} from './transformers.js'
+import {bus,lorry,sedan} from './palace-exterior.js'
 const H=PI/2, north=rot(PI), right=rot(H), left=rot(-H), horiz=rot(0,0,H)
 const ivory=s(0xd4d3c5,0,.75,.04,.103), grey=s(0x999b96,0,.76,.07,.13), base=s(0x756f65,11,.79,.05,.092)
-const dark=s(0x41484b,9,.53,.48,.27),black=s(0x24292c,2,.57,.44,.42),steel=s(0x858d8e,2,.42,.61,.5)
+const dark=s(0x41484b,9,.53,.48,.27),black=s(0x24292c,3,.57,.44,.42),steel=s(0x858d8e,3,.42,.61,.5)
 const yellow=s(0xe8a434,4,.56,.36,.4),red=s(0xaf3422,3,.65,.19,.26),teal=s(0x527e73,3,.52,.12,.26)
 const green=s(0x58726a,3,.56,.18,.42)
-const deckTiles=s(0xb9ae95,48,.3,.02,1),floor=s(0x7c8581,1,.44,.33,.19),asphalt=s(0x555350,6,.78,.05,.115),paint=s(0xe0d9bc,3,.53,.12,.41)
+const deckTiles=s(0xb9ae95,48,.3,.02,1),floor=s(0x7c8581,37,.8,.03,.19),asphalt=s(0x555350,6,.78,.05,.115),paint=s(0xe0d9bc,3,.53,.12,.41)
 const ribbed=s(0xa6b2b7,13,.47,.42,1),windowBand=s(0x354753,14,.24,.53,1),water=s(0x274549,15,.21,.33,1)
 const lawn=s(0x6a7041,10,.96,0,.089),rust=s(0x794634,4,.8,.22,.12)
 const slabs=s(0xa5a094,12,.86,.03,.31)
@@ -19,7 +22,7 @@ const tube='tube',rod='pipe'
 export function buildSite(era){
  const b=new Batch(),B=b.box.bind(b),C=b.cyl.bind(b),S=b.sign.bind(b),L=b.link.bind(b),G=b.group.bind(b),W=b.wire.bind(b)
  const rnd=rng(860425),range=(a,b)=>a+(b-a)*rnd(),late=era===2
- const lamp=lit(0xffc37b,11),neon=lit(0xc8e5f5,7),alarm=lit(0xff3410,20)
+ const frosted=s(0xc9cbc4,3,.35,.02,2),lamp=lit(0xffc37b,11),neon=lit(0xc8e5f5,7),alarm=lit(0xff3410,20)
  const obstacles=[],plots=[]
  function obstacle(x,z,w,d){obstacles.push([x-w/2-.29,z-d/2-.29,x+w/2+.29,z+d/2+.29])}
  function footprint(x,z,w,d,type='house'){plots.push({x,z,w,d,type});obstacle(x,z,w,d)}
@@ -40,7 +43,11 @@ export function buildSite(era){
  }
  // A road grid shared with the site map. Breaks in the quays are road bridges.
  B(920,-.87,174,9800,1.63,9800,lawn)
- for(const [i,[x1,z1,x2,z2]] of roads.entries()){
+ // The shelter closes the two roads that ran along Unit 4. They end at its concrete apron.
+ const cut=late?roads.flatMap((r,i)=>i===0?[[r[0],r[1],-131,r[3]],[57,r[1],r[2],r[3]]]:i===1?[[r[0],r[1],-131,r[3]]]:[r]):roads
+ if(late)for(const [x,w] of [[-125,15],[50.5,13]])B(x,-.07,6,w,.2,262,floor)
+ for(const [x1,z1,x2,z2] of cut){
+   const i=roads.findIndex(r=>r[1]===z1&&r[3]===z2&&r[2]===x2)
    const along=x1===x2,n=Math.hypot(x1-x2,z1-z2),w=i===2||i===6?14.4:10.4
    G((x1+x2)/2,0,(z1+z2)/2,rot(along?H:0),()=>{
     B(0,-.092-(along?.014:0),0,n+w,.204,w,asphalt)
@@ -80,9 +87,11 @@ export function buildSite(era){
     }
    })
  }
+ const shells=[]
  // North façades, interrupted window bands and prefabricated panel seams.
  function shell(x,z,w,d,h,kind=0,plot=true){
    if(plot)footprint(x,z,w,d)
+   shells.push({x,z,w,d,h,kind})
    B(x,h/2,z,w,h,d,kind===1?ivory:grey)
    B(x,h+.16,z,w+.68,.32,d+.68,dark)
    B(x,1.1,z,w+.31,2.21,d+.31,base)
@@ -118,7 +127,6 @@ export function buildSite(era){
     for(let a=-w/2;a<=w/2;a+=4)B(x+a,(bottom+h)/2,f*(depth/2+.38),.3,h-bottom,.32,ivory)
     for(let j=-depth/2;j<=depth/2;j+=4)B(x+f*(w/2+.35),(bottom+h)/2,j,.36,h-bottom,.26,ivory)
     B(x,h-5.46,f*(depth/2+.22),w+.54,9.75,.48,ivory)
-    S(x,h-5.5,f*(depth/2+.51),11,8.8,43+no,f<0?north:undefined)
    }
    B(x,h-.21,0,w+1,.42,depth+1,dark)
    for(let i=-w/2+2;i<w/2;i+=8)B(x+i,h+.43,0,.41,.85,depth,steel)
@@ -153,7 +161,6 @@ export function buildSite(era){
     B(x+f*1.15,y+1.12,0,.093,.093,70.2,dark)
   }
   B(x+f*.35,43.12,0,1.02,12.5,24,ivory)
-  S(x+f*.91,43.35,0,13.7,11.36,f<0?47:46,f<0?left:right)
   for(let i=-2;i<=2;i++){
    const z=i*6
    B(x+f*.43,18,z,.98,4.21,5.92,dark)
@@ -217,7 +224,7 @@ export function buildSite(era){
  stack(413,4,145,3.38,57)
  if(late){
    const {span,height:h,length:len,x,z}=dimensions.arch
-   const r=span/2,n=100,shell=s(0xc6ced2,13,.36,.5,1)
+   const r=span/2,n=100,shell=s(0xe0dbd1,13,.5,.12,1),rimSteel=s(0xd8d5cd,13,.5,.15,1)
    // Extrude the arched silhouette in the east-west direction.
    for(let j=0;j<n;j++){
      const a=j*PI/n,t=(j+1)*PI/n,p=[x,h*sin(a),z+r*cos(a)],q=[x,h*sin(t),z+r*cos(t)]
@@ -236,7 +243,7 @@ export function buildSite(era){
     const px=x+k*(len/2+j*.13)
     for(let i=0;i<48;i++){
      const v=i=>[px,(h+.3)*sin(i*PI/48),z+(r+.4)*cos(i*PI/48)]
-     L(v(i),v(i+1),.48,ivory,.52)
+     L(v(i),v(i+1),.6,rimSteel,j===2?2.9:.52)
     }
    }
    for(let f of [-1,1]){B(x,1.21,z+f*r,len,2.42,2.85,base);obstacle(x,z+f*r,len,2.85)}
@@ -244,6 +251,28 @@ export function buildSite(era){
     obstacle(x+f*len/2,(z-r+front)/2,.89,front-z+r)
     obstacle(x+f*len/2,(z+r+back)/2,.89,z+r-back)
    }
+   // Rolling gates where the old roads meet the end walls.
+   for(const [gx,gz,f] of [[x-len/2,-96,-1],[x+len/2,-96,1],[x-len/2,-53,-1]]){
+    B(gx+f*.5,4.1,gz,.5,8.2,9.6,dark);for(let i=0;i<15;i++)B(gx+f*.78,.35+i*.52,gz,.1,.49,8.6,s(0x9aa3a8,2,.4,.6,.4))
+    for(const k of [-1,1]){B(gx+f*.85,4.1,gz+k*4.6,.3,8.2,.35,paint);C(gx+f*2.4,.55,gz+k*5.2,.11,1.1,s(0xc9a227,3,.5,.1,.4))}
+    B(gx+f*1,8.5,gz,1.4,.35,10.4,steel);B(gx+f*.86,1.1,gz+6.1,.12,2.2,1.05,teal)
+   }
+   // Yard in front of the west wall: concrete panel fence with wire, containers, barriers. Positions are invented.
+   const cast=s(0xb3b1a8,0,.86,.03,.4),wire=s(0x8d9396,3,.4,.7,1),fx=x-len/2-17
+   for(let v=-150;v<106;v+=3){
+    if(Math.abs(v+1.5+96)<7||Math.abs(v+1.5+53)<7)continue
+    B(fx,1.32,v+1.5,.13,2.5,2.86,cast);for(const q of [-.68,.68])for(const e of [-.58,.58])B(fx-.075,1.42+e,v+1.5+q,.03,.98,1.18,tint(cast,.93))
+    B(fx,1.4,v,.24,2.8,.2,cast);L([fx,2.75,v],[fx-.35,3.2,v],.045,wire)
+    for(const e of [0,.18,.36])L([fx-e*.95,2.8+e,v],[fx-e*.95,2.8+e,v+3],.012,wire)
+    obstacle(fx,v+1.5,.3,3)
+   }
+   for(const v of [-96,-53])for(const k of [-1,1]){
+    B(fx,1.6,v+k*7.1,.42,3.2,.42,cast);L([fx,1.15,v+k*6.8],[fx-6.2*.94,1.15,v+k*7.6],.09,s(k>0?0xc23a2a:0xe4e2da,3,.4,.2,2))
+    for(let i=0;i<4;i++){const u=fx-3-i*2.3;B(u,.42,v+k*7.7,2.1,.82,.24,i%2?cast:tint(cast,.86));B(u,.12,v+k*7.7,2.1,.24,.58,cast);obstacle(u,v+k*7.7,2.1,.6)}
+   }
+   const box=(u,v,y,c,a=0)=>G(u,y,v,rot(a),()=>{const m=s(c,3,.5,.25,1);B(0,1.31,0,6.0,2.4,2.36,m);for(let i=0;i<20;i++)for(const k of [-1,1])B(-2.8+i*.295,1.31,k*1.2,.15,2.25,.05,tint(m,.94));for(const q of [-1,1]){for(const k of [-1,1])B(q*3,1.3,k*1.17,.14,2.59,.12,tint(m,.8));for(const e of [.07,2.53]){B(q*3.0,e,0,.14,.14,2.44,tint(m,.8))}for(const k of [-.85,-.3,.3,.85])C(q*3.07,1.3,k,.035,2.3,steel)}for(const e of [.07,2.53])for(const k of [-1,1])B(0,e,k*1.18,6.06,.14,.1,tint(m,.8))})
+   for(const [u,v,y,c,a] of [[-7.6,-80,0,0x2f5f8a],[-7.6,-73.6,0,0xb9b7ae],[-7.9,-80.3,2.6,0x8b3a28],[-7.4,-67.2,0,0x3f6b52],[-7.6,-36,0,0xb9b7ae],[-7.7,-29.4,0,0x2f5f8a],[-7.4,-112,0,0xc58a2a],[-7.6,-119,0,0xb9b7ae]]){box(x-len/2+u,v,y,c,H);if(!y)obstacle(x-len/2+u,v,2.6,6.2)}
+   for(const v of [-104,-62,-20])for(const k of [-1,1]){C(x-len/2-4,8,v,.13,16,steel,undefined,rod);B(x-len/2-4,15.9,v+k*.55,.35,.12,.8,dark)}
    // Separate, raised corner of the historical Shelter visible from below.
    B(0,58,0,82,14,37,dark)
  }
@@ -307,20 +336,23 @@ export function buildSite(era){
  const roof=dimensions.machines.roof-.28
  if(era===1){
   // Burnt opening above the machine beside Unit 4.
-  B((west-14)/2,roof,mid,-14-west,.56,back-front,ribbed);B((east+16)/2,roof,mid,east-16,.56,back-front,ribbed);B(1,roof,87.5,30,.56,33,ribbed)
+  const span=(back-front)/6,n=Math.floor((148-west)/6),chance=k=>{const v=Math.sin(k*127.1+7.3)*43758.5453;return v-Math.floor(v)}
+  for(let i=0;i<n;i++)for(let j=0;j<6;j++){
+   const x=west+6*(i+.5),z=front+span*(j+.5)
+   if(Math.abs(x-1)<15&&z<71||chance(i*6+j)<.55*Math.exp(-Math.hypot((x-1)/34,(z-62)/26)))continue
+   B(x,roof,z,6,.56,span,ribbed)
+  }
+  B((west+n*6+east)/2,roof,mid,east-west-n*6,.56,back-front,ribbed)
  }else B(center,roof,mid,len,.56,back-front,ribbed)
  const hall=buildMachines(era)
  for(const o of hall.blocks)obstacle(...o)
  for(let x=west+13;x<east;x+=24){
     const z=back+11
-    B(x,1.02,z,13.7,2.11,9.45,base)
-    B(x,4.29,z,9.1,4.77,6.8,teal)
-    for(let i=-5;i<=5;i++)B(x+i*.77,4.22,z,.29,4.42,7.82,steel)
-    for(let i=-1;i<=1;i++){
-     C(x+i*2.7,7.66,z,.26,3.23,black,undefined,rod)
-     for(let y=7;y<9.17;y+=.54)C(x+i*2.7,y,z,.47,.12,grey,undefined,rod)
-    }
-    obstacle(x,z,13.7,9.45)
+    const unit=sets.findIndex(q=>Math.abs(q-x)<12.1)
+    b.small??=Object.assign(new Batch(),{flora:b.flora})
+    b.group(x,0,z,rot(),()=>b.small.group(x,0,z,rot(),()=>transformer(b,b.small,late,unit<0?0:unit+1,Math.round(x))))
+    if(x+24<east)obstacle(x+12,z-3.4,.4,13.4);obstacle(x+8.3,z+3.6,1.2,.8)
+    obstacle(x,z,14.4,10)
  }
  // Western cladding, eaves and service annexes on the later enclosure.
  if(late){
@@ -328,7 +360,7 @@ export function buildSite(era){
    for(let i=-114;i<=114;i+=6){
     const h=height*Math.sqrt(1-(i/(span*.5))**2)
     if(z+i>48&&z+i<109)continue
-    B(x-length*.5-.51,h*.49,z+i,1.12,h*.98,.27,s(0xc0c7ca,13,.4,.5,1))
+    B(x-length*.5-.51,h*.49,z+i,1.12,h*.98,.27,s(0xd6d2c9,13,.6,.04,1))
    }
    for(let i=-4;i<=4;i++){
     B(x-length*.5-1.31,8.45,z+i*9.24,3.36,16.9,8.81,dark)
@@ -336,8 +368,8 @@ export function buildSite(era){
     B(x-length*.5-3.53,15.14,z+i*9.24,1.43,.23,8.22,ivory)
    }
    for(let y=24;y<=85;y+=18){
-    let w=span*.99*Math.sqrt(1-(y/height)**2)
-    B(x-length*.5-.61,y,z,1.46,.16,w,s(0xbfc5c8,13,.4,.5,1))
+    let w=span*Math.sqrt(1-(y/height)**2)-1.8
+    B(x-length*.5-.61,y,z,1.46,.16,w,s(0xcac6bd,13,.6,.04,1))
    }
    B(x,height+.42,z,length,.64,4.22,dark)
    for(let i=-68;i<=68;i+=6)B(x+i,height+1.26,z,.096,1.88,2.35,steel)
@@ -421,7 +453,7 @@ export function buildSite(era){
    for(let j=0;j<5;j++){
     const x=805+f*(10+j*2.6)
     C(x,6.64,103,.074,13.28,steel,undefined,rod)
-    B(x+.88,12.27,103,1.8,1.29,.06,j%2?red:ivory)
+    const flag='flag'+(j+(f>0))%3,cloth=c=>s(c,28,.85,0,1);if(late){b.shape(flag,x+.05,12.6,103,1.95,.6,1.1,cloth(0x3f6fa8),rot(.3+j*.06));b.shape(flag,x+.05,12.0,103,1.95,.6,1.1,cloth(0xd8b53e),rot(.3+j*.06))}else b.shape(flag,x+.05,12.27,103,1.95,1.2,1.1,cloth(j%2?0xb02a22:[0xb02a22,0x2f6a96][+(j===2)]),rot(.3+j*.06))
     obstacle(x-25,83,.22,.22)
    }
  }
@@ -461,8 +493,26 @@ export function buildSite(era){
    C(x,.62,z,.29,1.27,dark,undefined,rod)
    L([x,10.16,z],[x,11.4,z+f*3.77],.139,steel,.14)
    B(x,11.42,z+f*3.77,.72,.24,1.49,black)
-   B(x,11.25,z+f*3.77,.62,.149,1.39,lamp)
+   B(x,11.25,z+f*3.77,.62,.149,1.39,era===1?lamp:frosted)
    obstacle(x,z,.52,.52)
+ }
+ if(era===0){
+  // Vehicles of the works and of the shift buses. Positions are invented.
+  bus(b,-112,-92.1,PI);bus(b,772,130.2,0,0x3d6a86);bus(b,-30,130,0);lorry(b,-62,-99.4,0);lorry(b,214,-92.3,PI);lorry(b,366,-92.4,PI)
+  for(const [x,z,c] of [[748,125.4,0xd9ccaa],[741.5,125.6,0x3f5b74],[734,125.3,0xb74d32],[800,125.5,0x7d8f63],[96,-92,0x86aba3]])b.group(x,0,z,rot(),()=>sedan(b,4,0,c)),obstacle(x+4,z,4.2,1.7)
+  for(const [x,z] of [[-112,-92.1],[772,130.2],[-30,130]])obstacle(x,z,11,2.5)
+  for(const [x,z] of [[-62,-99.4],[214,-92.3],[366,-92.4]])obstacle(x,z,7.2,2.4)
+ }
+ if(!era)for(const [x,z,a,c] of [[-6,129.7,0],[36,129.6,PI],[180,129.7,0],[218,129.6,PI],[300,129.7,0],[466,129.6,0],[575,129.7,PI],[122,129.6,0,0xd7cfb4],[362,129.6,0,0x5f7f6a],[428,129.5,0,0xb9b3a4]]){if(c)b.group(x,0,z,rot(a),()=>sedan(b,1e-3,0,c));else lorry(b,x,z,a);obstacle(x,z,c?4.2:7.2,c?1.7:2.4)}
+ if(era===1){
+  // Fire engines north of the wreck, hoses run towards the building.
+  for(const [x,z,a] of [[-34,-66,.22],[-6,-69,PI-.12],[21,-64,.4]]){lorry(b,x,z,a,'fire',true);obstacle(x,z,8,3.6)}
+  // Canvas hoses snake from the pumps to the rubble and the turbine hall.
+  const canvas=s(0xa79c80,28,.9,.02,2),coupling=s(0xb4b6b0,3,.3,.8,2)
+  for(const [x,z,u,v,k] of [[-30.5,-65.5,-19,-40,1],[-30.4,-67,-33,-41,2],[-9.5,-68.2,-14,-39,3],[-9.6,-69.6,4,-41,4],[24.4,-65.2,14,-41,5],[-6,-71.3,-20,-91,6]]){
+   const n=46,at=i=>{const t=i/n,w=Math.sin(t*PI),a=Math.atan2(v-z,u-x)+H,o=w*(1.5*Math.sin(t*9+k)+.7*Math.sin(t*21+k*2.3));return [x+(u-x)*t+Math.cos(a)*o,.06+(i===0?.6:i===1?.2:0),z+(v-z)*t+Math.sin(a)*o]}
+   for(let i=0;i<n;i++){L(at(i),at(i+1),.085,canvas);if(i%18===9)L(at(i),at(i).map((q,j)=>q+(at(i+1)[j]-q)*.3),.12,coupling)}
+  }
  }
  for(let z of [-96,134,301,482]){
    for(let x=-180;x<874;x+=36){
@@ -472,9 +522,9 @@ export function buildSite(era){
  }
  for(let x=-184;x<=945;x+=12){
    for(let z of [-90.32,140.16,295.6]){
-    if(Math.abs(x-790)<13||Math.abs(x-660)<10||Math.abs(x-188)<12)continue
+    if(Math.abs(x-790)<13||Math.abs(x-660)<10||Math.abs(x-188)<12||late&&z<0&&x>-126&&x<53)continue
     B(x,.081,z,11.95,.19,.38,grey)
-    B(x,-.069,z+Math.sign(z)*1.58,11.94,.227,2.79,base)
+    B(x,-.069,z+Math.sign(z)*1.58,11.94,.227,2.79,floor)
    }
  }
  // Concrete posts and steel railing at the edge of the railway.
@@ -537,7 +587,7 @@ export function buildSite(era){
  // Peripheral woodland, birches along the canals and occasional clusters on the hardstand.
  function tree(x,z,h){
    const q=rnd(),autumn=late?.1+.75*rnd():0
-   b.tree(h<5.6?'young':q<.38?'pine':q<.8?'birch':'poplar',x,-.1,z,h,{seed:q*91,autumn,full:.8+.2*rnd()})
+   b.tree(h<5.6?'young':q<.38?'pine':q<.8?'birch':'poplar',x,-.1,z,h,{seed:q*91,autumn,...(late||q<.38&&h>=5.6?{full:.8+.2*rnd()}:{full:.18+.4*rnd(),tint:[.86,1.12,.8]})})
  }
  for(let i=0;i<520;i++){
   const x=range(-406,2370)
@@ -563,6 +613,7 @@ export function buildSite(era){
    B(x,.89,z,range(2,6),range(1,3.6),range(2,5),j%2?rust:base,rot(rnd()*.53))
  }
  for(let i=0;i<120;i++)tree(range(1040,1490),range(-242,59),range(5,18))
+ dressWorks(b,{era,shells,plots,obstacle,obstacles})
  plantSite(b,late,waters)
  if(ruined){b.wreck=new Batch();buildRuin(b.wreck,obstacle)}
  b.inner=hall.batch

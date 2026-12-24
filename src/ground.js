@@ -28,7 +28,7 @@ export function shoreField(polygons,size,frame,reach=46){
 }
 export function createGround(gl,program,quality,flora){
  const {TEXTURE_2D:D,TEXTURE_2D_ARRAY:A,FRAMEBUFFER:FB}=gl
- const programs={probe:program(vertex,shader.probe),blades:program(shader.bladeVertex,shader.bladeFragment),weeds:program(shader.weedVertex,shader.weedFragment),crowns:program(shader.crownVertex,shader.crownFragment)}
+ const programs={probe:program(vertex,shader.probe),blades:program(shader.bladeVertex,shader.bladeFragment),weeds:program(shader.weedVertex,shader.weedFragment),crowns:program(shader.crownVertex,shader.crownFragment),trails:program(shader.trailVertex,shader.trailFragment)}
  const anis=gl.getExtension('EXT_texture_filter_anisotropic'),empty=gl.createVertexArray()
  const soil={}
  for(const k of ['soil','soilNormals']){
@@ -69,7 +69,14 @@ export function createGround(gl,program,quality,flora){
    const fb=gl.createFramebuffer();gl.bindFramebuffer(FB,fb);gl.framebufferTexture2D(FB,gl.COLOR_ATTACHMENT0,D,out.canopy,0);gl.viewport(0,0,size,size)
    gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE)
    const {program:p,loc:u}=programs.crowns;gl.useProgram(p);gl.uniform4fv(u.frame,out.canopyFrame);gl.uniform1fv(u.widths,flora.widths)
-   flora.cover(grove);gl.disable(gl.BLEND);gl.bindFramebuffer(FB,null);gl.deleteFramebuffer(fb);gl.bindTexture(D,out.canopy);gl.generateMipmap(D)
+   flora.cover(grove)
+   if(land.trails?.length){
+    const list=land.trails,data=new Float32Array(list.flat()),buffer=gl.createBuffer(),vao=gl.createVertexArray(),{program:q,loc:v}=programs.trails
+    gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW)
+    for(const [at,n,o] of [[4,4,0],[5,2,16]]){gl.enableVertexAttribArray(at);gl.vertexAttribPointer(at,n,gl.FLOAT,false,24,o);gl.vertexAttribDivisor(at,1)}
+    gl.useProgram(q);gl.uniform4fv(v.frame,out.canopyFrame);gl.blendEquation(gl.MAX);gl.drawArraysInstanced(gl.TRIANGLES,0,6,list.length);gl.blendEquation(gl.FUNC_ADD);gl.bindVertexArray(null);gl.deleteVertexArray(vao);gl.deleteBuffer(buffer)
+   }
+   gl.disable(gl.BLEND);gl.bindFramebuffer(FB,null);gl.deleteFramebuffer(fb);gl.bindTexture(D,out.canopy);gl.generateMipmap(D)
   }
   return out
  }

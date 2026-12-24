@@ -1,3 +1,4 @@
+import {hallHeap} from './ruin.js'
 import {homeBlocked,homeDoor,homeHeight} from './homes.js'
 import {where} from './town-plans.js'
 import {blockWall,passage} from './block.js'
@@ -37,7 +38,7 @@ export function locationName(p,era=0){
  if(onStairs(p.x,p.z))return 'Galerietreppe'
  return 'Reaktorhalle'
 }
-function blocked(p,x,z,barriers,open){
+export function blocked(p,x,z,barriers,open){
  if(p.gate&&inDoorway(p.gate,x,z))return false
  if(p.house!=null)return homeBlocked(barriers,x,z,open,p)
  if(p.plan!=null)return blockWall(barriers,x,z,open)
@@ -66,7 +67,7 @@ function blocked(p,x,z,barriers,open){
  }
  return false
 }
-// In the damaged hall, follow the sloped top of the fallen shield at the same plan coordinates.
+// In the damaged hall, the ground follows the rubble.
 export function height(p,era){
  if(p.gate&&inDoorway(p.gate,p.x,p.z))return p.gate.y
  if(p.house!=null)return homeHeight(p)
@@ -79,10 +80,7 @@ export function height(p,era){
  let d=Math.hypot(p.x,p.z-1)
  if(d>8.52)return 0
  if(!era)return d<7.42?.25:.16
- const n=rot(-.57,-.69,.23)[1],x=p.x+1,z=p.z
- const h=(1.57-n[0]*x-n[2]*z)/n[1]
- const dist=Math.sqrt(Math.max(0,x*x+z*z+h*h-1.57*1.57))
- return mix(.29,Math.max(.85,.71+h),clamp((7.15-dist)*1.5,0,1))
+ return .1+.5*Math.max(0,hallHeap(p.x,p.z))
 }
 const GRAVITY=9.81,JUMP=2.72 // 38 cm: the eye stays below door frames and ceilings
 /** Hop height above the ground. Walls and floors are still tested at foot level. */

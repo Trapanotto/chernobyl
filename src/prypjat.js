@@ -1,19 +1,30 @@
+import {lanterns} from './crowd.js'
+import {dressTown} from './town-details.js'
 import {amusementPark} from './park-rides.js'
 import {inPark,parkGround,parkBlocked,parkViews,promenade,boat,swing} from './park.js'
 import {palace,frontDoor,forecourtBlock,forecourtHeight,toPalace} from './energetik.js'
-import {palaceExterior} from './palace-exterior.js'
+import {palaceExterior,palaceWalls} from './palace-exterior.js'
 import {hotel,hotelExterior,square,plazaBlock} from './polissya.js'
+import {layPavement} from './pavement.js'
 import {buildings,roads,rail,fields,paving,water,woods} from './city-data.js'
 import {Batch,surface as s,lit,tint} from './geometry.js'
 import {plantCity,drift} from './woodland.js'
 import {banks,reeds} from './shoreline.js'
 import {rng,sin,cos,PI,TAU,rot} from './math.js'
+import {layout,furnishStreets} from './streetlife.js'
+import {populate} from './crowd.js'
+import {beaten} from './trails.js'
+import {planEvacuation,furnishEvacuation} from './evacuation.js'
+import {visitors} from './kiosks.js'
+import {fairBlocked,fairPeople,fairground} from './fairground.js'
 
 const H=PI/2
 const steel=s(0x596165,2,.47,.56,.71),black=s(0x25282b,2,.61,.37,.71)
 const cream=s(0xd8d4be,0,.69,.09,.14),concrete=s(0x95948b,0,.77,.09,.1)
 const yellow=s(0xfeb52e,3,.47,.33,.32),red=s(0x9c3124,4,.62,.42,.41),blue=s(0x36819a,9,.5,.32,.32)
 const asphalt=s(0x565656,6,.697,.071,.105),pavers=s(0xa3a5a2,21,.66,.05,.31)
+const mast=s(0x7d8284,3,.6,.25,1.5)
+const plinth=s(0x77756d,0,.86,.03,.3),apron=s(0x6d6c68,6,.8,.05,.2)
 const lawn=s(0x79936d,25,.92,.027,.158),lake=s(0x2c5d65,15,.146,.47,.14),wood=s(0x896143,4,.69,.24,.4)
 const bounds=p=>{
  let l=Infinity,r=-Infinity,t=Infinity,b=-Infinity
@@ -39,11 +50,12 @@ for(const poly of barriers){
  }
 }
 const coaches=[[-17.04,15.3,red],[-9.61,16.5,blue],[12.68,15.6,red],[20.11,17.1,blue]]
+export let life=null
 const local=(dx,dz,a)=>[dx*cos(a)-dz*sin(a),dx*sin(a)+dz*cos(a)]
 function furniture(x,z,era){
  if(Math.hypot(x-62,z+42)<75&&forecourtBlock(x,z,era))return true
- if(x> -12&&x<183&&z> -116&&z<67&&plazaBlock(x,z))return true
- if(parkBlocked(x,z))return true
+ if(x> -12&&x<183&&z> -116&&z<67&&plazaBlock(x,z,era===2))return true
+ if(parkBlocked(x,z)||era===0&&fairBlocked(x,z))return true
  if(Math.abs(x+79)<75&&Math.abs(z+498)<65){
    const [u,v]=local(x+79,z+498,.072)
    if(Math.abs(u)<59.17&&v< -37.41&&v> -47.9)return true
@@ -64,9 +76,20 @@ export function cityGround(x,z){
 }
 export function cityBlocked(player,x,z,era=0){
  if(x< -2260||x>2260||z< -2200||z>2220)return true
+ if(leaving&&evac&&player&&evac.blocked(x,z)&&!evac.blocked(player.x,player.z))return true
  if(bins.get(tile(x,z))?.some(a=>inside(a,x,z)))return true
+ if(life&&(!player||!life.blocked(player.x,player.z))&&life.blocked(x,z,era))return true
  // A vehicle might appear around the viewer after an epoch change.
  return furniture(x,z,era)&&(!player||!furniture(player.x,player.z,era))
+}
+let town=null,evac=null,leaving=false
+const standAt=(x,z)=>cityGround(x,z)+(Math.hypot(x-50,z+71)<36||inPark(x,z)?.01:.055)
+/** The afternoon of 27 April 1986. */
+export const evacuation=()=>evac??=planEvacuation({houses,roads,items:life.items,free:(x,z)=>!cityBlocked(null,x,z),groundAt:standAt})
+export function setEvacuation(on){leaving=on;return on?evacuation().town:null}
+/** The inhabitants of 1986, planned at the first visit. */
+export function inhabitants(){
+ return town??=populate({roads,houses,items:life.items,ways:trails().ways,free:(x,z)=>!cityBlocked(null,x,z),square:[...visitors(),...fairPeople()],groundAt:standAt})
 }
 export const places=[
  ['Zentralplatz',77,-18,59,-88,.075],
@@ -174,6 +197,10 @@ for(const [key,b] of blocks.entries()){
  if(b.id===357266685||b.id===palace.id)b.entry.out.yaw=-b.entry.a
 }
 export const houses=blocks.filter(enclosed)
+life=layout({houses:houses.filter(b=>b.id!==hotel.id),roads,free:(x,z)=>!cityBlocked(null,x,z)&&!cityBlocked(null,x,z,2)&&!inPark(x,z)&&!places.some(q=>Math.abs(q.x-x)+Math.abs(q.z-z)<30&&[0,2,4,6].some(j=>Math.hypot(q.x+j*sin(q.yaw)-x,q.z-j*cos(q.yaw)-z)<2.2))&&Math.hypot(x-60,z+30)>95})
+let tracks=null
+/** Worn lawns of the inhabited town. */
+export const trails=()=>tracks??=beaten({items:life.items,houses,roads,free:(x,z)=>!cityBlocked(null,x,z)&&!inPark(x,z)&&Math.hypot(x-60,z+30)>42})
 export function nearbyHouse(p){
  let best=3.55,at
  for(const b of houses){
@@ -183,6 +210,7 @@ export function nearbyHouse(p){
  }
  return at
 }
+const grounds=paving.map(p=>({...bounds(p),p}))
 export function buildCity(era){
  const b=new Batch(),B=b.box.bind(b),C=b.cyl.bind(b),S=b.sign.bind(b),L=b.link.bind(b),rnd=rng(182),late=era===2
  const lamp=lit(0xf8d293,late?.02:1.4)
@@ -207,30 +235,39 @@ export function buildCity(era){
    reeds(b,p,{level,late,noise:drift,built:(x,z)=>houses.some(h=>x>h.l-1&&x<h.r+1&&z>h.t-1&&z<h.b+1),open:(x,z)=>Math.hypot(x-640,z+212)<46})
   }
  }
- b.land={level,water,frame:[-1500,-1500,3000,3000]}
+ b.land={level,water,frame:[-1500,-1500,3000,3000],trails:late?null:trails().spots}
  for(const p of paving)plane(p,.021,pavers)
  plane(promenade,.061,s(0x878279,45,.753,.052))
- const verges=[]
+ const verges=[],wild=rng(4711)
  for(const [w,p] of roads)segments(p,(x,z,u,v,len,a)=>{
    const main=w>5,wide=w>3
    const mid=(x+u)/2,depth=(z+v)/2
    if(Math.abs(mid)>2300||Math.abs(depth)>2300)return
    B(mid,main?-.016:wide?-.033:-.045,depth,len+Math.min(w*.42,2.2),.104,w,main?asphalt:wide?concrete:tint(pavers,.79),rot(a))
+   // Soil and turf lean against the edge of footpaths instead of leaving the slab side bare.
+   if(!main&&len>1.5)for(const side of [-1,1])B(mid+sin(a)*side*(w/2+.03),-.068,depth+cos(a)*side*(w/2+.03),len,.1,.1,lawn,rot(a,PI/4))
    if(!main||len<3)return
    for(const side of [-1,1]){
     const dx=sin(a)*side,dz=cos(a)*side
     B(mid+dx*(w/2+.8),-.009,depth+dz*(w/2+.8),len,.2,1.59,pavers,rot(a))
     B(mid+dx*w/2,.04,depth+dz*w/2,len,.235,.215,concrete,rot(a))
+    // Birches and willows push in from the kerb of the deserted roads.
+    if(late&&w>6)for(let i=2+wild()*5;i<len-2;i+=1.6+wild()*7){
+      const off=w/2+1.7*wild()-.75,X=x+cos(a)*i+dx*off,Z=z-sin(a)*i+dz*off,h=wild()
+      if(Math.hypot(X-150,Z-120)<1100&&!inPark(X,Z)&&!cityBlocked(null,X,Z,era))b.tree(h<.62?'shrub':'young',X,0,Z,h<.62?.5+1.7*wild():1.8+3.4*wild(),{seed:i*31+x,autumn:.2+.7*wild(),full:.55+.4*wild()})
+    }
     for(let i=7;i<len;i+=13.6)verges.push([x+cos(a)*i+dx*(w*.5+3.6),z-sin(a)*i+dz*(w*.5+3.6)])
    }
    for(let i=3;i<len;i+=8)B(x+cos(a)*i,.043,z-sin(a)*i,3.3,.009,.118,late?concrete:cream,rot(a))
    for(let i=5;i<len;i+=39){
     const X=x+cos(a)*i+sin(a)*(w/2+1.23),Z=z-sin(a)*i+cos(a)*(w/2+1.23)
     b.group(X,0,Z,rot(a),()=>{
-     C(0,4.3,0,.119,8.6,steel,undefined,'pipe')
-     L([0,8,0],[0,9.34,-2.7],.094,rusty)
-     B(0,9.32,-2.76,.47,.192,1.24,steel)
-     B(0,9.2,-2.76,.426,.081,1.138,lamp)
+     // Tapered steel masts with a pair of short raised arms.
+     C(0,.55,0,.13,1.1,mast);C(0,1.13,0,.105,.06,mast);C(0,4.3,0,.088,8.6,mast,undefined,'pipe')
+     for(const k of late&&i%3===0?[-1]:[-1,1]){
+       L([0,8.5,0],[0,9.35,k*1.5],.066,rusty);L([0,9.35,k*1.5],[0,9.43,k*1.85],.066,rusty)
+       b.shape('pad',0,9.45,k*2.1,.27,.17,.78,mast);b.shape('box',0,9.37,k*2.13,.19,.02,.5,lamp)
+     }
     })
    }
  })
@@ -241,7 +278,7 @@ export function buildCity(era){
  })
  const banners={357266685:91,9198635:92,84141486:81,84141808:80,209878496:77,84141435:83,84141949:90,4122139:79,11578989:84,279251230:88,3864267:86,2815251:86}
  const paint=[0xd1c8b5,0xbebcb2,0xb2a79a,0xd4d0c0,0xbbaf99,0xaaa093]
- for(const {id,type,n,p,l,r,t,b:bottom} of blocks){
+ for(const {id,type,n,p,l,r,t,b:bottom,entry} of blocks){
    if(id===hotel.id||id===palace.id)continue
    if([769145670,769145671,776372948,776615158].includes(id)||type==='grandstand')continue // custom park and stadium
    const E=n*3.05+.58
@@ -263,7 +300,9 @@ export function buildCity(era){
      B(X,E/2-.03,Z,len+.078,E+.06,.152,short||low?concrete:concretePanel,R)
      if(len>4){
        B(X,E-.19,Z,len+.11,.43,.355,cream,R)
-       B(X,.33,Z,len+.081,.706,.29,steel,R)
+       B(X,.33,Z,len+.081,.706,.29,plinth,R)
+       // A strip of asphalt keeps the rain away from the foot of the wall.
+       if(n>1){const side=inside({l,r,t,b:bottom,p},X+.6*sin(a),Z+.6*cos(a))?-1:1;B(X+side*sin(a)*.62,-.03,Z+side*cos(a)*.62,len+1.2,.1,1.1,apron,R)}
      }
      if(len>longest){longest=len;face=[X,Z,a]}
      if(n>=4&&len>11&&!glass&&type!=='industrial'){
@@ -271,6 +310,8 @@ export function buildCity(era){
        const side=inside({l,r,t,b:bottom,p},X+.6*sin(a),Z+.6*cos(a))?-1:1
        for(let j=0;j<count;j++){
          const m=((j+.5)/count-.5)*len
+         // No balcony in front of the house door.
+         if(entry&&Math.abs((entry.x-X)*cos(a)-(entry.z-Z)*sin(a)-m)<2.8&&Math.abs((entry.x-X)*sin(a)+(entry.z-Z)*cos(a))<1.6)continue
          const A=X+m*cos(a)+side*sin(a)*.52,D=Z-m*sin(a)+side*cos(a)*.52
          B(A,E*.5,D,3.3,E-.44,1.166,concretePanel,R)
          for(let f=1;f<n;f++)B(A+side*sin(a)*.598,f*3.05+.587,D+side*cos(a)*.598,3.25,.922,.186,f%4===0?accent:cream,R)
@@ -281,9 +322,7 @@ export function buildCity(era){
      const [X,Z,a]=face
      b.group(X,0,Z,rot(a),()=>{
        for(const side of [-1,1]){
-         B(0,1.237,side*.17,1.86,2.5,.186,steel)
-         B(0,1.3,side*.285,1.59,2.25,.087,black)
-         B(0,2.76,side*.78,3.25,.156,1.69,cream)
+         if(!entry)B(0,2.76,side*.78,3.25,.156,1.69,cream)
          if(banners[id]&&![9198635,357266685,84141486,84141808,84141949,209878496,11578989].includes(id))S(0,E+1.31,side*.12,Math.min(27,longest*.95),3.54,banners[id],rot(side<0?PI:0),late?.09:.39)
        }
        if(n>3)B(0,E+.98,0,3.78,1.96,3.36,concrete)
@@ -298,7 +337,8 @@ export function buildCity(era){
    const gap=fronts.has(bld.id)?1.06:.39
    b.group(x,0,z,rot(a),()=>{
      const off=gap
-     B(0,1.27,off,w+.22,2.54,.16,steel)
+     B(0,1.27,off,w+.22,2.54,.16,steel);B(0,2.76,.78,3.25,.156,1.69,cream)
+     if(bld.n>2)B(0,-.026,off+2.9,2.6,.104,5.6,pavers)
      B(0,1.18,off+.096,w,2.32,.087,late?rusty:blue)
      for(let k of [-1,1]){
        B(k*w*.245,1.669,off+.156,w*.396,.764,.059,black)
@@ -333,7 +373,11 @@ export function buildCity(era){
  }
  palaceExterior(b,late)
  hotelExterior(b,late)
+ b.small=new Batch();b.small.flora=b.flora;if(!late)fairground(b.small);furnishStreets(b.small,life,late);palaceWalls(b,b.small,late)
+ dressTown(b.small,{houses,roads,segments,inside,blocked:(x,z)=>cityBlocked(null,x,z,era),paved:(x,z)=>grounds.some(a=>x>a.l-1&&x<a.r+1&&z>a.t-1&&z<a.b+1&&inside(a,x,z))||inPark(x,z),glass:[9198635,357266685,84141486,84141808,209878496,84141949,4122139],fronts,special:[hotel.id,palace.id,769145670,769145671,776372948,776615158]},late)
  square(b,late)
+ const mid=[hotel.x+cos(hotel.a)*34+sin(hotel.a)*128.88,hotel.z-sin(hotel.a)*34+cos(hotel.a)*128.88]
+ layPavement(b.small,{paving,fields:[[[[-1,-1],[1,-1],[1,1],[-1,1]].flatMap(([i,j])=>[mid[0]+cos(hotel.a)*i*38+sin(hotel.a)*j*67,mid[1]-sin(hotel.a)*i*38+cos(hotel.a)*j*67]),.022,.72,(x,z,r)=>[[0,0],[r,r],[-r,r],[r,-r],[-r,-r]].every(([i,j])=>!cityBlocked(null,x+i,z+j,era))&&!inPark(x,z)]],paved:(x,z)=>grounds.some(a=>x>a.l&&x<a.r&&z>a.t&&z<a.b&&inside(a,x,z)),free:(x,z,r)=>!cityBlocked(null,x,z,era)&&!inPark(x,z)&&!life.near(x,z,r)&&!roads.some(([w,p])=>{for(let i=2;i<p.length;i+=2){const X=p[i-2],Z=p[i-1],U=p[i]-X,V=p[i+1]-Z,L=U*U+V*V;if(!L)continue;const t=Math.max(0,Math.min(1,((x-X)*U+(z-Z)*V)/L));if(Math.abs(X+U*t-x)+Math.abs(Z+V*t-z)<(w/2+r)*1.42&&Math.hypot(X+U*t-x,Z+V*t-z)<w/2+r)return true}return false})},late)
  frontage(392.61,-225.08,2.17,37.86,9.8,81,red,3.17)
  frontage(625.6,-212.93,-.314,15.18,6.58,77,blue,2.56)
  frontage(684.87,-77.55,-H,34.14,4.17,101,cream,1.34)
@@ -459,7 +503,7 @@ export function buildCity(era){
    if(px> -27&&px<48&&pz>33&&pz<94)return true
    const [u,v]=local(x-hotel.x,z-hotel.z,hotel.a)
    if(u>-18&&u<28&&v>6&&v<112)return true
-   if(cityBlocked(null,x,z,era))return true
+   if(cityBlocked(null,x,z,era)||life.near(x,z,1.6))return true
    if(late)return false
    return cityGround(x,z)>0||x> -168&&x<14&&z> -561&&z< -438||x> -503&&x< -473&&z> -94&&z< -61||
      x>645&&x<690&&z> -87&&z< -71||x> -126&&x<198&&z> -327&&z<92
@@ -472,5 +516,6 @@ export function buildCity(era){
    if(h>.7&&!cityBlocked(null,x,z,era))b.tree('shrub',x,0,z,.6+h,{seed:i,autumn:.4,full:.8})
   }
  }
- return {batch:b,barriers:{blocked:(p,x,z)=>cityBlocked(p,x,z,era)}}
+ if(!late){b.convoy=new Batch();furnishEvacuation(b.convoy,evacuation())}
+ return {batch:b,barriers:{blocked:(p,x,z)=>cityBlocked(p,x,z,era),lanterns:late?[]:lanterns(b.sets)}}
 }

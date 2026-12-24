@@ -1,11 +1,14 @@
+import {radiator,stackingChair} from './furniture.js'
+import {art} from './murals.js'
 import {palace,palaceView} from './energetik.js'
 import {palaceExterior} from './palace-exterior.js'
 import {palaceRoom,monumentalStair,curtainWall} from './palace-rooms.js'
-import {hotelRoom} from './hotel-rooms.js'
+import {hotelRoom,cotton} from './hotel-rooms.js'
 import {hotel,rooftop,square} from './polissya.js'
 import {Batch,surface as s,lit,tint} from './geometry.js'
 import {sin,cos,PI,rot,rng,norm,clamp} from './math.js'
-import {blocks,segments,cityBlocked} from './prypjat.js'
+import {blocks,segments,cityBlocked,life} from './prypjat.js'
+import {furnishStreets} from './streetlife.js'
 import {roads} from './city-data.js'
 import {study,roomType,roomAt,visitHome} from './town-plans.js'
 import {bathhouse,learnerPool,showers} from './azure.js'
@@ -14,6 +17,8 @@ import {furnish,auditorium} from './town-objects.js'
 const H=PI/2
 const iron=s(0x474748,2,.48,.54,.34),brass=s(0xc0975c,2,.34,.66,.5),black=s(0x252626,9,.46,.29,.31)
 const wood=s(0x70412b,27,.48,.13,.22),oak=s(0x995e38,27,.36,.16,.31),stone=s(0xa9a9a4,0,.61,.05,.3)
+const blistered=s(0xa49c88,4,.7,.12,.6)
+const veil=s(0xe6e0cd,28,.85,.01,.5)
 const enamel=s(0xe5dec6,3,.54,.14,.48),paper=s(0xdfd7bb,3,.7,.09,.65)
 const rug=s(0xcdb28b,26,.37,.14,.237),tile=s(0xbab599,8,.386,.08,.191)
 const cold=s(0x7ea3a5,17,.346,.117,.26)
@@ -97,7 +102,24 @@ export function homeLeaves(m,open,era){
  }
  return b
 }
+// What stands around a house is the same for all of its storeys: the last few answers are kept.
+const sights=new Map()
+function sight(m,late){
+ const key=m.b.id+(late?'l':'')+m.E.x;if(sights.has(key))return sights.get(key)
+ const R=rng(m.b.id+5),{x,z}=m.E,shrubs=[],trees=[]
+ const items=life.items.filter(o=>{const u=o.x-x,v=o.z-z;return Math.abs(u)<150&&Math.abs(v)<150&&Math.hypot(u,v)<(o.kind==='car'?150:75)&&!(o.x>m.b.l-1&&o.x<m.b.r+1&&o.z>m.b.t-1&&o.z<m.b.b+1)})
+ const near=roads.flatMap(([w,p])=>{const list=[];for(let i=2;i<p.length;i+=2){const [a,c,d,e]=p.slice(i-2,i+2);if(Math.max(a,d)>x-95&&Math.min(a,d)<x+95&&Math.max(c,e)>z-95&&Math.min(c,e)<z+95)list.push([a,c,d-a,e-c,w/2+1.6])}return list})
+ for(let j=0;j<700&&shrubs.length<90;j++){const X=x+(R()-.5)*170,Z=z+(R()-.5)*170;if(X>m.b.l-3&&X<m.b.r+3&&Z>m.b.t-3&&Z<m.b.b+3||near.some(([a,c,u,v,q])=>{const t=Math.max(0,Math.min(1,((X-a)*u+(Z-c)*v)/(u*u+v*v||1)));return Math.hypot(X-a-t*u,Z-c-t*v)<q})||cityBlocked(null,X,Z,late?2:0))continue;shrubs.push([X,Z,R()])}
+ const wide=late?1150:760
+ for(let j=0;j<wide;j++){
+  const close=j<(late?710:320),ring=j>wide-230,a0=R()*6.283,r0=ring?470+R()*70:135+R()*330,X=close?x+(R()-.5)*263:x+r0*sin(a0),Z=close?z+(R()-.5)*263:z+r0*cos(a0),h=ring?13+R()*9:4+R()*(late?16:7)
+  if(X>m.b.l-4&&X<m.b.r+4&&Z>m.b.t-4&&Z<m.b.b+4||cityBlocked(null,X,Z,late?2:0))continue
+  trees.push([X,Z,h,ring,j])
+ }
+ const seen={items,shrubs,trees};if(sights.size>5)sights.delete(sights.keys().next().value);sights.set(key,seen);return seen
+}
 function district(b,m,f,late){
+ const view=sight(m,late)
  const R=rng(m.b.id),{x,z,a}=m.E,Y=-.22-f*m.h
  const road=s(0x64615e,6,.69,.065,.156),lawn=s(0x788254,25,.93,.05,.163),panel=s(0xd3cbbc,19,.58,.15,.28)
  const B=b.box.bind(b)
@@ -114,7 +136,7 @@ function district(b,m,f,late){
  B(0,Y-.34,(start+550)/2,1100,.65,550-start,lawn)
  b.group(-x*cos(a)+z*sin(a),Y,-x*sin(a)-z*cos(a),rot(-a),()=>{
   for(const [w,p] of roads)segments(p,(l,t,r,u,L,A)=>{
-   if(Math.hypot((l+r)/2-x,(t+u)/2-z)<186)B((l+r)/2,-.044,(t+u)/2,L,.16,w,w>3?road:stone,rot(A))
+   if(Math.hypot((l+r)/2-x,(t+u)/2-z)<430)B((l+r)/2,-.044,(t+u)/2,L,.16,w,w>3?road:stone,rot(A))
   })
   if(m.b.id===hotel.id||m.b.id===palace.id){
     square(b,late,true)
@@ -122,19 +144,22 @@ function district(b,m,f,late){
   }
   for(const other of blocks){
     if((m.b.id===hotel.id||m.b.id===palace.id)&&[205936235,776612520,palace.id].includes(other.id))continue
-    if(other===m.b||other.type==='roof'||Math.hypot((other.l+other.r)/2-x,(other.t+other.b)/2-z)>217)continue
-    const h=other.n*3.05+.55
+    if(other===m.b||other.type==='roof'||Math.hypot((other.l+other.r)/2-x,(other.t+other.b)/2-z)>640)continue
+    const h=other.n*3.05+.55,far=Math.hypot((other.l+other.r)/2-x,(other.t+other.b)/2-z)>300
     segments(other.p,(l,t,r,u,L,A)=>{
       B((l+r)/2,h/2,(t+u)/2,L+.055,h,.115,other.n===1&&L<5?stone:panel,rot(A))
-      if(L>5)B((l+r)/2,h-.1,(t+u)/2,L,.34,.32,enamel,rot(A))
+      if(L>5&&!far)B((l+r)/2,h-.1,(t+u)/2,L,.34,.32,enamel,rot(A))
     },true)
+    // Flat roofs, seen from the upper floors.
+    if(f>1&&!far)for(let q=other.t+1.2;q<other.b;q+=2.4){const cuts=[];segments(other.p,(l,t,r,u)=>{if(t>q!==u>q)cuts.push(l+(q-t)/(u-t)*(r-l))},true);cuts.sort((a,b)=>a-b);for(let i=0;i+1<cuts.length;i+=2)B((cuts[i]+cuts[i+1])/2,h-.08,q,cuts[i+1]-cuts[i],.06,2.41,road)}
   }
-  for(let j=0;j<(late?710:320);j++){
-    const X=x+(R()-.5)*263,Z=z+(R()-.5)*263,h=4+R()*(late?16:7)
-    if(X>m.b.l-4&&X<m.b.r+4&&Z>m.b.t-4&&Z<m.b.b+4)continue
-    if(cityBlocked(null,X,Z,late?2:0))continue
+  // Benches, prams, parked cars and lamps stand where they stand in the town itself.
+  furnishStreets(b,{items:view.items},late)
+  for(const [X,Z,q] of view.shrubs)for(let i=0;i<3;i++)b.tree('shrub',X+cos(q*40+i*2.1)*1.2,-.05,Z+sin(q*40+i*2.1)*.9,.9+(q*7+i*.37)%1*(late?1.8:.8),{seed:q*90+i,autumn:late?.4*((q*13+i)%1):0})
+  // Beyond the gardens the crowns thin out, the forest closes the horizon.
+  for(const [X,Z,h,ring,j] of view.trees){
     const pick=(j*.618)%1
-    b.tree(late?pick<.5?'birch':pick<.76?'poplar':pick<.9?'pine':'maple':h<6.4?'young':'poplar',X,-.05,Z,h,{seed:j,autumn:late?.1+.8*((j*.377)%1):0,full:.85})
+    b.tree(ring?pick<.6?'pine':'birch':late?pick<.5?'birch':pick<.76?'poplar':pick<.9?'pine':'maple':h<6.4?'young':'poplar',X,-.05,Z,h,{seed:j,autumn:late?.1+.8*((j*.377)%1):0,full:.85})
   }
  })
 }
@@ -146,7 +171,7 @@ export function buildHome(key,f,era){
  lamps.windows=[]
  lamps.sun=norm([-.91*cos(m.E.a)+.414*sin(m.E.a),.335,-.91*sin(m.E.a)-.414*cos(m.E.a)])
  const lamp=lit(late?0x737064:0xffe2ad,late?.036:3.44)
- const stains=s(0x948674,7,.76,.03,.3)
+ const stains=s(0x948674,7,.76,.03,.3),rag=s(0x8d8573,28,.95,0,.5)
  const ceiling=late?stains:s(0xd8d4c5,3,.71,.05,.16)
  const colour=[0x588782,0x70888a,0x648982,0x817f63,0x89977c][key%5]
  const finishes=[0xc5b592,0xb5bfad,0xd0b598,0xc4b49d,0xbebdb4]
@@ -158,9 +183,10 @@ export function buildHome(key,f,era){
    const full=k==='pool'||k==='cinema',base=full?-f*h:0
    const high=culture&&['court','dance'].includes(k)
    const Y=k==='pool'?10.56:full?m.b.n*h-.18:high?2*h-.18:h-.18
-   const plaster=culture?s(0xdad3bd,39,.742,.061,.245):late?stains:domestic?s(finishes[(c.i+f+key)%5],29,.73,.04,.4):paper
-   const paint=culture?s(0xb7c3b0,40,.55,.061,.28):domestic?plaster:s(late?0x6b7064:colour,late?7:3,.578,.127,.34)
-   const floor=culture&&['stair','foyer','gallery','tickets','hall','aisle','plunge'].includes(k)?s(0xbfb7aa,40,.28,.07,.27):culture&&['dance','boxing','court'].includes(k)&&!late?rug:late&&k!=='pool'?s(0x77746a,23,.567,.09,.233):domestic||['gym','class','cinema'].includes(k)?rug:k==='pool'||k==='bath'?cold:['work','store'].includes(k)?stone:tile
+   const gym=culture&&k==='court'
+   const plaster=gym?s(0x9fbfc6,51,.42,.02):culture?late?s(0xc9c4b2,51,.6,.02):s(0xdad3bd,39,.742,.061,.245):domestic?s(finishes[(c.i+f+key)%5],29,.73,.04,.4):late?s(0xc6bfa9,51,.6,.02):paper
+   const paint=gym?plaster:culture?late?s(0x9fb0a4,51,.5,.02):s(0xb7c3b0,40,.55,.061,.28):domestic?plaster:s(colour,late?51:3,.5,.04,.34)
+   const floor=gym?s(0xb08a55,52,.36,.02):culture&&['stair','foyer','gallery','tickets','hall','aisle','plunge'].includes(k)?s(0xbfb7aa,40,.28,.07,.27):culture&&['dance','boxing','court'].includes(k)&&!late?rug:late&&domestic?s(0x8d7a62,26,.6,.05,.237):late&&k!=='pool'?s(0x77746a,23,.567,.09,.233):domestic||['gym','class','cinema'].includes(k)?rug:k==='pool'||k==='bath'?cold:['work','store'].includes(k)?stone:tile
    floors.set(c,{k,base,Y,domestic,plaster,paint,floor})
    const {l,r,t:top,b:bottom,x,z,w,d}=c
    function slab(y,mat,l,t,r,bottom){
@@ -198,9 +224,19 @@ export function buildHome(key,f,era){
       for(let i=u.t;i<u.b;i+=1.42)B(x+j*(w/2-1.7),.52,i,.047,1.04,.047,iron)
      }
    }
-   if(culture&&['cinema','court','stand','dance','stair'].includes(k))continue
+   if(culture&&['cinema','stand'].includes(k))continue
+   const bare=culture&&['court','dance','stair'].includes(k)
    const nx=Math.min(18,Math.max(1,Math.round(w/(domestic?5.2:4.7)))),nz=Math.min(16,Math.max(1,Math.round(d/5.2)))
-   for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){
+   if(!domestic&&!full&&!bare&&w*d>38&&!['learner','showers','bath'].includes(k)){
+     // Downstand beams between the lamps, joints of the floor slabs, and an inlaid border on the floor.
+     const joist=late?plaster:ceiling,dim=s(late?0x5d574a:0x8b8777,3,.8,.02,.5),strip=s(late?0x6b665a:0x98948a,40,.4,.05,.3),bars=(u,y,wide,high,mat,cut)=>{const open=shaft&&cut&&Math.abs(u-t.x)<t.w/2+.45
+       for(const [p,q] of open?[[top,t.z-1.45],[t.z+1.45,bottom]]:[[top,bottom]])if(q-p>.3)B(u,y,(p+q)/2,wide,high,q-p,mat)}
+     for(let i=1;i<nx;i++){bars(l+w*i/nx,base+Y-.12,.3,.24,joist,true);bars(l+w*i/nx,base+Y-.245,.31,.012,dim,true)}
+     for(let q=1;q<d/1.5;q++){const v=top+q*1.5;for(const [p,e] of shaft&&Math.abs(v-t.z)<1.45?[[l,t.x-t.w/2-.4],[t.x+t.w/2+.4,r]]:[[l,r]])if(e-p>.3)B((p+e)/2,base+Y-.002,v,e-p,.008,.014,dim)}
+     if(!late||k!=='store'){for(const j of [-1,1]){B(x,base+.002,z+j*(d/2-.42),w-.7,.006,.2,strip);B(x+j*(w/2-.42),base+.002,z,.2,.006,d-1.04,strip)}
+      if(!['work','store','garden'].includes(k))for(let i=1;i<nx;i++)bars(l+w*i/nx,base+.001,.05,.006,strip,false)}
+   }
+   if(!bare)for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){
      const u=l+w*(i+.5)/nx,v=top+d*(j+.5)/nz
      if(shaft&&Math.abs(u-t.x)<3)continue
      const y=base+Y
@@ -209,7 +245,7 @@ export function buildHome(key,f,era){
        C(u,y-.211,v,.018,.418,iron)
        C(u,y-.354,v,.256,.183,lamp)
        C(u,y-.26,v,.268,.026,brass)
-       C(u,y-.454,v,.26,.025,brass)
+       C(u,y-.446,v,.25,.006,lamp);b.shape('rim',u,y-.454,v,.53,.02,.53,brass)
      }else{
        B(u,y-.061,v,Math.min(w*.66,1.32),.103,.334,iron)
        for(let j of [-1,1])B(u,y-.136,v+j*.078,Math.min(w*.6,1.244),.061,.083,lamp)
@@ -217,10 +253,43 @@ export function buildHome(key,f,era){
    }
    if(late&&k!=='learner'){
     const debris=rng(key*1986+c.i+f*45)
-    for(let i=0;i<Math.min(230,w*d*.56);i++){
-      const u=l+debris()*w,v=top+debris()*d
+    const flake=s(0xa8a08d,3,.85,.02,.5),chip=s(0xa39a87,0,.92,0,1.3),n=Math.min(1100,w*d*15)
+    for(let i=0;i<n;i++){
+      // Two thirds have slid off the walls and lie along them.
+      let u=l+debris()*w,v=top+debris()*d
+      if(i%3){const e=.08+1.1*debris()**2.2,side=i%4;if(side===0)u=l+Math.min(e,w/2);else if(side===1)u=r-Math.min(e,w/2);else if(side===2)v=top+Math.min(e,d/2);else v=bottom-Math.min(e,d/2)}
+      if(shaft&&Math.abs(u-t.x)<t.w/2+.4&&Math.abs(v-t.z)<1.6)continue
       if(full&&(f?u>l+1.7&&u<r-1.7&&v>top+1.7&&v<bottom-1.7:k==='pool'&&Math.abs(x-u)<12.55&&Math.abs(z-v)<6.3))continue
-      B(u,.022,v,.038+debris()*.194,.035,.082+debris()*.244,i%3?stains:paper,rot(debris()*PI))
+      // Fallen plaster lies densest along the walls, paper anywhere.
+      const q=debris(),e=Math.min(u-l,r-u,v-top,bottom-v)
+      if(i%23===0)B(u,.004+q*.006,v,.15+.06*q,.003,.2+.097*q,i%2?s(0xa89c80,3,.85,.02,.5):s(0x8d8268,3,.9,.02,.5),rot(debris()*PI,debris()*.05,debris()*.05))
+      else if(q>e*.7||i%4===0){const z=.012+.07*debris()**3;b.shape('bit'+i%4,u,z*.12,v,z*1.5,z*.35,z*1.2,chip,rot(debris()*6,debris()*.5,debris()*.5))}
+      else B(u,.006,v,.02+q*.07,.006,.03+q*.08,i%3?flake:stains,rot(debris()*PI,.1*debris(),.1*debris()))
+    }
+    // Plaster, screed and laths have come down in heaps. Most lie against a wall.
+    const earth=s(0x8a7f6c,0,.96,0,1.1),render=s(0xb3aa97,3,.92,0,.7),lath=s(0x5e4a36,27,.85,.02,.6),around=(a,q)=>[a[0]+(debris()+debris()-1)*q,a[1]+(debris()+debris()-1)*q]
+    const inside=(u,v,e)=>u>l+e&&u<r-e&&v>top+e&&v<bottom-e&&!(shaft&&Math.abs(u-t.x)<t.w/2+.7&&Math.abs(v-t.z)<1.9)&&!(full&&(f?u>l+1.7&&u<r-1.7&&v>top+1.7&&v<bottom-1.7:k==='pool'&&Math.abs(x-u)<12.8&&Math.abs(z-v)<6.6))
+    // Halls get falls in the middle of the floor as well, not only along the walls.
+    const hall=w*d>70?Math.min(64,Math.round(w*d/9)):0,edge=Math.min(46,2+Math.round(w*d/6.5))
+    for(let i=0,m=edge+hall;i<m;i++){
+      const side=i<edge?i%5:4,e=.18+.35*debris(),c0=[l+debris()*w,top+debris()*d],q=(.4+1.15*debris()**1.7)*Math.min(1,Math.min(w,d)/4.4)
+      if(side===0)c0[0]=l+e;else if(side===1)c0[0]=r-e;else if(side===2)c0[1]=top+e;else if(side===3)c0[1]=bottom-e
+      if(!inside(...c0,.1))continue
+      b.shape('gravel'+i%3,c0[0],-.015,c0[1],q*1.5,q*.24,q*1.2,earth,rot(debris()*6))
+      for(let j=0;j<34;j++){const [u,v]=around(c0,q*1.25),z=.025+.13*debris()**3;if(inside(u,v,.06))b.shape('bit'+j%4,u,z*.2+.1*q*Math.max(0,1-Math.hypot(u-c0[0],v-c0[1])/q),v,z*1.5,z*.6,z*1.2,j%3?render:earth,rot(debris()*6,debris()*.7,debris()*.7))}
+      for(let j=0;j<5;j++){const [u,v]=around(c0,q),z=.12+.3*debris();if(inside(u,v,.2))b.shape('slab'+j%5,u,.05+.09*q,v,z,.022,z*.8,j%2?render:flake,rot(debris()*6,.5*debris()-.25,.5*debris()-.25))}
+      if(i%2===0)for(let j=0;j<3;j++){const [u,v]=around(c0,q),z=.5+1.1*debris();if(inside(u,v,.35+z*.5))B(u,.07+.05*j,v,.035,.012,z,lath,rot(debris()*6,.12*debris()-.06))}
+    }
+    // What was dragged out or fell over: chairs, a door leaf, lamp housings off the ceiling, drifts of paper, bottles.
+    if(hall&&k!=='pool')for(let i=0;i<hall*1.5;i++){
+      const u=l+.9+debris()*(w-1.8),v=top+.9+debris()*(d-1.8),a=debris()*6;if(!inside(u,v,.8))continue
+      const what=i%6
+      if(what===0)b.group(u,.22,v,rot(a,i%4?H-.12:0,i%4?0:H),()=>b.group(0,-.2,0,rot(),()=>stackingChair(b,lath,true)))
+      else if(what===1){B(u,.075,v,.82,.045,1.96,s(0x8b8f82,51,.7,.02,.5),rot(a,.02,.03));B(u+.1,.105,v-.1,.6,.02,.8,s(0x6d6f64,51,.7,.02,.5),rot(a+.3,.05))}
+      else if(what===2){B(u,.07,v,.17,.08,1.24,iron,rot(a,.04,.15));for(const q of [-1,1])b.cyl(u+q*.3,.03,v+.2*q,.018,.7,s(0xd9d9d0,3,.3,.02),rot(a+q,H))}
+      else if(what===3)for(let j=0;j<26;j++){const [p,q]=around([u,v],.95);if(inside(p,q,.15))B(p,.006+j*.0012,q,.148,.0012,.21,s([0xb9ad90,0xa3977a,0x8f8468][j%3],3,.9,0,.6),rot(debris()*6,.14*debris()-.07,.14*debris()-.07))}
+      else if(what===4)for(let j=0;j<4;j++){const [p,q]=around([u,v],.4);b.cyl(p,.036,q,.034,.2,s([0x3b5a3a,0x5a4226,0x9fb0ac][j%3],3,.18,.1,.3),rot(debris()*6,H))}
+      else {b.link([u,.05,v],[u+1.7*Math.sin(a),.05+.3*debris(),v+1.7*Math.cos(a)],.045,s(0x5d3b29,4,.8,.3,.6));b.shape('bent'+i%3,u,.25,v,.7,1.2,.7,s(0x5d3b29,4,.8,.3,.6),rot(a,1.45))}
     }
    }
  }
@@ -231,6 +300,12 @@ export function buildHome(key,f,era){
     for(const dir of [1,-1]){
      const base=dir===1?0:-h
      if(dir>0&&f===m.b.n-1||dir<0&&!f)continue
+     if(j===1)L([t.l,base-.12,t.z],[t.r,base+h-.12,t.z],.17,stone,1.148)
+     L([t.l-.03,base-.03,t.z+j*.6],[t.r,base+h-.03,t.z+j*.6],.36,stone,.05)
+     // Painted stringer: a dark edge, a coloured band and the shoes of the balusters.
+     L([t.l-.03,base+.12,t.z+j*.628],[t.r,base+h+.12,t.z+j*.628],.05,oak,.012);L([t.l-.03,base-.17,t.z+j*.628],[t.r,base+h-.17,t.z+j*.628],.07,late?iron:s(0x4f7d78,3,.5,.05,.3),.012)
+     for(let i=1;i<17;i+=2)B(t.l+t.w*(i-.5)/17,base+h*i/17+.02,t.z+j*.6,.09,.02,.09,iron)
+     if(!base)B(t.l+.03,.16,t.z+j*.6,.5,.32,.1,stone)
      for(let i=0;i<17;i++){
        const x=t.l+t.w*(i+.5)/17,y=base+h*(i+1)/17
        if(j===1){
@@ -247,7 +322,7 @@ export function buildHome(key,f,era){
    if(f<m.b.n-1){
     B(t.x+1.42,h*2-.27,t.z,t.w+2.81,.19,1.48,ceiling)
     B(t.r+1.11,h-.093,t.z,2.21,.185,1.43,tile)
-    B(t.r+2.16,h*1.5,t.z,.124,h,1.48,paper)
+    B(t.r+2.16,h*1.5,t.z,.124,h,1.48,paper);B(t.l-.07,h*1.5+.1,t.z,.1,h,1.42,paper)
     B(t.r+2.07,h+1.42,t.z,.086,2.84,1.44,s(0x879890,3,.63,.049,.3))
     for(let k of [-1,1])B(t.r+1.05,h*1.5,t.z+k*.662,2.19,h,.12,paper)
     S(t.r+2.01,h+1.62,t.z,.65,.52,64+(f+2)%10,rot(-H),.32)
@@ -289,24 +364,25 @@ export function buildHome(key,f,era){
         B(x+j*(width/2+frame/4),(top+bottom)/2,.05,frame/2,top-bottom,.098,plaster)
         B(x+j*width*.49,(top+bottom)/2,.084,.068,top-bottom,.136,panes)
        }
-       if(m.b.id===209878496&&k==='cafe'&&w.side===0&&i!==0&&i!==count-1){
-         S(x,(top+bottom)/2,.024,width,top-bottom,i%2?126:127,undefined,late?.38:1.07)
+       if(m.b.id===209878496&&k==='cafe'&&w.side===0){
+         {const u=2*i/count,row=u>=1?1:0;b.shape('sheet',x,(top+bottom)/2,.024,width,top-bottom,.001,art(1,u-row,row*400/1024,2/count-.001,400/1024,late?.5:1.07,.2))}
        }else if(!late||(i+m.b.key+f)%3!==0){
          b.shape('pane',x,(top+bottom)/2,.043,width,top-bottom,.001,s(0x91b1b8,33,.16,.31,.46))
+         if(isHotel&&k==='cafe'&&!late){for(const q of [-1,1])b.shape('curtain',x+q*(width/2+.04),Y*.5+.02,.27,.5,Y-.3,.1,cotton[4]);B(x,Y-.12,.27,width+.6,.03,.03,brass)}
        }
        B(x,bottom,.142,width+.136,.07,.354,panes)
        B(x,(top+bottom)/2,.046,.05,top-bottom,.092,panes)
        const panesY=Math.ceil((top-bottom)/1.54)
        for(let j=0;j<panesY;j++)B(x,top-j*(top-bottom)/panesY,.054,width,.058,.086,panes)
        if(!large&&width>1.09){
-        for(let q=-4;q<5;q++)B(x+q*.104,.426,.153,.078,.513,.168,panes)
-        for(let j of [-1,1])C(x,.441+j*.203,.173,.047,1.22,iron,rot(0,0,H))
+        b.group(x,0,.2,rot(),()=>radiator(b,Math.min(1.17,width),late?blistered:panes,0,Y,width/2+Math.min(.16,frame*.25)))
         if(domestic&&late&&c.d>2.6){
           B(x,top+.06,.207,width+.42,.028,.036,iron,rot(0,0,-.073))
-          for(let j=0;j<4;j++)B(x-width*.48+.068*j,Y*.668+.067*j,.246+j*.016,.084,Y*.55-.143*j,.042,stains,rot(.17*j,.028*j,.089))
+          b.shape('curtain',x-width*.46,Y*.5-.06,.285,.34,Y-.62,.11,rag,rot(.1,.03,.045))
+          b.shape('curtain',x+width*.5,Y*.62,.28,.19,Y*.52,.1,rag,rot(-.08,-.02,-.06))
         }else if(domestic&&c.d>2.6){
-          B(x,top+.095,.24,width+.54,.034,.04,brass)
-          for(let side of [-1,1])for(let i=0;i<5;i++)B(x+side*(width/2+.072-i*.086),Y*.502,.251+i%2*.047,.12,Y-.42,.067,i%2?paper:tint(paper,.816),rot(side*.23))
+          B(x,top+.095,.37,width+.54,.034,.04,brass)
+          for(let side of [-1,1])b.shape('curtain',x+side*(width/2-.05),Y*.502,.385,.46,Y-.42,.09,isHotel&&c.guest!=null?cotton[(c.guest*7+f)%cotton.length]:veil)
         }
        }
       }
@@ -341,7 +417,11 @@ export function buildHome(key,f,era){
      B(j*e.half,1.09,0,.088,2.18,.226,e.free?paper:wood)
      B(j*e.half,1.07,.123,.117,2.14,.034,e.free?paper:oak)
     }
-    B(0,(2.123+h-.16)/2,0,width+.074,h-.16-2.123,.18,ceiling)
+    for(const side of [-1,1]){
+      // The wall above the lintel keeps the paint of the room it faces.
+      const at=i=>(m.rooms[i].x-e.x)*sin(e.a)+(m.rooms[i].z-e.z)*cos(e.a),near=at(e.u)*side>at(e.v)*side?e.u:e.v
+      B(0,(2.123+h-.16)/2,side*.0455,width+.074,h-.16-2.123,.091,floors.get(m.rooms[near]).plaster)
+    }
     B(0,2.134,0,width+.167,.097,.259,e.free?paper:wood)
     B(0,.014,0,width,.028,.218,brass)
     const section=m.rooms[e.u].unit||m.rooms[e.v].unit
@@ -365,7 +445,7 @@ export function buildHome(key,f,era){
    else if(!isHotel||!hotelRoom(spec,c,k))furnish(spec,c,isHotel&&k==='host'?'office':k)
  }
  if(!onRoof)district(b,m,f,late)
- return {batch:b,barriers:{plan:m,walls,obstacles,lamps,receivers}}
+ return {batch:b,barriers:{plan:m,walls,obstacles,lamps,receivers,seats:b.seats??[]}}
 }
 export function homeSpawn(b,f=0,c=null){
  const m=study(b,f)

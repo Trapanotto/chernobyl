@@ -1,15 +1,26 @@
 import {Batch,surface as s,lit,tint} from './geometry.js'
 import {PI,rot,rng,sin,cos} from './math.js'
-import {levels,accessible} from './blueprints.js'
+import {fitter} from './fittings.js'
+import {levels,accessible,visit} from './blueprints.js'
 const H=PI/2
-const steel=s(0x9c9d96,2,.345,.68,.68),black=s(0x333b3e,2,.51,.56,.72),ochre=s(0xd99431,4,.52,.35,.52)
-const red=s(0xb93825,4,.48,.35,.4),blue=s(0x39697a,9,.44,.48,.52),jade=s(0x4a776e,9,.46,.4,.63),white=s(0xe1dcc6,3,.54,.13,.44)
+const steel=s(0x9c9d96,3,.38,.68,.4),black=s(0x333b3e,3,.55,.4,.5),ochre=s(0xc98f35,3,.5,.12,.4)
+const red=s(0xa93323,3,.48,.12,.4),blue=s(0x39697a,9,.44,.48,.52),jade=s(0x4a776e,9,.46,.4,.63),white=s(0xe1dcc6,3,.54,.13,.44)
 const glass=s(0x243835,9,.19,.5,.62),base=s(0x85827b,0,.76,.08,.23)
 const board=s(0x645449,4,.75,.24,.38)
 function plate(b,id,x,y,z){
  if(!id)return
  b.box(x,y,z,1.19,.47,.052,black)
- for(const [i,c] of [...id].entries())b.sign(x+(i-(id.length-1)/2)*.151,y,z+.03,.193,.288,c==='/'?74:64+Number(c),undefined,.3)
+ for(const [i,c] of [...id].entries()){const k=Math.min(1,5.8/id.length);b.sign(x+(i-(id.length-1)/2)*.185*k,y,z+.03,.23*k,.27,c==='/'?74:64+Number(c),undefined,.3)}
+}
+/** Waiting area in front of the lift: bench, soda water machine, plant, ash stand, a cabinet with overshoes. Same places in every year. */
+function lobbyKit(b,fit,late){
+ const B=b.box.bind(b),C=b.cyl.bind(b),M=b.shape.bind(b),wood=s(late?0x7a6a56:0x9a6a3c,27,.6,.02,.6),frame=s(late?0x6b5345:0x3a4144,late?4:3,.6,.3,.4),pale=s(late?0xa9a18c:0xd8d3c2,late?4:3,.5,.1,.4),panel=s(late?0x8f5548:0xb8382c,late?4:3,.45,.12,.4)
+ return {
+  bench:[.98,.3,()=>{for(const u of [-.75,.75]){B(u,.21,0,.05,.42,.46,frame);B(u,.62,-.23,.05,.4,.05,frame)}for(let i=0;i<4;i++)B(0,.435,-.18+i*.12,1.9,.03,.1,wood);for(let i=0;i<3;i++)B(0,.6+i*.1,-.235,1.9,.075,.025,wood);if(!late){B(.45,.462,-.02,.3,.012,.21,s(0xd6d0bd,3,.9),rot(.3));B(-.6,.53,-.05,.34,.24,.12,s(0x4a3426,3,.6),rot(.1))}}],
+  soda:[.46,.36,()=>{B(0,.95,0,.86,1.86,.62,panel);B(0,1.52,.315,.74,.5,.02,pale);b.sign(0,1.52,.33,.62,.46,45,undefined,.2);B(0,1,.316,.46,.42,.03,frame);B(0,.82,.36,.44,.03,.16,pale);C(0,1.12,.35,.018,.1,pale);C(-.12,.88,.38,.035,.11,s(0xb8cccc,3,.08,.2,.3),undefined,'tube');for(const u of [.29,.36])C(u,1.16,.32,.02,.02,pale,rot(0,H));B(.32,1.0,.322,.12,.03,.01,frame);B(0,.35,.316,.7,.5,.012,s(late?0x7d4b41:0x9d2f25,late?4:3,.5,.1,.4));B(0,.04,0,.8,.08,.56,frame);M('spill1',.15,.004,.5,.7,1,.4,s(0x5c6260,12,.15,.05,.3))}],
+  plant:[.3,.3,()=>{C(0,.2,0,.2,.4,s(0x8a4d35,3,.7,.02,.5),undefined,'tube');C(0,.41,0,.18,.02,s(0x3b2f24,6,.95));if(!late)for(let i=0;i<13;i++){const t=i*2.4,h=.55+.07*i;b.link([0,.4,0],[.24*sin(t),.4+h*.8,.24*cos(t)],.012,s(0x5a6b38,3,.7));M('globe',.33*sin(t),.42+h*.86,.33*cos(t),.2,.035,.32,s(i%3?0x3f6a34:0x55803f,3,.5,.02,.5),rot(t,.5))}else for(let i=0;i<4;i++)b.link([0,.4,0],[.15*sin(i*1.9),.75+.1*i,.15*cos(i*1.9)],.012,s(0x5d4c36,3,.9))}],
+  ash:[.22,.22,()=>{C(0,.03,0,.16,.05,frame,undefined,'tube');C(0,.35,0,.022,.62,pale);C(0,.68,0,.13,.05,frame,undefined,'tube');C(0,.707,0,.11,.01,s(0xa49a80,1,.95));for(let i=0;i<5;i++)C(.05*sin(i*2),.72,.05*cos(i*2),.005,.04,pale,rot(i,1))}],
+  shoes:[.62,.28,()=>{B(0,.55,-.02,1.2,1.1,.42,pale);for(let j=0;j<3;j++){B(0,.2+j*.34,.195,1.1,.28,.02,frame);for(let i=0;i<5;i++)for(const e of [-.035,.035])M('pillow',-.42+i*.21+e,.105+j*.34,.215,.062,.075,.2,s(late?0x77705f:[0xe7e4d8,0x3c5f86][(i+j)%2],28,.8),rot(.1*(i%3-1)))}B(0,1.12,-.02,1.26,.04,.46,wood);if(!late){B(-.3,1.19,0,.3,.1,.22,s(0xe7e4d8,28,.9));B(.25,1.16,.03,.26,.04,.2,s(0x7f8f78,3,.8))}}]}
 }
 export function leaves(f,values,era){
  const b=new Batch(),B=b.box.bind(b)
@@ -31,25 +42,17 @@ export function leaves(f,values,era){
  return b
 }
 export function buildBlock(index,era){
- const f=levels[index],rnd=rng(1912+index),b=new Batch(),B=b.box.bind(b),C=b.cyl.bind(b),L=b.link.bind(b),S=b.sign.bind(b)
+ const f=levels[index],rnd=rng(1912+index),b=new Batch(),B=b.box.bind(b),C=b.cyl.bind(b),L=b.link.bind(b),S=b.sign.bind(b),M=b.shape.bind(b)
  const metal=era===2?s(0xdad6c5,22,.355,.68,.37):steel
  let Y=f.ceiling
- const lamps=[],obstacles=[],walls=[]
+ const lamps=[],obstacles=[],walls=[],seats=[]
+ const fit=fitter(b,era,rng(40411+index*7))
  const plaster=s(era===2?0xa69e8b:0xd4d3c6,era===2?7:3,.71,.09,.26)
- const skirting=s([0x4e7776,0x74837b,0x456577,0x658789][index%4],era===2?7:3,.68,.08,.26)
+ // Every storey has its colour in the passages, the rooms were painted over the years with whatever came in.
+ const dados=[0x4e7776,0x74837b,0x456577,0x658789,0x857c66,0x637864,0x76645a,0x6f7a86].map(c=>s(c,era===2?7:3,.68,.08,.26));let skirting=dados[index%4]
+ const grounds=[0x858684,0x858684,0x7f7668,0x6f5d55,0x737a73,0x858378].map(c=>s(c,23,.414,.235,.262))
  const light=lit([0xf7f4db,0xff7852,0xbcdce5][era],[2.83,.95,.39][era])
  const indicator=lit(era===1?0xff5c1e:0x7acf87,era===2?.02:2.1)
- function cabinet(k){
-   const paint=k==='k'?metal:jade
-   B(0,1.02,.38,1.03,2.04,.66,black)
-   B(0,1.06,.714,.966,1.91,.064,paint)
-   for(let j=0;j<3;j++){
-    S(0,1.65-j*.5,.752,.84,.39,k==='k'?8:25+j)
-    B(.397,1.66-j*.5,.774,.034,.096,.046,indicator)
-   }
-   B(-.4,1.02,.78,.058,.219,.073,metal)
-   B(0,.18,.764,.73,.033,.04,ochre)
- }
  function valve(x,y,z,r){
    b.shape('ring',x,y,z,r*2,.052,r*2,red,rot(0,H))
    for(let j=0;j<3;j++)B(x,y,z,r*2,.028,.025,red,rot(0,0,PI*j/3))
@@ -72,28 +75,7 @@ export function buildBlock(index,era){
    S(0,1.25,v*.98,.33,.23,35)
  }
  function equipment(k){
-  if('eiko'.includes(k))cabinet(k)
-  else if(k==='p'||k==='m')b.group(0,0,.72,rot(),()=>pump(.49))
-  else if('cvf'.includes(k)){
-   if(k==='v'){
-     B(0,1.12,.57,1.75,1.82,.92,metal);C(0,1.12,1.05,.779,.088,black,rot(0,H))
-     for(let i=0;i<7;i++)b.group(0,1.12,1.133,rot(0,0,PI*2*i/7),()=>B(.375,.08,0,.64,.206,.04,blue,rot(.08,0,.3)))
-     C(0,1.12,1.19,.188,.18,metal,rot(0,H))
-     for(let j=-3;j<=3;j++)B(j*.192,1.12,1.31,.015,1.46,.019,black)
-   }else{
-     C(0,1.22,.76,.523,1.95,k==='f'?jade:white)
-     for(const [i,y] of [.26,.47,1.82,2.14].entries())C(0,y,.76,.563,.081,i===2?red:metal)
-     C(0,2.36,.76,.122,.38,metal);C(0,.16,.76,.37,.32,black)
-     S(0,1.28,1.291,.35,.271,35)
-     valve(.29,.777,1.406,.127)
-   }
-  }else if('wduz'.includes(k)){
-   B(0,.93,.55,1.84,.109,.96,k==='z'?white:board)
-   for(let x of [-.78,.78])for(let z of [.21,.91])B(x,.46,z,.066,.92,.066,metal)
-   B(0,1.73,.136,1.64,.81,.092,jade);S(0,1.73,.192,1.58,.73,k==='d'?14:19)
-   for(let i=0;i<5;i++)B(.4,1+i*.038,.62,.55,.035,.41,i%2?white:ochre,rot(i*.091))
-   B(-.48,1.12,.49,.51,.3,.36,black);S(-.48,1.12,.692,.4,.23,18)
-  }else if(k==='l'){
+  if(k==='l'){
    B(0,1.12,.14,2.13,2.24,.25,black)
    for(let j of [-1,1])B(.458*j,1.066,.3,.9,2.132,.1,metal)
    B(.98,1.26,.32,.144,.37,.09,indicator);S(0,2.433,.18,.82,.32,43)
@@ -101,47 +83,45 @@ export function buildBlock(index,era){
    for(let j=0;j<6;j++)B(0,.11+j*.176,1.66-j*.257,1.76,.215,.266,base)
    for(const x of [-.83,.83])L([x,1.13,1.76],[x,2.1,.27],.054,ochre)
    S(0,1.894,.112,.88,.363,42)
-  }else{
-   for(let j=0;j<3;j++){
-     const u=(j-1)*.44
-     C(u,Y*.5,.426,.139,Y,metal)
-     for(let y of [.38,1.6,Y-.3])C(u,y,.426,.168,.089,j===1?ochre:blue)
-     valve(u,1.15+j*.14,.825,.174)
-   }
-  }
+  }else fit.machine(k,Math.min(Y,3.6))
  }
+ // Each room keeps its own instances, so that rooms behind closed doors are not drawn.
+ const shell=b.sets,rooms=b.rooms=new Map()
  for(const c of f.cells){
   if(!accessible(c))continue
+  rooms.set(c.idx,b.sets={})
   const {x,z,w,d,l,r,t,b:bot,kind:k}=c
   const primary=k==='m'&&w>25&&d>=10&&f.h===12.5
   Y=primary?16.92:f.ceiling
   const main='gtl'.includes(k),long=d>w
   const tile=main||'oeid'.includes(k)
-  B(x,-.12,z,w,.24,d,tile?s(era===2?0x817d6d:0xafab93,8,.36,.12,.155):s(0x858684,23,.414,.235,.262))
+  skirting=dados[main||primary?index%4:(index*3+c.idx*5)%8]
+  B(x,-.12,z,w,.24,d,tile?s(era===2?0x817d6d:0xafab93,8,.36,.12,.155):grounds[primary?0:(c.idx*7+index)%6])
   B(x,Y+.122,z,w,.244,d,plaster)
   const nx=Math.max(1,Math.round(w/5.25)),nz=Math.max(1,Math.round(d/5.25))
   for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){
     const u=l+(i+.5)*w/nx,v=t+(j+.5)*d/nz
     const fixture=primary?6.68:Y
     if(primary)for(const j of [-1,1])L([u+.64*j,fixture-.087,v],[u+.64*j,Y,v],.028,black)
-    B(u,fixture-.106,v,1.61,.199,.392,black)
-    const alive=!era||((i*5+j*3+c.idx)%4===0)
-    B(u,fixture-.218,v,1.47,.05,.29,alive?light:white)
+    const alive=!era||((i*5+j*3+c.idx)%4===0)||era===2&&i===(nx>>1)&&j===(nz>>1)
+    fit.luminaire(u,fixture,v,light,alive)
     if(alive)lamps.push([u,fixture-.31,v])
+    // In 2019 the only light comes from caged bulbs on a temporary cable.
+    if(alive&&era===2){L([u+.3,fixture,v+.2],[u+.3,fixture-.42,v+.2],.007,black);C(u+.3,fixture-.46,v+.2,.03,.09,black);b.shape('globe',u+.3,fixture-.56,v+.2,.085,.11,.085,lit(0xfff0c8,9));for(let q=0;q<4;q++)L([u+.3+.06*cos(q*1.57),fixture-.48,v+.2+.06*sin(q*1.57)],[u+.3+.03*cos(q*1.57),fixture-.66,v+.2+.03*sin(q*1.57)],.005,black)}
   }
-  if(main||!tile){
-   b.group(x,0,z,rot(long?0:H),()=>{
+  if(!primary)b.group(x,0,z,rot(long?0:H),()=>{
     const len=Math.max(w,d),breadth=Math.min(w,d)
-    for(const j of [-1,1]){
-     for(let i=0;i<2;i++)C(j*(breadth*.5-.39-i*.33),Y-.337,0,.105,len,i?metal:blue,rot(0,H))
-     B(j*(breadth*.5-.34),.009,0,.066,.016,len,ochre)
-    }
-    for(let a=-len/2+1;a<len/2;a+=3.7){
-     B(0,Y-.087,a,breadth,.167,.119,base)
-     for(const j of [-1,1])B(j*(breadth*.5-.54),Y-.474,a,.803,.054,.067,metal)
-    }
+    if(main||!tile)for(const j of [-1,1])B(j*(breadth*.5-.34),.007,0,.06,.012,len,ochre)
+    if(k!=='l'&&k!=='s')fit.overhead(breadth,len,Y,k,c.idx+index)
+    for(let a=-len/2+1.8;a<len/2-1;a+=3.7)B(0,Y-.09,a,breadth,.18,.24,plaster)
    })
+  if(!primary&&!main&&k!=='b'&&k!=='h'&&k!=='s')b.group(x,0,z,rot(),()=>fit.floor(w,d,c.idx))
+  if(!primary&&!main&&!'bhqs'.includes(k)&&Math.min(w,d)>=8.5&&!/^Separatoren/.test(c.name)){
+    const n=2*Math.floor((Math.max(w,d)/2-2.2)/4.55) // the centre stays free
+    for(let j=0;j<n;j++){const u=(j<n/2?j-n/2+.5-.1:j-n/2+.6)*4.55;b.group(x+(long?0:u),0,z+(long?u:0),rot(long?H:0),()=>{const [a,e]=fit.island(k,3.7,Math.min(Y,3.6));const X=x+(long?0:u),Z=z+(long?u:0);obstacles.push(long?[X-e,Z-a,X+e,Z+a]:[X-a,Z-e,X+a,Z+e])})}
   }
+  const drums=/^Separatoren/.test(c.name)&&k==='m'
+  if(drums)for(const side of [-1,1]){b.group(x,0,z+side*2.85,rot(),()=>fit.separator(30.4,Y,side));obstacles.push([x-15.7,z+side*2.85-1.62,x+15.7,z+side*2.85+1.62])}
   const edges=f.openings.filter(e=>e.u===c.idx||e.v===c.idx)
   for(const [X,Z,len,A] of [[x,t,w,0],[x,bot,w,PI],[l,z,d,H],[r,z,d,-H]]){
    const dx=cos(A),dz=-sin(A),nx=sin(A),nz=cos(A)
@@ -156,23 +136,15 @@ export function buildBlock(index,era){
      B(u,Y/2,.05,n,Y,.1,plaster)
      B(u,.716,.105,n,1.432,.022,skirting)
      B(u,1.438,.13,n,.063,.046,jade)
-     if(n>2.2&&Y>3.05){
-       const pipeY=Math.min(Y-.39,2.914)
-       for(let i=0;i<3;i++)B(u,pipeY-i*.09,.185,n,.038,.046,i===0?ochre:black)
-       for(let j=start+.41;j<end;j+=2.3)B(j,pipeY-.09,.177,.045,.32,.15,metal)
-       if(n>5){
-        B(u,pipeY-.12,.223,.368,.414,.197,metal)
-        S(u,pipeY-.12,.335,.254,.178,2)
-        if(k!=='l'&&n>9)for(const j of [-1,1])S(u+j*n*.351,2.093,.138,.81,.34,8)
-       }
-     }
      B(u,.088,.136,n,.176,.055,black)
-     if(n>3.6&&k!=='l'&&main){
-       S(u,1.957,.136,.953,.467,u>0?42:4)
-       B(u,.837,.228,.392,.58,.222,red)
-       S(u,.837,.347,.36,.24,53)
-     }
-     if(primary||main&&k!=='l'||!main&&Math.min(d,w)<3.5&&Math.max(d,w)<5)return
+     if(n>3.6&&k!=='l'&&main)S(u,2.32,.136,.72,.353,u>0?42:4)
+     const taken=[],stand=(q,half,reach)=>{const [a,h]=coord(q);obstacles.push([a+Math.min(-Math.abs(dx)*half,nx*reach),h+Math.min(-Math.abs(dz)*half,nz*reach),a+Math.max(Math.abs(dx)*half,nx*reach),h+Math.max(Math.abs(dz)*half,nz*reach)])}
+     machinery(start,end,n,taken)
+     if(n>.7&&k!=='b')fit.dress(start,end,primary?3.15:Y,k,taken,stand,main||Math.min(w,d)<4.4,primary?0:Y)
+    }
+    if(!primary&&k!=='b'&&Y>4.2)fit.upper(-len/2,len/2,Y)
+    function machinery(start,end,n,taken){
+     if(primary||drums||main&&k!=='l'||!main&&Math.min(d,w)<3.5&&Math.max(d,w)<5)return
      const depth=A===0||A===PI?d:w
      if(depth<4.46||n<2.86)return
      const count=k==='l'?1:Math.min(9,Math.max(1,Math.floor((n-1)/('eik'.includes(k)?1.58:3.4))))
@@ -186,6 +158,7 @@ export function buildBlock(index,era){
        const sw='ikeo'.includes(k)?.55:1
        const rx=Math.abs(dx)*sw+Math.abs(nx)*size*.5,rz=Math.abs(dz)*sw+Math.abs(nz)*size*.5
        obstacles.push([ox-rx,oz-rz,ox+rx,oz+rz])
+       const half=k==='l'?1.07:Math.max(.55,'wdu'.includes(k)?.95:'cvfpmz'.includes(k)?.8:.62);taken.push([q-half,q+half])
        b.group(q,0,.117,rot(),()=>equipment(k))
      }
     }
@@ -193,7 +166,7 @@ export function buildBlock(index,era){
     for(const {u,e} of gaps){
       section(prev,u-.92);prev=u+.92
       B(u,(Y+2.2)/2,.05,1.84,Y-2.2,.099,plaster)
-      B(u,2.233,.108,2.02,.091,.14,black)
+      B(u,2.2255,.108,2.02,.106,.14,black)
       for(const j of [-1,1])B(u+j*.957,1.1,.11,.089,2.2,.17,metal)
       const other=f.cells[c.idx===e.u?e.v:e.u]
       if(other.id)plate(b,other.id,u,2.504,.16)
@@ -225,6 +198,7 @@ export function buildBlock(index,era){
       B(j,9.8,near,.539,13.61,.41,base)
       for(let v=3.15;v<5.3;v+=.677)B(j,v,near,.39,.074,.668,black)
       S(j,7.47,near-side*.256,2.76,1.346,8,rot(side===1?PI:0))
+      C(j+.9,12.2,near-side*.2,.07,3.4,era===2?metal:white);for(const q of [11.2,12.2,13.2])B(j+.9,q,near-side*.12,.24,.05,.2,black)
       for(let n=0;n<6;n++)B(j-1.4+.57*n,7.46,near-side*.299,.033,1.43,.119,al)
       B(j,2.96,near,.749,.239,.328,black)
       B(j,2.876,near-side*.18,.646,.136,.189,light)
@@ -235,6 +209,32 @@ export function buildBlock(index,era){
     }
     for(let j=l+1;j<r-1;j+=1.5)B(j,.021,z+side*2.56,1.04,.029,.223,black)
    }
+   // The tall walls: concrete panel joints, a round air duct with outlets, cable ladders, floodlights.
+   for(const side of [-1,1]){
+    const wall=z+side*(d/2-.11),duct=z+side*(d/2-.95)
+    for(const y of [4.9,8.4,11.9,15.2])B(x,y,wall,w-.3,.035,.03,black)
+    for(let u=l+3;u<r;u+=3)B(u,11.6,wall,.03,10.4,.03,black)
+    C(x,13.1,duct,.42,w-1.2,al,rot(0,0,H))
+    for(let u=l+1.4;u<r-1;u+=1.5)C(u,13.1,duct,.45,.05,metal,rot(0,0,H))
+    for(let u=l+3;u<r;u+=6){L([u,13.5,duct],[u,16.8,duct],.03,metal);B(u-1.4,12.62,duct,.62,.2,.42,al);for(let q=0;q<5;q++)B(u-1.65+q*.125,12.51,duct,.02,.03,.4,black)
+     for(const q of [-.18,.18])B(u+1.5+q,11.1,wall-side*.1,.03,10,.05,metal)
+     for(let y=6.3;y<16;y+=.6)B(u+1.5,y,wall-side*.1,.36,.03,.03,metal)
+     for(let q=0;q<4;q++)C(u+1.38+q*.08,11.1,wall-side*.14,.022,9.9,[black,jade,black,red][q])
+     B(u-.1,8.9,wall-side*.32,.5,.34,.24,black);S(u-.1,8.9,wall-side*.45,.42,.26,8,rot(side===1?PI:0))
+    }
+   }
+   // Between the pumps stand small things, the far half of the hall is the repair bay with a dismantled motor.
+   for(const [u,v,name,a] of [[-6,.35,'chest',.2],[-6.2,-1,'bin',0],[0,-.3,'pallet',0],[0,1.05,'pedestal',0],[6,1.35,'bottles2',.4],[-13.6,-.6,'drums',.7],[-13.4,1,'barrier',.1],[13.4,-1,'welder',.3],[17,-1.2,'chest',1.7],[21.5,1.1,'spool',.9],[24.2,-.5,'pallet',.1],[24,1,'parts',1.6],[26.8,.6,'drums',2],[26.6,-1.2,'heater',.4],[13.3,1.1,'stand2',PI]]){
+    b.group(u,0,z+v,rot(a),fit.props[name]);const s=fit.room[name];obstacles.push([u-s,z+v-s,u+s,z+v+s])
+   }
+   b.group(18.6,0,z,rot(),()=>{
+    for(const e of [-1.1,1.1]){for(const q of [-.62,.62])L([e,0,q],[e,.95,q*.55],.12,ochre);B(e,.98,0,.22,.14,1.1,ochre);B(e,.06,0,.3,.12,1.5,ochre)}
+    C(0,1.42,0,.16,4.1,metal,rot(0,0,H));C(0,1.42,0,.56,1.7,era===2?metal:s(0x9a5a35,9,.42,.55,.4),rot(0,0,H))
+    for(let i=0;i<22;i++){const a=i*PI/11;B(0,1.42+.565*cos(a),.565*sin(a),1.62,.03,.05,black,rot(0,-a))}
+    for(const q of [-1,1]){C(q*.93,1.42,0,.6,.1,al,rot(0,0,H));C(q*1.6,1.42,0,.24,.3,brass,rot(0,0,H));C(q*2.02,1.42,0,.2,.06,black,rot(0,0,H))}
+    if(!era){B(.1,2.03,.05,1.2,.02,.9,s(0x8d8a78,28,.9,0,1));for(const q of [-1,1])B(.1,1.72,q*.55,1.2,.6,.02,s(0x8d8a78,28,.9,0,1),rot(0,q*.16))}
+   })
+   obstacles.push([16.4,z-.75,20.8,z+.75])
    for(let j=0;j<4;j++){
     const u=(j-1.5)*6
     b.group(u,0,z,rot(),()=>{
@@ -289,15 +289,110 @@ export function buildBlock(index,era){
     for(let m=t+1;m<bot;m+=2.4)B(x+side*1.58,.063,m,1.64,.076,.099,metal)
    }
   }
+  if(!primary&&!drums&&!main&&!'lsb'.includes(k)&&Math.min(w,d)>=10.5&&Y>=3)pillars(c,Y,k)
+  if(k==='l'&&!primary)lobby(c,index,f,obstacles)
+  if('sgt'.includes(k)&&!primary&&Math.min(w,d)>=3)passageStores(c,index,f,obstacles)
+  // The open floor between the rows: tables, spare machines, stores. Everything keeps a passage around it.
+  if(!primary&&!drums&&!'lsb'.includes(k)&&Math.min(w,d)>=5.2){
+   const own=rng(6100+index*97+c.idx*13),gap=main||w*d>120?.95:.6,start=visit(index,c.idx),doors=f.openings.filter(e=>e.u===c.idx||e.v===c.idx),mine=obstacles.filter(o=>o[2]>l-.3&&o[0]<r+.3&&o[3]>t-.3&&o[1]<bot+.3)
+   const list={h:['barrier','chest','drums','stand2','barrier','parts','bin','crates'],o:['table','stand2','chest','table'],i:['table','stand2','table','chest'],d:['table','stand2','bin'],e:['table','spool','chest','lathe','stand2'],w:['lathe','table','rack','chest','welder','parts','crates'],k:['spool','crates','spool','barrier'],g:['crates','spool','barrier','bin','chest'],t:['crates','rack','pallet','spool','barrier','drums','chest'],u:['crates','rack','table']}[k]||['pumps','tanks','crates','chest','stand2','drums','rack','spool','table','pallet','parts','tanks']
+   const want=Math.min(26,Math.floor(w*d/(main?34:17)));let put=0
+   for(let j=0;j<want*28&&put<want;j++){
+    const name=list[(put+c.idx)%list.length],rig=fit.rigs[name],turn=own()<.5!==long,[a,e]=rig||[fit.room[name],fit.room[name]],p=turn?a:e,q=turn?e:a
+    const X=l+.9+p+own()*(w-1.8-2*p),Z=t+.9+q+own()*(d-1.8-2*q),flip=own()<.5?PI:0
+    if(X-p<l+.9||X+p>r-.9||Z-q<t+.9||Z+q>bot-.9)continue
+    if([[x,z],[start.x,start.z]].some(([u,v])=>Math.abs(X-u)<p+gap&&Math.abs(Z-v)<q+gap)||main&&Math.abs(long?X-x:Z-z)<(long?p:q)+1)continue
+    if(doors.some(o=>Math.abs(o.x-X)<p+gap*1.7&&Math.abs(o.z-Z)<q+gap*1.7)||mine.some(o=>X-p-gap<o[2]&&X+p+gap>o[0]&&Z-q-gap<o[3]&&Z+q+gap>o[1]))continue
+    const block=[X-p,Z-q,X+p,Z+q];obstacles.push(block);mine.push(block);put++
+    const A=(turn?0:H)+flip;if(name==='table')for(const [u,v,a] of [[-.25,.8,PI],[.3,-.8,0]])seats.push({x:X+u*cos(A)+v*sin(A),z:Z-u*sin(A)+v*cos(A),yaw:A+a})
+    b.group(X,0,Z,rot(A),rig?rig[2]:fit.props[name])
+   }
+  }
+  if(era===2&&!primary&&k!=='b')b.group(x,0,z,rot(),()=>fit.decay(w,d,Y))
   if(era===2)for(let j=0;j<w*d*.13;j++){
     B(x+(rnd()-.5)*w,.022,z+(rnd()-.5)*d,.094+rnd()*.24,.03,.21,tint(board,.58+.8*rnd()),rot(rnd()*3))
   }
  }
+ /** Wide rooms rest on rows of columns. Pipe bridges and cable trays run from one to the next, drains lie between them. */
+ function lobby(c,index,f,obstacles){
+  const own=rng(7300+index*41+c.idx*5),kit=lobbyKit(b,fit,era===2),doors=f.openings.filter(e=>e.u===c.idx||e.v===c.idx),start=visit(index,c.idx)
+  for(const name of ['bench','soda','plant','shoes','ash','bench','plant']){const [p,q,draw]=kit[name]
+   for(let i=0;i<60;i++){const side=Math.floor(own()*4),long_=side%2?c.d:c.w,t=(own()-.5)*(long_-2*p-.5),off=(side%2?c.w:c.d)/2-q-.24
+    if(long_<2*p+.6)continue
+    const X=c.x+(side===1?-off:side===3?off:t),Z=c.z+(side===0?-off:side===2?off:t),hx=side%2?q:p,hz=side%2?p:q
+    if(doors.some(e=>Math.abs(e.x-X)<hx+1&&Math.abs(e.z-Z)<hz+1)||[[c.x,c.z],[start.x,start.z]].some(([u,v])=>Math.abs(u-X)<hx+.75&&Math.abs(v-Z)<hz+.75)||obstacles.some(o=>X-hx-.35<o[2]&&X+hx+.35>o[0]&&Z-hz-.35<o[3]&&Z+hz+.35>o[1]))continue
+    obstacles.push([X-hx,Z-hz,X+hx,Z+hz]);b.group(X,0,Z,rot([0,H,PI,-H][side]),draw);break}}
+ }
+ /** Things that stand along the walls of long passages: a different one every few metres. Same places in every year. */
+ function passageStores(c,index,f,obstacles){
+  const own=rng(9100+index*53+c.idx*11),late=era===2,doors=f.openings.filter(e=>e.u===c.idx||e.v===c.idx),start=visit(index,c.idx),long=c.w>=c.d,len=Math.max(c.w,c.d),wide=Math.min(c.w,c.d),B=b.box.bind(b),C=b.cyl.bind(b),M=b.shape.bind(b),mk=late?4:3
+  const steel=s(late?0x77685a:0x8d9494,mk,.45,.5,.4),dark=s(0x2d3133,3,.6,.2,.4),red=s(late?0x8c4538:0xb3352a,mk,.5,.1,.4),wood=s(late?0x77674f:0xa9845a,27,.75,0,.5),yellow=s(late?0x94783a:0xd6a52c,mk,.5,.08,.4),green=s(late?0x5f6d5c:0x4d7a68,mk,.5,.1,.4),cloth=s(late?0x6d675a:0xc9c3b2,28,.9,0,.6),along=rot(0,0,H)
+  const kit={
+   sand:[.55,.26,()=>{B(0,.38,0,1.05,.72,.46,red);B(0,.76,.02,1.1,.05,.52,red,rot(0,0,0));B(0,.42,.236,.5,.16,.008,s(0xe5e0d2,3,.6));for(const q of [-.44,.44])B(q,.02,0,.08,.05,.4,dark);b.link([.4,.8,-.1],[.44,1.75,-.22],.022,wood);B(.4,.9,-.1,.2,.26,.02,steel,rot(0,.2))}],
+   trolley:[.62,.32,()=>{B(0,.26,0,1.15,.05,.58,steel);for(const u of [-.45,.45])for(const v of [-.2,.2])C(u,.1,v,.09,.05,dark,rot(0,H),'tube');for(const v of [-.25,.25])b.link([.56,.26,v],[.66,1.02,v],.022,steel);b.link([.66,1.02,-.25],[.66,1.02,.25],.022,steel);if(late)M('slab1',-.1,.32,0,.5,.06,.4,cloth);else{B(-.25,.48,0,.5,.38,.44,wood);B(.25,.41,.02,.32,.24,.38,green);C(.25,.6,.02,.07,.14,yellow,undefined,'tube')}}],
+   ladder:[.62,.17,()=>{for(const y of [0,.36])b.link([-.62+y*.3,.04,.06+y*.1],[.55,2.3-y,-.13],.045,wood);for(let i=0;i<8;i++){const t=.08+i*.12;b.link([-.62+1.17*t,.04+2.2*t,.06-.18*t],[-.5+1.05*t,.4+1.55*t,.09-.2*t],.028,wood)}}],
+   sheets:[.6,.16,()=>{for(let i=0;i<4;i++)B(i*.04-.05,.52+.02*i,-.1+i*.055,1.05-i*.09,1.02-i*.05,.022,[green,steel,yellow,wood][i],rot(0,-.1))}],
+   coils:[.5,.3,()=>{for(let i=0;i<3;i++)M('ring',-.12+i*.1,.09+i*.1,0,.52-i*.05,.16,.52-i*.05,[dark,red,dark][i]);C(.36,.15,.05,.1,.3,steel,undefined,'tube')}],
+   cylinders:[.42,.2,()=>{B(0,.05,0,.8,.08,.36,dark);[[-.25,s(0x3a6fa0,mk,.4,.2,.4)],[0,s(late?0x8a8a80:0xdadcd6,mk,.4,.2,.4)],[.25,red]].forEach(([u,m])=>{C(u,.74,0,.11,1.3,m,undefined,'tube');M('globe',u,1.39,0,.22,.18,.22,m);C(u,1.5,0,.035,.12,steel)});b.link([-.38,1,.13],[.38,1,.13],.014,steel)}],
+   locker:[.5,.24,()=>{for(const u of [-.25,.25]){B(u,.98,0,.48,1.86,.42,green);B(u,.98,.214,.43,1.76,.012,tint(green,1.12),late&&u>0?rot(.5):rot());for(let i=0;i<4;i++)B(u,1.66+i*.045,.224,.24,.012,.006,dark);B(u+.15,1,.226,.02,.1,.014,steel)}B(0,1.99,0,.5,.14,.3,wood)}],
+   bucket:[.3,.22,()=>{C(-.1,.15,0,.14,.28,steel,undefined,'tube');C(-.1,.27,0,.12,.01,s(0x4d5350,3,.1,.05));b.link([.1,.03,.06],[.16,1.45,-.16],.018,wood);M('pillow',.1,.05,.08,.26,.08,.16,cloth);if(!late)B(.2,.012,.12,.1,.02,.2,yellow)}]}
+  const names=Object.keys(kit);let last=''
+  for(let u=-len/2+2.2+own()*3;u<len/2-2;u+=4+own()*7){
+   let name=names[Math.floor(own()*names.length)];if(name===last)name=names[(names.indexOf(name)+3)%names.length]
+   const [p,q,draw]=kit[name],side=own()<.5?-1:1;if(wide-2*q<2.2)continue
+   const off=side*(wide/2-q-.2),X=long?c.x+u:c.x+off,Z=long?c.z+off:c.z+u,hx=long?p:q,hz=long?q:p
+   if(doors.some(e=>Math.abs(e.x-X)<hx+1.05&&Math.abs(e.z-Z)<hz+1.05)||Math.abs(start.x-X)<hx+1.2&&Math.abs(start.z-Z)<hz+1.2||obstacles.some(o=>X-hx-.4<o[2]&&X+hx+.4>o[0]&&Z-hz-.4<o[3]&&Z+hz+.4>o[1]))continue
+   last=name;obstacles.push([X-hx,Z-hz,X+hx,Z+hz]);b.group(X,0,Z,rot(long?(side<0?0:PI):(side<0?H:-H)),draw)
+  }
+ }
+ function pillars(c,Y,k){
+  const {l,r,t,b:bot,w,d,x,z}=c,nx=Math.max(1,Math.round(w/6.4)-1),nz=Math.max(1,Math.round(d/6.4)-1),start=visit(index,c.idx),own=rng(311+index*41+c.idx*7),late=era===2
+  const doors=f.openings.filter(e=>e.u===c.idx||e.v===c.idx),mine=obstacles.filter(o=>o[2]>l-.3&&o[0]<r+.3&&o[3]>t-.3&&o[1]<bot+.3)
+  const body=s(late?0xa39c8b:0xc9c8bd,late?7:3,.7,.02,.3),dado=s(late?0x5c6d64:0x5f8a80,late?7:3,.55,.03,.3),guard=[s(late?0x8d7430:0xd0a52c,3,.5,.1,1),s(0x1c1d1d,3,.6,.1,1)],{steel,zinc,dark,red,blue,green,white,wrap}=fit.colours,lengthways=w>=d
+  const xs=Array.from({length:nx},(_,i)=>l+w*(i+1)/(nx+1)),zs=Array.from({length:nz},(_,i)=>t+d*(i+1)/(nz+1)),put=[]
+  for(const X of xs)for(const Z of zs){
+   if([[x,z],[start.x,start.z]].some(([u,v])=>Math.abs(X-u)<1.5&&Math.abs(Z-v)<1.5)||doors.some(o=>Math.abs(o.x-X)<1.7&&Math.abs(o.z-Z)<1.7)||mine.some(o=>X+1<o[0]?false:X-1>o[2]?false:Z+1<o[1]?false:!(Z-1>o[3])))continue
+   put.push([X,Z]);obstacles.push([X-.28,Z-.28,X+.28,Z+.28])
+   b.group(X,0,Z,rot(),()=>{
+    B(0,(Y+1.5)/2,0,.5,Y-1.5,.5,body);B(0,.75,0,.51,1.5,.51,dado);B(0,1.51,0,.52,.03,.52,dark);B(0,Y-.22,0,.86,.44,.86,body);B(0,.06,0,.56,.12,.56,dark)
+    for(const a of [-1,1])for(const e of [-1,1])for(let i=0;i<8;i++)B(a*.256,.2+i*.15,e*.256,.05,.15,.05,guard[i%2])
+    const face=Math.floor(own()*4);b.group(0,0,0,rot(face*H),()=>{
+     C(.16,Y/2+.6,.27,.017,Y-1.2,zinc);B(.16,1.35,.29,.13,.2,.08,white);B(.16,1.36,.335,.04,.07,.015,dark)
+     if(own()<.5){C(-.1,.95,.36,.075,.46,red,undefined,'tube');C(-.1,1.22,.36,.03,.08,dark);B(-.1,1.05,.275,.05,.3,.03,steel)}else{C(-.1,Y/2,.32,.05,Y,own()<.5?blue:green,undefined,'pipe');for(let y=1;y<Y;y+=1.4)B(-.1,y,.29,.15,.05,.09,dark);fit.valve(-.1,1.15,.32,.05)}
+     S(0,2.05,.262,.34,.26,own()<.5?17:19,undefined,.25)})
+   })
+  }
+  // Bridges at two heights: trays above, pipes in brackets below them.
+  const lines_=lengthways?zs:xs,from=lengthways?l:t,to=lengthways?r:bot,run=(at,y,rad,m)=>L(lengthways?[from+.1,y,at]:[at,y,from+.1],lengthways?[to-.1,y,at]:[at,y,to-.1],rad,m)
+  lines_.forEach((v,n)=>{
+   if(!put.some(p=>(lengthways?p[1]:p[0])===v))return
+   const y=Math.min(Y-.95,3.6);if(y<2.25)return
+   ;[[.09,wrap],[.06,blue],[.075,green],[.045,red],[.06,wrap]].slice(0,Y>4?5:3).forEach(([rad,m],i)=>run(v+(i<2?-.42-i*.24:.2+i*.13+.1),y+(i%2)*.02,rad,m))
+   for(let u=from+1.1;u<to-.6;u+=2.1){const at=(a,h,e)=>lengthways?[u+a,h,v+e]:[v+e,h,u+a];L(at(0,y-.13,-.85),at(0,y-.13,.85),.05,dark);for(const e of [-.82,.82])L(at(0,y-.13,e),at(0,Y,e),.016,steel);L(at(0,y+.36,-.5),at(0,y+.36,.5),.03,dark)}
+   for(const e of [-.45,.45])run(v+e,y+.4,.018,zinc);for(let i=0;i<7;i++)run(v-.34+i*.11,y+.42+(i%2)*.02,.02,i%3===0?blue:dark)
+   for(let i=0;i<Math.floor((to-from)/7);i++){const u=from+2+own()*(to-from-4),q=lengthways?[u,v]:[v,u];if(i%2)M('drum',q[0]+.35,y,q[1],.22,.3,.22,dark);else S(lengthways?q[0]:q[0],y-.32,q[1]+.02,.9,.2,own()<.5?11:19,undefined,.25)}
+   // Drain with a grating half way to the next row.
+   const g=v+(lengthways?d/(nz+1):w/(nx+1))/2;if(g<(lengthways?bot:r)-1.2){const long=to-from-3;B(lengthways?x:g,.012,lengthways?z*0+g:z,lengthways?long:.34,.02,lengthways?.34:long,dark);for(let u=from+1.6;u<to-1.5;u+=.12)B(lengthways?u:g,.024,lengthways?g:u,lengthways?.03:.3,.016,lengthways?.3:.03,steel);for(const e of [-.18,.18])B(lengthways?x:g+e,.024,lengthways?g+e:z,lengthways?long:.03,.02,lengthways?.03:long,zinc)}
+  })
+  // Oil under the machines, wet patches, worn paint of the walkways.
+  for(let i=0;i<w*d/28;i++)M('spill'+i%3,l+1.2+own()*(w-2.4),.008+own()*.003,t+1.2+own()*(d-2.4),.3+own()**2*1.3,1,.3+own()**2*1.1,s([0x4d4a43,0x5a564e,0x3b3a37][i%3],3,.32,.03,1),rot(own()*6))
+ }
+ b.sets=shell
  if(f.h===35.5)b.hallDoor(-18.21,-3.55,-H,12)
- const barriers={walls,obstacles,lamps,openings:f.openings}
+ const barriers={walls,obstacles,lamps,seats,openings:f.openings}
  return {batch:b,barriers}
 }
 
+/** Rooms that can be seen from room `index`: through free passages and doors that are at least ajar. */
+export function roomsInView(f,index,open){
+ const seen=new Set([index]),todo=[index]
+ for(const at of todo)f.openings.forEach((e,i)=>{
+  if(!e.free&&Math.abs(open[i]||0)<.004)return
+  const next=e.u===at?e.v:e.v===at?e.u:null
+  if(next!=null&&!seen.has(next)){seen.add(next);todo.push(next)}
+ })
+ return seen
+}
 export function blockWall(data,x,z,open){
  for(const [l,t,r,b] of data.walls)
   if(x>=Math.min(l,r)-.31&&x<=Math.max(l,r)+.31&&z>=Math.min(t,b)-.31&&z<=Math.max(t,b)+.31)return true

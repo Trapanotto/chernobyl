@@ -4,6 +4,7 @@ import {radiance,panorama} from './sky.js'
 import {closestFloor} from './levels.js'
 import {meshes} from './geometry.js'
 import {materials,atlas} from './textures.js'
+import {artwork,artLayers} from './murals.js'
 import {PI,view,perspective,ortho,product,mul,add,norm,cross,sub} from './math.js'
 import * as shader from './shaders.js'
 import * as post from './post.js'
@@ -85,16 +86,16 @@ export async function createRenderer(canvas,progress,look,opening=[false,0]){
  programs.gate=program(gateVertex,gateView);programs.gateCopy=program(shader.quad,gateCopy(shader.common))
  // One large material shader takes long to compile. Each kind of area gets its own,
  // with everything that never occurs there left out.
- const areaOf=(site,zone)=>'material'+(+site)+zone
+ const areaOf=(site,zone,kind='')=>'material'+(+site)+zone+(kind&&'#'+kind),apart=shader.apart,whole=[0,...apart]
  programs.unpack=program(shader.quad,unpackScene)
  programs.glass=program(shader.vertex,shader.materialFor(false,3,true))
  // The area of the start comes first. The others follow one by one while people already look around.
- function areaShader(site,zone){
-  const name=areaOf(site,zone)
-  if(!programs[name])(programs[name]=program(shader.vertex,shader.materialFor(site,zone))).area=true
+ function areaShader(site,zone,kind=0){
+  const name=areaOf(site,zone,kind||'')
+  if(!programs[name])(programs[name]=program(shader.vertex,shader.materialFor(site,zone,false,kind))).area=true
   return programs[name]
  }
- areaShader(...opening)
+ for(const kind of whole)areaShader(...opening,kind)
  await growModels(share=>{progress.set('models',share*.75);return progress.breathe()})
  const steps=handheld?pocket:ladder,key=handheld?'block04.pocket.v1':'block04.level.v1'
  let remembered;try{remembered=JSON.parse(localStorage.getItem(key))}catch{}
@@ -117,7 +118,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0]){
   geo[name]={buffer,count:points.length/11}
  }
  // Far away, rounded shapes swap to plainer ones of the same outline.
- const plainer={gravel0:'scree0',gravel1:'scree1',gravel2:'scree2',pillow:'box',tube:'pipe',drum:'tube',crag0:'bit0',crag1:'bit1',crag2:'bit2',crag3:'bit3',bit0:'grit0',bit1:'grit1',bit2:'grit2',bit3:'grit3'}
+ const plainer={gravel0:'scree0',gravel1:'scree1',gravel2:'scree2',pillow:'box',tube:'pipe',globe:'ball',curtain:'drape',ring:'band',pipe:'stick',drum:'tube',crag0:'bit0',crag1:'bit1',crag2:'bit2',crag3:'bit3',bit0:'grit0',bit1:'grit1',bit2:'grit2',bit3:'grit3'}
  /** Split instances by size, so that the small ones can be left out in the distance. */
  function bySize(arr){
   const lists=[[],[],[]]
@@ -126,6 +127,12 @@ export async function createRenderer(canvas,progress,look,opening=[false,0]){
    for(let k=0;k<20;k++)list.push(arr[i+k])
   }
   return lists.map((list,i)=>[list,[42,105,Infinity][i]]).filter(([list])=>list.length)
+ }
+ /** Keep the instances whose surface has its own shader apart from the rest. */
+ function byShader(arr){
+  const lists=new Map([[0,[]]])
+  for(let i=0;i<arr.length;i+=20){const k=apart.includes(arr[i+3])?arr[i+3]:0;let list=lists.get(k);if(!list)lists.set(k,list=[]);for(let j=0;j<20;j++)list.push(arr[i+j])}
+  return lists.size===1?[[0,arr]]:[...lists].filter(([,list])=>list.length)
  }
  /** A mesh in world coordinates that belongs to one batch only. */
  function baked(points,paint){
@@ -137,17 +144,20 @@ export async function createRenderer(canvas,progress,look,opening=[false,0]){
   gl.bindBuffer(BUF,own);gl.bufferData(BUF,new Float32Array(paint),gl.STATIC_DRAW)
   for(let j=4;j<9;j++){gl.enableVertexAttribArray(j);gl.vertexAttribPointer(j,4,gl.FLOAT,false,80,(j-4)*16);gl.vertexAttribDivisor(j,1)}
   gl.bindVertexArray(null)
-  return {reach:Infinity,low:null,glass:false,buf:own,mesh:buffer,vao,count:points.length/11,instances:1,box}
+  return {reach:Infinity,low:null,glass:0,buf:own,mesh:buffer,vao,count:points.length/11,instances:1,box}
  }
  function upload(batch,tile=0,sized=false){
    const parts=[]
    for(const [name,points] of Object.entries(batch.baked??{})){parts.push(baked(points,batch.sets[name]));delete batch.sets[name];delete batch.baked[name]}
-   for(const [name,all] of Object.entries(batch.sets))for(const [arr,reach] of sized?bySize(all):[[all,Infinity]]){
-     const buf=gl.createBuffer(),{buffer,count}=geo[name],low=sized&&geo[plainer[name]]
+   for(const [name,all] of Object.entries(batch.sets))for(const [kind,some] of byShader(all))for(const [arr,reach] of sized?bySize(some):[[some,Infinity]]){
+     const buf=gl.createBuffer(),{buffer,count}=geo[sized&&reach<50&&name==='globe'?'ball':name],low=sized&&!(reach===Infinity&&(name==='globe'||name==='ring'))&&geo[plainer[name]]
      // A few dozen swept shells may cost more vertices than thousands of boxes.
      const detailed=tile>48&&count>=288&&count*arr.length/20>92000
      const grouped=tile&&(sized||arr.length>50000||detailed)&&name!=='patch'&&!name.startsWith('stone')
-     const {data,groups}=grouped?partition(arr,detailed||name==='litter'?36:tile):{data:new Float32Array(arr),groups:[{start:0,size:arr.length/20}]}
+     // Few pieces share larger tiles: a draw call costs more than some hidden boxes.
+     let cell=detailed||name==='litter'?36:tile,split=grouped&&partition(arr,cell)
+     while((sized||detailed)&&grouped&&cell<300&&split.groups.length>1&&arr.length/20*count/split.groups.length<(reach<50?3500:9000)){cell*=2;split=partition(arr,cell)}
+     const {data,groups}=grouped?split:{data:new Float32Array(arr),groups:[{start:0,size:arr.length/20}]}
      gl.bindBuffer(BUF,buf);gl.bufferData(BUF,data,gl.STATIC_DRAW)
      for(const g of groups){
        const lay=buffer=>{
@@ -164,7 +174,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0]){
        }
        return vao}
        const vao=lay(buffer)
-       parts.push({name,reach:/^(rebar|gravel)/.test(name)?Math.min(reach,65):reach,low:low?{vao:lay(low.buffer),count:low.count}:null,glass:name==='pane',buf:g.start===0?buf:null,vao,count,instances:g.size,box:grouped?g:null})
+       parts.push({name,reach:/^(rebar|gravel)/.test(name)?Math.min(reach,65):reach,low:low?{vao:lay(low.buffer),count:low.count}:null,glass:name==='pane'?true:kind,buf:g.start===0?buf:null,vao,count,instances:g.size,box:grouped?g:null})
      }
      gl.bindVertexArray(null)
    }
@@ -173,20 +183,69 @@ export async function createRenderer(canvas,progress,look,opening=[false,0]){
  function release(parts){
    for(const p of parts){if(p.buf)gl.deleteBuffer(p.buf);if(p.mesh)gl.deleteBuffer(p.mesh);gl.deleteVertexArray(p.vao);if(p.low)gl.deleteVertexArray(p.low.vao)}
  }
- // The turbine hall is closed, so its contents are only drawn from inside or its gates.
- let inHall=false
- let standing=[0,0,0]
- function draw(parts,vp,glass=false,coarse=false){
-  const fine=quality.rubble??1
-  for(const {vao,count,instances,box,glass:pane,inner,reach,low,loose} of parts){
-   if(coarse&&loose)continue
-   if(pane!==glass||(inner&&!inHall))continue
-   if(box&&!visible(box,vp))continue
-   if(box&&(low||reach<1e3)){
-    const away=Math.hypot(...[0,1,2].map(k=>Math.max(box.min[k]-standing[k],0,standing[k]-box.max[k])))
-    if(away>(loose&&fine<1?Math.min(reach,170)*fine:reach))continue
-    if(low&&away>(loose?15:38)*fine){gl.bindVertexArray(low.vao);gl.drawArraysInstanced(gl.TRIANGLES,0,low.count,instances);continue}
+ // Bodies that move every frame: people, vehicles, birds. One growing buffer per mesh, refilled each frame.
+ const troupe=new Map(),empty_=[];let company=empty_,shades=new Float32Array(96),shadeCount=0
+ function crowd(sets,capsules){
+  company=[];shadeCount=0
+  if(!sets)return
+  for(const [name,{data,size}] of sets){
+   const own=name[0]==='~',mesh=own?name.slice(1):name;if(!size||!geo[mesh])continue
+   let t=troupe.get(name)
+   if(!t||t.space<size){
+    if(t){gl.deleteBuffer(t.buf);gl.deleteVertexArray(t.vao)}
+    t={space:Math.max(23*16,size*2),buf:gl.createBuffer(),vao:gl.createVertexArray(),count:geo[mesh].count,glass:own?55:0};troupe.set(name,t)
+    gl.bindVertexArray(t.vao);gl.bindBuffer(BUF,geo[mesh].buffer)
+    for(let j=0;j<4;j++){gl.enableVertexAttribArray(j);gl.vertexAttribPointer(j,j===3?2:3,gl.FLOAT,false,44,j*12)}
+    gl.bindBuffer(BUF,t.buf);gl.bufferData(BUF,t.space*4,gl.DYNAMIC_DRAW)
+    for(let j=4;j<10;j++){gl.enableVertexAttribArray(j);gl.vertexAttribPointer(j,j===9?3:4,gl.FLOAT,false,92,(j-4)*16);gl.vertexAttribDivisor(j,1)}
+    gl.bindVertexArray(null)
    }
+   gl.bindBuffer(BUF,t.buf);gl.bufferData(BUF,t.space*4,gl.DYNAMIC_DRAW);gl.bufferSubData(BUF,0,data,0,size)
+   t.instances=size/23;company.push(t)
+  }
+  shadeCount=Math.min(24,capsules.length);for(let i=0;i<shadeCount;i++)shades.set(capsules[i],i*4)
+ }
+ // The turbine hall is closed, so its contents are only drawn from inside or its gates.
+ let inHall=false,inView=null
+ /** Limit drawing to some rooms of a storey. Null draws everything. */
+ function limit(rooms){
+  const a=rooms&&[...rooms].sort().join(),b=inView&&[...inView].sort().join()
+  if(a!==b)bake=true
+  inView=rooms
+ }
+ let standing=[0,0,0]
+ // Buses and luggage of the evacuation belong to one day only.
+ let convoy=false
+ const evacuate=on=>{if(on!==convoy){convoy=on;bake=true;samples=0}}
+ // glass: true draws panes, a number the parts with that shader, false everything opaque.
+ // One view is drawn once per material. Which parts it shows is found out only the first time.
+ const sifted={parts:null,vp:null,coarse:null,list:[],plain:[]}
+ function sift(parts,vp,coarse){
+  if(sifted.parts===parts&&sifted.vp===vp&&sifted.coarse===coarse)return
+  sifted.parts=parts;sifted.vp=vp;sifted.coarse=coarse;const {list,plain}=sifted;list.length=plain.length=0
+  const fine=quality.rubble??1,near=standing
+  for(const part of parts){
+   const {box,inner,reach,low,loose,room,only}=part
+   if(only&&!convoy)continue
+   if(room!=null&&inView&&!inView.has(room))continue
+   if(coarse&&loose)continue
+   if(inner&&!inHall)continue
+   let simple=false
+   if(box&&(low||reach<1e3)){
+    const {min,max}=box,x=Math.max(min[0]-near[0],0,near[0]-max[0]),y=Math.max(min[1]-near[1],0,near[1]-max[1]),z=Math.max(min[2]-near[2],0,near[2]-max[2]),away=Math.sqrt(x*x+y*y+z*z)
+    if(away>(loose&&fine<1?Math.min(reach,170)*fine:reach)*(coarse===2?.45:1))continue
+    if(low&&away>(loose?15:38)*fine*(coarse===2?.3:1))simple=true
+   }
+   if(box&&!visible(box,vp))continue
+   list.push(part);plain.push(simple)
+  }
+ }
+ function draw(parts,vp,glass=false,coarse=false){
+  sift(parts,vp,coarse);const {list,plain}=sifted
+  for(let i=0;i<list.length;i++){
+   const {vao,count,instances,glass:pane,low}=list[i]
+   if(glass===false?pane===true:pane!==glass)continue
+   if(plain[i]){gl.bindVertexArray(low.vao);gl.drawArraysInstanced(gl.TRIANGLES,0,low.count,instances);continue}
    gl.bindVertexArray(vao);gl.drawArraysInstanced(gl.TRIANGLES,0,count,instances)
   }
   gl.bindVertexArray(null)
@@ -203,7 +262,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0]){
  }
  const loaded=sources.map((key,i)=>{
    const tex=texture(A,gl.LINEAR_MIPMAP_LINEAR,true)
-   gl.texStorage3D(A,1+Math.log2(SIZE),i===2?gl.R8:gl.RGBA8,SIZE,SIZE,materials.length+1)
+   gl.texStorage3D(A,1+Math.log2(SIZE),i===2?gl.R8:gl.RGBA8,SIZE,SIZE,materials.length+1+artLayers)
    return tex
  })
  let mapsReady=offline
@@ -221,6 +280,8 @@ export async function createRenderer(canvas,progress,look,opening=[false,0]){
    layer(materials.length,0,woodFile),finishPrograms(undefined,'shaders'),
    ...materials.flatMap((_,k)=>firstMaps.map(j=>layer(k,j,mapFile(k,j))))])
  settled()
+ gl.activeTexture(gl.TEXTURE0);gl.bindTexture(A,loaded[0])
+ for(const [i,canvas] of artwork(SIZE).entries())gl.texSubImage3D(A,0,0,0,materials.length+1+i,SIZE,SIZE,1,gl.RGBA,gl.UNSIGNED_BYTE,canvas)
  for(const i of firstMaps){gl.bindTexture(A,loaded[i]);gl.generateMipmap(A)}
  flora.bake(1)
  // Start with neutral micro-normals and scalar roughness. Limit simultaneous
@@ -455,7 +516,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0]){
    gl.uniform4fv(l.doorway,d?[d.x,d.z,d.a,(d.clear?.[0]??d.w)/2]:[0,0,0,0]);if(d)gl.uniform3f(l.doorSize,d.y,d.clear?.[1]??d.h,d.front+.36)
   }
   function setup(name,cam=eye,bare=false){
-   const {l,sampler}=use(name==='material'?(areaShader(site,zone),areaOf(site,zone)):name)
+   const {l,sampler}=use(name.startsWith?.('material')?(areaShader(site,zone,+name.slice(9)),areaOf(site,zone,+name.slice(9)||'')):name)
    gl.uniform1f(l.rainfall,rainfall);gl.uniform1f(l.frameIndex,frameIndex);gl.uniform1f(l.timeStep,dt)
    gl.uniform1i(l.hallView,+inHall);gl.uniform1i(l.probing,0);gl.uniform1i(l.planarMirror,+planar)
    gl.uniform1i(l.mapsReady,+mapsReady)
@@ -477,6 +538,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0]){
    sampler('maps',maps,A);sampler('horizon',horizon);sampler('canopy',ground.canopy);sampler('shore',ground.shore)
    // While a probe is being written it cannot be read.
    sampler('skyProbe',bare?blank:probes.sky,CUBE);sampler('roomProbe',bare?blank:probes.room,CUBE)
+   gl.uniform1i(l.walkers,shadeCount);if(shadeCount&&l.walker)gl.uniform4fv(l.walker,shades)
    return {l,sampler,unit:sampler.count()}
   }
   gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LESS);gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK)
@@ -506,6 +568,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0]){
    gl.disable(gl.POLYGON_OFFSET_FILL);bake=false
   }
   if(site&&!enclosed)terrain.probe(eye,setup,vp=>draw(scene,vp,false,true))
+  const occurs=kind=>[scene,dynamic,company].some(list=>list.some(p=>p.glass===kind))
   const materialMaps=(sampler,reflection)=>{
    sampler('albedo',loaded[0],A);sampler('details',loaded[1],A);sampler('roughness',loaded[2],A);sampler('signs',signs)
    sampler('mirror',reflection);sampler('soil',terrain.soil.soil,A);sampler('soilNormals',terrain.soil.soilNormals,A)
@@ -514,9 +577,12 @@ export async function createRenderer(canvas,progress,look,opening=[false,0]){
   probes.updateSky([era,site,zone===3,day,Math.round(rainfall*16)].join(),setup)
   // The turbine hall belongs to the outdoor scene but is closed.
   if(!site||(zone===0&&eye[2]>50&&eye[2]<107&&eye[0]>-127&&eye[0]<629&&eye[1]<33))probes.updateRoom(eye,setup,mat=>{
-   const {l,sampler}=setup('material',eye);materialMaps(sampler,firstTarget.tex)
-   gl.uniform1i(l.probing,1);gl.uniform1i(l.torch,0);gl.uniform1i(l.reflected,0);gl.uniformMatrix4fv(l.vp,false,mat)
-   draw(scene,mat);draw(dynamic)
+   for(const kind of whole){
+    if(kind&&!occurs(kind))continue
+    const {l,sampler}=setup('material#'+kind,eye);materialMaps(sampler,firstTarget.tex)
+    gl.uniform1i(l.probing,1);gl.uniform1i(l.torch,0);gl.uniform1i(l.reflected,0);gl.uniformMatrix4fv(l.vp,false,mat)
+    draw(scene,mat,kind);draw(dynamic,mat,kind)
+   }
   },()=>clearRaw(probeRaw),()=>{
    // Empty pixels keep the sky behind them.
    gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);unpack(probeRaw,[0,0,0,0]);gl.disable(gl.BLEND)
@@ -541,12 +607,15 @@ export async function createRenderer(canvas,progress,look,opening=[false,0]){
     sampler('signs',signs);sampler('shore',ground.shore);gl.uniform4fv(l.shoreFrame,ground.shoreFrame)
     gl.uniform1f(l.rainfall,rainfall);gl.uniform1f(l.time,time);gl.uniform1i(l.early,1);gl.uniform1i(l.daylight,0);gl.uniform1f(l.hallCut,0)
     gl.uniformMatrix4fv(l.vp,false,mat);gl.colorMask(false,false,false,false)
-    draw(scene,mat);draw(dynamic);gl.colorMask(true,true,true,true);gl.depthFunc(gl.LEQUAL)
+    draw(scene,mat,false,i?2:false);draw(dynamic);if(!i||!site)draw(company);gl.colorMask(true,true,true,true);gl.depthFunc(gl.LEQUAL)
    }
-   surfaces('material')
-   draw(scene,mat,false,!!i);draw(dynamic)
+   for(const kind of whole)if(!kind||occurs(kind)){
+    surfaces('material#'+kind)
+    draw(scene,mat,kind,i?2:false);draw(dynamic,mat,kind);if(!i||!site)draw(company,mat,kind)
+   }
    if(early)gl.depthFunc(gl.LESS)
    if(gate&&!shot){
+    surfaces('material')
     const {loc}=programs[areaOf(site,zone)]
     cut(loc,false);draw(leaves,mat);cut(loc)
     if(!i){
@@ -663,7 +732,12 @@ export async function createRenderer(canvas,progress,look,opening=[false,0]){
      const wreck=batch.wreck?upload(batch.wreck,16,true):[]
      // Bars and gravel are too fine for shadow maps and for reflections in the water.
      for(const p of wreck)p.loose=p.reach<1e3||/^(rebar|bit|gravel|bent)/.test(p.name)
-     item={parts:[...upload(batch,city!=null?320:72),...wreck,...inner],flora:flora.upload(batch.flora),barriers,plots}
+     // Street furniture: many small parts, drawn only near the viewer.
+     const small=batch.small?upload(batch.small,96,true):[]
+     for(const p of small){p.reach=Math.min(p.reach,p.name.startsWith('bed')?110:p.name.startsWith('car')?420:260);p.loose=p.reach<50}
+     const rooms=[];for(const [room,sets] of batch.rooms??[])for(const p of upload({sets})){p.room=room;rooms.push(p)}
+     const column=batch.convoy?upload(batch.convoy,96,true):[];for(const p of column){p.only=true;p.reach=Math.min(p.reach,520)}
+     item={parts:[...column,...rooms,...upload(batch,city!=null?320:72),...small,...wreck,...inner],flora:flora.upload(batch.flora),barriers,plots}
      item.ground=terrain.survey(item.flora,batch.land)
      if(keep)towns.set(id,item)
    }else if(city==null){towns.delete(id);towns.set(id,item)}
@@ -681,7 +755,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0]){
  // The driver finishes a shader only when it is first drawn with, and skips drawing
  // until then. Draw nothing with every area shader early, so each door finds its
  // next area ready.
- const cold=[[false,0],[true,0],[true,2],[false,1],[false,3]].sort((a,b)=>(areaOf(...b)===areaOf(...opening))-(areaOf(...a)===areaOf(...opening))),proof=gl.createQuery()
+ const cold=[[false,0],[true,0],[true,2],[false,1],[false,3]].flatMap(a=>whole.map(kind=>[...a,kind])).sort((a,b)=>(areaOf(b[0],b[1])===areaOf(...opening))-(areaOf(a[0],a[1])===areaOf(...opening))),proof=gl.createQuery()
  let testing=null,turnOf=0
  function warmUp(){
   if(testing&&!gl.getQueryParameter(proof,gl.QUERY_RESULT_AVAILABLE))return
@@ -719,5 +793,5 @@ export async function createRenderer(canvas,progress,look,opening=[false,0]){
  function passage(next,batch){
   gate=next;if(batch||!next){release(leaves);leaves=batch?upload(batch):[]}
  }
- return {get cold(){return cold.length},capture,aside,passage,ready:(site,zone)=>finishPrograms([areaShader(site,zone)].filter(p=>pending.includes(p)),'area'),render,world,pace,quality,programs,stats:flora.stats,resetExposure(){first=true;fresh=true;samples=0},doors(batch,settled){probes.refresh();release(dynamic);dynamic=upload(batch);if(settled)bake=true}}
+ return {get cold(){return cold.length},crowd,evacuate,limit,capture,aside,passage,ready:(site,zone)=>finishPrograms(whole.map(kind=>areaShader(site,zone,kind)).filter(p=>pending.includes(p)),'area'),render,world,pace,quality,programs,stats:flora.stats,resetExposure(){first=true;fresh=true;samples=0},doors(batch,settled){probes.refresh();release(dynamic);dynamic=upload(batch);if(settled)bake=true}}
 }

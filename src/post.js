@@ -119,7 +119,7 @@ void main(){
        clouds+=size*mix(mix(hash(h),hash(h+vec2(1.,0.)),t.x),mix(hash(h+vec2(0.,1.)),hash(h+1.),t.x),t.y);
        co=mat2(1.72,1.25,-1.25,1.72)*co;size*=.49;
      }
-     c=mix(c,(site||zone==3?day:era==2)?vec3(1.07,1.17,1.3):vec3(.063,.079,.098),smoothstep(.34,.85,clouds));
+     c=mix(c,(site||zone==3?day:era==2)?vec3(1.07,1.17,1.3):site&&era==1?vec3(.019,.021,.026):vec3(.063,.079,.098),smoothstep(.34,.85,clouds));
      if(site||zone==3?day:era==2)c+=vec3(2.32,2.28,2.21)*(1.-rainfall)*pow(sat(dot(d,sunDir())),56.);
    }
  }else if(abs(m.b)<1.5){
@@ -256,11 +256,11 @@ void main(){
  vec2 u=.5+q*mix(.499,.422+.031*rr+.003*rr*rr,optics.x),ab=q*rr*(.00005+.00048*optics.x);
  vec3 c=vec3(texture(source,u+ab).r,texture(source,u).g,texture(source,u-ab).b);
  c=mix(c,texture(haloTex,u).rgb,(day||!site&&era==0?.06:.13)*lightMix.y);
- float gain=texture(exposure,vec2(.5)).r;if(site)gain*=day?.874:1.22;
- c*=gain*exp2(optics.y)*(1.027-(.087+.105*optics.x)*rr-.025*rr*rr);
- c=agx(c*1.72*vec3(1.012,1.,.985));
+ float gain=texture(exposure,vec2(.5)).r;if(site)gain*=day?(era==2?1.06:.874):1.22;
+ c*=gain*exp2(optics.y)*(1.02-(.05+.105*optics.x)*rr-.012*rr*rr);
+ c=agx(c*1.72*vec3(.99,1.,1.03));
  // Contrast and colour of a print film.
- c=pow(max(c,vec3(0.)),vec3(1.5))*1.04;c=mix(c,c*c*(3.-2.*c),.22);c=mix(vec3(lumi(c)),c,1.27);
+ c=pow(max(c,vec3(0.)),vec3(1.5))*1.04;c=mix(c,c*c*(3.-2.*c),.22);c=mix(vec3(lumi(c)),c,1.12);
  c=mat3(1.19687900,-.0528968517,-.0529716355,-.0980208811,1.15190313,-.0980434501,-.0990297440,-.0989611768,1.15107367)*c;
  result=vec4(clamp(c,0.,1.),1.);
 }`

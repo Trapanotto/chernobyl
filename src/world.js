@@ -1,13 +1,17 @@
 import {controlY,shift,floors,wings} from './levels.js'
+import {fitter} from './fittings.js'
+import {controlRoom} from './control-room.js'
 import {appendLevels} from './rooms.js'
 import {dimensions} from './survey.js'
 import {Batch,surface as s,tint,lit} from './geometry.js'
+import {hallRuin,shield} from './ruin.js'
 import {rng,rot,PI,TAU,sin,cos,mul,add} from './math.js'
 const H=PI/2,up=rot(0,-H),side=rot(H),flip=rot(PI),right=rot(-H)
 const sunGlass=s(0xffedd1,18,.26,.07,.45)
-const metal=s(0x8a9390,2,.33,.71,.68),iron=s(0x434b4c,9,.42,.64,1.7),black=s(0x202525,2,.54,.39,1.4),chrome=s(0xcad1cc,2,.23,.83,.6)
-const ochre=s(0xe8a234,4,.44,.36,.5),gold=s(0xf4b731,2,.4,.24,.79),red=s(0xb93824,4,.5,.27,.45)
-const white=s(0xdad6bf,3,.56,.08,.68),green=s(0x477c73,3,.54,.12,.6),navy=s(0x2e5458,2,.45,.45,.65)
+const metal=s(0x8a9390,3,.38,.68,.4),iron=s(0x434b4c,3,.48,.5,.5),black=s(0x202525,3,.56,.3,.5),chrome=s(0xc3c9c5,3,.3,.78,.4)
+const dullRed=s(0x7d3a2e,3,.52,.3,.45),dullGold=s(0x9c7f3c,3,.5,.3,.5)
+const ochre=s(0xcf9238,3,.46,.14,.4),gold=s(0xdba937,3,.44,.12,.4),red=s(0xa83527,3,.46,.12,.4)
+const white=s(0xdad6bf,3,.56,.08,.68),green=s(0x477c73,3,.54,.12,.6),navy=s(0x2e5458,3,.46,.3,.4)
 const conc=s(0x928e82,0,.78,.03,.26),dark=s(0x373b39,0,.8,.04,.23),glass=s(0x263d43,9,.17,.6,.45),rubber=s(0x171b1b,1,.77,.05,1)
 const steel=s(0x737977,1,.294,.61,.39),deck=s(0x697576,9,.36,.54,.5),rock=s(0x655f54,5,.92,.06,.37),rust=s(0x7d432b,4,.74,.47,.38)
 const paint=s(0xd5c493,3,.5,.03,.5),line=s(0xf0ad32,3,.51,.04,.7)
@@ -46,8 +50,9 @@ export function buildWorld(epoch){
  const teal=late?s(0x5d7367,7,.87,.06,.25):s(0x60918a,3,.61,.07,.27)
  const wall=late?s(0x918879,7,.86,.01,.3):s(0xd1cebb,0,.68,.02,.21)
  const orange=late?rust:ochre
- const light=(power,warm=false,on=true)=>!on||late?iron:broken?(warm?lit(0xff5418,power*.65):iron):lit(warm?0xffc279:0xd5f2ff,power)
+ const light=(power,warm=false,on=true)=>!on||late?iron:broken?iron:lit(warm?0xffc279:0xd5f2ff,power)
  const barriers=[]
+ const fit=fitter(b,epoch,rng(77120))
  let inWing=false
  function block(x,z,w,d){
    if(inWing)z+=shift
@@ -65,21 +70,13 @@ export function buildWorld(epoch){
     for(const k of [-1,1]) B(0,k*h*.47,0,len,.065*h,w,m)
    })
  }
- function cabinet(x,z,ang,count=1,h=2.25){
-   G(x,0,z,rot(ang),()=>{
-    B(0,.09,0,count*.87,.18,.78,iron)
-    for(let j=0;j<count;j++){
-     const dx=(j-(count-1)/2)*.87
-     B(dx,h/2+.12,0,.856,h,.73,shifted(late?iron:green,rnd()))
-     B(dx,h/2+.12,.38,.79,h-.09,.035,shifted(late?rust:teal,rnd()))
-     B(dx+.28,1.12,.43,.035,.23,.06,black)
-     S(dx,h-.23,.402,.64,.24,8)
-     S(dx,.38,.402,.64,.28,8)
-     S(dx,1.43,.403,.32,.21,j%3?19:11)
-     for(let i=-1;i<=1;i++)C(dx+i*.105,1.72,.42,.031,.049,i===1?light(2,true):black,up)
-    }
-   })
-   block(x,z,ang&&Math.abs(ang)===H?.94:.87*count,ang&&Math.abs(ang)===H?.87*count:.94)
+ function cabinet(x,z,ang,count=1,cables=0){
+   // Inside the reactor hall the blast crushed and toppled the switchgear.
+   if(broken&&z<21&&z>-57){G(x,0,z,rot(ang),()=>{for(let j=0;j<count;j++){const u=Math.abs(Math.sin(j*12.9898+x*78.233+z)*43758.5453)%1,fell=u<.34;G((j-(count-1)/2)*.94+(u-.5)*.3,fell?.42:u*-.12,fell?.55+u:-.4,rot((u-.5)*(fell?1.6:.5),fell?1.38:(u-.6)*.24,(u*7%1-.5)*(fell?.3:.22)),()=>fit.cabinet('e',0))
+    for(let i=0;i<7;i++){const q=rand(.08,.5);b.shape(i%2?'torn'+i%3:'bit'+i%4,(j-(count-1)/2)*.94+rand(-.6,.6),.05+rand(0,.12),rand(.1,1.6),q*1.5,q*.5,q,i%2?rust:iron,rot(rnd()*6,rand(-.4,.4)))}
+    if(u>.5)for(let i=0;i<4;i++){const L=rand(.5,1.5);b.shape('bent'+i%3,(j-(count-1)/2)*.94+rand(-.3,.3),1.9+L*.25,-.35,L*.35,L,L*.35,black,rot(rnd()*6,rand(-.7,.7),rand(-.7,.7)))}}});return}
+   G(x,0,z,rot(ang),()=>{for(let j=0;j<count;j++)G((j-(count-1)/2)*.94,0,-.4,rot(),()=>fit.cabinet('e',cables))})
+   block(x,z,Math.abs(ang)===H?.94:.94*count,Math.abs(ang)===H?.94*count:.94)
  }
  function portal(x,z,a,id){
    G(x,0,z,rot(a),()=>{
@@ -125,7 +122,22 @@ export function buildWorld(epoch){
      for(const f of [-1,1])B(f*(len/4+.68),2.45,0,len/2-1.36,4.9,.9,teal)
      B(0,4.14,0,2.72,1.52,.9,teal)
     }else B(0,2.45,0,len,4.9,.9,teal)
-    B(0,19.95,0,len,30.1,.9,wall)
+    if(!broken)B(0,19.95,0,len,30.1,.9,wall)
+    else{
+     // Upper wall panels are blown out around the shaft. The frame stays.
+     B(0,11.9,0,len,14,.9,wall)
+     const count=Math.round(len/2.85),W=len/count
+     for(let i=0;i<count;i++){
+      const u=(i+.5)*W-len/2,away=Math.hypot(x+u*cos(a),z-u*sin(a)-1)
+      for(let j=0;j<5;j++){
+       const y=20.52+j*3.24,gone=1.25-away*.036+j*.05
+       if(rnd()<gone){
+        if(rnd()<.3)b.shape('slab'+(i+j)%5,u,y-.9,rand(-.2,.35),W*rand(.5,.95),rand(1,2.2),.32,wall,rot(rand(-.12,.12),rand(-.3,.3),rand(-.35,.35)))
+        for(let k=0;k<2;k++){const l=rand(.6,1.8);b.shape('rebar'+(i+k)%4,u+rand(-1.2,1.2),y-1.4,.2,l,l,l,rust,rot(rnd()*6,rand(-.7,.7),rand(-.7,.7)))}
+       }else B(u,y,0,W-.02,3.22,.9-.2*(j%2?rnd():0),wall)
+      }
+     }
+    }
     if(!hole)B(0,.24,.462,len,.46,.065,navy)
     if(hole) for(const f of [-1,1])B(f*(len/4+.7),.24,.5,len/2-1.4,.46,.09,navy)
     for(let y of [4.91,11.8,18.1,22.5,26.2,31.9]) B(0,y,.51,len,.145,.19,y===4.91?white:conc)
@@ -154,11 +166,12 @@ export function buildWorld(epoch){
      for(let k of [-1,1])B(shift,15.3+k*.63,.64,step-1.26,.04,.13,iron)
      if(!broken&&x< -12)for(let y of [19.35,20.53,21.72,22.91,24.09])B(shift,y,.64,step-1.26,.066,.13,iron)
      if(i%2===0)S(shift,10.1,.47,step-1.35,1.03,8)
-     for(const y of [5.5,12.25,18.45,26.2]){
+     for(const y of broken?[5.5,12.25]:[5.5,12.25,18.45,26.2]){
        B(shift,y,.74,1.76,.42,.49,iron)
        B(shift,y-.083,1.01,1.54,.16,.14,light(9,y<6&&i%2===0,i%4!==2||y<9))
        B(shift,y+.16,1.02,1.88,.072,.26,metal)
      }
+     if(!hole||Math.abs(shift)>4)G(0,0,.36,rot(),()=>fit.dress(dx+.42,dx+step-.42,4.7,'p',[],()=>{},true))
      W([dx,6,1.08],[dx+step,6,1.08],rand(.18,.78),.035,black)
     }
     for(let j=0;j<5;j++)L([-len/2,7+j*.27,1.06],[len/2,7+j*.27,1.06],j===2?.24:.126,[iron,metal,chrome,navy,red][j])
@@ -168,7 +181,7 @@ export function buildWorld(epoch){
       B(dx,13.23,.97,.08,.42,.96,metal)
       for(let k=0;k<3;k++)W([dx,13.36-.14*k,1.08],[dx+4.2,13.36-.14*k,1.08],.09+.072*k,.053,black,5)
     }
-    for(let y of [21.4,24.7,28.2,31.5]){
+    if(!broken)for(let y of [21.4,24.7,28.2,31.5]){
       B(0,y,.462,len,.07,.024,iron)
       for(let j=-len/2+1;j<len/2;j+=2)B(j,y+.74,.468,.034,3.3,.034,metal)
     }
@@ -188,7 +201,6 @@ export function buildWorld(epoch){
     B(f*dx,.023,-18,.12,.024,79,dx>10?paint:line)
     B(f*(dx+.16),.023,-18,.033,.025,79,paint)
    }
-   for(let z=-57;z<=21;z+=1.5)B(f*9.64,.024,z,.078,.024,.72,paint)
    for(const z of [-9,11])B(f*4.4,.018,z,8.8,.03,.11,line)
    beamWall(f*12.45,-18,-f*H,80,false)
  }
@@ -338,7 +350,7 @@ export function buildWorld(epoch){
      if(d>23.68)continue
      let x=i*.31,z=j*.31
      const key=(Math.abs(i)%5===2&&Math.abs(j)%5===2)
-     const c=key?((i+j)%3?red:gold):(i%6===0&&j%6===0)?navy:steel
+     const c=key?((i+j)%3?dullRed:dullGold):(i%6===0&&j%6===0)?navy:steel
      const h=rand(.216,.228)
      B(x,.16,z,.299,(h-.16)*2,.299,iron)
      B(x,h+.01,z,.282,.027,.282,shifted(c,rand(-.1,1.4)))
@@ -347,13 +359,6 @@ export function buildWorld(epoch){
     }
    }else{
     C(0,.118,0,7.52,.024,late?dark:black)
-    G(-1,.71,-1,rot(-.57,-.69,.23),()=>{
-      C(0,0,0,6.56,1.56,dark)
-      C(0,.8,0,6.48,.14,rust,undefined,'rim')
-      for(let x=-6;x<6;x+=.49)for(let z=-6;z<6;z+=.49)if(x*x+z*z<40){
-        C(x,.93,z,.154,rand(.3,1.6),pick([black,rust,iron,metal]))
-      }
-    })
    }
  })
  // Refuelling gantry, drums, maintenance decks, guard rails and service lines
@@ -446,7 +451,7 @@ export function buildWorld(epoch){
    const z=1+(i-.5)/3,y=i*6.4/treads
    B(9.65,y-.05,z,2.4,.1,.35,deck)
    B(9.65,y-.098,z-.158,2.4,.195,.04,iron)
-   B(9.65,y+.003,z-.142,2.39,.01,.047,gold)
+   B(9.65,y+.003,z-.142,2.39,.01,.047,broken?rust:gold)
    for(const f of [-1,1])if(i%4===1)C(9.65+f*1.19,y+.51,z,.034,1.02,orange)
  }
  for(let x of [8.45,10.85]){
@@ -512,7 +517,6 @@ export function buildWorld(epoch){
     B(3.39,4.15,31,.78,1.7,2.74,teal)
    }
    B(f*2.18,2.45,39,1.64,4.9,.88,teal)
-   for(let j=0;j<3;j++)C(f*(1.5+j*.48),4.29,30.51,.16,16,metal,up)
    for(let z=24;z<39;z+=2.7){
     B(f*2.39,4.06,z,1.22,.13,.13,iron)
     if(Math.abs(z-31)>1.41)B(f*2.92,2.33,z,.1,4.6,.089,iron)
@@ -522,13 +526,13 @@ export function buildWorld(epoch){
  B(0,5.15,30.5,7,.36,17,conc)
  for(let x of [-2.07,2.07])B(x,.004,30.5,1.78,.008,16.08,s(0x947f61,8,.45,.08,.38))
  for(let z=23.93;z<39;z+=2.65){strip(0,4.16,z,0,true);B(0,4.47,z,6,.21,.11,iron)}
- for(let z of [25.64,27.84,34.12,36.32]){
-   B(-2.95,2.02,z,.17,3.86,2.12,late?rust:ochre)
-   S(-2.846,2.26,z,1.67,2.85,23,side)
-   B(-2.8,.79,z,.31,.19,2.14,iron)
- }
- cabinet(2.35,26.5,-H,4);cabinet(2.35,35.8,-H,3)
+ cabinet(2.55,26.5,-H,4,3.9);cabinet(2.55,35.8,-H,3,3.9)
  portal(3,31,-H,9);portal(0,39,0,63);portal(-3,31,H,37)
+ controlRoom(b,epoch,block)
+ // Corridor: painted dado, service lines and everything that hangs on a wall.
+ for(const f of [-1,1]){for(const [z,l] of [[25.82,7.6],[35.93,7.1]])B(f*2.985,3.32,z,.02,3.36,l,wall),B(f*2.975,1.62,z,.02,.05,l,navy)
+  G(f*3.11,0,0,rot(f<0?H:-H),()=>{for(const [u0,u1] of [[22.2,29.3],[32.7,38.4]]){const [p,q]=f<0?[-u1,-u0]:[u0,u1];fit.dress(p,q,4.1,'g',f>0?[[24.4,28.5],[34.2,37.4]]:[],()=>{},true)}})}
+ b.group(0,0,30.5,rot(),()=>fit.overhead(5.9,16.6,4.9,'g',1))
  B(12.38,-.15,31,17.22,.3,16,s(0x697573,1,.32,.16,.41))
  B(21,2.6,31,.46,5.2,16,wall)
  for(let f of [-1,1])B(12.37,2.6,31+f*7.98,17.27,5.2,.48,wall)
@@ -548,61 +552,6 @@ export function buildWorld(epoch){
    B(x,4.94,z,1.91,.064,.86,light(4,j===0&&k%2===0,!(broken&&j%2)))
    for(let i=-3;i<4;i++)B(x+.247*i,4.89,z,.018,.061,.91,chrome)
  }
- function consoleBank(x,z,a,n){
-   G(x,0,z,rot(a),()=>{
-    for(let i=0;i<n;i++){
-     const dx=(i-(n-1)/2)*1.32
-     if(late&&i%4===0){
-       B(dx,1.68,0,1.29,3.32,.22,black)
-       for(let k=-1;k<=1;k+=2)B(dx+k*.617,1.68,.17,.056,3.32,.49,iron)
-       for(let j=0;j<12;j++)W([dx+rand(-.6,.6),3.26,.26],[dx+rand(-.6,.6),rand(.32,2.87),.59],rand(.35,.97),rand(.013,.042),pick([red,iron,black,rust]))
-       B(dx,.094,.54,1.32,.11,1.26,iron)
-       continue
-     }
-     B(dx,1.71,0,1.307,3.42,.59,late?rust:navy)
-     B(dx,1.78,.322,1.27,3.08,.12,late?iron:teal)
-     B(dx,3.49,0,1.31,.16,1.05,iron)
-     for(let j=0;j<3;j++)S(dx,1.43+.639*j,.39,1.22,.601,late&&rnd()<.5?24:[6,i%4===1?33:25,26][j])
-     if(i%4===1)for(let k=-1;k<=1;k+=2){
-       C(dx+k*.34,2.05,.46,.173,.17,black,up)
-       S(dx+k*.34,2.05,.55,.658,.33,35)
-     }
-     for(let j=0;j<8;j++)for(let k=0;k<2;k++){
-      const u=dx-.525+j*.15
-      B(u,2.68+k*.14,.418,.12,.088,.036,rnd()<.23?light(1.93,true):iron)
-      C(u,1.24+k*.24,.42,.039,.106,rnd()<.21?red:black,up)
-     }
-     B(dx,.59,.66,1.306,.93,.83,late?iron:green)
-     B(dx,1.086,.79,1.297,.16,1,metal,rot(0,.22))
-     S(dx,1.18,.78,1.24,.81,27,rot(0,-H+.22))
-     for(let k=0;k<8;k++)C(dx-.51+k*.146,1.18,1.062,.042,.061,k===0?red:black)
-     S(dx,.45,1.08,.91,.41,8)
-    }
-   })
-   const swap=Math.abs(a)===H
-   block(x+.51*sin(a),z+.51*cos(a),swap?1.78:n*1.32,swap?n*1.32:1.78)
- }
- consoleBank(12.44,24.19,0,11)
- consoleBank(19.86,31,-H,8)
- consoleBank(12.44,37.8,PI,11)
- S(12.28,4.17,23.32,2.14,1.09,7)
- B(19.29,2.08,31,.18,2.29,4.27,iron)
- S(19.192,2.08,31,4.08,2.07,14,right,late?0:.32)
- for(let f of [-1,1]){
-   const z=31+f*2.38
-   B(11.65,.87,z,4,.18,1.41,late?rust:metal)
-   B(11.65,1.06,z,3.96,.31,1.36,iron,rot(0,0,-.11))
-   for(let i=-1;i<=1;i++)S(11.64+i*1.29,1.232-i*.143,z,1.24,1,6,[[cos(.11),-sin(.11),0],[0,0,-1],[sin(.11),cos(.11),0]])
-   for(let a of [-1,1])B(11.65+a*1.47,.44,z,.53,.87,1.29,green)
-   block(11.65,z,4,1.44)
-   G(11,.02,z-f*1.34,rot(.11+(f<0?PI:0)),()=>{
-    for(let i=0;i<5;i++)L([0,.21,0],[.34*sin(i*TAU/5),.04,.34*cos(i*TAU/5)],.056,iron)
-    C(0,.33,0,.085,.31,metal);B(0,.52,0,.64,.14,.57,rubber);B(0,.78,.29,.56,.61,.12,rubber)
-   })
-   block(11,z-f*1.34,.63,.64)
- }
- S(3.82,2.17,27,1.57,1.22,19,side)
- S(3.82,2.17,35,1.57,1.22,19,side)
  // Motor hall. The walkable link to the corridor is deliberately compressed.
  B(-12.35,-.13,31,17.24,.26,16,late?dark:deck)
  B(-12.35,10.91,31,17.24,.42,16,conc)
@@ -664,7 +613,9 @@ export function buildWorld(epoch){
  for(let i=0;i<4;i++)C(-12.66,6.1,30.79+i*.15,.024,1.68,black)
  C(-12.66,5.09,31,.29,.115,orange,rot(0,0,H),'ring')
  S(-20.61,5.92,31,6.21,2.74,37,side)
- cabinet(-20.02,31,H,5)
+ cabinet(-20.02,31,H,5,3.9)
+ for(const f of [-1,1])G(0,0,31+f*7.75,rot(f<0?0:PI),()=>{for(let k=0;k<4;k++){const c=6.85+k*3.7,[p,q]=f<0?[-c-1.45,-c+1.45]:[c-1.45,c+1.45];fit.dress(p,q,4.1,'p',[],()=>{},true)}})
+ for(const f of [-1,1])G(-20.8,0,31,rot(H),()=>{const [p,q]=f<0?[-7.4,-2.6]:[2.6,7.4];fit.dress(p,q,9,'p',[],()=>{},true)})
  })
  inWing=false
  appendLevels(b,barriers,epoch)
@@ -673,28 +624,19 @@ export function buildWorld(epoch){
    if(j%5===0)B(j,35.88-Math.abs(j)*.095,-18,.46,.43,80,metal)
  }
  if(broken){
-   for(let j=0;j<1080;j++){
-    let a=rnd()*TAU,d=rand(1,16),x=d*sin(a),z=1+d*cos(a)
-    if(Math.abs(x)>12.6||z>12)continue
-    const r=rand(.08,d<8?1.6:.44)
-    b.shape(j%8?'stone'+j%3:'box',x,d<8?rnd()*1.02:0,z,r,r*rand(.4,1.1),r*rand(.55,1.6),pick([rock,rock,dark,steel,iron]),rot(rnd()*6,rnd(),rnd()))
-   }
-   for(let j=0;j<1300;j++){
-    const angle=rnd()*TAU,d=rand(3,12),x=sin(angle)*d,z=1+cos(angle)*d,r=rand(.03,.56)
-    b.shape('stone'+j%3,x,d<7?rand(.16,1.24):.07,z,r,.45*r,.81*r,pick([dark,rock,conc,rust]),rot(angle,rnd(),rnd()))
-   }
-   for(let j=0;j<43;j++){
-    let x=rand(-11,11),z=rand(-10,9)
-    L([x,0,z],[x+rand(-3,3),rand(.26,3.37),z+rand(-2,2)],rand(.044,.14),pick([iron,rust,navy]),.105)
-   }
+   hallRuin(b,late)
+   if(late)for(const [x,y,z,a] of [[-3.9,19.95,5,.4],[10.3,18.9,-11.7,2.4]])G(x,y,z,rot(a),()=>{
+     // Floodlights left by the survey teams, hung from the old roof trusses.
+     B(0,.3,0,.62,.4,.34,iron);B(0,.09,0,.5,.03,.26,lit(x<0?0xffc98a:0xd5ecff,9));B(0,.58,0,.74,.05,.05,black)
+     W([0,.6,0],[.3,14.4,.2],.5,.02,black)
+   })
+   // The shield and the steep middle of the heap cannot be climbed.
+   block(shield.x,shield.z,12.6,5)
    for(let j=0;j<25;j++){
      let x=rand(-11,11),z=(j%2?1:-1)*rand(8,12)
      W([x,34.6,z],[x+rand(-3,3),rand(9,21),z*.4],rand(.7,4),rand(.03,.13),black)
-     L([x,34.4,z],[x+rand(-4,4),rand(15,21),z*.47],.38,dark,.42)
-   }
-   if(!late)for(let i=0;i<100;i++){
-     const a=rnd()*TAU,d=rand(3,7.59)
-     B(d*sin(a),.26,1+d*cos(a),rand(.1,.63),rand(.17,.69),.17,lit(0xff4d08,rand(.2,7)),rot(rnd(),rnd(),rnd()))
+     // Torn cables and bent purlins instead of straight rods.
+     const end=rand(17,24);if(j%3)W([x,34.4,z],[x+rand(-1.5,1.5),end,z*.8],.9,rand(.03,.07),black);else b.shape('bent'+j%3,x,(34.4+end)/2,z,2.2,34.4-end,2.2,late?rust:dark,rot(rnd()*6))
    }
    for(let j=0;j<340;j++){
     const x=rand(-2.65,2.8),z=rand(22.9,38.61)

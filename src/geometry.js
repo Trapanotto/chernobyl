@@ -2,6 +2,9 @@ import {Grove} from './flora.js'
 import {parkMeshes} from './park-meshes.js'
 import {machineMeshes} from './machines.js'
 import {ruinMeshes} from './ruin.js'
+import {streetMeshes} from './street-meshes.js'
+import {clothMeshes} from './cloth-meshes.js'
+import {peopleMeshes} from './people.js'
 import {PI,TAU,add,sub,mul,cross,norm,identity,rot,transform,cos,sin} from './math.js'
 export const color=c=>typeof c==='number' ? [c>>16,(c>>8)&255,c&255].map(v=>v/255) : c
 export const surface=(c,tex=2,rough=.56,metal=.18,scale=1,glow=0)=>[...color(c),metal,tex,rough,glow,scale]
@@ -79,6 +82,8 @@ export function meshes(){
  }
  }
  // Small woody sprays have two-sided leaves with individual inclinations.
+ // Flat spills with a lobed outline, unit size.
+ for(let k=0;k<3;k++){const n=40,at=i=>{const a=i/n*Math.PI*2,r=.5*(.68+.17*Math.sin(a*2+k*2.1)+.11*Math.sin(a*3+k*4.3)+.07*Math.sin(a*7+k)+.035*Math.sin(a*13+k*3));return [r*Math.cos(a),0,r*Math.sin(a)]};shapes['spill'+k]=[];for(let i=0;i<n;i++)for(const p of [[0,0,0],at(i+1),at(i)])shapes['spill'+k].push(...vertex(p,[0,1,0],[1,0,0],p[0]+.5,p[2]+.5))}
  shapes.spray=[]
  for(let i=0;i<29;i++){
    const a=i*2.39996+.38*sin(i*47.1),y=(i-14+.42*cos(i*243))/34,rad=.437*Math.sqrt(1.-4.*y*y)
@@ -90,19 +95,57 @@ export function meshes(){
  }
  shapes.globe=[]
  function globe(i,j){
-   const a=i*TAU/14,h=j*PI/10-PI/2
+   const a=i*TAU/24,h=j*PI/14-PI/2
    const n=[cos(h)*sin(a),sin(h),cos(a)*cos(h)]
-   return vertex(mul(n,.5),n,[cos(a),0,-sin(a)],i/14,j/10)
+   return vertex(mul(n,.5),n,[cos(a),0,-sin(a)],i/24,j/14)
  }
- for(let i=0;i<14;i++)for(let j=0;j<10;j++)shapes.globe.push(...quad(globe(i,j),globe(i+1,j),globe(i+1,j+1),globe(i,j+1)))
+ for(let i=0;i<24;i++)for(let j=0;j<14;j++)shapes.globe.push(...quad(globe(i,j),globe(i+1,j),globe(i+1,j+1),globe(i,j+1)))
+ // Plainer versions for the distance.
+ shapes.ball=[];for(let i=0;i<24;i+=4)for(let j=0;j<14;j+=3.5)shapes.ball.push(...quad(globe(i,j),globe(i+4,j),globe(i+4,j+3.5),globe(i,j+3.5)))
+ shapes.stick=round(5);shapes.band=round(12,.85)
  shapes.box=cube()
  shapes.sheet=shapes.box.slice(2*66,3*66)
  shapes.trunk=round(12,-1,false);shapes.twig=round(6,-1,false)
  shapes.pane=shapes.sheet
  shapes.pipe=round(10);shapes.tube=round(26);shapes.drum=round(72)
  shapes.rim=round(144,.97);shapes.ring=round(32,.85)
- parkMeshes(shapes);machineMeshes(shapes);ruinMeshes(shapes)
- return shapes
+ // Turned tableware, profile points as [radius, height] from the outside foot to the inner centre.
+ function lathe(profile,n=24){
+   const out=[],at=(i,j,a)=>{const [r0,y0]=profile[j],[r1,y1]=profile[j+1],l=Math.hypot(r1-r0,y1-y0)||1,nr=(y1-y0)/l,ny=(r0-r1)/l;return k=>vertex([sin(a)*(k?r1:r0),k?y1:y0,cos(a)*(k?r1:r0)],[sin(a)*nr,ny,cos(a)*nr],[cos(a),0,-sin(a)],a,k)}
+   for(let j=0;j<profile.length-1;j++)for(let i=0;i<n;i++){const p=at(i,j,i/n*TAU),q=at(i,j,(i+1)/n*TAU);out.push(...quad(p(0),q(0),q(1),p(1)))}
+   return out
+ }
+ shapes.plate=lathe([[.26,-.5],[.28,-.3],[.5,.42],[.49,.5],[.34,-.05],[.3,-.16],[0,-.16]],32)
+ shapes.mug=lathe([[.38,-.5],[.44,-.44],[.5,.5],[.45,.5],[.4,-.36],[0,-.38]],22)
+ // Pleated curtain, hung from the top edge. Folds open towards the hem.
+ shapes.curtain=[]
+ const drape=(u,v,side)=>{
+   const fold=x=>.5*(.55+.45*(1-v))*(sin(x*TAU*6.5)+.35*sin(x*TAU*3.1+2.*v)),d=(fold(u+.002)-fold(u-.002))/.004*.16,n=norm([-d,0,1])
+   return vertex([u-.5,v-.5,fold(u)],mul(n,side),[1,0,0],u,v)
+ }
+ for(const k of [1,-1])for(let i=0;i<13;i++){const a=drape(i/13,0,k),q=drape((i+1)/13,0,k),c=drape((i+1)/13,1,k),e=drape(i/13,1,k);(shapes.drape??=[]).push(...(k>0?quad(a,q,c,e):quad(q,a,e,c)))}
+ for(let i=0;i<78;i++)for(let j=0;j<4;j++)for(const k of [1,-1]){
+   const a=drape(i/78,j/4,k),q=drape((i+1)/78,j/4,k),c=drape((i+1)/78,(j+1)/4,k),e=drape(i/78,(j+1)/4,k)
+   shapes.curtain.push(...(k>0?quad(a,q,c,e):quad(q,a,e,c)))
+ }
+ // Table cloth: flat top, rounded corners, a hem that falls in soft uneven folds.
+shapes.cloth=[]
+const hang=(i,j)=>{
+  const a=i/96*TAU,c=cos(a),d=sin(a),r=1/(Math.abs(c)**9+Math.abs(d)**9)**(1/9),f=j/4
+  const fold=f*f*(.014*sin(a*23)+.011*sin(a*13+1)+.02*Math.abs(sin(a*2))),k=.5+fold+.012*f
+  return [c*r*k,.5-f*(1+.09*sin(a*5+.7)),d*r*k]
+}
+for(let i=0;i<96;i++){
+  const top=[[0,.5,0],hang(i+1,0),hang(i,0)].map(p=>vertex(p,[0,1,0],[1,0,0],p[0]+.5,p[2]+.5))
+  shapes.cloth.push(...top.flat())
+  for(let j=0;j<4;j++){
+    const p=(u,v)=>{const q=hang(u,v),t=sub(hang(u+.2,v),hang(u-.2,v)),n=norm([t[2],0,-t[0]]),o=n[0]*q[0]+n[2]*q[2]<0?-1:1;return side=>vertex(q,mul(n,o*side),norm(t),u/96*4,v/4)}
+    const a=p(i,j),b=p(i+1,j),c=p(i+1,j+1),e=p(i,j+1)
+    shapes.cloth.push(...quad(a(1),b(1),c(1),e(1)),...quad(b(-1),a(-1),e(-1),c(-1)))
+  }
+}
+parkMeshes(shapes);machineMeshes(shapes);ruinMeshes(shapes);streetMeshes(shapes);clothMeshes(shapes);peopleMeshes(shapes)
+return shapes
 }
 // Store an affine transform and material per instance. Local frames nest for machinery and doors.
 export class Batch {
@@ -113,6 +156,8 @@ export class Batch {
    build()
    this.origin=o;this.axes=a
  }
+ /** Remember a place to sit: chairs face their local -z. */
+ seat(x=0,y=0,z=0,k=1){const p=add(this.origin,transform(this.axes,[x,y,z])),f=this.axes[2];(this.seats??=[]).push({x:p[0],y:p[1],z:p[2],yaw:Math.atan2(-f[0]*k,-f[2]*k)})}
  // Double doors on either side of the transition between the two models.
  hallDoor(x,z,angle,id){
    const frame=surface(0x293736),paint=surface(0x407370,3,.53,.28,.27),handle=surface(0xd8d6c9,2,.31,.67)

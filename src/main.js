@@ -11,14 +11,17 @@ import {named,study,floorTitle,featured} from './town-plans.js'
 import {showHomes} from './house-map.js'
 import {drawBlock,drawCity,navigation} from './atlas.js'
 import {levels,roomAt,visit} from './blueprints.js'
-import {buildBlock,leaves} from './block.js'
-import {buildCity,places,blocks,nearbyHouse} from './prypjat.js'
+import {onDuty,nightCrew} from './staff.js'
+import {guests} from './guests.js'
+import {buildBlock,leaves,roomsInView} from './block.js'
+import {buildCity,places,blocks,nearbyHouse,inhabitants,setEvacuation} from './prypjat.js'
+import {live,heard,shining} from './crowd.js'
 import {setupOptics} from './optics.js'
 import {createMinimap} from './minimap.js'
 import {createRenderer} from './engine.js'
 import {buildWorld,doorLeaves,doors} from './world.js'
 import {Soundscape} from './audio.js'
-import {advance,spawn,camera,nearest,locationName,atDoor,height} from './walk.js'
+import {blocked,advance,spawn,camera,nearest,locationName,atDoor,height} from './walk.js'
 import {buildSite} from './site.js'
 import {transfer} from './levels.js'
 import {drawLevels} from './directory.js'
@@ -69,7 +72,7 @@ async function start(){
  weatherButtons.forEach((b,i)=>b.onclick=()=>weather(i))
  $('#resetLook').addEventListener('click',()=>weather(0))
  let tv=null,zoom=1
- let plots,day=true,player=spawn(),era=0,barriers,torch=false,lastLocation='',statusTimer,noticeTimer,last=0,elapsed=0
+ let shiftAt,shiftIn,duty,plots,day=true,player=spawn(),era=0,barriers,torch=false,lastLocation='',statusTimer,noticeTimer,last=0,elapsed=0
  const rememberedDoors=new Map()
  let open=[],target=[],activeDoors=[],lights,previous='',gate=null
  const indoors=()=>player.house!=null
@@ -264,6 +267,12 @@ async function start(){
   el.textContent=text;el.classList.add('show')
   clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>el.classList.remove('show'),1800)
  }
+ /** In the town the day view of the accident era is the day of the evacuation. */
+ const parting=()=>era===1&&day&&(indoors()||player.city)
+ function dateline(){
+  $('#date').textContent=parting()?'27. APR 1986':dates[era][0]
+  $('#state').textContent=parting()?'Tag der Evakuierung':era===2&&(indoors()||player.city)?'Prypjat · 33 Jahre später':dates[era][1]
+ }
  function change(n,resetLight=true){
   if(n!==era)closePassage()
   era=n
@@ -286,7 +295,7 @@ async function start(){
   player.y=height(player,era)
   sound.switch(era,openAir(),onTerrace()?'city':scene())
   lastLocation=''
-  $('#date').textContent=dates[era][0];$('#state').textContent=era===2&&(indoors()||player.city)?'Prypjat · 33 Jahre später':dates[era][1]
+  dateline()
   status()
  }
  function jump(i){
@@ -541,7 +550,7 @@ async function start(){
   if(e.code==='KeyB'){toggleCamera();note(look.bodycam?'Bodycam':'Augenhöhe · Ruhige Kamera')}
   if(e.code==='KeyR')jump(0)
   if(e.code==='KeyG')jump(1)
-  if(e.code==='KeyL'&&(player.site||indoors())){day=!day;note(day?'Tageslicht · Ansicht':'Nacht · Ansicht')}
+  if(e.code==='KeyL'&&(player.site||indoors())){day=!day;dateline();note(parting()?'27. April 1986 · Evakuierung':day?'Tageslicht · Ansicht':'Nacht · Ansicht')}
   if(e.code==='KeyF'){torch=!torch;sound.burst(2500,.096,.14);note('Taschenlampe '+(torch?'an':'aus'))}
   if(e.code==='KeyK'){sound.muted=!sound.muted;sound.volume();note(sound.muted?'Ton aus':'Ton an')}
   if(e.code==='KeyV'){
@@ -565,7 +574,7 @@ async function start(){
   keys.delete(e.code)
  })
  // Development hook (?lab): fixed viewpoints and time steps for image checks.
- const lab=new URLSearchParams(location.search).has('lab')?globalThis.lab={renderer,look,arrival,jump,change,player:()=>player,view:null,step:0,walk:null,times:[]}:null
+ const lab=new URLSearchParams(location.search).has('lab')?globalThis.lab={renderer,sound,duty:()=>duty,folk:()=>inhabitants(),look,arrival,jump,change,player:()=>player,view:null,step:0,walk:null,times:[]}:null
  let lastMapFrame=-Infinity
  function tick(now){
   if(dialog.open||archive.open){last=now;requestAnimationFrame(tick);return}
@@ -612,6 +621,19 @@ async function start(){
   if(!mini.hidden&&map.hidden&&guide.hidden)updateMini(player,barriers,open,plots,era,now)
   if(map.hidden&&guide.hidden&&!lab?.hold)renderer.pace(gap,now-turned<250||keys.has('ArrowLeft')||keys.has('ArrowRight'))
   if(lab)Object.assign(renderer.stats,{near:0,mid:0,far:0,calls:0})
+  // On 26 April the town knew little: daily life went on, the evacuation came on the 27th.
+  const lively=openAir()&&(player.city||onTerrace())&&era!==2
+  const leaving=lively&&era===1&&day,column=setEvacuation(leaving);renderer.evacuate(leaving)
+  if(lively){const b=column||inhabitants(),{sets,capsules}=live(b,eye,lab?.step||dt,elapsed,{day,dir,range:renderer.quality.prepass===false?70:150});renderer.crowd(sets,day||!barriers.lanterns?capsules:shining(barriers.lanterns,eye,dir))}else{
+   // The day shift at the plant.
+   const place=indoors()&&era<2?'house'+player.house+'-'+player.floor+(era===1?'n':'')+(barriers.plan?'':'?'):era===1&&player.site&&!player.city&&!indoors()?'night':era===0&&!player.city&&!indoors()?player.plan!=null?player.plan:player.site?'yard':'route':null
+   if(place!==shiftAt||shiftIn!==barriers){shiftAt=place;shiftIn=barriers;const at={x:-1e5,z:-1e5,plan:null,site:false,city:false,house:null,y:player.y,...typeof place==='number'?{plan:place}:place==='yard'||place==='night'?{site:true}:{}}
+    duty=place==null?null:indoors()?barriers.plan?guests({seats:barriers.seats,rooms:barriers.plan.rooms,seed:barriers.plan.b.id,floor:player.floor,night:era===1},(x,z)=>Math.hypot(x-player.x,z-player.z)>2.1&&[[0,0],[.28,0],[-.28,0],[0,.28],[0,-.28]].every(([u,v])=>!blocked({...player,flight:0},x+u,z+v,barriers,[]))):null:(place==='night'?(k,f)=>nightCrew(f):onDuty)(place,(x,z)=>place==='route'||[[0,0],[.3,0],[-.3,0],[0,.3],[0,-.3]].every(([u,v])=>!blocked(at,x+u,z+v,barriers,[])),barriers?.seats)}
+   if(duty)renderer.crowd(live(duty,eye,lab?.step||dt,elapsed,{day:true,dir,range:place==='yard'||place==='night'?90:indoors()?34:60}).sets,[]);else renderer.crowd(null)}
+  const around=lively?column||inhabitants():indoors()||player.site||player.plan!=null||!player.city?duty:null
+  sound.life(around?heard(around,eye):null,eye,{birds:openAir()&&day!==false&&era!==1||lively?(rainfall>.3?.3:era===2?1.4:1):0,music:lively&&!leaving&&Math.hypot(eye[0]-62,eye[2]+42)<190?[62,6,-42]:null,clink:indoors()&&era!==2&&/Speisesaal|Küche|Café/.test(name)})
+  const cell=!indoors()&&!player.city&&!player.site&&player.plan!=null?roomAt(player):null
+  renderer.limit(cell?roomsInView(levels[player.plan],cell.idx,open):null)
   renderer.render(eye,dir,era,torch,elapsed,lab?.step||dt,look.bodycam,roll,openAir(),day,zone(),lights,rainfall,zoom)
   requestAnimationFrame(tick)
  }

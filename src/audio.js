@@ -81,6 +81,78 @@ export class Soundscape {
    }
    this.switch(this.era,this.site,this.scene);this.volume()
  }
+ /** Four murmuring voices and three engines that are handed to whoever is nearest. */
+ crowdSources(){
+  const c=this.ctx,out=c.createGain();out.connect(this.bus);const wet=c.createGain();wet.gain.value=.3;out.connect(wet).connect(this.reverb)
+  const voices=[0,1,2,3].map(()=>{
+   const at=this.spatial([0,-50,0]);at.refDistance=1.6;at.rolloffFactor=1.25;at.connect(out)
+   const env=c.createGain();env.gain.value=0;env.connect(at)
+   const osc=c.createOscillator();osc.type='sawtooth';osc.frequency.value=130
+   const breath=c.createBufferSource(),air=c.createGain();breath.buffer=this.noise;breath.loop=true;air.gain.value=.05;breath.connect(air)
+   const formants=[[600,1,7],[1150,.5,9],[2500,.16,10]].map(([f,g,q])=>{const b=c.createBiquadFilter(),a=c.createGain();b.type='bandpass';b.frequency.value=f;b.Q.value=q;a.gain.value=g;osc.connect(b);air.connect(b);b.connect(a).connect(env);return b})
+   osc.start();breath.start(0,Math.random()*3)
+   return {at,env,osc,formants,until:0,quiet:Math.random()*2,who:null}
+  })
+  const engines=[0,1,2].map(()=>{
+   const at=this.spatial([0,-50,0]);at.refDistance=5;at.rolloffFactor=1.1;at.connect(out)
+   const g=c.createGain();g.gain.value=0;g.connect(at)
+   const low=c.createBiquadFilter();low.type='lowpass';low.frequency.value=320;low.connect(g)
+   const osc=[1,1.51].map((k,i)=>{const o=c.createOscillator(),a=c.createGain();o.type='sawtooth';o.frequency.value=34*k;a.gain.value=i?.09:.2;o.connect(a).connect(low);o.start();return o})
+   const road=c.createBufferSource(),tyre=c.createBiquadFilter(),t=c.createGain();road.buffer=this.noise;road.loop=true;tyre.type='bandpass';tyre.frequency.value=760;tyre.Q.value=.6;t.gain.value=0;road.connect(tyre).connect(t).connect(at);road.start(0,Math.random()*3)
+   return {at,g,osc,t}
+  })
+  return this.people={voices,engines,next:0,bird:0,bar:0,note:0,clink:0}
+ }
+ /** Syllables without words. */
+ speak(v,child,woman){
+  const c=this.ctx,vowels=[[730,1090],[570,840],[300,870],[270,2290],[530,1840],[640,1190]],base=child?290:woman?205:118;let t=Math.max(c.currentTime+.02,v.until)
+  const n=3+Math.floor(Math.random()*8)
+  for(let i=0;i<n;i++){
+   const [a,b]=vowels[Math.floor(Math.random()*6)],k=child?1.3:woman?1.14:1,len=.09+Math.random()*.12,f=base*(1.12-.22*i/n+.12*(Math.random()-.5))
+   v.osc.frequency.setTargetAtTime(f,t,.03);v.formants[0].frequency.setTargetAtTime(a*k,t,.025);v.formants[1].frequency.setTargetAtTime(b*k,t,.025)
+   v.env.gain.setTargetAtTime((child?.62:.52)*(.6+.5*Math.random()),t,.018);v.env.gain.setTargetAtTime(.0001,t+len*.72,.026);t+=len+(Math.random()<.2?.1:.02)
+  }
+  v.until=t;v.quiet=t+.3+Math.random()*2.8
+ }
+ chirp(at,kind){
+  const c=this.ctx,out=this.spatial(at);out.refDistance=6;out.connect(this.bus);let t=c.currentTime+.03
+  const note=(f0,f1,len,vol)=>{const o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+len);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+len*.25);g.gain.exponentialRampToValueAtTime(.0001,t+len);o.connect(g).connect(out);o.start(t);o.stop(t+len+.02)}
+  if(kind===0)for(let i=0;i<3+Math.random()*4;i++){note(3300+Math.random()*500,2500,.07,.05);t+=.13+Math.random()*.09} // sparrow
+  else if(kind===1)for(let i=0;i<4;i++){note(5200,5000,.08,.035);t+=.12;note(3900,3700,.13,.045);t+=.19} // great tit
+  else if(kind===2){let f=2300;for(let i=0;i<9;i++){note(f,f*(.8+Math.random()*.55),.06+Math.random()*.1,.045);f=1900+Math.random()*1900;t+=.1+Math.random()*.12}} // blackbird
+  else for(let i=0;i<2+Math.random()*2;i++){for(const k of [1,1.03,2.02,3.1])note(k*560,k*430,.24,.02/k);t+=.42} // crow
+ }
+ /** A slow waltz from the loudspeaker on the square, made up for this place. */
+ waltz(at){
+  const c=this.ctx,p=this.people;if(!p.horn){const s=p.horn=this.spatial(at);s.refDistance=9;s.rolloffFactor=1.05;const hi=c.createBiquadFilter(),lo=c.createBiquadFilter();hi.type='highpass';hi.frequency.value=480;lo.type='lowpass';lo.frequency.value=2600;p.radio=c.createGain();p.radio.gain.value=.16;p.radio.connect(hi).connect(lo).connect(s).connect(this.bus);p.bar=c.currentTime+.2}
+  const chords=[[57,60,64],[57,60,64],[62,65,69],[62,65,69],[64,68,71],[64,68,71],[57,60,64],[57,60,64],[53,57,60],[60,64,67],[62,65,69],[57,60,64],[64,68,71],[64,68,71],[57,60,64],[57,60,64]],tune=[[76,2],[74,1],[72,2],[71,1],[69,3],[74,1],[77,1],[81,1],[80,2],[77,1],[76,3],[72,2],[74,1],[76,3],[77,2],[76,1],[74,2],[72,1],[74,1],[76,1],[72,1],[71,2],[69,1],[68,2],[71,1],[69,3],[69,3]]
+  if(p.bar>c.currentTime+1.2)return
+  const beat=.42,play=(m,t,len,vol)=>{for(const d of [-.06,.06]){const o=c.createOscillator(),g=c.createGain();o.type='sawtooth';o.frequency.value=440*2**((m+d-69)/12);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol,t+.045);g.gain.setValueAtTime(vol,t+len*.8);g.gain.linearRampToValueAtTime(.0001,t+len);o.connect(g).connect(p.radio);o.start(t);o.stop(t+len+.02)}}
+  const i=p.note%16,ch=chords[i];play(ch[0]-12,p.bar,beat*.8,.24);for(const b of [1,2])for(const m of ch.slice(1))play(m,p.bar+b*beat,beat*.5,.09)
+  let q=0;for(const [m,l] of tune){if(q>=i*3&&q<i*3+3)play(m,p.bar+(q-i*3)*beat,l*beat*.96,.2);q+=l}
+  p.bar=Math.max(p.bar,c.currentTime)+3*beat;p.note++;if(p.note%32===0)p.bar+=7
+ }
+ /** Life around the listener. near: result of heard(); options say which sounds belong to the place. */
+ life(near,eye,{birds=0,music=null,clink=false}={}){
+  const c=this.ctx;if(!c||c.state!=='running')return
+  const p=this.people??this.crowdSources(),t=c.currentTime
+  for(const [i,e] of p.engines.entries()){const q=near?.cars[i];if(!q){e.g.gain.setTargetAtTime(0,t,.2);e.t.gain.setTargetAtTime(0,t,.2);continue}
+   e.at.positionX.setTargetAtTime(q.x,t,.05);e.at.positionY.setTargetAtTime(.7,t,.05);e.at.positionZ.setTargetAtTime(q.z,t,.05);const rev=(q.big?21:31)+q.v*(q.big?2.1:3.6);e.osc[0].frequency.setTargetAtTime(rev,t,.12);e.osc[1].frequency.setTargetAtTime(rev*1.51,t,.12);e.g.gain.setTargetAtTime(q.big?.6:.34,t,.2);e.t.gain.setTargetAtTime(Math.min(.22,q.v*.017),t,.2)}
+  if(t<p.next)return
+  p.next=t+.18
+  for(const v of p.voices){
+   if(t<v.until)continue
+   if(t<v.quiet)continue
+   const free=(near?.voices??[]).filter(q=>!p.voices.some(o=>o!==v&&o.who===q.id));v.who=null
+   if(!free.length){v.quiet=t+1;continue}
+   const q=free[Math.floor(Math.random()*free.length)];v.who=q.id;v.at.positionX.value=q.x;v.at.positionY.value=q.y??1.5;v.at.positionZ.value=q.z;this.speak(v,q.child,q.woman)
+  }
+  for(const s of near?.steps??[])this.burst(s.hard?900:420,.09,.05,0,[s.x,(s.y??0)+.05,s.z])
+  if(birds&&t>p.bird){const a=Math.random()*6.28,d=7+Math.random()*22,k=Math.random();this.chirp([eye[0]+Math.sin(a)*d,3+Math.random()*7,eye[2]+Math.cos(a)*d],this.era===2&&k<.3?3:k<.45?0:k<.72?1:k<.93?2:3);p.bird=t+(.8+Math.random()*4.5)/birds}
+  if(clink&&t>p.clink){const a=Math.random()*6.28,d=2+Math.random()*7,o=this.spatial([eye[0]+Math.sin(a)*d,.9,eye[2]+Math.cos(a)*d]);o.connect(this.bus);o.connect(this.reverb);for(const [f,g] of [[3100+Math.random()*900,.03],[5300,.014],[7400,.007]]){const s=c.createOscillator(),e=c.createGain();s.frequency.value=f;e.gain.setValueAtTime(g,t);e.gain.setTargetAtTime(.0001,t+.004,.05);s.connect(e).connect(o);s.start();s.stop(t+.5)}p.clink=t+.4+Math.random()*2.2}
+  if(music)this.waltz(music);else if(p.horn&&p.radio)p.radio.gain.setTargetAtTime(0,t,.4)
+  if(music&&p.radio)p.radio.gain.setTargetAtTime(.16,t,.4)
+ }
  spatial(at){
   const p=this.ctx.createPanner()
   p.panningModel='HRTF';p.distanceModel='inverse';p.refDistance=3.8;p.rolloffFactor=.81

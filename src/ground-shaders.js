@@ -61,12 +61,12 @@ void main(){
  float d=distance(vec3(p.x,g.x,p.y),eye);
  // Clumps shrink into the ground at the outer edge of their ring.
  float edge=1.-smoothstep(reach.x,reach.y,d+r.z*(reach.y-reach.x)*.5);
- vec2 m=meadow(p);float crown=crownAt(p).x,litter=litterAt(p,crown);
+ vec2 m=meadow(p);vec2 cover=crownAt(p);float crown=cover.x,litter=litterAt(p,cover),bare=wornAt(p);
  float h;
  if(era==2){
   h=mix(.07,.66,smoothstep(.24,.72,m.x+(r.w-.5)*.2))*(.55+.8*q.z);
   h*=1.-.62*litter;if(r.w<litter*.72||r.w<.12)grow=0.;
- }else{h=(.026+.036*q.z*q.z+.012*vnoise(p*3.1))*(1.+.4*m.x);if(r.w<litter*.6)grow=0.;}
+ }else{h=(.026+.036*q.z*q.z+.012*vnoise(p*3.1))*(1.+.4*m.x)*(1.-.55*bare);if(r.w<max(litter*.94,bare*1.04))grow=0.;}
  if(slab)h=.05+.26*q.z*r.w;
  h*=edge*grow;
  if(h<.012||g.y<.4||d>reach.y){hide();return;}
@@ -82,9 +82,16 @@ void main(){
  vec3 at=vec3(p.x,g.x-.012,p.y);
  at.xz+=bend*h*t*t+flat2*wide*x*(1.-t*.55);
  at.y+=h*t*(1.-.32*dot(bend,bend)*t);
+ // Dandelions stand in loose colonies in the spring lawn.
+ bool bloom=era!=2&&!slab&&blade==0&&day&&r.w>.86&&vnoise(p*.19+9.)*.7+vnoise(p*.9)*.3>.56;
+ bool stalk=false,clock=q.z>.95;
+ if(bloom){float turn=float(tri+(k==2?1:0))*6.2832/float(segments>2?segments*2-2:segments*2-1)+r.x*6.,wideHead=k==0?0.:(.011+.007*q.y)*(1.+min(d*.03,.5))*(clock?.85:1.);float up=h*.8+.02+.05*q.x*q.x;vec2 tip=(q.zw-.5)*.9;
+  if(segments>2&&tri==0){at=vec3(p.x+(k==1?.0016:k==0?-.0016:0.)*(1.+d*.2),g.x+(k==2?up:-.01),p.y);stalk=true;}
+  else{vec2 o=vec2(cos(turn),sin(turn))*wideHead*(.86+.28*fract(turn*7.3));at=vec3(p.x+o.x,g.x+up+(k==0?(clock?.012:.0065):dot(o,tip)-.002),p.y+o.y);}}
  vec3 n=normalize(vec3(dir.x*.5+flat2.x*x*.35,1.,dir.y*.5+flat2.y*x*.35));
  float dry=smoothstep(.36,.78,m.y*.72+q.x*.42);
- vec3 c=era==2?mix(mix(vec3(.31,.37,.14),vec3(.4,.42,.17),q.z),mix(vec3(.61,.53,.33),vec3(.5,.4,.24),q.z),dry):mix(vec3(.3,.4,.16),vec3(.39,.46,.21),q.z);
+ vec3 c=era==2?mix(mix(vec3(.31,.37,.14),vec3(.4,.42,.17),q.z),mix(vec3(.61,.53,.33),vec3(.5,.4,.24),q.z),dry):mix(mix(vec3(.26,.37,.13),vec3(.36,.46,.18),q.z),vec3(.54,.49,.32),step(.84-.3*m.y,q.x)*.8);
+ if(bloom){c=stalk?vec3(.45,.5,.24):clock?(k==0?vec3(.62,.6,.54):vec3(.84,.84,.8)):k==0?vec3(.83,.56,.07):vec3(.94,.78,.12)*(.86+.2*q.y);n=vec3(0.,1.,0.);t=1.;}
  c=mix(c*.88,c,t);
  c=pow(c*(.88+.24*r.z),vec3(2.2));
  vec3 e=normalize(eye-at);float lit=openLight(vec3(p.x,g.x+.12,p.y),vec3(0.,1.,0.),false);
@@ -102,7 +109,7 @@ void main(){
  bool slab=g.y>.4&&g.y<.6;float chance=1.;
  if(slab){p=toJoint(p,rand4(98));g=groundAt(p);chance=smoothstep(.55,.75,vnoise(p*.23+41.)*.65+vnoise(p*1.3)*.35)*.5;if(g.y<.4||g.y>.6)chance=0.;}
  float d=distance(vec3(p.x,g.x,p.y),eye);
- vec2 m=meadow(p);vec2 crown=crownAt(p);float litter=litterAt(p,crown.x);
+ vec2 m=meadow(p);vec2 crown=crownAt(p);float litter=litterAt(p,crown);
  float tall=smoothstep(.26,.66,m.x+(q.x-.5)*.2);
  chance*=slab?1.:mix(.12,1.,tall)*(1.-.62*litter);
  float size;
@@ -140,6 +147,16 @@ void main(){
  result=vec4(min(haze(base*light,P,v),vec3(30.)),1.);
 }`)
 
+// Beaten paths and bare spots, as soft capsules in the third channel of the same map.
+export const trailVertex=head+`
+precision highp float;
+layout(location=4) in vec4 a;layout(location=5) in vec2 b;uniform vec4 frame;out vec2 at;flat out vec4 ends;flat out vec2 kind;
+void main(){
+ vec2 d=a.zw-a.xy,k=length(d)>.01?normalize(d):vec2(1.,0.),o=vec2(-k.y,k.x);float e=gl_VertexID==1||gl_VertexID==2||gl_VertexID==4?1.:-1.,f=gl_VertexID==2||gl_VertexID>3?1.:-1.;
+ at=(e>0.?a.zw:a.xy)+k*e*b.x+o*f*b.x;ends=a;kind=b;gl_Position=vec4((at-frame.xy)*frame.zw*2.-1.,0.,1.);
+}`
+export const trailFragment=head+`precision highp float;in vec2 at;flat in vec4 ends;flat in vec2 kind;out vec4 result;
+void main(){vec2 d=ends.zw-ends.xy,q=at-ends.xy;float t=clamp(dot(q,d)/max(dot(d,d),.0001),0.,1.);result=vec4(0.,0.,max(0.,1.-length(q-d*t)/kind.x)*kind.y,0.);}`
 // Soft discs from above, added up into a permanent map of crown density.
 export const crownVertex=head+`
 precision highp float;

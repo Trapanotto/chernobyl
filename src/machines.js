@@ -1,5 +1,7 @@
+import {turbineRuin} from './ruin.js'
 // Interior of the turbine hall at +12 m. Forms and layout follow the plant's own
 // photographs: the Unit 1 hall in operation (TG-2) and the 2018 panorama.
+import {pipeline,fitter} from './fittings.js'
 import {Batch,surface as s,tint,lit} from './geometry.js'
 import {PI,TAU,rng,sin,cos,rot,sub,add,mul,cross,norm} from './math.js'
 import {west,east,front,back,deck} from './survey.js'
@@ -54,6 +56,7 @@ export function machineMeshes(shapes){
 export function buildMachines(era){
  const b=new Batch(),B=b.box.bind(b),C=b.cyl.bind(b),L=b.link.bind(b),G=b.group.bind(b),S=b.sign.bind(b),W=b.wire.bind(b)
  const M=(mesh,x,y,z,w,h,d,m,r)=>b.shape(mesh,x,y,z,w,h,d,m,r)
+ const fit=fitter(b,era,rng(61022))
  const late=era===2,rnd=rng(50065),range=(a,c)=>a+(c-a)*rnd(),blocks=[]
  const block=(x,z,w,d)=>blocks.push([x,z,w,d])
  const hood=s(late?0xaeb09f:0xc3c8ba,3,.42,.12,.3),hoodDark=tint(hood,.86),skirt=s(0x3a4142,2,.55,.45,.4),steel=s(0xa9afae,3,.36,.72,.3)
@@ -63,20 +66,7 @@ export function buildMachines(era){
  const clad=s(0xc9ccc6,3,.34,.72,.22),truss=s(late?0x82765c:0xaaa58f,late?4:3,.62,.3,.4),plate=s(0x70787a,2,.46,.62,.8),grate=s(0x33393a,2,.6,.55,2.2)
  const cabinet=s(late?0x9aa294:0xb4bdac,3,.48,.15,.4),desk=s(0x6b4a30,3,.5,.02,.5),wallGlass=s(0xd8e4ea,47,.3,.05,1),dialFace=s(0xefece0,3,.3,0,1)
  const lampOn=lit(0xffe9c4,420),red=s(0x9a2c22,3,.5,.12,.4),concrete=s(0x8b8a82,1,.8,.05,.2)
- /** Pipeline through points with proper bends. */
- function run(points,r,m,flanges=0){
-  for(let i=1;i<points.length;i++){
-   let p=points[i-1],q=points[i];const d=norm(sub(q,p))
-   if(i>1)p=add(p,mul(d,3*r));if(i<points.length-1)q=sub(q,mul(d,3*r))
-   L(p,q,2*r,m,0,r>.13?'tube':'pipe')
-   if(i<points.length-1){
-    const n=norm(sub(points[i+1],points[i]))
-    M('bend',...points[i],r,r,r,m,[d,n,cross(d,n)])
-   }
-   const length=Math.hypot(...sub(q,p))
-   for(let k=1;k<=flanges;k++){const at=add(p,mul(d,length*k/(flanges+1)));L(sub(at,mul(d,.05)),add(at,mul(d,.05)),r*2.9,bolt,0,'tube')}
-  }
- }
+ const run=(points,r,m,flanges)=>pipeline(b,points,r,m,flanges,bolt)
  /** Guard rail with a red handrail and blue posts. */
  function rail(x0,z0,x1,z1,y=0){
   const n=Math.max(1,Math.round(Math.hypot(x1-x0,z1-z0)/1.4)),P=(t,h)=>[x0+(x1-x0)*t,y+h,z0+(z1-z0)*t]
@@ -231,7 +221,7 @@ export function buildMachines(era){
     for(let k=0;k<2;k++)run([[a+.2,-2.4+k*.9,l+.55+k*.7],[c-1-k,-2.4+k*.9,l+.55+k*.7],[c-1-k,-3.6,l+.55+k*.7]],.34-k*.1,k?blue:clad,2)
     C(a+2.2,-2.7,t-.8,.5,1.7,green,along);C(a+3.4,-2.7,t-.8,.62,.1,bolt,along,'tube');valve(a+5,-2.9,t-.8,.2)
     for(let k=0;k<8;k++)B(a+.3,-3.2+k*.42,t-.12,.44,.035,.035,steel)
-    C(cx,-.35,t-.12,.05,c-a,black,along);B(cx,-.7,l+.05,.5,.16,.09,late?black:lit(0xffdca0,80))
+    C(cx,-.35,t-.12,.05,c-a,black,along);B(cx,-.7,l+.05,.56,.2,.07,black);B(cx,-.71,l+.09,.42,.09,.02,late?black:lit(0xffdca0,9))
     block(gx+cx,mid+cz,c-a+.2,t-l+.2)
    }
    // Lift-off floor plates with frames and rings.
@@ -398,13 +388,7 @@ export function buildMachines(era){
    B(x,19.4,z0+.98,.09,4.4,.09,column);for(let j=0;j<6;j++)B(x,17.38+j*.66,z0+.3,.1,.07,1.5,column)
   }
   // Switchgear along the wall, broken by gaps for the drops.
-  for(let k=0;k<44;k++){
-   if(k%11===10)continue
-   const x=gx-19.4+k*.88,h=k%11<4?2.2:1.95,m=k%22<11?cabinet:tint(cabinet,.88)
-   B(x,deck+h/2,z0+.1,.86,h,.62,m);B(x,deck+h/2+.03,z0+.42,.79,h-.18,.02,tint(m,1.06));B(x+.32,deck+1.05,z0+.45,.03,.16,.04,black)
-   if(k%3===0){gauge(x-.18,deck+1.6,z0+.44,.08);gauge(x+.08,deck+1.6,z0+.44,.08)}else for(let j=0;j<4;j++)B(x-.2+j*.1,deck+1.62,z0+.44,.035,.035,.03,j===1&&!late?lit(0x59ff8a,60):red)
-   if(k%5===2)for(let j=0;j<6;j++)B(x,deck+.4+j*.06,z0+.44,.5,.025,.02,black)
-  }
+  for(let k=0;k<41;k++)if(k%11!==10)G(gx-19.3+k*.942,deck+.06,z0-.24,rot(),()=>fit.cabinet(k%11<5?'k':'e',0))
   B(gx-.5,deck+.05,z0+.1,39.6,.1,.7,skirt)
   B(gx,deck+2.62,z0+.05,40,.05,.5,grate);for(let j=0;j<7;j++)C(gx,deck+2.67+(j%2)*.03,z0-.13+j*.06,.026,40,black,along)
   block(gx-.5,z0+.1,39.6,.7)
@@ -426,6 +410,57 @@ export function buildMachines(era){
   G(gx+33,deck,back-1.5,rot(),()=>{B(0,1.3,0,1.3,1.1,.1,red);C(-.35,1.05,.16,.085,.5,red);C(.1,1.05,.16,.085,.5,red);C(.42,.3,.2,.16,.34,red)})
  })
 
+ // Every column carries something: distribution boards, extinguishers, telephones, valves.
+ const lone=(x,w)=>!blocks.some(([a,c,p,q])=>Math.abs(a-x)<p/2+w&&Math.abs(c-(back-1.6))<q/2+w)
+ bays.forEach((x,k)=>{for(const f of [-1,1]){
+  if(f<0&&Math.abs(x-69)<4||era&&Math.abs(x)<22&&f<0)continue
+  const near=sets.some(g=>Math.abs(g-x)<22),face=f<0?front+.55:back-.55
+  G(x,deck,face-f*.79,rot(f<0?0:PI),()=>{
+   if(f<0&&near)return
+   for(const y of [2.9])B(0,y,.12,.34,.34,.03,fit.colours.white);const n=k+1;for(const [i,d] of [...String(n)].entries())S((i-(String(n).length-1)/2)*.13,2.9,.14,.17,.26,64+ +d)
+   fit.small[['panel','extinguisher','phone','sockets','panel','extinguisher'][(k*2+(f>0?1:0))%6]](0,4.4)
+   fit.small.bulkhead(0,4.3)
+  })
+  // Between the sets the wall itself is reachable.
+  if(f<0&&!near)G(x+6,deck,face+.02,rot(),()=>fit.dress(-5.5,5.5,8.6,'p',[],()=>{},true))
+ }
+  // Air duct high on the window wall with outlets, and wall lamps below it.
+  if(x+12<east){B(x+6,27.6,back-1.15,11.98,1.05,.95,fit.colours.zinc);for(let u=.6;u<12;u+=1.9)B(x+u,27.6,back-1.15,.06,1.13,1.03,steel);for(const u of [3,9]){B(x+u,27.0,back-1.5,1.1,.1,.5,black);for(let q=0;q<8;q++)B(x+u-.45+q*.13,26.93,back-1.5,.015,.05,.46,steel,rot(0,0,.5))}
+   for(const y of [17.4,17.75])C(x+6,y,back-.95,.055,12,y<17.5?green:fit.colours.zinc,along);for(let u=1;u<12;u+=2.4)B(x+u,17.55,back-.85,.05,.7,.3,black)}
+ })
+ // Banners of the works committee above the walkway.
+ if(!late)for(const [x,id] of [[126,133],[285,16],[432,133]])G(x,20.6,front+.9,rot(),()=>{B(0,0,0,13.2,1.7,.05,red);S(0,0,.04,12.8,1.5,id)})
+ // Overhaul beside set 7: a rotor on trestles, the upper casing half on timbers, blades laid out on cloths.
+ G(41.6,deck,86.4,rot(-.05),()=>{
+  const shaft=late?s(0x857868,4,.62,.4,.4):s(0xc9cdca,3,.28,.7,.3),blade=late?s(0x7b6a59,4,.68,.4,.3):s(0xb4bab8,3,.3,.65,.3),timber=s(0x9a7a50,27,.8,0,.8),cloth=s(0x8d8466,28,.9,0,1),brass=s(0xc09a55,3,.3,.7,.3)
+  for(const x of [-3.7,3.7]){for(const z of [-.55,.55]){L([x-.35,.02,z*1.35],[x,1.05,z*.55],.13,girder);L([x+.35,.02,z*1.35],[x,1.05,z*.55],.13,girder)}B(x,1.08,0,.34,.16,1,girder);B(x,1.2,0,.26,.1,.5,timber)}
+  C(0,1.52,0,.24,8.6,shaft,along);C(-3.7,1.52,0,.3,.5,brass,along);C(3.7,1.52,0,.3,.5,brass,along)
+  for(const k of [-4.25,4.25]){C(k,1.52,0,.46,.14,shaft,along);for(let i=0;i<12;i++)M('nut',k+Math.sign(k)*.09,1.52+.37*Math.cos(i*PI/6),.37*Math.sin(i*PI/6),.07,.05,.07,bolt,along)}
+  for(let j=0;j<11;j++){const x=-2.6+j*.52,r=.62+.05*Math.abs(j-5);C(x,1.52,0,r*.72,.2,shaft,along);C(x,1.52,0,r,.045,blade,along,'tube');for(let i=0;i<28;i++){const a=i*PI/14;B(x+.05,1.52+r*.87*Math.cos(a),r*.87*Math.sin(a),.09,r*.3,.02,blade,rot(0,-a))}}
+  block(41.6,86.4,9.4,2)
+ })
+ G(40.4,deck,81.2,rot(.12),()=>{
+  // Casing half, flange down, with its row of bolts and the open steam pipe.
+  const shell=late?s(0x9a8f7c,4,.6,.2,.4):s(0xa7b0aa,3,.42,.3,.4),wood=s(0x9a7a50,27,.8,0,.8)
+  for(const x of [-1.2,0,1.2])B(x,.09,0,.2,.18,2.9,wood)
+  for(let i=0;i<15;i++){const a=(i+.5)*PI/15;B(0,.32+1.05*Math.sin(a),1.05*Math.cos(a),3,.05,.235,shell,rot(0,PI/2-a+0))}
+  for(const z of [-1.2,1.2]){B(0,.26,z,3.2,.14,.36,shell);for(let i=0;i<12;i++)M('nut',-1.45+i*.264,.36,z,.08,.06,.08,bolt)}
+  for(const x of [-1.52,1.52])for(let i=0;i<12;i++){const a=(i+.5)*PI/12;B(x,.32+.95*Math.sin(a),.95*Math.cos(a),.09,.3,.27,shell,rot(0,PI/2-a))}
+  C(.5,1.6,0,.3,.6,shell,undefined,'tube');C(.5,1.9,0,.4,.07,shell,undefined,'tube');for(const x of [-.9,1.1])M('hoop',x,1.46,0,.2,.05,.2,bolt,along)
+  block(40.4,81.2,3.8,3.2)
+ })
+ G(49.4,deck,88.4,rot(.3),()=>{
+  B(0,.008,0,2.6,.01,1.6,s(0x8d8466,28,.9,0,1));for(let i=0;i<14;i++)B(-1.1+i*.17,.03,-.3+.04*(i%3),.07,.035,.62,s(0xb4bab8,3,.3,.65,.3),rot(.06*(i%4-1.5)));for(let i=0;i<6;i++)M('nut',-.9+i*.32,.05,.5,.13,.07,.13,bolt);L([.6,.04,.35],[1.15,.05,.6],.04,bolt)
+  block(49.4,88.4,2.8,1.8)
+ })
+ // Work in progress on the free floor.
+ if(!late){const names=Object.keys(fit.props),clear=(x,z,r)=>!blocks.some(([a,c,p,q])=>Math.abs(a-x)<p/2+r+.75&&Math.abs(c-z)<q/2+r+.75)&&!sets.some(g=>wells.some(([a,c,l,t])=>x>g+a-r-.9&&x<g+c+r+.9&&z>mid+l-r-.9&&z<mid+t+r+.9))&&Math.abs(z-57.2)>r+.7&&Math.abs(z-93.6)>r+2.2&&x>west+30&&x<east-30&&!(Math.abs(x-69)<6&&z<66)&&!(Math.abs(x-44)<3&&z>88)
+  for(let k=0;k<2600;k++){const n=names[k%names.length],r=fit.room[n],x=range(west+16,east-16),z=range(front+4.2,back-2.4)
+   if(era&&Math.abs(x)<40||!clear(x,z,r))continue
+   G(x,deck,z,rot(rnd()<.6?Math.floor(rnd()*4)*H+range(-.06,.06):rnd()*6.28),fit.props[n]);block(x,z,r*1.7,r*1.7)
+   if(blocks.length>860)break
+  }}
+
  // Roof structure: deep trusses, purlins, bracing and high-bay lamps.
  const step=(back-front-1.6)/12,node=k=>front+.8+k*step
  bays.forEach((x,i)=>{
@@ -438,7 +473,7 @@ export function buildMachines(era){
   }
   if(i%4===0)for(let k=0;k<12;k+=2){L([x,28.95,node(k)],[x+12,28.95,node(k+2)],.08,truss,.08);L([x+12,28.95,node(k)],[x,28.95,node(k+2)],.08,truss,.08)}
   for(const z of [66.5,90.5]){
-   C(x,28.5,z,.018,.8,black);C(x,28.16,z,.12,.24,black);M('drum',x,27.95,z,.66,.2,.66,steel);C(x,27.835,z,.27,.02,late&&i%5?dialFace:lampOn,undefined,'tube')
+   C(x,28.5,z,.018,.8,black);C(x,28.16,z,.12,.24,black);M('drum',x,27.95,z,.66,.2,.66,steel);C(x,27.835,z,.27,.02,(era===1?i%3:late)?dialFace:lampOn,undefined,'tube')
   }
  })
  for(let k=0;k<=12;k++)B(cx,32.02,node(k),length-2,.14,.08,truss)
@@ -477,21 +512,58 @@ export function buildMachines(era){
    B(0,10.4,3,2.6,.5,1.5,wine);C(0,7.6,3,.02,4.6,black);B(0,5.2,3,.5,.4,.3,girder)
   })
  }
+ // Work in progress along the aisles: benches, crates, welding sets, spools. The same places in every year.
+ {const own=rng(8021),put=[],kinds=[['p','drums'],['r','crates'],['p','welder'],['r','table'],['p','pallet'],['p','spool'],['r','rack'],['p','parts'],['p','chest'],['p','steps'],['r','tanks'],['p','scaffold'],['p','bottles2'],['r','lathe'],['p','barrier'],['p','bin']]
+  for(let i=0;i<5200&&put.length<235;i++){
+   const x=west+22+own()*(east-west-44),z=mid+(own()<.62?1:-1)*(9.6+own()*(own()<.5?4:9)),[t,n]=kinds[i%kinds.length],r=t==='p'?fit.room[n]:fit.rigs[n][0],a=[0,PI/2,PI,-PI/2][Math.floor(own()*4)]+(own()-.5)*.24,q=r+.25
+   if([57.2,92.5,95.2,99].some(y=>Math.abs(z-y)<q+.45)||Math.abs(x+99)<4||x>592||z>back-1.2-q||z<front+2.6+q||Math.abs(x-69)<7||Math.abs(x-45)<3.4&&Math.abs(z-93)<3.4||Math.hypot(x-251,z-mid)<9||Math.abs(x-1)<18&&z<74)continue
+   if(blocks.some(([u,v,w,d])=>Math.abs(x-u)<w/2+q+.75&&Math.abs(z-v)<d/2+q+.75)||put.some(([u,v,s])=>Math.hypot(x-u,z-v)<s+r+.95))continue
+   if(sets.some(gx=>wells.some(([l,e,f,g])=>x>gx+l-q-.8&&x<gx+e+q+.8&&z>mid+f-q-.8&&z<mid+g+q+.8)))continue
+   put.push([x,z,r]);G(x,deck,z,rot(a),()=>t==='p'?fit.props[n]():fit.rigs[n][2]())
+  }
+  // Cable and drain trenches run the whole length under lids, with branches to every set.
+  const lidFrame=s(late?0x5b4c3f:0x6b6f6c,late?4:9,.55,.5,.4),shut=(x,z,q)=>blocks.some(([u,v,w,d])=>Math.abs(x-u)<w/2+q&&Math.abs(z-v)<d/2+q)||sets.some(gx=>wells.some(([l,e,f,g])=>x>gx+l-q&&x<gx+e+q&&z>mid+f-q&&z<mid+g+q))
+  for(const z of [60.95,93.75])for(let x=west+16,i=0;x<east-16;x+=1.52,i++){if(shut(x,z,.5))continue;const lift=own()<.12?.012:0;if(late&&own()<.06){B(x,.004+deck,z,1.5,.004,.8,black);G(x,deck,z+(i%2?.9:-.9),rot(own()),()=>B(0,.03,0,1.44,.022,.8,plate,rot(0,.02)));continue}B(x,deck+.008+lift/2,z,1.47,.014,.82,i%9===4?lidFrame:plate);for(const u of [-.5,.5])B(x+u,deck+.017+lift,z,.13,.006,.035,black);for(const k of [-1,1])B(x,deck+.007,z+k*.45,1.52,.014,.06,lidFrame)}
+  for(const gx of sets)for(const [z,l] of [[62.6,2.4],[91.6,3.4]])for(let k=0;k<l;k+=.8){const Z=z<78?z+k-.7:z-k+1.2;if(!shut(gx+18,Z,.4))B(gx+18,deck+.008,Z,.9,.014,.77,plate)}
+  // Painted bays round the stores, worn away in places; some still wait for their load.
+  const paint=s(late?0x8d7d4c:0xc79a2e,late?12:9,.6,0,.5),bays=put.filter((_,i)=>i%2).map(([x,z,r])=>[x,z,r+.35,r+.35]);for(let i=0;i<60;i++){const x=west+24+own()*(east-west-48),z=mid+(own()<.6?1:-1)*(10+own()*9);if(!put.some(([u,v,q])=>Math.hypot(x-u,z-v)<q+2.6)&&!blocks.some(([u,v,w,d])=>Math.abs(x-u)<w/2+1.6&&Math.abs(z-v)<d/2+1.3)&&!sets.some(gx=>wells.some(([l,e,f,g])=>x>gx+l-2&&x<gx+e+2&&z>mid+f-1.6&&z<mid+g+1.6)))bays.push([x,z,1.5,1.1])}
+  for(const [x,z,p,q] of bays)G(x,deck,z,rot(),()=>{for(const k of [-1,1])for(let j=0;j<4;j++){if(own()<(late?.55:.93))B((j-1.5)*p/2,.0065,k*q,p/2+.05,.004,.085,paint);if(own()<(late?.55:.93))B(k*p,.0065,(j-1.5)*q/2,.085,.004,q/2+.05,paint)}if(p===1.5)for(let j=-3;j<4;j++)b.link([j*.4-.25,.0065,-q+.1],[j*.4+.25,.0065,q-.1],.05,paint,.004)})
+  // Around every work place lies what it needs: hoses, rags, trays, planks, tins, offcuts, a coat over a rail.
+  const rag=[0x8d2f2a,0xb9b3a0,0x4d6478].map(c=>s(c,28,.95,0,1)),tin=[0x5b6d62,0xb08a3a,0x8f9490],plank=s(late?0x7d7263:0xa88a5e,27,.8,0,.6),black2=s(0x1d1f20,3,.6,0,.5),bright=s(late?0x7f6a55:0xa8adad,late?4:3,.4,.7,.4)
+  for(const [x,z,r] of put){
+   if(own()<.16)continue
+   const n=5+Math.floor(own()*8);for(let i=0;i<n;i++){
+    const a=own()*6.28,q=r+.25+own()*.95,X=x+q*cos(a),Z=z+q*sin(a),t=own();if(shut(X,Z,.25))continue
+    G(X,deck,Z,rot(own()*6),()=>{
+     if(t<.2)M('spill'+i%3,0,.012,0,.34,9,.26,rag[i%3])
+     else if(t<.38){B(0,.02,0,.7+own(),.035,.16,plank);if(own()<.6)B(.06,.055,.05,.8,.035,.16,plank,rot(own()*.6))}
+     else if(t<.52){C(0,.1,0,.085,.2,s(tin[i%2],late?4:3,.5,.2,.4),undefined,'tube');C(0,.203,0,.07,.006,black2);M('spill1',.12,.007,.05,.5,1,.4,s(0x3c352a,12,.4,.05,.3))}
+     else if(t<.66)for(let k=0;k<4;k++)L([-.18+k*.1,.014,-.14+.06*own()],[-.15+k*.1,.014,.1+.12*own()],.018+.008*own(),bright)
+     else if(t<.78){for(let k=0;k<3;k++)M('ring',.02*k,.025+.035*k,0,.5-.03*k,.14,.5-.03*k,black2);let o=[.24,.02,0];for(let k=0;k<7;k++){const p=[.24+k*.17,.02,.16*sin(k*.9+i)];L(o,p,.036,black2);o=p}}
+     else if(t<.9){B(0,.03,0,.5,.012,.36,bright);for(const k of [-1,1]){B(k*.25,.05,0,.01,.05,.36,bright);B(0,.05,k*.18,.5,.05,.01,bright)}for(let k=0;k<5;k++)M('nut',-.16+k*.08,.055,.09*sin(k*4),.045,.035,.045,black)}
+     else for(let k=0;k<6;k++)M('bit'+k%4,own()*.4,.012,own()*.4,.08+.08*own(),.025,.06,k%2?plank:bright,rot(own()*6))
+    })}
+  }
+  for(const [x,z,r] of put)block(x,z,r*1.7,r*1.7)
+ }
+ // Traces of work on the deck: oil, wheel marks, cover plates with lifting eyes, cables under rubber ramps.
+ {const own=rng(3377),oil=[0x4a4030,0x5d5240,0x766a55,0x3a342a].map(c=>s(c,12,.42,.05,.3)),edge=s(0x55574f,4,.6,.5,.5),rubber=s(0x1f2122,3,.75,0,.4),pale=s(0xb8b09b,12,.9,0,.3)
+  const clear=(x,z,q)=>!blocks.some(([u,v,w,d])=>Math.abs(x-u)<w/2+q&&Math.abs(z-v)<d/2+q)&&!sets.some(gx=>wells.some(([l,e,f,g])=>x>gx+l-q&&x<gx+e+q&&z>mid+f-q&&z<mid+g+q))
+  const spot=()=>[west+20+own()*(east-west-40),mid+(own()<.55?1:-1)*(9+own()*14)]
+  for(let i=0;i<620;i++){const [x,z]=spot(),w=.2+own()*own()*2.2;if(clear(x,z,w*.5))M('spill'+i%3,x,deck+.006+i*.00001,z,w,1,w*(.35+own()*.6),i%5?oil[i%4]:pale,rot(own()*6))}
+  for(let i=0;i<150;i++){const [x,z]=spot(),w=[1.2,.8,1.6][i%3],d=[1.2,.8,.8][i%3];if(!clear(x,z,1))continue;G(x,deck,z,rot(),()=>{B(0,.004,0,w+.12,.012,d+.12,edge);B(0,.009,0,w,.014,d,plate);for(const u of [-1,1])C(u*(w/2-.12),.018,0,.035,.01,black,undefined,'tube')})}
+  for(let i=0;i<46;i++){const [x,z]=spot(),n=5+own()*9,up=own()<.5;if(!clear(x,z,1))continue;let p=[x,deck+.02,z],way=own()*6;for(let k=0;k<n*2;k++){way+=(own()-.5)*.9;const q=[p[0]+cos(way)*.5,deck+.02,p[2]+sin(way)*.5];if(!clear(q[0],q[2],.2))break;b.link(p,q,up?.034:.022,rubber);p=q}}
+  for(let i=0;i<70;i++){const [x,z]=spot();if(!clear(x,z,3))continue;const a=(own()-.5)*.5;for(const v of [-.45,.45])for(let k=0;k<7;k++)B(x+cos(a)*(k-3)*.9+sin(a)*v,deck+.0045,z-sin(a)*(k-3)*.9+cos(a)*v,.86,.004,.09,oil[1+i%2],rot(a))}
+ }
  // Wear: scraps, dust and what the explosion left at Unit 4.
- const scraps=late?1500:60
+ const scraps=late?1500:era?900:0
  for(let i=0;i<scraps;i++){
-  const x=range(west+30,east-30),z=mid+(rnd()<.5?-1:1)*range(9.4,22),w=range(.05,late?.5:.12)
-  B(x,deck+.012,z,w,.014,w*range(.4,1.4),[plate,cream,concrete,black][Math.floor(rnd()*4)],rot(rnd()*6))
+  const x=late||i<60?range(west+30,east-30):range(-1,1)*range(0,75)+4,z=mid+(rnd()<.5?-1:1)*range(9.4,22),w=range(.05,late||i>60?.3:.12)
+  if((late||i>=60)&&i%4)M('bit'+i%4,x,deck+w*.12,z,w*1.1,w*.4,w*.8,[cream,concrete,concrete][i%3],rot(rnd()*6,rnd(),rnd()))
+  else B(x,deck+.012,z,w,.014,w*range(.4,1.4),[plate,cream,concrete,black][Math.floor(rnd()*4)],rot(rnd()*6))
  }
  if(era>0){
-  const soot=s(0x3b3733,5,.93,.04,.3)
-  for(let i=0;i<520;i++){
-   const r=Math.sqrt(rnd()),a=rnd()*TAU,x=1+r*15*cos(a),z=62+r*7.4*sin(a),h=(1-r)*2.1*rnd(),w=range(.12,1.1)*(1.2-r*.6)
-   if(z<front+1)continue
-   M('stone'+i%3,x,deck+h,z,w,w*.7,w,i%4?soot:concrete,rot(rnd()*6,rnd()*6,rnd()*6))
-  }
-  for(let i=0;i<26;i++){const x=range(-13,15),z=range(55,70),a=rnd()*6,l=range(2,7);L([x,deck+range(0,1.5),z],[x+l*cos(a),deck+range(.4,4.2),z+l*sin(a)*.6],.13,tint(truss,.45),.13)}
-  for(let i=0;i<12;i++)B(range(-12,14),deck+range(.6,2.6),range(56,68),range(1.5,3.4),.05,range(1,2.6),tint(clad,.4),rot(rnd()*6,rnd()-.5,rnd()-.5))
+  turbineRuin(b,{deck,front,back,west},late)
   block(1,62,29,14)
  }
  return {batch:b,blocks}

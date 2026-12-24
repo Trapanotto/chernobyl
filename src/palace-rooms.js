@@ -1,15 +1,17 @@
-import {theatreSeat} from './furniture.js'
+import {theatreSeat,housePlant} from './furniture.js'
 import {sin,cos,PI,rot,rng} from './math.js'
 import {surface as s,tint,lit} from './geometry.js'
 import {palace,axis,pitch} from './energetik.js'
 import {birch} from './palace-exterior.js'
+import {art,poster} from './murals.js'
 const H=PI/2
 const marble=s(0xd6cbbc,40,.32,.082,.31),white=s(0xe1d8bc,39,.7,.078,.32)
 const black=s(0x282729,2,.45,.47,.42),bronze=s(0xb88a51,2,.26,.61,.37),steel=s(0x828c8a,2,.35,.65,.56)
 const mint=s(0x94b9ad,39,.69,.073,.42),dark=s(0x344e47,3,.47,.12,.36),oxide=s(0x885336,22,.79,.23,.37)
 const walnut=s(0x653724,27,.47,.1,.41),oak=s(0xbe8754,27,.38,.15,.26),red=s(0xa12d1f,3,.46,.11)
 const dusty=s(0x94816d,7,.659,.09,.37),fabric=s(0x842323,42,.721,.029,.4),pane=s(0x879b9c,33,.16,.27,.35)
-const lamp=lit(0xffdda2,3.6)
+const oil=s(0x9fbfc6,51,.42,.02),planks=s(0xb08a55,52,.36,.02),bluePlanks=s(0x54727f,52,.36,.02),redPlanks=s(0x84504a,52,.36,.02),fascia=s(0x6b3127,3,.5,.04)
+const lamp=lit(0xffdda2,3.6),faded=s(0x6d4a3f,28,.9,.02,.4),aged=s(0x7b6350,27,.7,.05,.41)
 export function monumentalStair({B,L,S,h,f,late,lamps,obstacles},t,walls){
  const rail=late?oxide:bronze
  const steps=24
@@ -17,6 +19,8 @@ export function monumentalStair({B,L,S,h,f,late,lamps,obstacles},t,walls){
  for(const dir of [1,-1]){
    if(dir>0&&f===2||dir<0&&!f)continue
    const base=dir===1?0:-h
+   // The flight rests on a sloping slab.
+   L([t.l,base-.16,t.z],[t.r,base+h-.16,t.z],.22,late?dusty:white,t.d-.06)
    for(let i=0;i<steps;i++){
      const u=t.l+t.w*(i+.5)/steps,y=base+h*(i+1)/steps
      B(u,y-.158,t.z,t.w/steps+.012,.316,t.d,marble)
@@ -26,8 +30,17 @@ export function monumentalStair({B,L,S,h,f,late,lamps,obstacles},t,walls){
        if(i%3===0)B(u,y+.411,v,.074,.981,.075,rail)
      }
    }
+   // Closed stringers cover the ends of the treads.
+   for(const v of [-1,1])L([t.l-.05,base-.03,t.z+v*(t.d/2+.03)],[t.r,base+h-.03,t.z+v*(t.d/2+.03)],.46,late?dusty:marble,.07)
+   // Plinths take up the feet of the stringers.
+   if(!base)for(const v of [-1,1])B(t.l+.02,.2,t.z+v*(t.d/2+.03),.62,.4,.13,late?dusty:marble)
    for(const v of [t.t,t.b]){
      if(!late)L([t.l,base+1.083,v],[t.r,base+h+1.083,v],.093,walnut)
+     else{
+       // The wooden rail was carried off in part, the bare flat bar below it sags in places.
+       const at=(q,sag=0)=>[t.l+t.w*q,base+h*q+.955-sag,v],n=v===t.t?[0,.2,.45,.72,1]:[.12,.4,.66,1]
+       for(let i=0;i<n.length-1;i++)L(at(n[i],i%2*.04),at(n[i+1],(i+1)%2*.03),.036,rail,.062)
+     }
      L([t.l,base+.34,v],[t.r,base+h+.34,v],.046,rail)
    }
    const x=dir===1?t.r+1.7:t.l-1.7
@@ -36,6 +49,8 @@ export function monumentalStair({B,L,S,h,f,late,lamps,obstacles},t,walls){
    for(const v of [t.t,t.b])B(x,base+(dir===1?1.5:.5)*h,v,3.4,h,.114,mint)
    B(t.x,base+2*h-.12,t.z,t.w+6.9,.23,t.d,white)
    for(const v of [t.t,t.b])B(t.x,base+(dir===1?1.5:.5)*h,v,t.w,h,.09,marble)
+   // Seen from below, the storey above closes the well at its lower end too.
+   if(dir===1)B(t.l-.07,h*1.5+.1,t.z,.1,h,t.d+.2,mint)
    S(x+(dir===1?1.59:-1.59),base+(dir===1?h:0)+1.66,t.z,.71,.79,64+(dir===1?f+2:f),rot(dir>0?-H:H),.28)
  }
  for(const sign of [-1,1]){
@@ -81,7 +96,7 @@ export function curtainWall(spec,w,k,Y){
  if(k==='dance'&&w.side!==2){
    spec.B(w.x,palace.h*1.5-.09,w.z,w.len,palace.h-.17,.19,white,rot(w.a))
  }
- if(k==='court'&&w.side===2)spec.B(w.x,palace.h*1.5-.09,w.z,w.len,palace.h-.17,.17,mint)
+ if(k==='court'&&w.side===2)spec.B(w.x,palace.h*1.5-.09,w.z,w.len,palace.h-.17,.17,oil)
  if(k==='foyer'&&w.side===2){
    const {B,S,b,late,lamps}=spec
    for(let i=-5;i<5;i++){
@@ -122,7 +137,7 @@ function theatre({b,B,C,L,S,late,obstacles,lamps},c,Y){
    B(front-.89,5.061,z+side*10.7,1.427,10.12,.648,white)
    for(let j=0;j<24;j++){
      const v=z+side*(c.d/2-.216),x=front+.46+j*1.236
-     B(x,4.424,v,1.19,8.61,.186,j%4===0?marble:wood,rot(side*.149))
+     B(x,4.424,v,1.19,8.61,.186,wood,rot(side*.149))
      for(let k=0;k<4;k++)B(x-.548+.293*k,4.192,v-side*.152,.039,8.195,.072,late?oxide:oak)
      if(j%4===1){
        B(x,4.472,v-side*.521,.84,.072,.759,metal)
@@ -178,16 +193,16 @@ function sport({b,B,L,C,S,late,h,lamps,obstacles,...ctx},c,k){
  b.group(0,floor,0,rot(),()=>{
    if(balcony){
      glassWall({B,b,late,lamps},court,t,top,12)
-     B(x,-.09,z,w,.18,d,late?s(0x77746a,23,.567,.09,.233):s(0xcdb28b,26,.37,.14,.237))
+     B(x,-.09,z,w,.18,d,planks)
      B(x,top+.09,z,w,.18,d,late?s(0x948674,7,.76,.03,.3):s(0xd8d4c5,3,.71,.05,.16))
-     B(x,h*.494,end,w,h,.284,white)
+     B(x,h*.494,end,w,h,.284,oil)
      for(const u of [l,r]){
-       B(u,h,z,.229,top,d,white)
-       B(u,.594,z,.249,1.18,d,mint)
+       B(u,h,z,.229,top,d,oil)
      }
    }else B(x,h-.114,end-1.455,w,.227,2.91,marble)
-   B(x,h-.191,end-2.92,w,.526,.27,dark)
-   S(x,h-.155,end-3.07,21,.49,131,rot(PI),late?.024:.29)
+   B(x,h-.17,end-2.92,w,.6,.27,fascia)
+   for(const k of [-1,1])b.shape('sheet',x+k*8.6,h-.17,end-3.063,8.2,.56,.001,art(0,0,(k>0?820:920)/1024,1,90/1024,late?0:.12),rot(PI))
+   for(const k of [-1,1])b.box(x+k*w*.25,h-.482,end-2.93,w*.5,.03,.31,white)
    for(let j=0;j<=44;j++){
      const u=l+j*w/44
      B(u,h+.514,end-2.862,.043,1.028,.049,metal)
@@ -211,7 +226,14 @@ function sport({b,B,L,C,S,late,h,lamps,obstacles,...ctx},c,k){
        if(!late)lamps.push([u,top-1.48,v])
      }
    }
+   // Secondary ribs between the main beams, lightened by round openings.
+   for(let j=0;j<6;j++)for(let i=0;i<8;i++){
+     const v=t+1.9+i*2.05,u=l+3.845+j*5.69
+     B(u,top-.24,v,5.3,.48,.11,white)
+     for(let q=0;q<7;q++)for(const q2 of [-1,1])C(u-2.1+q*.7,top-.25,v+q2*.056,.125,.004,late?dark:s(0x6d706a,3,.8,.02),rot(0,H),'tube')
+   }
    const mid=z-1.14
+   B(x,.004,mid,28.3,.012,14.8,bluePlanks);B(x,.009,mid,9,.012,9,redPlanks)
    for(let j=-1;j<=1;j++){
      B(x+j*14,.023,mid,.061,.019,14.5,white)
      C(x+j*9.36,.028,mid,1.817,.013,white,undefined,'rim')
@@ -219,7 +241,7 @@ function sport({b,B,L,C,S,late,h,lamps,obstacles,...ctx},c,k){
    C(x,.031,mid,2.116,.014,white,undefined,'rim')
    for(const k of [-1,1]){
      B(x,.027,mid+7.25*k,28.06,.018,.06,white)
-     B(x+k*11.665,.02,mid,4.618,.015,3.621,late?dusty:s(0xb16a48,27,.46,.114,.32))
+     B(x+k*11.665,.02,mid,4.618,.015,3.621,redPlanks)
      const u=x+k*14.15
      for(const j of [-1,1]){
        L([x+k*17.81,4.13,mid+j*.861],[u,3.58,mid+j*.678],.079,metal)
@@ -248,7 +270,8 @@ function sport({b,B,L,C,S,late,h,lamps,obstacles,...ctx},c,k){
        const u=R()*31+l+2.4,v=R()*14.7+t+1.14
        const strip=i%3===0
        const tilt=R()*.152
-       B(u,strip?.109:.048,v,strip?.88+1.27*R():.032+R()*.388,.047,.08+R()*.1,i%5?dusty:oxide,rot(i,0,strip?tilt:0))
+       if(strip)B(u,.109,v,.5+1.5*R()**1.6,.021,.055+.03*(i%2),i%5?aged:oxide,rot(i*1.7,0,tilt))
+       else{const q=.05+.3*R()**2;b.shape((i%4?'bit':'slab')+i%4,u,.02+q*.15,v,q*1.3,i%4?q*.45:.025,q,i%5?dusty:white,rot(i*2.3,.3*R(),.3*R()))}
      }
      for(let j=0;j<3;j++)birch(b,l+6.142+10.61*j,.046,t+.491,4.48+j,151+j)
    }else{
@@ -259,7 +282,7 @@ function sport({b,B,L,C,S,late,h,lamps,obstacles,...ctx},c,k){
  })
  if(balcony)lamps.windows.push({room:c,pos:[c.x,.6,t,34]})
 }
-function readingRoom({B,S,b,obstacles,late},c){
+function readingRoom({B,S,C,b,m,obstacles,late},c){
  const R=rng(c.i+422)
  for(let i=0;i<7;i++){
    const x=c.l+2.1+2.46*i,z=c.t+3.562
@@ -268,15 +291,40 @@ function readingRoom({B,S,b,obstacles,late},c){
    for(let j=0;j<6;j++){
      const y=.148+.441*j
      B(x,y,z,.593,.052,5.28,late?dusty:oak)
-     if(j<5)for(let k=0;k<48;k++){
-       const colour=[0x792e1e,0x505746,0xc3ad7d,0x325759,0x994a25,0x6c4441][Math.floor(R()*6)]
-       const h=.19+R()*.177,shift=R()*.045
-       if(!late||R()<.145)B(x,y+h*.5+.026,z-2.55+.106*k,.474+shift,h,.084,s(colour,3,.7,.058),rot(0,late?R()*.52:0))
+     // Two rows back to back: editions of equal spines, single volumes, gaps and leaning books.
+     if(j<5)for(const side of [-1,1])for(let k=z-2.57,run=0,h=.2,w=.03,colour;k<z+2.54;k+=w+.004){
+       if((k-z+2.64)%1.76<.05){w=.03;continue}
+       if(run--<=0){
+         run=R()<.3?4+Math.floor(R()*9):Math.floor(R()*2);h=.17+R()*.1+(R()<.12?.05:0);w=.018+R()**2*.045
+         colour=[0x6b3128,0x4b5145,0xa8977a,0x364f55,0x7f4a30,0x574343,0x2f3440,0x8b8674,0x5d5a3c,0x3c4a3a][Math.floor(R()*10)]
+         if(R()<.09){w=.05+R()*.22;run=0;continue}
+       }
+       if(late&&R()>.13)continue
+       const deep=.15+R()*.03,lean=run===0&&R()<.25?.16:0
+       B(x+side*(.285-deep/2-R()*.015),y+h*.5+.026,k+w/2,deep,h,w,tint(s(colour,3,.72,.04),.8+.4*R()),rot(0,late?R()*.52:lean))
      }
    }
  }
+ const lampFoot=s(0x2b2c2a,2,.35,.5,1),shade=late?s(0x33513d,3,.3,.1,1):lit(0x4f9a63,.55)
+ // Card catalogue and plants along the wall opposite the windows.
  for(let i=0;i<2;i++){
-   const x=c.l+4.55+11.06*i,z=c.b-2.97
+  const z=c.b-.42,x=[3.2+9.9*i,4.6+9.9*i,6+9.9*i,7.6+8*i].map(q=>c.l+q).find(q=>m.doors.every(e=>(e.u!==c.i&&e.v!==c.i)||Math.hypot(Math.max(0,Math.abs(e.x-q-.4)-1.4),e.z-z)>1.1))
+  if(x===undefined)continue
+  obstacles.push([x-1.05,z-.3,x+1.05,z+.3])
+  B(x,.3,z,2.02,.08,.44,late?dusty:walnut);for(const k of [-1,1])B(x+k*.94,.14,z,.06,.28,.4,late?dusty:walnut)
+  B(x,.86,z,2.02,1.04,.44,late?dusty:oak)
+  for(let j=0;j<6;j++)for(let k=0;k<10;k++){
+   if(late&&R()<.4){B(x-.9+.2*k,.43+.165*j,z-.222,.176,.14,.006,s(0x241c15,3,.9,0,1));continue}
+   const pull=late?R()*.16:0;B(x-.9+.2*k,.43+.165*j,z-.226-pull/2,.182,.15,.016+pull,late?dusty:oak);B(x-.9+.2*k,.45+.165*j,z-.238-pull,.07,.035,.006,white);C(x-.9+.2*k,.405+.165*j,z-.245-pull,.009,.016,bronze,rot(0,H))
+  }
+  if(!late)for(let k=0;k<4;k++)B(x-.7+.34*k,1.41,z,.2,.03+.02*(k%3),.27,tint(s([0x6b3128,0x364f55,0xa8977a,0x4b5145][k],3,.72,.04),1),rot(.2*k))
+  housePlant(b,x+1.55,z-.05,1.6,late);obstacles.push([x+1.37,z-.23,x+1.73,z+.13])
+  b.shape('sheet',x+2.9,1.8,c.b-.12,.72,.956,.001,poster(i?'atom':'books'),rot(PI))
+ }
+ const spots=[];for(let x=c.l+4.55;x<c.r-2.6;x+=5.53)spots.push(x)
+ for(const x of spots){
+   const z=c.b-2.97
+   for(const k of [-.7,.7]){C(x+k*1.8,.79,z,.09,.02,lampFoot);C(x+k*1.8,.95,z,.012,.32,lampFoot);b.shape('drum',x+k*1.8,1.12,z,.3,.1,.17,shade)}
    B(x,.729,z,4.12,.096,1.219,late?dusty:oak)
    for(let j of [-1,1])for(let k of [-1,1])B(x+j*1.856,.356,z+k*.486,.062,.711,.072,walnut)
    obstacles.push([x-2.06,z-.61,x+2.06,z+.61])
@@ -284,7 +332,9 @@ function readingRoom({B,S,b,obstacles,late},c){
      S(x+j*1.26,.788,z,.412,.492,134,rot(j*.24,-H))
      if(!late){
        const u=x+j*1.25
-       B(u,.434,z+.97,.447,.068,.427,oak)
+       b.group(u,0,z-1.0,rot(PI+.12*j),()=>{b.seat();B(0,.434,0,.447,.068,.427,oak);for(const k of [-1,1]){B(k*.18,.212,-.154,.036,.42,.046,walnut);B(k*.18,.418,.17,.036,.836,.046,walnut)}B(0,.786,.171,.413,.221,.045,oak)})
+       if(j)for(let q=0;q<2+(j+1);q++)B(x+j*.6,.80+.034*q,z+.28*j,.17,.032,.24,tint(s([0x6b3128,0x364f55,0x7f4a30,0x4b5145][q%4],3,.72,.04),1),rot(q*.4+j))
+       b.seat(u,0,z+.97);B(u,.434,z+.97,.447,.068,.427,oak)
        for(const k of [-1,1]){
          B(u+k*.18,.212,z+.816,.036,.42,.046,walnut)
          B(u+k*.18,.418,z+1.14,.036,.836,.046,walnut)
@@ -320,7 +370,13 @@ export function palaceRoom(ctx,c,k,Y){
  else if(k==='court'||k==='stand')sport(ctx,c,k)
  else if(k==='reading')readingRoom(ctx,c)
  else if(k==='plunge')pool(ctx,c)
- else if(k==='stair'){
+ else if(k==='aisle'&&!f){
+   // The painted wall faces everyone who enters through the foyer.
+   const from=11.85,to=28.55,y=2.12,q=3.34
+   B((from+to)/2,y,t+.105,to-from+.12,q+.12,.05,late?dusty:marble)
+   for(let i=0;i<2;i++)b.shape('sheet',from+(to-from)*(i+.5)/2,y,t+.136,(to-from)/2,q,.001,art(0,0,i*400/1024,1,400/1024,late?0:.05))
+   return false
+ }else if(k==='stair'){
     for(const j of [-1,1]){
       B(x+j*10.23,1.673,t+.118,1.467,2.131,.051,wood)
       if(!late)S(x+j*10.23,1.673,t+.153,1.298,1.999,132,undefined,.34)
@@ -350,14 +406,14 @@ export function palaceRoom(ctx,c,k,Y){
        const u=x+j*10.21
        for(let i=-6;i<=6;i++){
          const v=u+i*.401
-         B(v,1.936,t+.141,.351,3.34,.136,late?dusty:walnut)
-         B(v,3.82,t+.237,.262,3.07,.183,late?oxide:bronze)
+         B(v,1.936,t+.141,.351,3.34,.136,late?aged:walnut)
+         B(v,3.82,t+.237,.262,3.07,.183,late?aged:bronze)
        }
        for(let i=-1;i<=1;i++){
          const v=u+i*1.66
-         B(v,.391,t+.713,1.591,.398,.721,wood)
-         B(v,.662,t+.431,1.591,.553,.199,late?dusty:fabric)
-         B(v,.57,t+.721,1.594,.137,.636,late?dusty:fabric)
+         B(v,.28,t+.713,1.591,.5,.66,late?aged:walnut)
+         b.shape('pad',v,.662,t+.431,1.591,.553,.199,late?faded:fabric)
+         b.shape('pad',v,.57,t+.721,1.594,.15,.636,late?faded:fabric)
        }
        obstacles.push([u-2.47,t+.173,u+2.47,t+1.13])
      }

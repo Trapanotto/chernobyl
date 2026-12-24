@@ -1,7 +1,9 @@
 // Instanced period furnishings. Placement stays deterministic across epochs.
-import {stackingChair,canteenTable,theatreSeat} from './furniture.js'
+import {ironBed,bedding,stackingChair,canteenTable,theatreSeat,placeSetting,cruet,coatStand,housePlant} from './furniture.js'
 import {surface as s,lit,tint} from './geometry.js'
 import {sin,cos,PI,rot,rng,add,transform} from './math.js'
+import {woven,poster} from './murals.js'
+import {decorate} from './wall-decor.js'
 const H=PI/2
 const wood=s(0x693d27,27,.43,.18,.284),oak=s(0xb18353,27,.41,.19,.446)
 const paper=s(0xe7e2cd,3,.719,.056,.58),ink=s(0x292a26,2,.54,.33,.4)
@@ -24,9 +26,9 @@ export function furnish(ctx,c,kind){
   })
  }
  function cup(x,y,z){
-   C(x,y+.061,z,.054,.122,white)
-   C(x,y+.124,z,.048,.003,wood)
-   b.shape('ring',x+.046,y+.066,z,.085,.018,.085,cream,rot(0,H))
+   b.shape('mug',x,y+.048,z,.082,.096,.082,white)
+   C(x,y+.074,z,.034,.003,ink)
+   b.shape('ring',x+.045,y+.05,z,.056,.01,.056,white,rot(0,H))
  }
  function desk(){
    legs(0,.736,.49,1.38,.66)
@@ -62,31 +64,38 @@ export function furnish(ctx,c,kind){
    }
  }
  function bed(){
-   legs(0,.343,.611,1.88,.866,iron)
-   B(0,.355,.611,1.947,.106,.932,wood)
-   B(0,.477,.611,1.907,.203,.912,paper)
-   B(-.994,.585,.611,.088,.661,.952,timber)
-   if(!late)padded(-.69,.638,.611,.449,.155,.71,linen,rot(0,.064,-.116))
-   B(.263,.595,.611,1.343,.087,.963,sofa)
-   for(let k of [-1,1])B(.267,.491,.611+k*.469,1.337,.213,.054,sofa)
-   for(let i=0;i<7;i++)B(.177+i*.079,.64,.611,.031,.012,.945,linen)
    if(kind==='ward'){
-    for(let j of [-1,1]){
-     for(let k of [-1,1])C(j*.962,.579,.611+k*.433,.026,.92,iron)
-     C(j*.962,1.044,.611,.03,.92,iron,rot(0,H))
-     for(let i=-2;i<=2;i++)C(j*.962,.8,.611+i*.133,.014,.47,iron)
+    b.group(0,0,.62,rot(),()=>ironBed(b,sofa,late))
+    // Two of three beds are taken: the blanket lies over a body, a chart hangs at the foot end.
+    if(!late){
+     if(rnd()<.66){b.seat(.87,.62,.62);const q=b.seats.at(-1),A=b.axes[0];q.mode='lie';q.yaw=Math.atan2(-A[0],-A[2])
+      padded(.16,.6,.62,1.42,.3,.5,sofa);padded(-.5,.61,.62,.24,.31,.52,s(0xe6e4da,28,.9,0,1));padded(.62,.6,.7,.5,.27,.24,sofa,rot(.12));padded(.66,.6,.52,.46,.24,.22,sofa,rot(-.1))}
+     B(1.03,.6,.62,.014,.31,.22,wood);B(1.039,.59,.62,.006,.27,.19,paper);for(let i=0;i<6;i++)B(1.043,.69-i*.036,.62,.003,.006,.14,i%3?ink:red)
+     // Bedside cabinet with a glass and what visitors brought.
+     b.group(w>3.4&&!drip?.5:0,0,0,rot(),()=>{B(-.76,.33,1.36,.4,.62,.36,white);B(-.76,.655,1.36,.43,.025,.39,cream);for(const y of [.2,.45])B(-.76,y,1.545,.35,.22,.012,cream);for(const y of [.25,.5])B(-.76,y,1.557,.08,.015,.014,iron)
+     C(-.66,.72,1.4,.033,.11,s(0xb6cccc,3,.08,.2,.3),undefined,'tube');b.shape('globe',-.86,.71,1.32,.085,.08,.085,s(0xd8912e,3,.5,.02,.4));b.shape('globe',-.79,.705,1.27,.08,.075,.08,s(0xc0392b,3,.4,.02,.4))})
     }
-    if(d>4&&w>4){
-     C(-.829,1.239,.282,.015,1.47,iron)
-     B(-.831,1.97,.281,.32,.018,.023,iron)
-     C(-.689,1.813,.281,.061,.221,white)
+    if(!late&&w>3.4&&(drip=!drip)){
+     // Drip stand beside the pillow, bottle on a hook, tube down to the bed.
+     for(const a of [0,2.1,4.2])b.link([-.8,.05,1.32],[-.8+.2*sin(a),.012,1.32+.2*cos(a)],.018,iron)
+     C(-.8,.95,1.32,.009,1.82,iron)
+     b.link([-.8,1.86,1.32],[-.68,1.86,1.32],.01,iron);b.link([-.68,1.86,1.32],[-.68,1.81,1.32],.007,iron)
+     C(-.68,1.71,1.32,.036,.17,white);C(-.68,1.61,1.32,.013,.04,ink)
+     b.wire([-.68,1.59,1.32],[-.79,1.16,1.32],.5,.006,cream,14);C(-.793,1.16,1.32,.016,.05,ink)
     }
+    return
    }
+   legs(0,.3,.611,1.88,.866,wood)
+   B(0,.31,.611,1.947,.1,.9,wood)
+   B(-.994,.585,.611,.088,.661,.952,timber)
+   B(.982,.42,.611,.05,.34,.93,timber)
+   b.group(0,0,.611,rot(),()=>bedding(b,sofa,late,1.88,.88,.36))
  }
  function couch(){
    legs(0,.168,.571,1.964,.787)
    B(0,.221,.543,2,.196,.779,wood)
    const cover=late?textile:sofa
+   for(const j of [-.45,.45])b.seat(j,0,.66,-1)
    for(let i of [-1,1]){
     padded(.461*i,.688,.272,.977,.679,.28,cover,rot(0,-.118))
     if(!late||i<0)padded(.45*i,.405,.633,.909,.211,.681,cover)
@@ -96,12 +105,12 @@ export function furnish(ctx,c,kind){
    }
    if(late){
      B(.413,.168,.967,.648,.026,.24,oak,rot(-.25,.63))
-     for(let j=0;j<7;j++)B(j*.235-.796,1.978,.108,.022,.027,.032,ink)
+     for(let j=0;j<7;j++)C(j*.235-.796,1.978,.1,.004,.03,ink,rot(0,H))
      return
    }
-   padded(-.543,.706,.571,.469,.439,.191,linen,rot(.11,-.319,.16))
-   S(0,1.683,.131,2.152,1.109,103+c.i%3)
-   padded(.622,.697,.555,.409,.381,.211,tint(sofa,1.4),rot(.085,-.273,-.22))
+   b.shape('cushion0',-.543,.71,.571,.5,.24,.48,linen,rot(.11,-H-.319,.16))
+   b.shape('sheet',0,1.683,.131,2.152,1.109,.001,woven(c.i))
+   b.shape('cushion1',.622,.69,.555,.45,.25,.43,tint(sofa,1.4),rot(.085,-H-.273,-.22))
    for(let j=0;j<24;j++)B(j*.083-.951,1.106,.134,.017,.055,.02,linen)
  }
  function tv(){
@@ -136,9 +145,12 @@ export function furnish(ctx,c,kind){
    cup(.804,.925,.566)
  }
  function school(){
-   B(0,1.633,.149,2.4,1.267,.113,wood)
-   S(0,1.633,.213,2.327,1.191,106)
-   B(0,1.018,.25,2.441,.051,.195,oak)
+   const W=boardWidth-.1
+   B(0,1.6,.125,W,1.22,.035,wood)
+   S(0,1.6,.145,W-.07,1.15,106)
+   B(0,.975,.175,W,.022,.11,oak);B(0,.99,.226,W,.02,.012,oak)
+   for(let i=0;i<4;i++)C(.3+i*.09,.991,.18,.006,.055,white,rot(i*.7,H))
+   B(-W*.3,1.005,.18,.13,.036,.055,sofa)
  }
  function basin(){
    B(0,.401,.383,.312,.731,.314,white)
@@ -183,7 +195,7 @@ export function furnish(ctx,c,kind){
  function bench(){
    for(let j of [-1,1])B(j*.61,.211,.513,.077,.455,.446,iron)
    for(let j=0;j<4;j++)B(0,.46,.313+j*.134,1.723,.072,.117,oak)
-   B(0,.72,.312,1.737,.406,.09,timber)
+   B(0,.72,.312,1.737,.406,.09,timber);for(const j of [-.5,.1,.62])b.seat(j,0,.52,-1)
  }
  if(kind==='foyer'&&m.b.id===357266685){
     const row=t+2.41
@@ -259,6 +271,7 @@ export function furnish(ctx,c,kind){
     if(!late)S(x,.014,z,4.184,6.103,104,rot(0,-H))
     return
  }
+ let boardWidth=2.54,drip=false
  const layouts={
    flat:[couch,tv,dresser,desk],bed:[bed,dresser,desk],bath:[basin],kitchen:[kitchen,basin],foyer:[reception,bench,desk],
    hotel:[bed,desk,dresser,tv],class:[school,desk,dresser],nursery:[dresser,bed,school],ward:[bed,bed,basin],
@@ -268,10 +281,17 @@ export function furnish(ctx,c,kind){
  }
  const sizes=new Map([[couch,[2.21,1.049]],[tv,[1.39,.843]],[dresser,[1.42,.941]],[desk,[1.586,Math.min(w,d)>3.88?1.306:.86]],[bed,[2.14,1.156]],[basin,[.692,.674]],[kitchen,[1.96,.872]],[school,[2.54,.35]],[locker,[1.29,.72]],[reception,[2.71,.956]],[bench,[1.856,.832]],[shelves,[1.47,.67]]])
  const list=layouts[kind]
- if(!list)return
+ if(!list){decorate({b,m,c,kind,walls:m.walls.filter(q=>q.c===c),hung:[],late,f});return}
  let painted=false
  const wall=m.walls.filter(q=>q.c===c&&!(q===m.gate&&f===0)).sort((a,b)=>(a.window-b.window)*50+b.len-a.len)
  let next=0
+ const hung=[],charts={class:['map','elements'],nursery:['alphabet'],clinic:['eyes','hands'],ward:['hands'],reading:['books'],office:['map'],work:['atom'],post:['atom'],cafe:['hands'],station:['atom']}[kind]||[]
+ const pin=(W,at,name)=>b.group(W.x+at*cos(W.a),0,W.z-at*sin(W.a),rot(W.a),()=>{
+   const wide=['map','elements','alphabet'].includes(name),pw=wide?1.62:.62,ph=wide?1.076:.823
+   b.shape('sheet',0,1.86,.106,pw,ph,.001,poster(name),late?rot(0,0,.03*(at%1)):undefined)
+   if(wide)for(const k of [-1,1])b.cyl(0,1.86+k*ph/2,.112,.014,pw+.07,wood,rot(0,0,H))
+   else if(name==='eyes')for(const k of [-1,1]){B(k*.36,1.86,.13,.05,.9,.05,iron);B(0,1.86+k*.45,.13,.77,.05,.05,iron)}
+ })
  for(const W of wall){
    const depth=W.side%2?w:d
    const positions=Math.min(6,Math.max(1,Math.floor(W.len/(kind==='foyer'?4.9:3.11))))
@@ -281,6 +301,7 @@ export function furnish(ctx,c,kind){
     let fn=list[next]||(['shop','store','post','reading','garden'].includes(kind)?list.at(-1):picture)
     if(W.window&&![bed,desk,bench].includes(fn))continue
     let [u,v]=sizes.get(fn)||[1.14,0]
+    if(fn===school)u=boardWidth=Math.max(2.54,Math.min(3.7,W.len/positions-.3))
     if(W.len/positions<u+.142||depth/2<v+.324||W.window&&depth<3.1){
       if(W.window||W.len<1.23)continue
       fn=kind==='bath'?basin:picture
@@ -307,10 +328,23 @@ export function furnish(ctx,c,kind){
       if(m.stairs?.room===c&&Math.abs(X-m.stairs.x)<dx+4.09&&Math.abs(Z-m.stairs.z)<dz+1.88)continue
       obstacles.push(candidate)
     }
-    b.group(x,0,z,rot(W.a),fn)
+    // A teacher sits behind the desk and looks into the class.
+    if(fn===desk&&kind==='class')b.group(x,0,z,rot(W.a),()=>b.group(0,0,1.33,rot(PI),fn));else b.group(x,0,z,rot(W.a),fn)
+    hung.push([W,offset,[desk,bed,bench,basin].includes(fn)?-9:u])
     if(fn===list[next])next++
    }
  }
+ // Charts hang where neither a door nor tall furniture is in the way.
+ for(const name of charts){
+   const pw=(['map','elements','alphabet'].includes(name)?1.75:.8)/2
+   search:for(const W of wall)for(let k=0;k<W.len/.6;k++){
+     const at=(k%2?1:-1)*Math.ceil(k/2)*.3,X=W.x+at*cos(W.a),Z=W.z-at*sin(W.a)
+     if(W.window||Math.abs(at)>W.len/2-pw-.1||hung.some(([q,o,u])=>q===W&&Math.abs(o-at)<pw+u/2+.12))continue
+     if(m.doors.some(e=>Math.hypot(e.x-X,e.z-Z)<pw+.85)||!f&&Math.hypot(m.gate.x-X,m.gate.z-Z)<pw+1.1)continue
+     hung.push([W,at,pw*2]);pin(W,at,name);break search
+   }
+ }
+ decorate({b,m,c,kind,walls:m.walls.filter(q=>q.c===c),hung,late,f})
  if(kind==='gym'&&w>8&&d>6){
    B(x,.011,z,.088,.022,d-.343,paper)
    b.shape('rim',x,.018,z,4,.021,4,paper)
@@ -320,7 +354,7 @@ export function furnish(ctx,c,kind){
    }
  }
  if(['flat','bed','hotel'].includes(kind)&&w>2.4&&d>2.52){
-    if(!late)S(x,.009,z,Math.min(w*.49,2.147),Math.min(d*.61,1.62),103+(1+f%2+c.i)%3,rot(0,-H))
+    if(!late)b.shape('sheet',x,.009,z,Math.min(w*.49,2.147),Math.min(d*.61,1.62),.001,woven(1+f%2+c.i),rot(0,-H))
     for(const w of wall)if(w.window&&w.len>2){
       b.group(w.x,0,w.z,rot(w.a),()=>{
        if(late){
@@ -368,13 +402,27 @@ export function furnish(ctx,c,kind){
       return
     }
     const canteen=kind==='cafe'
+    // School bags hang on the desks or stand beside the chairs; an apple, a pencil case.
+    if(kind==='class'&&!late)for(const e of [-1,1])if(rnd()<.8){const m=s([0x7b2f25,0x2f4a6b,0x5b4630,0x3e5a41,0xa3622c][Math.floor(rnd()*5)],3,.5,.02,.4),low=rnd()<.35;b.group(e*.76,low?.16:.47,low?.5:.12,rot(H+rnd()*.3-.15),()=>{B(0,0,0,.36,.29,.11,m);B(0,.06,.06,.37,.19,.014,tint(m,.8));for(const u of [-.1,.1])B(u,-.02,.07,.03,.05,.012,iron);b.link([-.09,.145,0],[-.05,.2,0],.012,m);b.link([.09,.145,0],[.05,.2,0],.012,m);b.link([-.05,.2,0],[.05,.2,0],.014,m)});if(rnd()<.5)B(e*.12,.8,-.16,.2,.03,.06,tint(m,1.3),rot(rnd()))}
     canteenTable(b,1.332,.7,canteen?white:oak,late,.772)
     for(let i of [-1,1]){
       chair(i*.344,.491,PI+(late?.45*i:0))
-      if(canteen){chair(i*.344,-.501);cup(i*.37,.79,.047)}
-      else B(i*.34,.796,.056,.32,.012,.23,paper,rot(rnd()*.42))
+      if(canteen){chair(i*.344,-.501);if(late)cup(i*.37,.79,.047);else for(const q of [1,-1])if(rnd()<.72)b.group(i*.335,.786,q*.185,rot(q>0?0:PI),()=>placeSetting(b,rnd));else if(rnd()<.5)cup(i*.37,.79,q*.1)}
+      else{const a=rnd()*.42-.2;B(i*.34,.792,.056,.34,.008,.23,paper,rot(a));if(!late||i>0)b.shape('sheet',i*.34,.7975,.056,.335,.223,.001,poster('notes'),rot(a+(a>.1?PI:0),-H));if(!late&&a<0)b.link([i*.34+.12,.803,.1],[i*.34+.19,.803,-.03],.007,i>0?red:blue)}
     }
+    if(canteen&&!late)b.group(0,.786,0,rot(rnd()),()=>cruet(b,rnd))
    })
+ }
+ if(kind==='cafe'){
+  // Coat stands and tubs with rubber plants on the floor that is left over, clear of the doors and of both aisles.
+  const own=rng(m.b.id*13+c.i+f*31)
+  let n=0;for(let i=0;i<420&&n<18;i++){const u=l+.7+own()*(w-1.4),v=t+.7+own()*(d-1.4)
+   if(Math.abs(u-x)<1.4||Math.abs(v-z)<1.3||obstacles.some(o=>u>o[0]-.95&&u<o[2]+.95&&v>o[1]-.95&&v<o[3]+.95)||m.doors.some(q=>Math.hypot(q.x-u,q.z-v)<2.4)||m.stairs&&Math.abs(u-m.stairs.x)<4.3&&Math.abs(v-m.stairs.z)<2.05)continue
+   n++;if(n%3===1){
+    // High tables for those in a hurry, a napkin glass and cups on top.
+    C(u,.56,v,.03,1.08,iron);C(u,.02,v,.23,.03,iron);C(u,1.105,v,.36,.03,white);C(u,1.105,v,.367,.018,brass);C(u,.34,v,.012,.44,iron,rot(0,0,H))
+    if(!late)for(const [p,q] of [[.18,.05],[-.14,.16],[-.05,-.2]].slice(0,1+n%3))cup(u+p,1.12,v+q);b.group(u,1.12,v,rot(n),()=>{if(!late)cruet(b,rnd)});obstacles.push([u-.34,v-.34,u+.34,v+.34]);continue}
+   if(n%3===0)coatStand(b,u,v,rnd,late);else housePlant(b,u,v,1.5+.5*own(),late);obstacles.push([u-.24,v-.24,u+.24,v+.24])}
  }
 }
 

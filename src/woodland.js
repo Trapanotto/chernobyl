@@ -55,6 +55,8 @@ export function plantCity(b,late,{blocks,water,woods,paving,roads,verges,places,
  for(const [w,p] of roads)for(let i=2;i<p.length;i+=2){
   mask.line(p[i-2],p[i-1],p[i],p[i+1],w/2+(w>5?2.4:w>3?1.3:.3),w>3?2:4)
   wide.line(p[i-2],p[i-1],p[i],p[i+1],w/2+7,2)
+  // Swept paths of the inhabited town. After decades the forest stands on them as well.
+  if(!late)mask.line(p[i-2],p[i-1],p[i],p[i+1],w/2+.9,16)
  }
  // Keep arrival points and their first line of sight open.
  for(const p of places){
@@ -63,9 +65,10 @@ export function plantCity(b,late,{blocks,water,woods,paving,roads,verges,places,
  }
  const tone=(x,z,f=1)=>{const k=.9+.2*R(),y=(drift(x/23,z/23,5)-.5)*.13;return [k*f*(1+y),k*f,k*f*(1-y*.6)]}
  function put(kind,x,z,h,options={}){
+  if(!late&&mask.at(x,z)&16)return
   if(!late&&kind!=='pine'&&kind!=='shrub'){
    // Late April: some crowns are still nearly bare, the rest in thin, light leaf.
-   const q=R(),[r,g,b]=options.tint||tone(x,z);options={...options,autumn:0,full:q<.3?.12+.2*R():.5+.45*R(),tint:kind==='birch'||kind==='young'?[r*.88,g*1.17,b*.8]:[r*1.04,g*1.12,b*.86]}
+   const q=R(),[r,g,b]=options.tint||tone(x,z);options={...options,autumn:0,full:q<.35?.06+.14*R():.24+.36*R(),tint:kind==='birch'||kind==='young'?[r*.88,g*1.17,b*.8]:[r*1.04,g*1.12,b*.86]}
   }
   b.tree(kind,x,-.06,z,h,{seed:R()*97,tint:tone(x,z),...options})}
  // Late in the season the green has turned grey-olive.
@@ -153,7 +156,7 @@ export function plantSite(b,late,waters){
    if(R()>(late?(open-.12)*2.7:(open-.26)*2.3)-near*.25)continue
    const h=9.5+R()*7+open*4-near*3,k=.88+.2*R(),west=u<-300?.34:0,tint=late?[k*.92,k*.82,k*.87]:[k,k,k]
    if(R()<.3+west+.35*drift(u/210,v/210,8))b.tree('pine',u,-.1,v,h*1.1,{seed:R()*97,tint:[k*.95,k*.95,k*.92]})
-   else b.tree(R()<.8?'birch':'poplar',u,-.1,v,h,{seed:R()*97,autumn:late?.15+.75*R():.02,tint})
+   else b.tree(R()<.8?'birch':'poplar',u,-.1,v,h,{seed:R()*97,autumn:late?.15+.75*R():0,full:late?1:.2+.35*R(),tint:late?tint:[tint[0]*.86,tint[1]*1.12,tint[2]*.8]})
    // Scrub closes the forest edge, where bare trunks would show the sky behind.
    if(near>.1&&R()<.75)b.tree('shrub',u+R()*6-3,-.1,v+R()*6-3,2+R()*2.6,{seed:R()*97,autumn:late?.4*R():0,tint:[k*.8,k*.82,k*.8]})
   }

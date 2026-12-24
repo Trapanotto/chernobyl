@@ -75,10 +75,11 @@ vec3 leafShade(vec3 p,vec3 n,vec3 v,vec3 base,float ao,float thin,float gloss,fl
  vec3 L=sunDir();
  float wrap=sat((dot(n,L)+.32)/1.32);
  float through=pow(sat(dot(-v,L)),4.)*.8+.22;
- vec3 sun=(day?vec3(2.95,2.02,1.27):vec3(.127,.18,.28))*(1.-rainfall*.94)*lit;
+ vec3 sun=(day?veil(vec3(2.72,2.06,1.45)):vec3(.127,.18,.28))*(1.-rainfall*.94)*lit;
  vec3 sky=skyLight(normalize(n+vec3(0.,.3,0.)))*(day?.6:1.2);
+ if(zone==2&&!day)sky+=vec3(.034,.047,.068);
  // Light that reaches the lower crown is filtered by leaves and turns green.
- sky*=mix(vec3(.42,.5,.36),vec3(1.),ao);
+ sky*=mix(vec3(.5,.58,.44),vec3(1.),ao);
  vec3 c=base*sky*1.18+base*sun*wrap*mix(.42,1.,ao);
  // Transmission shifts towards yellow-green and is strongest against the sun.
  vec3 glow=pow(max(base,vec3(.0001)),vec3(.92))*vec3(1.05,1.03,.62);

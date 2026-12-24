@@ -18,6 +18,8 @@ layout(location=5) in vec4 b;
 layout(location=6) in vec4 c;
 layout(location=7) in vec4 d;
 layout(location=8) in vec4 paint;
+// How far a walking or driving body has moved since the last frame. Zero for everything that stands.
+layout(location=9) in vec3 drift;
 uniform mat4 vp;
 uniform float time,rainfall,timeStep;
 invariant gl_Position;
@@ -25,10 +27,11 @@ out vec4 wasAt;
 out vec3 P,N,T;
 out vec4 edgeDistance;
 out vec2 uv;
-flat out vec4 mat,col;
+flat out vec4 mat,col;flat out float moved;
 void main(){
+ moved=dot(abs(drift),vec3(1.));
  mat3 m=mat3(a.xyz,b.xyz,c.xyz);
- P=d.xyz+m*point;vec3 before=P;
+ P=d.xyz+m*point;vec3 before=P-drift;
  if((a.w==38.||(a.w<=-29.&&a.w>=-32.)||(a.w<=-97.&&a.w>=-100.))&&length(b.xyz)>.36){
    float phase=dot(P.xz,vec2(.46,.31))+time*1.63;
    float sway=(sin(phase)+.39*sin(phase*2.4+P.y))*(.012+rainfall*.056);
@@ -36,7 +39,8 @@ void main(){
    phase-=timeStep*1.63;sway=(sin(phase)+.39*sin(phase*2.4+P.y))*(.012+rainfall*.056);
    before.xz+=vec2(1.,.27)*sway*min(2.7,length(b.xyz))*texco.y;
  }
- N=normalize(m*normal);
+ // Stretched bodies need the inverse scale, otherwise every flattened fold would tilt the light.
+ vec3 scale2=vec3(dot(a.xyz,a.xyz),dot(b.xyz,b.xyz),dot(c.xyz,c.xyz));N=normalize(m*(normal*(min(scale2.x,min(scale2.y,scale2.z))/max(scale2,vec3(1e-12)))));
  T=normalize(m*tangent);
  vec3 bitan=cross(normal,tangent);
  uv=a.w<0.||a.w>48.5||a.w==30.||a.w==33.||a.w==38.?texco:(texco-.5)*vec2(length(m*tangent),length(m*bitan))*d.w+vec2(dot(d.xyz,vec3(.49,.12,.54)),dot(d.xyz,vec3(.36,-.52,.77)));
@@ -56,7 +60,8 @@ uniform bool daylight,early;uniform float hallCut;
 uniform vec4 shoreFrame;
 void main(){
  if((mat.x==25.||mat.x==10.)&&P.y<.03&&shoreFrame.z>0.){vec2 u=(P.xz-shoreFrame.xy)*shoreFrame.zw;if(all(lessThan(abs(u-.5),vec2(.499)))&&texture(shore,u).r>0.)discard;}
- if(mat.x==15.)discard;
+ if(mat.x==15.||mat.x==54.)discard;
+ if(early&&mat.x==55.&&mat.w>5.5&&mat.w<6.5)discard;
  // Ahead of the main pass, only surfaces without holes may write depth.
  if(early&&(mat.x<0.||mat.x==38.))discard;
  if(hallCut>0.&&P.z>hallCut)discard;
@@ -75,7 +80,11 @@ void main(){
  }
 }`
 // Fix the area at compile time. The compiler then drops all other areas.
-export const materialFor=(site,zone,glass=false)=>(glass?material.replace(surfaces,'out vec4 result;vec4 surface,motion;').replace('float kind=mat.x;','const float kind=33.;'):pack(material))
+// Elaborate surfaces get a small shader of their own: façades, hotel glass, worn slabs, people. Compilers
+// take several times longer for one shader with everything in it than for the parts side by side.
+export const apart=[19,36,37,55]
+const single=(source,kind)=>kind?source.replace('float kind=mat.x;','const float kind='+kind+'.;'):apart.reduce((t,k)=>t.replaceAll('kind=='+k+'.','false'),source)
+export const materialFor=(site,zone,glass=false,kind=0)=>(glass?material.replace(surfaces,'out vec4 result;vec4 surface,motion;').replace('float kind=mat.x;','const float kind=33.;'):single(pack(material),kind))
  .replace('uniform int era,zone;','uniform int era;const int zone='+zone+';')
  .replace('uniform bool torch,bodycam,site,day;','uniform bool torch,bodycam,day;const bool site='+!!site+';')
 export const common=`
@@ -92,6 +101,7 @@ uniform vec4 stage,tvSet,dayWindow,basin;
 uniform mat4 lightVP[5];
 uniform sampler2DArrayShadow maps;
 uniform bool torch,bodycam,site,day;
+vec3 lampLit=vec3(0.);
 uniform vec4 optics;
 uniform vec2 lightMix;
 uniform vec2 screen;
@@ -110,16 +120,18 @@ vec3 sky(vec3 D){
    float altitude=asin(clamp(D.y,-1.,1.));
    vec2 uv=vec2(.596-(a+2.715)/6.283185,.5-max(-.22,altitude*(.54+.46*smoothstep(.4,1.571,altitude)))/3.141592);
    vec3 env=textureLod(horizon,uv,skyLod).rgb;
-   vec3 bright=min(vec3(18.),env*vec3(.627,.51,.435));
+   vec3 bright=min(vec3(18.),env*vec3(.605,.525,.475));
    vec3 overcast=vec3(.45,.58,.71)*(.69+.35*sqrt(min(1.8,env.g)));
-   return mix(bright,overcast,rainfall);
+   return mix(bright,overcast,max(rainfall,era==2?.5:0.));
  }
+ // Under the steel arch hardly any daylight reaches the hall.
+ if(!site&&zone==0&&era==2)return mix(vec3(.05,.049,.046),vec3(.1,.108,.115),v);
  if(!site&&zone!=3&&era==2)return mix(vec3(2.13,2.23,2.3),vec3(.48,.76,1.),v);
- return mix(era==1?vec3(.095,.056,.043):vec3(.023,.048,.08),vec3(.003,.009,.02),v);
+ return mix(era==1?site?vec3(.026,.021,.022):vec3(.095,.056,.043):vec3(.023,.048,.08),era==1&&site?vec3(.0025,.005,.011):vec3(.003,.009,.02),v);
 }
 float fire(){return 1.+.095*sin(time*9.)+.076*sin(time*19.3)+.04*sin(time*27.3);}
 vec3 fogColor(){
- return era==2?vec3(.175,.221,.252):era==1?vec3(.06,.029,.019):vec3(.046,.067,.095);
+ return era==2?(zone==0&&!site?vec3(.016,.015,.014):vec3(.175,.221,.252)):era==1?vec3(.06,.029,.019):vec3(.046,.067,.095);
 }
 uniform bool hallView;
 const bool lite=`+handheld+`;
@@ -138,6 +150,8 @@ float shadow(int i,vec3 p,bool soft){
 float spot(vec3 L,vec3 direction,float start,float end){
  return smoothstep(start,end,dot(normalize(L),normalize(direction)));
 }
+// Autumn 2019 is hazier: the sun is weaker and paler than on the evening in April 1986.
+vec3 veil(vec3 c){return era==2?mix(vec3(dot(c,vec3(.36,.36,.28))),c,.55)*.7:c;}
 vec3 sunDir(){if(zone==3)return roomSun;return normalize(site?vec3(-.91,.335,-.414):vec3(-.58,1.,-.32));}
 const vec3 westRay=vec3(-1.,1.065,-.718);
 // Project the two rows of clerestory glazing onto the opposing surfaces.
@@ -164,7 +178,7 @@ in vec2 uv;
 flat in vec4 mat,col;
 uniform sampler2DArray albedo,details,roughness;
 uniform sampler2D signs,mirror;
-uniform bool reflected,mapsReady;in vec4 wasAt;uniform vec4 doorway;uniform vec3 doorSize;
+uniform bool reflected,mapsReady;in vec4 wasAt;flat in float moved;uniform int walkers;uniform vec4 walker[24];uniform vec4 doorway;uniform vec3 doorSize;
 vec2 sq2(vec2 a){return a*a;}
 vec4 microNormal(vec3 q){return mapsReady?texture(details,q):vec4(.5,.5,1.,1.);}
 vec4 microRough(vec3 q){return mapsReady?texture(roughness,q):vec4(.56);}
@@ -204,6 +218,15 @@ void main(){
  }
  if(reflected&&P.y<(site?(kind==46.?mirrorY:.13):mirrorY+.23))discard;
  if((kind==25.||kind==10.)&&P.y<.03&&site&&shoreAt(P.xz)>0.)discard;
+ float fire54=0.;
+ if(kind==54.){
+  // A tongue of fire: turbulence climbs, the edge frays and closes at the tip.
+  vec2 q=vec2(uv.x-.5,uv.y);float s=mat.w*7.3,t=time*1.7+s;q.x+=.16*uv.y*(vnoise(vec2(uv.y*2.6-t*1.5,s))-.5);
+  float f=vnoise(vec2(q.x*6.+s,uv.y*4.2-t*2.4))*.55+vnoise(vec2(q.x*15.-s,uv.y*9.-t*4.2))*.3+vnoise(vec2(q.x*34.,uv.y*19.-t*7.))*.15;
+  // Tongues break off towards the tip.
+  fire54=(.52*(1.-uv.y*.82)*smoothstep(-.02,.08,uv.y)-abs(q.x))*1.6+(f-.5)*1.25-uv.y*.34;
+  if(fire54<.16*fract(52.98*fract(dot(gl_FragCoord.xy+fract(time*7.)*61.,vec2(.0671,.00584)))))discard;
+ }
  vec3 ng=normalize(N);
  v=normalize(eye-P);
  n=ng;
@@ -242,6 +265,83 @@ if(kind==15.&&site){vec3 w=water(v);if(day)w*=vec3(1.01,.955,.9);result=vec4(aer
      n=normalize(ng*.41+vec3(0.,.84,0.));
      rough=.94;
    }else if(era==2)base*=.64;
+ }else if(kind==51.){
+   // Oil paint on plaster. After three decades of frost it hangs in flakes.
+   vec2 q=abs(ng.y)>.6?P.xz:vec2(P.x+P.z,P.y);vec3 tex=texture(albedo,vec3(q*.37,3.)).rgb;
+   float roller=vnoise(q*vec2(31.,19.)),broad=vnoise(q*.33+5.);
+   base*=.94+.08*broad+.05*(roller-.5);rough=mat.y;
+   if(era==2){
+     float near=1./(1.+fwidth(q.x+q.y)*60.),fine=vnoise(q*19.)*.55+vnoise(q*47.)*.45*near;
+     float loose=vnoise(q*.8+11.)*.46+vnoise(q*2.6)*.32+vnoise(q*7.3)*.22+.24*(fine-.5)+.13*smoothstep(.9,.05,P.y)+.1*smoothstep(2.6,4.,P.y);
+     float w=fwidth(loose)+.006,gone=smoothstep(.555-w,.555+w,loose),rim=smoothstep(.5,.55,loose)*(1.-gone);
+     float damp=texture(albedo,vec3(q*vec2(.21,.11),5.)).g,streak=vnoise(vec2(q.x*5.,q.y*.45))*vnoise(vec2(q.x*1.3,q.y*.2)+7.);
+     vec3 under=mix(vec3(.52,.49,.43),vec3(.37,.325,.255),smoothstep(.35,.7,damp+.25*(broad-.4)))*(.62+.7*tex.g)*(.9+.2*fine);
+     base*=.74+.3*tex.g;base=mix(base,vec3(dot(base,vec3(.33))),.12);
+     // Lifted lips of paint catch the light above and shade the plaster below.
+     base*=1.+.16*rim*near;under*=1.-.45*smoothstep(.62,.555,loose)*near;
+     base=mix(base,under,gone);
+     base=mix(base,vec3(.2,.17,.125),.42*smoothstep(.25,.6,streak));
+     base*=mix(.62,1.,smoothstep(0.,.55,P.y+.3*broad));
+     rough=mix(rough+.16,.95,gone);
+     float hgt=(1.-gone)*.0035+rim*.002+.0016*fine;vec3 dx=dFdx(P),dy=dFdy(P),r1=cross(dy,ng),r2=cross(ng,dx);float det=dot(dx,r1);
+     n=normalize(abs(det)*ng-sign(det)*(dFdx(hgt)*r1+dFdy(hgt)*r2)*near);
+   }else base*=.95+.08*tex.g;
+ }else if(kind==52.){
+   // Painted tongue-and-groove boards of a sports floor, laid lengthwise.
+   float id=floor(P.z/.074),len=2.6+hash(vec2(id*1.31,3.))*1.4,x=P.x+hash(vec2(id*7.7,3.))*9.,end=floor(x/len);vec2 e=vec2(fract(x/len)*len,fract(P.z/.074)*.074),w=vec2(fwidth(P.x),fwidth(P.z));
+   float see=1./(1.+w.y*90.),tone=hash(vec2(id*3.1+end*17.,3.)),gap=max(smoothstep(.0022+w.y,0.,min(e.y,.074-e.y)),smoothstep(.002+w.x,0.,min(e.x,len-e.x)));
+   float grain=vnoise(vec2(P.x*3.,P.z*160.)),worn=vnoise(P.xz*.42)*.5+vnoise(P.xz*1.7)*.3+vnoise(vec2(P.x*2.1,P.z*13.))*.2;
+   base*=1.+.12*(tone-.5)*see;rough=mat.y+.1*(worn-.5);
+   if(era==2){
+     float bare=smoothstep(.45,.6,worn+.14*(tone-.5)+.16*(grain-.5)*see),dust=vnoise(P.xz*.23+4.)*.6+vnoise(P.xz*1.1)*.4;
+     base=mix(base*.92,vec3(.36,.32,.265)*(.75+.5*grain),bare*.9);
+     base=mix(base,vec3(.34,.315,.27)*(.75+.5*vnoise(P.xz*23.)),.2+.55*smoothstep(.38,.72,dust));
+     base*=1.-.5*smoothstep(.66,.8,vnoise(P.xz*.31+9.));rough=.82-.25*smoothstep(.7,.78,vnoise(P.xz*.31+9.));
+     n=normalize(ng+vec3(0.,0.,(e.y/.074-.5)*(.05+.12*tone))*see);gap*=1.4;
+   }else base*=.94+.1*grain*see;
+   base*=1.-min(.8,.62*gap)*see;
+ }else if(kind==55.){
+  if(mat.w>5.5&&mat.w<6.5){float s1=uv.x*61.;float cut=.004+.04*hash(vec2(floor(s1),4.))*(1.-.6*abs(fract(s1)-.5)*2.);if(uv.y<cut)discard;}
+  // People: skin or cloth in one colour, folds follow the body and not the ground.
+  vec2 q=vec2(cos(uv.x*6.2832),sin(uv.x*6.2832))*1.6+uv.y*vec2(2.3,5.)+col.rg*31.;float weave=mix(vnoise(uv*vec2(210.,170.)),.5,sat(length(fwidth(uv))*330.)),fold=vnoise(q)-.5+.5*(vnoise(q*2.7)-.5);
+  if(mat.w>9.5){ // Iris with pupil, fibres and a darker rim.
+   float fibre=vnoise(vec2(uv.x*46.,uv.y*2.));base*=.65+.8*fibre*smoothstep(.35,.75,uv.y);base*=1.-.75*smoothstep(.8,1.,uv.y);base*=smoothstep(.36,.46,uv.y);rough=.08;
+  }else if(mat.w>7.5){ // Face: cheeks, eye sockets, and the shadow of a beard.
+   float a=abs(uv.x-.5);float pore=vnoise(uv*vec2(260.,190.)),blot=vnoise(uv*vec2(23.,17.)+col.rg*31.);base*=.95+.05*fold+.05*blot;vec3 flush=base*vec3(1.1,.84,.8);
+   base=mix(base,flush,.26*smoothstep(.09,.01,length(vec2(a-.1,(uv.y-.47)*1.1)))+.3*smoothstep(.035,.0,length(vec2(a,(uv.y-.475)*.8)))+.5*smoothstep(.06,.0,abs(uv.x-.2))*step(.49,uv.y)*step(uv.y,.51));
+   base*=1.-.2*smoothstep(.05,.012,length(vec2(a-.066,(uv.y-.56)*1.2)));base*=1.-.55*smoothstep(.0085,.003,length(vec2((a-.0135)*.9,(uv.y-.4585)*1.7)));base*=1.-.1*smoothstep(.012,.0,abs(a-.062-(.47-uv.y)*.42))*smoothstep(.37,.41,uv.y)*smoothstep(.47,.44,uv.y);
+   rough=mix(.44,.56,pore);n=normalize(ng+.05*sat(1.2-length(fwidth(uv))*160.)*(vnoise(uv*vec2(260.,190.)+vec2(.5,0.))-pore)*normalize(T));
+   if(mat.w>8.5)base*=mix(vec3(1.),vec3(.84,.87,.92),.62*smoothstep(.45,.38,uv.y)*smoothstep(.2,.26,uv.y)*smoothstep(.25,.17,a));
+  }else if(mat.w>5.5){ // Hair in strands.
+   float s0=uv.x*(mat.w>6.5?30.:230.)+1.6*vnoise(uv*vec2(9.,3.)),soft=sat(1.3-length(fwidth(uv))*60.),strand=mix(.5,vnoise(vec2(s0,uv.y*2.6))*.65+.35*vnoise(vec2(s0*2.3,uv.y*5.)),soft);
+   base*=.68+.68*strand;n=normalize(ng+.32*soft*(vnoise(vec2(s0+.5,uv.y*2.6))-vnoise(vec2(s0-.5,uv.y*2.6)))*normalize(T));rough=.66+.2*strand;
+  }else if(mat.w>.5){
+   float kind_=floor(mat.w);vec2 g=uv*(fract(mat.w)>.25?vec2(8.,7.):vec2(22.,15.));float px=length(fwidth(g)),near=sat(1.6-px*2.);
+   if(kind_==2.){vec2 k=smoothstep(vec2(.5-px),vec2(.5+px),abs(fract(g)-.5)*2.);base*=mix(.86,1.12-.27*(k.x+k.y),near);}
+   else if(kind_==3.)base*=mix(.93,1.03-.22*smoothstep(.62-px,.62+px,abs(fract(g.x*2.2)-.5)*2.),near);
+   else if(kind_==4.){vec2 c=g*1.25,i=floor(c),f=fract(c)-.5-.28*(vec2(hash(i),hash(i+7.))-.5);float r=length(f)*(1.+.22*sin(atan(f.y,f.x)*5.)),h=hash(i+3.);vec3 petal=h<.35?vec3(.92,.88,.8):h<.65?base*.4:h<.85?vec3(.85,.62,.2):vec3(.72,.2,.2);base=mix(base,petal,near*step(.18,hash(i+11.))*smoothstep(.27,.21,r));base=mix(base,vec3(.8,.62,.15),near*smoothstep(.09,.05,r));}
+   else if(kind_==5.)base*=mix(.92,.8+.24*abs(sin(g.x*12.)),near);
+   // Creases: long ridges that pull across the cloth, sharp on top and wide in the hollows.
+   vec2 ring_=vec2(cos(uv.x*6.2832),sin(uv.x*6.2832)),cr=ring_*vec2(.95,.8)+uv.y*vec2(2.1,5.6)+col.gb*17.+.7*vnoise(ring_*1.7+uv.y*3.+col.rg*9.);
+   #define CREASE(p) (pow(1.-abs(2.*vnoise(p)-1.),2.2)*.7+pow(1.-abs(2.*vnoise(p*vec2(2.3,1.7)+5.)-1.),2.)*.3)
+   float c0=CREASE(cr),c1=CREASE(cr+vec2(.06,0.)),c2=CREASE(cr+vec2(0.,.06));base*=.95+.085*c0;
+   base*=(.9+.14*weave)*(1.+.14*fold);vec3 t=normalize(T);n=normalize(ng-.2*(t*(c1-c0)+cross(ng,t)*(c2-c0))*3.+.13*(t*(vnoise(q+vec2(.09,0.))-vnoise(q))+cross(ng,t)*(vnoise(q+vec2(0.,.09))-vnoise(q)))*5.);
+   base+=col.rgb*.12*pow(1.-sat(dot(v,ng)),3.);}
+  else base*=.95+.1*fold;
+ }else if(kind==53.){
+   // Pictures and leaded glass; the instance colour selects a rectangle.
+   vec2 a=vec2(uv.x,1.-uv.y),t=col.rg+a*vec2(col.b,col.a);base=texture(albedo,vec3(t,18.+mat.w)).rgb;metal=0.;
+   base=pow(base,vec3(1.12));
+   if(mat.w>1.5&&mat.w<2.5){
+     // Knotted pile: rows of tufts, brushed one way.
+     vec2 q=a*vec2(341.,113.),w=fwidth(q),c=fract(q)-.5;float near=1./(1.+3.*dot(w,w));
+     base*=1.+near*(.22-1.1*dot(c,c))+.1*(vnoise(a*vec2(9.,5.)+3.)-.5);n=normalize(ng+near*.55*(normalize(T)*c.x+cross(ng,normalize(T))*c.y));
+   }
+   if(era==2){
+     vec2 q=vec2(P.x+P.z,P.y);float loss=vnoise(q*1.3+3.)*.5+vnoise(q*5.1)*.3+vnoise(q*17.)*.2+.16*smoothstep(.75,1.,abs(a.x-.5)*2.)*step(mat.w,.5),dust=texture(albedo,vec3(q*.21,5.)).g;
+     base*=.6+.35*dust;if(mat.w<.5)base=mix(base,vec3(.42,.39,.34)*(.7+.5*dust),smoothstep(.62,.65,loss));
+     rough=.85;
+   }
  }else if(kind>48.5){
    // Broken concrete, baked walls (49) and loose rubble (50). uv.x marks torn faces, uv.y or mat.w the ambient light.
    float torn=uv.x,up=smoothstep(.35,.85,ng.y),near=1.-smoothstep(25.,90.,distance(P,eye));
@@ -268,9 +368,9 @@ if(kind==15.&&site){vec3 w=water(v);if(day)w*=vec3(1.01,.955,.9);result=vec4(aer
    vec3 inside=base*vec3(.93,.91,.88)*(.38+.72*lum)*(.82+.36*fine.g);
    base=mix(face,inside,torn);
    // Settled dust lies pale on everything that faces up.
-   base=mix(base,vec3(.55,.545,.53)*(.45+.75*lum)*(.7+.5*fine.g),up*(.3+.4*broad)*(kind==49.?.75:1.));
+   base=mix(base,(site?vec3(.55,.545,.53):era==2?vec3(.31,.27,.222):vec3(.42,.4,.37))*(.45+.75*lum)*(.7+.5*fine.g),up*(.3+.4*broad)*(kind==49.?.75:1.));
    // Soot gathers around the crater, above openings and in streaks.
-   float reach=length((P-vec3(8.,37.,-3.))*vec3(1.,.72,1.)),soot=smoothstep(34.,9.,reach+17.*(vnoise(P.xz*.13+P.y*.09)-.45)+6.*(broad-.5));
+   float reach=site?length((P-vec3(8.,37.,-3.))*vec3(1.,.72,1.)):era==1?13.+length(P.xz-vec2(0.,1.)):34.,soot=smoothstep(34.,9.,reach+17.*(vnoise(P.xz*.13+P.y*.09)-.45)+6.*(broad-.5));
    soot=max(soot,.6*smoothstep(.62,1.,vnoise(vec2((P.x-P.z)*.13,P.y*.06+3.))*.7+.5*vnoise(q*.33))*smoothstep(52.,22.,reach));
    base*=mix(vec3(1.),vec3(.14,.125,.115),soot*(kind==50.&&col.r>.2?.72:.86));
    vec3 g1=microNormal(vec3(q*.41,5.)).xyz*2.-1.,g2=microNormal(vec3(q*.23,0.)).xyz*2.-1.,g3=microNormal(vec3(q*1.3,5.)).xyz*2.-1.;
@@ -286,6 +386,13 @@ if(kind==15.&&site){vec3 w=water(v);if(day)w*=vec3(1.01,.955,.9);result=vec4(aer
    n=normalize(ng+tx*bump.x-ty*bump.y);
    rough=clamp(mix(mat.y,.94,max(torn,up)),.3,.96);
    if(col.r<.12){metal=.2;rough=.45;}else if(col.r>.36)base=mix(vec3(dot(base,vec3(.33))),base,.55)*(day?vec3(.95,.99,1.05):vec3(1.,.97,.9)); // ash grey
+   if(era==2&&!site&&zone==0){
+     // Since 1990 a binder against dust has been sprayed over the ruins. It dried to a rust-red crust, thinner on the undersides.
+     float coat=smoothstep(.3,.62,.55*vnoise(P.xz*.31+P.y*.2)+.3*broad+.34*ng.y+.16),drip=smoothstep(.55,.8,vnoise(vec2((P.x-P.z)*2.3,P.y*.35)));
+     vec3 crust=mix(vec3(.225,.105,.066),vec3(.25,.165,.095),vnoise(P.zx*.23+9.))*(.3+1.05*lum)*(.6+.65*fine.g)*(.7+.6*broad);
+     crust=mix(crust,vec3(.15,.155,.125)*(.35+lum),.6*smoothstep(.62,.8,vnoise(P.xz*.19+P.y*.13+21.)));
+     base=mix(base*.62,crust,max(coat*.88,drip*.4));metal*=1.-coat;rough=mix(rough,.52+.3*fine.g,coat);
+   }
  }else if(kind==48.&&abs(ng.y)<.5){
    // Raw concrete sides of the wells, with board marks and run-off below the edge.
    vec2 q=vec2(P.x+P.z,P.y);vec3 poured=texture(albedo,vec3(q*.21,0.)).rgb;
@@ -299,19 +406,19 @@ if(kind==15.&&site){vec3 w=water(v);if(day)w*=vec3(1.01,.955,.9);result=vec4(aer
    float grout=smoothstep(.482-wide.x*.5,.492+wide.x*.5,max(e.x,e.y))*(1.-far*.8);
    float worn=texture(albedo,vec3(P.xz*.071,5.)).g,smear=texture(albedo,vec3(P.xz*vec2(.031,.17),7.)).r,fine=texture(albedo,vec3(P.xz*.9,1.)).g;
    base=mix(base,ng.y>.5?vec3(.33,.17,.105):base,frieze*step(.5,ng.y));
-   base*=(.8+.4*h)*(.78+.5*fine)*mix(.66,1.16,smoothstep(.1,.75,worn));
+   base*=(.93+.14*h)*(.8+.42*fine)*mix(.74,1.1,smoothstep(.1,.75,worn));
    base*=mix(1.,.8,smoothstep(.55,.25,smear));
    // Walked and driven lanes are polished and darker. Oil has soaked in near the machines.
-   float lane=exp(-sq((P.z-59.4+.8*(worn-.5))/1.5))+exp(-sq((P.z-97.2+.8*(worn-.5))/1.4)),oil=smoothstep(.63,.8,vnoise(P.xz*.33)*.62+vnoise(P.xz*1.3)*.24+.2*smear)*smoothstep(20.,9.,abs(P.z-78.5));
+   float lane=exp(-sq((P.z-59.4+.8*(worn-.5))/1.5))+exp(-sq((P.z-97.2+.8*(worn-.5))/1.4)),oil=smoothstep(.7,.77,vnoise(P.xz*1.1)*.58+vnoise(P.xz*4.3)*.26+.22*smear)*smoothstep(20.,9.,abs(P.z-78.5))*step(.45,vnoise(P.xz*.11+9.));
    float swapped=step(.965,hash(floor(id/3.)+hash(id*1.7)*.35+91.));
-   base*=1.-.2*lane*(.6+.7*smear)-.5*oil;base=mix(base,base*vec3(1.07,1.01,.93),swapped);
+   base*=1.-.2*lane*(.6+.7*smear);base*=mix(vec3(1.),vec3(.5,.43,.34),oil);base=mix(base,base*vec3(1.07,1.01,.93),swapped);
    base=mix(base,vec3(.13,.12,.105),grout*.75);
-   rough=mix(.2,.52,smoothstep(.2,.8,smear))+.16*(h-.5)+grout*.4-.07*lane-.1*oil;
+   rough=mix(.2,.52,smoothstep(.2,.8,smear))+.16*(h-.5)+grout*.4-.07*lane-.2*oil;
    n=normalize(ng+(1.-far)*(vec3(hash(id+7.)-.5,0.,hash(id+13.)-.5)*.022+vec3(sign(fract(g.x)-.5)*smoothstep(.46,.5,e.x),0.,sign(fract(g.y)-.5)*smoothstep(.46,.5,e.y))*.12));
    if(era>0){
     float dust=texture(albedo,vec3(P.xz*.11,1.)).r*.6+texture(albedo,vec3(P.xz*.023,5.)).r*.7,gone=step(.985-.05*dust,hash(id+41.));
     float cover=era==2?smoothstep(.2,.75,dust):.25;
-    base=mix(base,vec3(.21,.19,.15)*(.6+.8*fine),max(cover*.72,era==2?gone*(1.-far*.7):0.));rough=mix(rough,.85,max(cover*.8,gone));
+    base=mix(base,vec3(.3,.275,.23)*(.6+.8*fine),max(cover*.72,era==2?gone*(1.-far*.7):0.));rough=mix(rough,.85,max(cover*.8,gone));
    }
  }else if(kind>25.5){
    vec2 q=abs(ng.y)>.6?P.xz:vec2(P.x+P.z,P.y);
@@ -331,14 +438,17 @@ if(kind==15.&&site){vec3 w=water(v);if(day)w*=vec3(1.01,.955,.9);result=vec4(aer
      float seep=texture(albedo,vec3(face*vec2(.27,.062),7.)).r;
      float chips=texture(albedo,vec3(face*.592,5.)).r;
      vec2 edge=edgeDistance.zw-abs(edgeDistance.xy);
-     float runoff=1.-smoothstep(.0,1.25,edge.y);
+     // Dirt runs down in separate tongues of uneven length.
+     float tongue=vnoise(vec2(face.x*2.1,1.7))*.6+vnoise(vec2(face.x*6.7,4.1))*.4,runoff=(1.-smoothstep(0.,.25+1.9*tongue*tongue,edge.y))*smoothstep(.2,.7,tongue);
      float wash=texture(albedo,vec3(face*vec2(.594,.139),7.)).r;
      float erosion=era==2?smoothstep(.392,.537,.39*seep+.29*chips+.22*wash+.105*runoff+.019*panel):0.;
      float joint=max(seam.x,seam.y);
      base*=.582+grain*.422+.084*panel-.377*joint;
      if(kind==40.)base*=.72+.41*texture(albedo,vec3(face*.54+panel*.028,14.)).rgb;
-     base=mix(base,vec3(.49,.437,.335)*(.36+chips),erosion*.876);
+     base=mix(base,vec3(.47,.445,.4)*(.45+chips),erosion*.7);
      if(era==2){
+       // The cladding weathers to bare, pale concrete.
+       base=mix(base,vec3(dot(base,vec3(.33)))*vec3(1.02,1.,.96),.6)*1.3;
        base*=.642+.45*seep-.103*runoff;
        float exposed=smoothstep(.46,.511,wash*.4+chips*.39+seep*.3);
        base=mix(base,base*vec3(.67,.63,.576)*(.571+.89*chips),exposed);
@@ -350,16 +460,20 @@ if(kind==15.&&site){vec3 w=water(v);if(day)w*=vec3(1.01,.955,.9);result=vec4(aer
      // Bowed curtain glass. Pane edges pick up dust and reflected light.
      vec2 edge=edgeDistance.zw-abs(edgeDistance.xy);
      float seal=1.-smoothstep(.002,.104,min(edge.x,edge.y));
-     float h=hash(floor(vec2(dot(P,normalize(T))*.636,P.y*.539)));
-     vec3 bent=normalize(ng+.016*normalize(T)*edgeDistance.x+vec3(0.,.022*edgeDistance.y+.006*h,0.));
+     // Each pane has its own tilt and its own room behind, taken from the centre of the pane.
+     vec3 heart_=P-normalize(T)*edgeDistance.x-cross(ng,normalize(T))*edgeDistance.y;vec2 which=floor(vec2(dot(heart_,vec3(1.7,0.,1.3)),heart_.y*2.)+.13);float h=hash(which);
+     vec3 bent=normalize(ng+.03*(h-.5)*vec3(1.,.8,1.)+.016*normalize(T)*edgeDistance.x+vec3(0.,.022*edgeDistance.y+.006*h,0.));
      vec3 ray=reflect(-v,bent);
      float grazing=pow(1.-sat(dot(ng,v)),4.);
      vec3 reflection=min(vec3(2.2),sky(ray));
      float trees=.058+.13*texture(albedo,vec3(vec2(dot(ray,normalize(T))*3.3,ray.y*2.3),10.)).g;
      vec3 horizon=mix(vec3(.097,.129,.069),reflection,smoothstep(trees-.12,trees+.044,ray.y));
-     vec3 inside=mix(vec3(.014,.04,.057),vec3(.078,.125,.126),h);
+     // Behind the glass: a dim room with a paler ceiling, here and there a drawn net curtain.
+     float up=sat(.5+.5*edgeDistance.y/max(edgeDistance.w,.01)),net=step(.74,hash(which+3.));
+     vec3 inside=mix(vec3(.02,.026,.029),vec3(.062,.07,.069),h*.6+.4*up);
+     inside=mix(inside,vec3(.2,.195,.18)*(.8+.2*sin(dot(P,normalize(T))*47.)/(1.+fwidth(P.x+P.z)*30.)),net*.55);
      if(!day&&era!=2)inside+=vec3(.46,.265,.124)*(.21+h);
-     vec3 front=inside*(.78+.48*dirt)+horizon*(.072+.28*grazing+.041*h);
+     vec3 front=inside*(.78+.48*dirt)+horizon*(.15+.62*grazing+.06*h);
      result=vec4(front*(era==2?.32:.91)+.03*seal,1.);return;
    }else if(kind==43.){
      // Sun-bleached paint, small chips and larger patches of oxidation.
@@ -386,10 +500,11 @@ if(kind==15.&&site){vec3 w=water(v);if(day)w*=vec3(1.01,.955,.9);result=vec4(aer
      vec2 st=mat2(.872493,.488627,-.488627,.872493)*P.xz;
      vec3 at=vec3(st*(deck?.542:.268),deck?13.:6.);
      vec3 surfaceColour=texture(albedo,at).rgb;
-     vec3 scale=texture(albedo,vec3(st*.621,4.)).rgb;
-     float deposit=texture(albedo,vec3(st*.117,5.)).g;
+     // On asphalt the scan of streaked paint reads as smears, noise of equal reach in x and z does not.
+     vec3 scale=deck?texture(albedo,vec3(st*.621,4.)).rgb:vec3(.16+.36*(vnoise(P.xz*1.9)*.5+vnoise(mat2(.8,.6,-.6,.8)*P.xz*5.3)*.32+vnoise(P.zx*13.)*.18));
+     float deposit=deck||!site?texture(albedo,vec3(st*.117,5.)).g:.12+.62*(vnoise(P.xz*.19)*.6+vnoise(P.xz*.71)*.4);
      float age=era==2?1.:0.;
-     float wet=age*smoothstep(.486,.538,deposit*.56+dirt*.44);
+     float wet=age*smoothstep(deck?.478:.51,deck?.56:.69,deposit*.56+dirt*.4+(deck?.035:.12)*(vnoise(P.xz*2.9)*.7+vnoise(P.xz*9.)*.3));
      vec2 panel=st*vec2(.928,.465);
      vec2 edge=abs(fract(panel)-.5)/max(fwidth(panel),vec2(.0014));
      float seam=deck?1.-smoothstep(.15,1.3,min(edge.x,edge.y)):0.;
@@ -398,15 +513,15 @@ if(kind==15.&&site){vec3 w=water(v);if(day)w*=vec3(1.01,.955,.9);result=vec4(aer
      if(era==2){
        float oxide=smoothstep(.367,.628,deposit+.23*scale.r-.223*dirt);
        if(deck)base=mix(base,vec3(.384,.284,.184)*(.459+scale.r+.39*dirt),oxide*.87);
-       float mulch=1.-smoothstep(.576,.662,dirt*.9+deposit*.34+scale.r*.27);
-       base=mix(base,vec3(.48,.53,.22)*texture(albedo,vec3(st*.564,16.)).rgb,mulch);
+       float mulch=1.-smoothstep(deck?.576:.5,deck?.662:.665,dirt*.9+deposit*.34+scale.r*.27+(deck?0.:.12*(vnoise(P.xz*7.)-.5)));
+       vec3 mat_=texture(albedo,vec3(st*.564,16.)).rgb;base=mix(base,deck?vec3(.48,.53,.22)*mat_:vec3(.56,.55,.4)*(.45+.9*mat_),mulch*(deck?1.:.75));
        wet*=1.-mulch;
      }
      vec2 g=microNormal(at).rg-.5;
-     n=normalize(ng+vec3(g.x,0.,g.y)*(.45+age*.583)*(1.-.96*wet));
+     n=normalize(ng+vec3(g.x,0.,g.y)*(.45+age*.583)*(1.-.96*wet)/(1.+(deck?0.:7.*fwidth(at.x)*3.)));
      float fine=texture(albedo,vec3(st*1.327,5.)).g;
-     base*=.739+.66*fine-wet*.393;
-     rough=mix(rough+.214*age,.116,wet);
+     base*=.739+.66*fine-wet*(deck?.393:.24);
+     rough=mix(rough+.214*age,deck?.116:.34,wet);
    }else if(kind==42.){
      float thread=.51+.49*sin(dot(P,normalize(T))*566.)*sin(P.y*541.);
      base*=.65+.493*dirt+.13*thread/(1.+319.*fwidth(P.y));
@@ -420,7 +535,7 @@ if(kind==15.&&site){vec3 w=water(v);if(day)w*=vec3(1.01,.955,.9);result=vec4(aer
      base*=(.6+.17*hue+.19*uv.y+.052*vein)*(.68+1.07*twig.g);
      n=normalize(ng+vec3(.03,.54,.09));
    }else if(kind==37.){
-     vec2 slab=P.xz*1.333;
+     vec2 slab=P.xz*2.04;
      vec2 gap=abs(fract(slab)-.5);
      float seam=smoothstep(.479,.494,max(gap.x,gap.y));
      vec3 at=vec3(P.xz*.34,14.);
@@ -428,8 +543,21 @@ if(kind==15.&&site){vec3 w=water(v);if(day)w*=vec3(1.01,.955,.9);result=vec4(aer
      float tone=fract(sin(dot(floor(slab),vec2(12.9898,78.233)))*43758.5453);
      vec3 finish=texture(albedo,at).rgb;
      vec2 grain=microNormal(at).rg*2.-1.;
-     base=mix(vec3(.5,.51,.52),vec3(.62,.62,.61),tone*(era==2?.35:.6));
+     // Batches of slabs differ, lighter strips divide the squares.
+     float bandx=max(step(8.5,mod(floor(slab.x),9.)),step(8.5,mod(floor(slab.y),9.)));
+     base=mix(vec3(.4,.41,.42),vec3(.63,.62,.6),tone*(era==2?.4:.3)+.08);if(era!=2)base=mix(base,vec3(.66,.655,.64),bandx*.7);
      base*=.23+.96*finish+.23*dirt;
+     // Worn paths, dried puddle rims and drip marks run across the joints.
+     float worn=vnoise(P.xz*.11)*.6+vnoise(P.xz*.43)*.4,rim=smoothstep(.05,0.,abs(vnoise(P.xz*.62+9.)-.6));
+     base*=.86+.26*worn-.09*rim*vnoise(P.xz*2.7);base=mix(base,vec3(dot(base,vec3(.33))),.5);
+     if(era!=2){
+      // Slabs that were taken up and laid again, corners that broke off, cracks and dark drips along the walking lines.
+      vec2 id=floor(slab);float odd=hash(id+3.),patch_=smoothstep(.62,.66,vnoise(floor(slab/vec2(3.,2.))*.73+5.));
+      base*=odd>.965?1.13:odd<.03?.84:odd<.08?.93:1.;base=mix(base,base*vec3(1.05,1.01,.96),patch_*.6);
+      vec2 f=fract(slab)-.5;float corner=step(.72+.2*hash(id+8.),abs(f.x)+abs(f.y))*step(.86,hash(id+13.));base*=1.-.35*corner;
+      float near_=1./(1.+fwidth(slab.x)*30.),crack=abs(f.x*.6+f.y*(hash(id+17.)-.5)*1.6+.07*(vnoise(slab*4.1)-.5));base*=1.-.6*near_*step(.955,hash(id+21.))*smoothstep(.014,.004,crack);
+      float spots=smoothstep(.74,.8,vnoise(P.xz*7.3))*smoothstep(.5,.66,vnoise(P.xz*.37+3.));base*=1.-.32*spots*near_;
+     }
      base*=1.-.43*seam/(1.+fwidth(slab.x)*42.);
      n=normalize(ng+vec3(grain.x,0.,grain.y)*.24+.02*vec3(tone-.5,0.,fract(tone*7.3)-.5));
      rough=clamp(.67+.29*(finish.g-.47)+.31*seam,.49,.89);
@@ -452,28 +580,54 @@ if(kind==15.&&site){vec3 w=water(v);if(day)w*=vec3(1.01,.955,.9);result=vec4(aer
      vec3 alb=texture(albedo,vec3(q*.304,15.)).rgb;
      float streak=texture(albedo,vec3(q*vec2(.376,.074),7.)).g;
      float waterline=1.-smoothstep(.01,.48,fract(q.y/3.05));
+     if(era==2){
+       // Water leaves the sills in separate tongues. No two are equally long.
+       float f=floor(q.y/3.05),below=.77-(q.y-f*3.05),k=vnoise(vec2(q.x*1.9,f*7.))*.6+vnoise(vec2(q.x*7.7,f*3.+.5))*.4;
+       waterline=smoothstep(-.02,.03,below)*(1.-smoothstep(.04,.12+1.7*k*k,below))*smoothstep(.36,.66,k);
+     }
      float loss=smoothstep(.42,.76,streak*.78+dirt*.33+waterline*.16);
      float rib=cos(q.x*38.88)*smoothstep(18.14,18.32,P.y)/(1.+33.*fwidth(q.x));
      base*=.436+.66*alb+.116*dirt-.26*joint+.118*rib;
-     base*=.83+.17*smoothstep(-.01,.48,fract(P.y/3.05));
+     base*=.94+.06*smoothstep(-.01,.3,fract(P.y/3.05));
      if(era==2){
        float peak=texture(albedo,vec3(q*vec2(.53,.084),5.)).g;
        float runoff=smoothstep(.32,.68,peak*.46+dirt*.34+waterline*.32);
-       base=mix(base,base*vec3(.282,.263,.229),min(1.,loss*.64+runoff*.56));
+       base=mix(base,base*vec3(.42,.4,.36),min(1.,(loss*.64+runoff*.56)*mix(.3,1.15,hash(floor(q/vec2(3.2,3.05))+4.))));
      }
      vec2 grain=microNormal(vec3(q*.304,15.)).rg-.5;
      n=normalize(ng+(T*grain.x+cross(ng,T)*grain.y)*.68);
    }else if(kind==36.){
      float var=hash(floor(vec2(dot(P,T)*.858,P.y/3.05)));
      vec3 incident=reflect(-v,ng);
-     incident.y+=.013*(dirt-.42);
-     vec3 tint=min(vec3(1.64),sky(incident));
+     incident.y+=.013*(dirt-.42);incident+=T*(var-.5)*.05;
+     vec3 tint=min(vec3(1.64),sky(incident));tint=mix(tint,vec3(dot(tint,vec3(.33))),.45);
      float grazing=pow(1.-sat(dot(v,ng)),4.);
-     float shade=(.026+var*.049+.26*grazing)*(.24+dirt);
+     float shade=(.09+var*.02+.55*grazing)*(.72+dirt*.3);
      vec3 rgb=vec3(.017,.026,.031)+tint*shade;
-     if(era==2)rgb*=.18+.78*var;
-     else rgb*=.79+.38*smoothstep(.0,.6,fract(P.y/3.05));
-     if(!day&&era!=2&&var>.48)rgb+=vec3(.39,.235,.107);
+     if(era==2){
+       // Most panes are gone. What is left stands as splinters in the lower corners.
+       vec2 c=vec2(fract(dot(P,T)*.858),fract(P.y/3.05));
+       float gone=step(.24,var),splinter=step(c.y,.05+.3*pow(abs(c.x-.5)*2.,3.)*vnoise(vec2(c.x*9.+var*50.,var*7.))+.1*vnoise(vec2(c.x*21.,var*90.)));
+       rgb=mix(rgb*(.35+.5*var),vec3(.012,.013,.013)+tint*.01,gone*(1.-splinter));
+     }else{
+       // Behind the glass a dim room; pale net curtains hang in some bays.
+       float net=step(.52,hash(vec2(floor(dot(P,T)*.429),7.)))*(.75+.25*sin(dot(P,T)*38.)/(1.+fwidth(dot(P,T))*24.));
+       rgb=mix(rgb,vec3(.2,.195,.18)*(.6+.5*dirt),net*.17*(1.-grazing));rgb*=.79+.38*smoothstep(.0,.6,fract(P.y/3.05));
+     }
+     if(era!=2&&site){
+       // Inside: panelled hall with columns, armchairs, tubs and lamps, moving with the view.
+       float a0=dot(P,T),h=mod(P.y,3.05),vn=max(.16,dot(v,ng)),back=5.2/vn,vert=v.y<0.?(2.84-h)/max(-v.y,.002):h/max(v.y,.002),t=min(back,vert);
+       float U=a0-dot(v,T)*t,Y=h-v.y*t,D=vn*t,soft=1./(1.+fwidth(U)*3.);vec3 room;
+       if(vert<back)room=v.y<0.?vec3(.4,.39,.36)+vec3(1.9,1.7,1.3)*smoothstep(.3,.24,length(vec2(fract(U/2.9)-.5,fract(D/2.1)-.5)*vec2(2.9,2.1)))*soft:mix(vec3(.23,.21,.18),vec3(.31,.29,.25),step(.5,fract(floor(U/.6)*.5+floor(D/.6)*.5)*1.));
+       else{room=mix(vec3(.3,.2,.12),vec3(.36,.25,.15),hash(vec2(floor(U/.42),4.)))*(.8+.2*step(.04,fract(U/.42)));if(Y>1.9)room=vec3(.42,.39,.32);float p0=abs(fract(U/4.7)-.5)*4.7;if(p0<.62&&abs(Y-1.62)<.42)room=p0<.55&&abs(Y-1.62)<.35?mix(vec3(.25,.35,.4),vec3(.5,.42,.25),vnoise(vec2(U*3.,Y*4.))):vec3(.4,.3,.14);}
+       float N=a0-dot(v,T)*2.3/vn,V=h-v.y*2.3/vn,c0=abs(fract(N/5.9)-.5)*5.9;if(c0<.2&&V>0.&&V<2.84)room=vec3(.46,.44,.4)*(.75+.25*cos(c0*7.));
+       N=a0-dot(v,T)*1.2/vn;V=h-v.y*1.2/vn;float id0=floor(N/2.35),r0=hash(vec2(id0,floor(P.y/3.05)+2.)),x0=(fract(N/2.35)-.5)*2.35;
+       if(r0<.4){if(V>0.&&abs(x0)<.43&&V<(abs(x0)>.31?.62:.86))room=mix(vec3(.38,.12,.09),vec3(.15,.25,.3),step(.2,r0))*(abs(x0)>.31?.7:V<.42?1.1:.85);}
+       else if(r0<.72){if(V>0.&&V<.36&&abs(x0)<.2)room=vec3(.33,.16,.1);else if(V>.3&&V<1.75&&length(vec2(x0,(V-1.05)*.62))<.24+.26*vnoise(vec2(x0*9.+id0,V*8.)))room=vec3(.09,.19,.06)*(.6+vnoise(vec2(x0*23.,V*21.)));}
+       room*=1.05/(1.+.1*D);float net=step(.5,hash(vec2(floor(a0*.429),7.))),hem=sin(a0*38.)/(1.+fwidth(a0)*24.);
+       if(net>.5)room=mix(room,vec3(.6,.58,.53)*(.8+.2*hem),.5);
+       rgb=day?mix(room*vec3(.27,.285,.28),tint,.09+.6*grazing):room*vec3(1.05,.78,.48)*(var>.3?.95:.16);
+     }else if(!day&&era!=2&&var>.48)rgb+=vec3(.39,.235,.107);
      result=vec4(rgb,1.);return;
    }else if(kind==34.){
      float pane=hash(floor(q*vec2(.917,.32)));
@@ -577,21 +731,48 @@ if(kind==15.&&site){vec3 w=water(v);if(day)w*=vec3(1.01,.955,.9);result=vec4(aer
      vec3 wood=texture(albedo,vec3(q*mat.w,17.)).rgb;
      base*=wood*1.62;
      n=normalize(ng+vec3(.028,0.,.014)*(wood.g-.46));
-     rough=clamp(rough+.38*(wood.g-.44),.22,.73);
+     rough=clamp(rough+.38*(wood.g-.44)+.14+.16*(vnoise(P.xz*1.3)-.4),.36,.78);
    }else if(kind==27.){
-     float band=sin(67.*q.y+7.1*texture(albedo,vec3(q*vec2(.12,.71),3.)).r);
-     float grain=texture(albedo,vec3(q*vec2(.146,1.24),4.)).r;
-     base*=.76+.072*band+.77*grain;
+     // Sawn veneer: drawn-out cathedral figure, fine pores along the grain.
+     // The grain follows the longer side of a board.
+     vec2 g=(edgeDistance.w>edgeDistance.z*1.25?q.yx:q)/max(mat.w,.05);float w1=1./(1.+fwidth(g.y)*70.),w2=1./(1.+fwidth(g.y)*420.);
+     float figure=vnoise(vec2(g.x*.9,g.y*7.))*7.+g.y*9.+1.6*vnoise(vec2(g.x*2.3,g.y*21.)),ring=abs(fract(figure)-.5)*2.;
+     float pore=vnoise(vec2(g.x*7.,g.y*330.)),streak=vnoise(vec2(g.x*2.1,g.y*62.));
+     base*=1.02+.2*(ring-.5)*w1+.24*(streak-.5)*w1+.3*(pore-.5)*w2+.12*(vnoise(g*1.3)-.5);
+     rough=clamp(rough+.12*(pore-.5)*w2,.12,.95);
+     if(era==2&&zone==3){
+       // Grey, lifted fibres where the varnish is gone.
+       float gone=smoothstep(.3,.62,vnoise(vec2(g.x*1.1,g.y*3.7)+3.)*.65+.35*streak);
+       base=mix(base*.62,vec3(.235,.215,.19)*(.62+.5*streak+.35*(pore-.5)*w2),.72*gone);rough=mix(rough,.9,.7);
+     }
    }else if(kind==28.){
      vec2 f=sin(926.*q)/(1.+sq2(fwidth(q)*420.));
-     base*=.86+.094*f.x+.116*f.y+(era==2?.34:.1)*dirt;
-     rough=.82;
+     base*=.88+.06*f.x+.07*f.y+(era==2?.3:.06)*dirt;
+     // Soft creases in the cloth.
+     vec2 c=(q/max(mat.w,.05))*vec2(3.1,4.3);float c0=vnoise(c)+.4*vnoise(c*2.7),cx=vnoise(c+vec2(.12,0.))+.4*vnoise((c+vec2(.12,0.))*2.7),cy=vnoise(c+vec2(0.,.12))+.4*vnoise((c+vec2(0.,.12))*2.7);
+     n=normalize(ng-(normalize(T)*(cx-c0)+cross(ng,normalize(T))*(cy-c0))*.42);
+     rough=.88;
    }else if(kind==29.){
-     vec2 f=q*vec2(4.2,2.87);
-     float leaf=abs(cos(f.x*6.28)+sin(f.y*6.28));
-     base*=.692+.42*dirt+.057*smoothstep(.94,1.14,leaf);
+     // Printed paper: small sprigs in offset rows between fine stripes, lengths of 53 cm.
+     vec2 m=q/max(mat.w,.05),g=m/vec2(.105,.13);g.x+=.5*mod(floor(g.y),2.);vec2 f=fract(g)-.5;
+     float soft=max(fwidth(g.x),fwidth(g.y)),see=1./(1.+soft*soft*9.),a=atan(f.y,f.x),r=length(f);
+     float petal=smoothstep(.02+soft,-.02-soft,r-.15-.05*cos(5.*a+hash(floor(g))*2.)),heart=smoothstep(.02+soft,-.02,r-.05);
+     vec2 l=mat2(.77,.64,-.64,.77)*(vec2(abs(f.x),f.y)-vec2(.17,-.22));float leaf=smoothstep(.02+soft,-.02-soft,length(l*vec2(1.,2.7))-.12);
+     float line=smoothstep(.06,.02,abs(abs(fract(m.x/.0525)-.5)-.36))*see,seam=smoothstep(.006,.001,abs(fract(m.x/.53)-.5)*.53);
+     vec3 paper=base*(.9+.13*dirt);
+     base=mix(paper,paper*vec3(.86,.72,.64),petal*see*.8);base=mix(base,paper*vec3(.72,.8,.66),leaf*see*.7);base=mix(base,paper*1.12,heart*see);
+     base*=1.-.06*line-.12*seam;rough=.8;
+     if(era==2){
+       // Damp paper lets go in long strips, first at the seams and under the ceiling.
+       float strip=floor(m.x/.53),side=abs(fract(m.x/.53)-.5),h=P.y;
+       float loss=vnoise(vec2(m.x*1.9,m.y*.55)+hash(vec2(strip,3.))*9.)*.55+vnoise(vec2(m.x*6.,m.y*2.3))*.25+vnoise(m*21.)*.1+.12*smoothstep(1.6,2.8,h)+.09*smoothstep(.36,.5,side)+.14*(hash(vec2(strip*3.7,3.))-.5);
+       float w=fwidth(loss)+.004,off=smoothstep(.56-w,.56+w,loss),lip=smoothstep(.525,.56,loss)*(1.-off);
+       float wet=texture(albedo,vec3(q*vec2(.19,.1),5.)).g;
+       base=mix(vec3(dot(base,vec3(.33))),base,.62)*vec3(1.02,1.,.93);base=mix(base,base*vec3(.8,.69,.52),smoothstep(.45,.8,wet+.2*(vnoise(m*.7)-.3)));
+       base*=.8+.35*lip;base=mix(base,vec3(.4,.375,.33)*(.65+.6*wet)*(1.-.4*smoothstep(.64,.56,loss)),off);rough=.92;
+     }
    }
-   if(era==2&&kind<31.){
+   if(era==2&&kind<31.&&kind!=27.&&kind!=29.){
       float mold=smoothstep(.45,.68,texture(albedo,vec3(q*.25,7.)).r+.32*(1.-dirt));
       base=mix(base,vec3(.205,.196,.165)*(.26+dirt),.71*mold);
       rough+=.16;
@@ -611,6 +792,16 @@ if(kind==15.&&site){vec3 w=water(v);if(day)w*=vec3(1.01,.955,.9);result=vec4(aer
    rough=clamp(rough+.5*(microRough(q).r-.56),.18,.98);
    if(kind==21.||kind==23.){
     float wet=smoothstep(.37,.58,damp)*smoothstep(.31,.62,dirt);
+    if(zone==1&&era==0){
+      // Grey floor paint in the running plant: scuffed lanes, swept, waxed.
+      float scuff=vnoise(P.xz*vec2(1.3,5.))*.5+vnoise(P.xz*vec2(9.,3.))*.5;
+      base=col.rgb*(.86+.16*damp)*(.9+.2*scuff);rough=.33+.16*scuff+.1*dirt;n=normalize(mix(n,ng,.88));wet=0.;
+    }
+    // Pale concrete slabs in the town; only the older ones hold damp patches.
+    if(site&&zone==2){base=mix(base,vec3(dot(base,vec3(.34)))*vec3(1.03,1.,.95),era==2?.45:.72)*(era==2?1.:1.12);wet*=era==2?.5:.12;
+     // Traffic, rain and repairs: broad darker lanes, fresh slabs in odd rectangles, small spots.
+     vec2 cell=floor(P.xz/vec2(3.2,2.4)+vec2(0.,.5*floor(P.x/3.2)));float odd=hash(cell);float tone=.80+.36*(vnoise(P.xz*.11)*.55+vnoise(P.xz*.47)*.3+vnoise(P.xz*2.3)*.15);
+     base*=tone*(odd>.93?1.13:odd<.05?.87:1.)*(1.-.13*smoothstep(.6,.95,vnoise(P.xz*3.7)*.6+vnoise(P.xz*13.)*.4));}
     base*=1.-.44*wet;
     rough=mix(rough,.143,wet);
     n=normalize(mix(n,ng,.75*wet));
@@ -624,7 +815,69 @@ if(kind==15.&&site){vec3 w=water(v);if(day)w*=vec3(1.01,.955,.9);result=vec4(aer
  }else if(kind>12.5){
    vec2 surf=abs(ng.y)>.6?P.xz:vec2(P.x+P.z,P.y);
    float patina=texture(albedo,vec3(surf*.04,0.)).r;
-   if(kind>18.5){
+   // Rain has drawn dirt down the light panels, most of it from ledges, joints and window corners.
+  if(kind==0.&&site&&abs(ng.y)<.25){
+    float u=abs(ng.x)>.64?P.z:P.x,run=vnoise(vec2(u*2.3,P.y*.09))*.6+vnoise(vec2(u*7.7+3.,P.y*.21))*.4,patch_=vnoise(vec2(u*.17,P.y*.13)+4.);
+    float panel=hash(floor(vec2(u/3.,P.y/1.5)));vec2 g=abs(fract(vec2(u/3.,P.y/1.5))-.5);float seam=smoothstep(.492-fwidth(u)*.25,.498,max(g.x,g.y))*sat(1.-fwidth(u)*4.);
+    base*=(.95+.08*panel)*(1.-.22*seam);
+    base=mix(base,base*vec3(.66,.61,.53),smoothstep(.5,.82,run+.3*(patch_-.5))*.75);
+    base*=1.-.2*smoothstep(3.2,.1,P.y);
+  }
+  if(kind==19.&&site&&abs(ng.y)<.25){
+     // Prefabricated housing. Windows line up over all storeys and sit behind a reveal; what lies inside shifts with the view.
+     float halfw=edgeDistance.z,count=max(1.,floor(2.*halfw/3.2+.5)),W=2.*halfw/count,X=edgeDistance.x+halfw,h0=P.y-.32;
+     vec2 id=floor(vec2(X/W,h0/3.05)),c=vec2(X-(id.x+.5)*W,h0-id.y*3.05);
+     float s1=hash(vec2(id.x+3.,floor(halfw*13.)+floor(col.r*300.))),s2=hash(id+vec2(floor(halfw*7.),11.)),s3=hash(id.yx*1.7+floor(halfw*17.));
+     bool loggia=abs(halfw-1.65)<.02;
+     float turn=sign(dFdx(edgeDistance.x)*dFdx(dot(P,T))+dFdy(edgeDistance.x)*dFdy(dot(P,T))+1e-9),facing=max(.16,dot(v,ng));
+     vec2 slope=vec2(dot(v,normalize(T))*turn,v.y)/facing,px=fwidth(vec2(edgeDistance.x,P.y));float far=smoothstep(.05,.35,max(px.x,px.y));
+     float dirt=texture(albedo,vec3(edgeDistance.x*.11,P.y*.07,7.)).g,cast_=texture(albedo,vec3(vec2(edgeDistance.x,P.y)*.32,15.)).g;
+     vec2 e=vec2(W*.5-abs(c.x),min(c.y,3.05-c.y));float joint=max(smoothstep(.022+px.x,.008,e.x),smoothstep(.022+px.y,.008,e.y))/(1.+max(px.x,px.y)*14.);
+     vec3 wall=base*1.22*(.8+.16*dirt+.2*cast_)*(.965+.07*hash(id+vec2(halfw,5.)));
+     wall*=1.-.45*joint;wall*=.8+.2*smoothstep(0.,1.3,P.y);
+     float run=vnoise(vec2(edgeDistance.x*3.1+halfw,P.y*.23)+id.x)*smoothstep(.95,.1,c.y);wall*=1.-(era==2?.55:.13)*run;
+     if(era==2)wall=mix(wall*(.6+.5*dirt),vec3(.2,.19,.16),.45*smoothstep(.55,.85,vnoise(vec2(edgeDistance.x*.9,P.y*.35)+halfw)));
+     base=wall;rough=.84;metal=.02;n=normalize(ng+.12*(microNormal(vec3(vec2(edgeDistance.x,P.y)*.32,15.)).x-.5)*normalize(T));
+     vec2 ww=loggia?vec2(1.55,.96):W>2.5?vec2(s1<.5?.82:s1<.8?1.1:.62,.8):vec2(min(.7,W*.35),.8),o=c-vec2(0.,loggia?1.72:1.6);
+     vec2 inside=ww-abs(o);float depth=loggia?1.05:.14;bool blank=W<1.35||h0<0.||(!loggia&&halfw<4.2&&halfw>2.4&&s1>.5);
+     if(!blank&&min(inside.x,inside.y)>0.){
+       vec2 q=o-slope*depth,rim=ww-abs(q);bool reveal=min(rim.x,rim.y)<0.;
+       float ao=.5+.5*smoothstep(0.,.35,min(inside.x,inside.y));
+       if(loggia){
+         bool glazed=s2<.3;
+         base=wall*(reveal?.62:.5)*ao;
+         vec2 w=q-vec2(s1<.5?-.45:.45,.0);
+         if(!reveal){vec2 g=abs(w)-vec2(.95,.78);if(max(g.x,g.y)<0.){base=mix(vec3(.05,.07,.085),vec3(.5,.49,.45),step(-.06,max(g.x,g.y)))*ao;if(abs(w.x-.25)<.035)base=vec3(.45,.44,.41)*ao;}}
+         // Washing on the line, boxes and skis; every flat keeps its balcony differently.
+         vec2 l=o-slope*.3;float item=floor((l.x+ww.x)/.38),k=hash(vec2(item,id.y*7.+id.x+s2*50.)),drop=.35+.5*k;
+         if(era!=2&&s3>.6&&k>.35&&l.y<ww.y-.12&&l.y>ww.y-.12-drop&&fract((l.x+ww.x)/.38)>.1&&abs(l.x)<ww.x-.1)base=(k>.8?vec3(.62,.2,.16):k>.62?vec3(.28,.4,.56):vec3(.76,.75,.71))*(.6+.4*ao);
+         if(glazed&&era!=2){float bar=step(.33,abs(fract(o.x/.62)-.5)*.72)+step(ww.y-.07,abs(o.y));vec3 refl=vec3(.24,.32,.38);base=bar>.5?vec3(.56,.55,.5):mix(base*.6,refl,.4);rough=.2;}
+       }else{
+         if(reveal)base=wall*.62;
+         else{
+           float bars=min(rim.x,rim.y);float wing=s1*7.-floor(s1*7.)>.5?1.:-1.,post_=ww.x>.9?ww.x*.33:.13,m1=ww.x>.9?abs(abs(q.x)-post_):abs(q.x*wing-post_),vent=abs(q.y-.36)+step(q.x*wing,post_)*9.;
+           float frame=max(max(smoothstep(.075+px.x,.065-px.x,bars),smoothstep(.04+px.x,.03-px.x,m1)),smoothstep(.034+px.y,.026-px.y,vent));
+           bool open_=era==2&&s2>.38;if(era==2&&s3>.7)frame*=step(.03,bars);
+           vec2 d=q-slope*.16;float r=hash(id*3.+7.),drape=smoothstep(ww.x*(.35+.6*r),ww.x*(.35+.6*r)+.05,abs(d.x)),fold=.8+.2*sin(d.x*44.+r*9.);
+           vec3 room=mix(vec3(.035,.04,.045),vec3(.12,.1,.08),.5*r*smoothstep(-1.,1.,o.y));
+           vec3 cloth=(r<.55?vec3(.62,.61,.57):r<.7?vec3(.5,.36,.2):r<.85?vec3(.3,.4,.36):vec3(.52,.24,.2))*fold;
+           float tulle=s2>.45?.55:.12;
+           if(era!=2){room=mix(room,vec3(.55,.55,.53)*fold,tulle);room=mix(room,cloth*.75,drape*step(.18,r));if(s3>.8&&q.y<-ww.y+.32&&abs(fract(q.x*3.)-.5)<.3)room=mix(room,vec3(.09,.17,.06),.8*step(vnoise(q*31.),.62));}
+           if(!day&&era!=2&&s2>.84){vec3 bulb=s1<.5?vec3(1.,.72,.38):vec3(1.,.82,.55);room+=bulb*.5;lampLit=bulb*(.35+1.1*exp(-3.*dot(d-vec2(0.,.2),d-vec2(0.,.2))))*mix(1.,.55*fold,.6*tulle)*(.45+.6*r)*(1.-frame);}
+           vec3 glass=mix(room,vec3(.3,.38,.44),.3+.5*pow(1.-facing,3.));
+           if(open_)glass=vec3(.018,.019,.02);
+           base=mix(glass*(open_?1.:.92),era==2?vec3(.4,.37,.31)*(.6+.6*dirt):vec3(.66,.65,.6),frame);
+           rough=mix(open_?.9:.07,.6,frame);metal=0.;n=mix(ng,normalize(ng+.018*(vec3(s2,s3,s1)-.5)),1.-frame);
+         }
+       }
+       base=mix(base,loggia?wall*.42:mix(wall*.55,vec3(.22,.25,.27),.6),far*.35);
+     }else if(!blank&&!loggia){
+       // Sheet metal sill and its shadow.
+       vec2 s=abs(o-vec2(0.,-ww.y-.03))-vec2(ww.x+.06,.03);if(max(s.x,s.y)<0.)base=vec3(.5,.51,.5)*(era==2?.6:1.);
+       else if(o.y<-ww.y-.06&&o.y>-ww.y-.14&&abs(o.x)<ww.x+.05)base*=.72;
+     }
+     if(loggia&&(h0<3.05&&c.y<.76||h0<0.))base=wall*.92;
+   }else if(kind>18.5){
      // Prefabricated panels, reveals and curtain walls in Prypjat.
      float along=dot(P,T);
      vec2 id=vec2(along/(kind>19.5?1.55:3.18),(P.y-.18)/3.05);
@@ -646,7 +899,23 @@ if(kind==15.&&site){vec3 w=water(v);if(day)w*=vec3(1.01,.955,.9);result=vec4(aer
        windowColor*=.71+.29*patina;
        if(era==2&&shade>.54)windowColor*=.22;
        float bar=step(pane,frame-.032)*smoothstep(.007,.023,edge.x)*smoothstep(.006,.017,abs(fract(id.y)-.666));
-       if(!day&&era!=2&&shade>.67)windowColor=vec3(1.26,.903,.472);
+       if(kind>19.5&&era!=2){
+         // Behind the shop fronts lie rooms with lamps, shelves and curtains, which shift with the view.
+         float h=mod(P.y-.18,3.05),level=floor((P.y-.18)/3.05),vn=max(.16,dot(v,ng)),back=4.6/vn,vert=v.y<0.?(2.82-h)/max(-v.y,.002):h/max(v.y,.002),t=min(back,vert);
+         float U=along-dot(v,T)*t,Y=h-v.y*t,D=vn*t,soft=1./(1.+fwidth(U)*3.);vec3 room;
+         if(vert<back)room=v.y<0.?vec3(.33,.32,.3)+vec3(1.5,1.45,1.3)*step(abs(fract(U/2.6)-.5),.07)*step(fract(D/1.6),.74)*soft:vec3(.17,.15,.12)*(.8+.3*step(.5,fract(U*.5)));
+         else{
+           room=mix(vec3(.4,.37,.3),vec3(.27,.33,.32),step(.5,hash(vec2(floor(U/9.3),level))))*(.75+.12*Y);
+           if(Y<2.05&&hash(vec2(floor(U/3.1),level+5.))>.35){vec2 g=vec2(U*3.7,Y*2.45);float item=hash(floor(g)+level*7.);room=fract(g.y)<.1||fract(U/3.1)<.03?vec3(.22,.16,.1):item>.24&&fract(g.y)<.25+.7*item&&abs(fract(g.x)-.5)<.42?.62*mix(vec3(.55,.5,.42),vec3(hash(floor(g)+3.),hash(floor(g)+5.),hash(floor(g)+8.)),.2):vec3(.13,.1,.075);}
+         }
+         room*=1.15/(1.+.13*D);
+         // Displays right behind the glass downstairs, nets upstairs.
+         float N=along-dot(v,T)*.7/vn,V=h-v.y*.7/vn;vec2 stand=vec2(fract(N/1.55)-.5,V);float who=hash(vec2(floor(N/1.55),level+2.));
+         if(level<.5&&who>.45&&V<.35+1.2*who*step(abs(stand.x),.3)&&abs(stand.x)<.36&&V>0.)room=mix(vec3(.62,.58,.5),vec3(who,hash(vec2(who,3.)),hash(vec2(who,9.))),.2)*(.5+.2*V);
+         if(level>.5&&hash(vec2(floor(along/3.1),level))>.45)room=mix(room,vec3(.6,.59,.55)*(.72+.2*sin(along*37.)*soft),.62);
+         float fres=pow(1.-sat(dot(v,ng)),3.);windowColor=mix(room*vec3(.86,.95,.96),min(sky(reflect(-v,ng)),vec3(1.1)),.14+.62*fres);
+         if(!day)windowColor+=room*2.2*step(.4,shade);
+       }else if(!day&&era!=2&&shade>.67)windowColor=vec3(1.26,.903,.472);
        base=mix(base,mix(vec3(.544,.528,.479),windowColor,bar),mask);
        rough=mix(.82,.19,mask*bar);
        metal=mix(.035,.26,mask*bar);
@@ -688,6 +957,7 @@ if(kind==15.&&site){vec3 w=water(v);if(day)w*=vec3(1.01,.955,.9);result=vec4(aer
      float u=abs(ng.x)>.62?P.z:P.x;
      float fold=sin(u*13.1);
      bool fresh=era==2&&site&&zone==0&&base.g>.74; // the shelter arch was three years old in 2019
+     if(fresh){base*=vec3(.62,.7,.78);metal=.72;rough=.34;}
      base*=fresh?.93+.07*hash(floor(vec2(u/6.1,surf.y*.522)))+.05*patina:.74+.34*patina;
      base*=1.+.074*fold/(1.+22.*fwidth(u));
      base*=.87+.13*smoothstep(.006,.026,abs(fract(surf.y*.261)-.5));
@@ -697,6 +967,8 @@ if(kind==15.&&site){vec3 w=water(v);if(day)w*=vec3(1.01,.955,.9);result=vec4(aer
      float pane=1.-smoothstep(.447,.496,max(edge.x,edge.y));
      float light=hash(floor(id*vec2(.32,.5)));
      base=mix(vec3(.235),mix(base,vec3(.45,.56,.61),.32*hash(id)),pane)*(.83+.42*patina);
+     // The stainless skin of the new shelter is one even, light grey.
+     if(kind==13.&&era==2&&col.g>.72)base=col.rgb*(.93+.1*patina)*mix(.9,1.,pane);
      if(!day&&light>.77&&era!=2)base+=vec3(.64,.56,.36)*pane;
    }else{
      vec2 st=P.xz*vec2(.046,.18)+time*vec2(.007,.057);
@@ -710,12 +982,14 @@ if(kind==15.&&site){vec3 w=water(v);if(day)w*=vec3(1.01,.955,.9);result=vec4(aer
    const float lum[12]=float[12](.45,.19,.203,.646,.277,.56,.35,.46,.162,.228,.52,.537);
    float grain=dot(tex,vec3(.32,.55,.13))/lum[int(min(kind,11.))];
    // Before the accident paint and plaster are ten years old at most: no cracks, few stains.
-   bool sound=era==0&&(kind==3.||kind==7.);
+   bool sound=(era==0||era==1&&zone>1)&&(kind==3.||kind==7.);
    float strength=(kind==2.||kind==9.)?.31:kind==4.?.57:sound?.2:.77;
+   // The scan of the asphalt carries deep cracks. Six years after it was laid only hairlines are left.
+   float fresh=kind==6.&&era==0?smoothstep(.93,.72,dot(textureLod(albedo,coord,2.6).rgb,vec3(.32,.55,.13))/lum[6]):0.;grain=mix(grain,.86+.1*grain,.93*fresh);
    base*=mix(1.,clamp(grain,.16,1.75),strength);
    vec3 map=microNormal(coord).xyz*2.-1.;
    vec3 t=normalize(T),bi=cross(ng,t);
-   n=normalize(ng+(t*map.x-bi*map.y)*((kind==1.||kind==9.)?.32:kind==2.?.21:sound?.16:.73));
+   n=normalize(ng+(t*map.x-bi*map.y)*((kind==1.||kind==9.)?.32:kind==2.?.21:sound?.16:.73)*(1.-.8*fresh));
    rough+=.45*(microRough(coord).r-.56);
    vec2 puv=abs(ng.y)>.6?P.xz:vec2(P.x+P.z,P.y);
    float dirt=texture(albedo,vec3(puv*.133,7.)).r;
@@ -724,7 +998,7 @@ if(kind==15.&&site){vec3 w=water(v);if(day)w*=vec3(1.01,.955,.9);result=vec4(aer
     float grime=texture(albedo,vec3(puv*.22,4.)).g;
     // A second, much larger pattern leaves clean areas and hides the repetition.
     float broad=texture(albedo,vec3(puv.yx*vec2(.031,.043)+.37,5.)).g,mask=(1.-smoothstep(.095,.33,grime))*smoothstep(.62,.3,broad+.16*(vnoise(puv*.7)-.5));
-    base=mix(base,vec3(.245,.171,.112)*(.45+dirt),mask*(era==2?.69:.36));
+    base=mix(base,vec3(.245,.171,.112)*(.45+dirt),mask*(era==2?.69:.36)*(!site&&zone==1&&ng.y>.8?.42:1.));
     rough+=mask*.25;
    }
  }
@@ -733,7 +1007,7 @@ if(kind==15.&&site){vec3 w=water(v);if(day)w*=vec3(1.01,.955,.9);result=vec4(aer
     float seam=abs(fract(u*.254)-.5);
     float ripple=sin(u*21.);
     base*=.88+.12*smoothstep(.001,.011,seam)+.058*ripple/(1.+fwidth(u)*18.);
-    base*=.85+.14*hash(floor(vec2(u*.254-.5,P.y*.121)));
+    base*=.94+.05*hash(floor(vec2(u*.254-.5,P.y*.121)));
   }
  if(site&&zone==0&&kind==12.&&P.y<-.07){
    // Canal lining: slab joints, run-off streaks, then algae and wet concrete above the water.
@@ -747,6 +1021,54 @@ if(kind==15.&&site){vec3 w=water(v);if(day)w*=vec3(1.01,.955,.9);result=vec4(aer
    float away=length(max(abs(P.xz-vec2(4.,-44.))-vec2(24.,9.),0.)),k=vnoise(P.xz*.21)*.6+vnoise(P.xz*.9)*.4,dust=smoothstep(1.,.15,away/34.+.75*(k-.35));
    base=mix(base,vec3(.47,.465,.45)*(.55+.6*vnoise(P.xz*6.)),dust*.86);rough=mix(rough,.95,dust);
  }
+ if(!site&&kind==8.&&era==0&&ng.y>.9){
+   // Terrazzo slabs of a building in use: marble chips, thin joints, faint traffic wear.
+   vec2 g=P.xz/.4,e=abs(fract(g)-.5),w=fwidth(g);float chip=vnoise(P.xz*170.),big=vnoise(P.xz*105.+7.),near=1./(1.+max(w.x,w.y)*30.);
+   float joint=smoothstep(.488-w.x,.495,max(e.x,e.y))/(1.+max(w.x,w.y)*18.),wear=vnoise(P.xz*.6)*.6+vnoise(P.xz*2.3)*.4;
+   base=col.rgb*(.9+.07*hash(floor(g)))*(.95+.1*wear);base*=1.+near*(.2*smoothstep(.6,.8,chip)-.24*smoothstep(.62,.82,big));base*=1.-.3*joint;
+   rough=.27+.14*wear+.3*joint;n=ng;
+ }
+ if(site&&zone==0&&era>0&&kind>=0.&&kind!=47.&&P.z>53.25&&P.z<103.71&&P.x>-124.&&P.x<626.&&P.y<31.5&&P.y>.5){
+   // Dust, soot and run-off in the turbine hall. Thickest beside Unit 4, everywhere after decades.
+   float hole=length(vec2(P.x-1.,(P.z-62.)*1.4)),near=smoothstep(95.,14.,hole),up=smoothstep(.45,.9,ng.y),old=era==2?1.:0.;
+   vec2 w=vec2(P.x+P.z,P.y);float broad=vnoise(P.xz*.23)*.5+vnoise(P.xz*.9)*.3+vnoise(P.xz*3.7)*.2,run=vnoise(vec2(w.x*1.3,w.y*.13))*.6+vnoise(vec2(w.x*5.1,w.y*.4))*.4;
+   float grit=dot(texture(albedo,vec3(P.xz*.47,5.)).rgb,vec3(.33))*1.1+dot(texture(albedo,vec3(P.zx*1.31+.3,5.)).rgb,vec3(.33))*.8;broad+=.35*(grit-.6);
+   vec3 lay=vec3(.27,.25,.215)*(.3+1.05*grit);
+   base=mix(base,vec3(dot(base,vec3(.33))),old*.38);
+   float film=up*sat(mix(.18,.5,old)+.75*near)*smoothstep(.62-.4*max(near,old*.75),.86-.25*near,broad+.12);
+   base=mix(base,lay,film*.93);
+   float streak=(1.-up)*max(old*.8,near*.8)*smoothstep(.36,.74,run);base*=mix(1.,.36,streak);
+   base*=1.-.6*near*smoothstep(12.,30.,P.y)*(era==1?1.:.6);
+   rough=mix(rough,.93,max(film,streak*.7));metal*=1.-.8*max(film,streak);
+ }
+ if(!site&&zone==0&&era>0&&kind>=0.&&kind<48.5&&P.y>-1.){
+   // Soot on everything around the shaft, settled dust on whatever faces up.
+   vec2 w=vec2(P.x+P.z,P.y);float k=vnoise(w*.35)*.6+vnoise(w*vec2(1.9,.8))*.4,close=smoothstep(36.,7.,length(P.xz-vec2(0.,1.)));
+   float soot=close*smoothstep(.12,.62,k+.22*smoothstep(4.,20.,P.y));
+   base=mix(base,vec3(dot(base,vec3(.33))),.45*close);base*=mix(1.,.17,soot*(era==1?.92:.72));
+   float lies=smoothstep(.5,.9,ng.y)*(.45+.55*vnoise(P.xz*1.7));base=mix(base,vec3(.35,.315,.265)*(.6+.7*vnoise(P.xz*7.)),lies*(era==1?.45:.85));
+   rough=mix(rough,.9,max(soot,lies)*.8);metal*=1.-.8*max(soot,lies);
+ }
+ if(era==2&&zone==3&&ng.y<-.93&&kind==7.){
+   // Whitewash on concrete slabs. It curls off in scales, and water has left brown rings.
+   vec2 q=P.xz,slab=q/vec2(6.,1.5),e=abs(fract(slab)-.5),w=fwidth(slab);
+   vec3 a=texture(albedo,vec3(q*.21,7.)).rgb,b=texture(albedo,vec3(q.yx*.83+.4,5.)).rgb;
+   float k=vnoise(q*.55+9.)*.5+vnoise(q*1.9)*.27+vnoise(q*6.3)*.15+vnoise(q*21.)*.08,px=fwidth(k);
+   float bare=smoothstep(.535-px,.55+px,k),lip=smoothstep(.505,.54,k)*(1.-bare);
+   float joint=max(smoothstep(.496-w.x,.4985,e.x),smoothstep(.484-w.y,.494,e.y))/(1.+max(w.x,w.y)*22.);
+   float r=vnoise(q*.31+31.)*.52+vnoise(q*1.1)*.26+vnoise(q*4.7)*.14+vnoise(q*17.)*.08,wet=smoothstep(.56,.7,r),ring=(smoothstep(.012,.0,abs(r-.585))*.4+smoothstep(.03,.0,abs(r-.62))*.25)*(.4+.6*vnoise(q*2.3+5.))+wet*.4;
+   vec3 wash=vec3(.52,.5,.44)*(.72+.6*a.g)*(1.-.3*lip),raw=vec3(.29,.275,.245)*(.5+1.2*b.g);
+   base=mix(wash,raw,bare);base=mix(base,base*vec3(.62,.45,.28),ring);base*=1.-.55*joint;
+   rough=.93;metal=0.;n=normalize(ng+vec3(b.r-.45,0.,b.g-.45)*.35);
+ }
+ if(era==2&&zone==3&&ng.y>.93&&P.y<.06&&kind>=0.&&kind!=15.&&kind!=25.&&kind!=6.&&kind!=19.&&(P.y>-.15||basin.w>.5&&P.y>basin.y-4.6)){
+   // Fallen plaster, dust and paper pulp trodden into an uneven crust, thickest away from the paths.
+   vec2 q=P.xz;float heap=vnoise(q*.29+2.)*.62+vnoise(q*1.27)*.26+vnoise(q*4.3)*.12;heap=.5+(heap-.5)*1.35;
+   vec3 a=texture(albedo,vec3(q*.47,5.)).rgb,b=texture(albedo,vec3(q.yx*1.31+.3,5.)).rgb;float grit=dot(a,vec3(.33))*1.15+dot(b,vec3(.33))*.75;
+   float need=kind==52.||kind==31.?.66:.56,cover=smoothstep(need-.05,need+.13,heap+.4*(grit-.6));
+   base=mix(base,mix(vec3(.335,.305,.26),vec3(.46,.44,.39),smoothstep(.55,.8,heap))*(.2+1.15*grit),cover*.9);
+   vec2 m=(microNormal(vec3(q*.47,5.)).xy+microNormal(vec3(q.yx*1.31+.3,5.)).yx)-1.;n=normalize(mix(n,normalize(ng+vec3(m.x,0.,m.y)*1.1),cover));rough=mix(rough,.95,cover);metal*=1.-cover;
+ }
  // Round highlights at small architectural edges in the near field.
  if((zone==3||site)&&kind>=0.&&kind<48.5&&kind!=38.&&distance(P,eye)<18.&&abs(ng.y)<.99){
    vec2 reach=edgeDistance.zw-abs(edgeDistance.xy);
@@ -755,6 +1077,11 @@ if(kind==15.&&site){vec3 w=water(v);if(day)w*=vec3(1.01,.955,.9);result=vec4(aer
    vec2 bevel=sign(edgeDistance.xy)*lip/(1.+aa*107.);
    n=normalize(n+.55*(T*bevel.x+cross(ng,T)*bevel.y));
    rough+=.046*length(bevel);
+ }
+ // Working plant: trolleys and boots darken the floors, shoulders and carts scrape the paint at knee height.
+ if(!site&&zone==1&&era!=2&&kind<48.5&&moved==0.){
+  if(ng.y>.9){float lane=smoothstep(.42,.72,vnoise(P.xz*.37)*.65+vnoise(P.xz*1.9)*.35),bend=vnoise(P.xz*.8)*1.4,a1=bend*3.+floor(vnoise(P.xz*.45)*5.);vec2 s1=mat2(cos(a1),sin(a1),-sin(a1),cos(a1))*P.xz;float mark=smoothstep(.78,.9,vnoise(s1*vec2(2.6,46.)+bend*2.))*smoothstep(.5,.75,vnoise(P.xz*1.3+7.));base*=1.-.2*lane-.2*mark*smoothstep(16.,5.,distance(P,eye));rough+=.12*lane;}
+  else if(abs(ng.y)<.2){float u=dot(P.xz,vec2(ng.z,-ng.x)),low=smoothstep(1.15,.75,P.y)*smoothstep(.12,.3,P.y),mark=smoothstep(.71,.80,vnoise(vec2(u*1.1,P.y*38.+vnoise(vec2(u*.6,1.))*9.)))*low*smoothstep(16.,5.,distance(P,eye));base=mix(base,base*.5+vec3(.03),.26*mark);base*=1.-.22*smoothstep(.3,0.,P.y)*vnoise(vec2(u*1.7,P.y*4.));}
  }
  rough=clamp(rough,.1,.97);
  // Detail finer than a pixel turns into roughness, or highlights would sparkle.
@@ -767,6 +1094,20 @@ if(kind==15.&&site){vec3 w=water(v);if(day)w*=vec3(1.01,.955,.9);result=vec4(aer
  bool wing=!site&&P.z>=29.18&&P.z<46.27&&P.x> -21.07&&P.x<21.28&&P.y>=-25.79&&P.y< -14.35;
  bool pump=wing&&P.x< -3.2;
  bool hall=zone==0&&!site&&P.z<22.17&&P.y>=-.39;
+ if(hall&&era==2&&kind!=50.&&mat.z<.5){
+   // Soot of the fire and thirty years of dust lie on everything that still stands.
+   vec2 w=abs(ng.y)>.6?P.xz:vec2(P.x+P.z,P.y);
+   float soot=vnoise(w*vec2(.23,.12))*.6+vnoise(w*vec2(1.1,.27)+5.)*.4,grit=texture(albedo,vec3(w*.31,5.)).g;
+   base*=mix(.75,.2,smoothstep(.3,.7,soot+.012*P.y));
+   base=mix(base,vec3(.052,.033,.023)*(.3+1.5*grit),ng.y>.5?.85:.42*smoothstep(.45,.75,vnoise(w*vec2(1.7,.19)+11.)));
+   rough=mix(rough,.9,.7);metal*=.4;
+ }
+ if(hall&&era==2&&kind==50.){
+   // Grey concrete dust settled on the wreckage; only the undersides still show bare rust.
+   float drift=vnoise(P.xz*.9+P.y)*.6+vnoise(P.xz*4.7)*.4;
+   base=mix(base,vec3(lumi(base))*vec3(1.12,1.,.88),.45);
+   base=mix(base,vec3(.078,.07,.059)*(.35+1.1*drift),smoothstep(.25,.8,ng.y+.35*(drift-.5))*.8);rough=mix(rough,.95,.5);metal*=.5;
+ }
  bool control=wing&&P.x>3.2;
  bool rooms=!site&&!wing&&!hall;
  bool outside=site;
@@ -784,7 +1125,21 @@ if(kind==15.&&site){vec3 w=water(v);if(day)w*=vec3(1.01,.955,.9);result=vec4(aer
    env=rough<.2&&!reflected?mix(sky(r),textureLod(skyProbe,r,rough*3.).rgb,rough*5.):textureLod(skyProbe,r,rough*3.).rgb;
    env=min(env,vec3(6.));
    ambient=skyLight(n)*(day?.55:1.4);
-   incoming+=direct(sunDir(),(day?vec3(2.62,1.68,.95):vec3(.127,.18,.28))*outsideShadow*(1.-rainfall*.94));sunPart=lumi(incoming);
+   // The town at night: a clear sky with a moon keeps lawns and walls readable.
+   if(zone==2&&!day)ambient+=vec3(.021,.029,.043)*(.6+.4*n.y);
+   // Moving bodies are not in the shadow maps. Each is an upright capsule: x, z, radius, height.
+   if(zone==2&&dist<70.&&day){
+    vec3 s=sunDir();float flat_=length(s.xz);vec2 way=s.xz/flat_;float shade=1.,near_=1.;
+    for(int i=0;i<walkers;i++){vec4 w=walker[i];vec2 to=w.xy-P.xz;float reach_=dot(to,to);if(reach_>400.)continue;
+     float along=dot(to,way),side=abs(to.x*way.y-to.y*way.x),top=P.y+along*s.y/flat_-abs(w.z)*.3;
+     if(kind!=55.&&moved==0.){float soft=.03+.028*max(along,0.);shade*=1.-smoothstep(w.z+soft,w.z-soft,side)*smoothstep(-w.z*.6,w.z*.5,along)*smoothstep(w.w+soft,w.w-soft,top);
+      near_*=1.-.55*exp(-reach_/(w.z*w.z*1.6))*exp(-max(P.y,0.)*3.);}
+    }
+    outsideShadow*=shade;ambient*=near_;
+   }
+   incoming+=direct(sunDir(),(day?veil(vec3(2.42,1.76,1.17)):vec3(.127,.18,.28)*(era==1?.55:1.))*outsideShadow*(1.-rainfall*.94));sunPart=lumi(incoming);
+   // Street lamps around the visitor.
+   if(zone==2&&!day)for(int i=0;i<walkers;i++)incoming+=local(walker[i].xyz,vec3(1.,.74,.44)*walker[i].w,26.);
    if(kind==38.){
      env*=.034;
      ambient+=vec3(day?.19:.015);
@@ -792,16 +1147,24 @@ if(kind==15.&&site){vec3 w=water(v);if(day)w*=vec3(1.01,.955,.9);result=vec4(aer
    }
    if(zone==0&&P.z>53.25&&P.z<103.71&&P.x> -124.&&P.x<626.&&y<32.32){
       ambient=(day?vec3(.3,.325,.33):vec3(.092,.118,.126))*(.62+.38*smoothstep(-.8,.9,n.y+.5*n.z));
-      env=ambient*1.82;incoming=vec3(0.);
+      if(era==2)ambient*=.6;env=ambient*1.82;incoming=vec3(0.);
       float fromWindow=1.,fromLamps=1.;
       if(hallView){
        penumbra=9.;if(dist<42.)fromWindow=mix(shadow(1,P+ng*.1,true),1.,smoothstep(26.,42.,dist));
        penumbra=7.;if(dist<100.)fromLamps=mix(shadow(2,P+ng*.12,true),1.,smoothstep(70.,100.,dist));
        fromLamps=mix(.3,1.,fromLamps);
       }
-      if(era!=2)incoming+=local(vec3(grid(P.x,12.,-118.),29.13,P.z<78.5?66.5:90.5),mix(cold,warm,.3)*46.*fromLamps,31.);
+      // Reflector lamps throw their light down. After the accident two of three rows are dead.
+      if(era!=2){vec3 at=vec3(grid(P.x,era==1?36.:12.,-118.),29.13,P.z<78.5?66.5:90.5);incoming+=local(at,mix(cold,warm,.3)*(era==1?30.:46.)*fromLamps*smoothstep(-.02,.3,(at.y-1.3-P.y)/distance(at,P)),31.);}
+      if(era==1){
+        ambient*=day?.8:.6;env*=.6;
+        vec3 l=vec3(1.,17.5,63.)-P;incoming+=direct(normalize(l),vec3(380.,104.,28.)*fire()/(dot(l,l)*(1.+dot(l,l)*.0042)+30.));
+        ambient+=vec3(.1,.03,.01)*fire()*sq(sat(1.-length(l)/60.));
+        // Small fires where burning roof felt came down, and spilled turbine oil.
+        incoming+=local(vec3(20.5,13.4,89.5),vec3(27.,7.6,1.7)*fire(),19.)+local(vec3(47.5,13.4,72.),vec3(24.,6.6,1.5)*fire(),17.)+local(vec3(-21.,13.4,86.),vec3(27.,7.6,1.7)*fire(),19.);
+      }
       // The long window band lights the hall from the south, falling off with distance.
-      if(day){vec3 w=vec3(0.,14.6-P.y,max(.4,103.6-P.z));float away=length(w);incoming+=direct(normalize(w+vec3(-.25*away,0.,0.)),vec3(5.6,5.8,5.8)*mix(.22,1.,fromWindow)*min(1.,3.6/away)*w.z/away);}
+      if(day){vec3 w=vec3(0.,14.6-P.y,max(.4,103.6-P.z));float away=length(w);incoming+=direct(normalize(w+vec3(-.25*away,0.,0.)),vec3(5.6,5.8,5.8)*(era==2?1.15:1.)*mix(era==2?.1:.22,1.,fromWindow)*min(1.,3.6/away)*w.z/away);}
    }else if(zone==2){
       if(day){
         incoming+=direct(normalize(vec3(.3,.26,1.)),vec3(.147,.105,.064));
@@ -812,6 +1175,24 @@ if(kind==15.&&site){vec3 w=water(v);if(day)w*=vec3(1.01,.955,.9);result=vec4(aer
       float z=abs(P.z+99.)<abs(P.z-131.)?-99.:P.z>391.?479.:P.z>218.?298.:131.;
       if(P.x<894.&&P.x> -205.)incoming+=local(vec3(grid(P.x,36.,0.),11.,z),warm*27.,28.);
       if(abs(P.z+36.)<35.&&(era!=1||P.x>62.))incoming+=local(vec3(grid(P.x,24.,3.),8.,-41.),warm*11.,22.);
+      if(era==1&&P.z<-20.&&P.z>-125.&&abs(P.x+8.)<85.){
+       // Two floodlights on tripods, brought by the brigades, are aimed at the heap. Same places as in ruin.js.
+       for(int i=0;i<2;i++){
+        vec3 stand=i==0?vec3(-41.,4.6,-82.):vec3(33.,4.6,-79.),aim=normalize(vec3(i==0?-2.:6.,5.,-34.)-stand),q=P-stand;float cone=dot(normalize(q+1e-4),aim);
+        incoming+=direct(normalize(-q),vec3(1.,.86,.68)*400.*(smoothstep(.72,.97,cone)+.05*smoothstep(-.2,.7,cone))/(dot(q,q)+240.));
+       }
+       ambient+=vec3(.02,.021,.026);
+       // Fire engines: rotating beacons sweep the walls, headlamps rake across the grass. Same positions as in site.js.
+       for(int i=0;i<3;i++){
+        vec3 stand=i==0?vec3(-34.,-66.,.22):i==1?vec3(-6.,-69.,3.0216):vec3(21.,-64.,.4);
+        vec2 ahead=vec2(-cos(stand.z),sin(stand.z));
+        vec3 beacon=vec3(stand.x,2.75,stand.y)+vec3(ahead.x,0.,ahead.y)*1.05;vec2 way=normalize(P.xz-beacon.xz+1e-3);
+        float turn=time*(6.6+.7*float(i))+float(i)*2.1,beam=pow(max(0.,dot(way,vec2(cos(turn),sin(turn)))),14.)+pow(max(0.,-dot(way,vec2(cos(turn+.6),sin(turn+.6)))),14.);
+        incoming+=local(beacon,vec3(.6,1.9,9.)*(.12+1.6*beam),46.);
+        vec3 front_=vec3(stand.x,1.1,stand.y)+vec3(ahead.x,0.,ahead.y)*3.2;vec3 q=P-front_;float along=dot(normalize(q+1e-4),normalize(vec3(ahead.x,-.07,ahead.y)));
+        incoming+=local(front_,vec3(30.,22.,13.)*smoothstep(.82,.985,along),34.);
+       }
+      }
       if(era==1){
        // The fire burns below the rim. Outside, only what looks over the walls is lit by it.
        vec3 l=vec3(8.,35.,-3.)-P;float seen=1.;
@@ -853,12 +1234,13 @@ if(kind==15.&&site){vec3 w=water(v);if(day)w*=vec3(1.01,.955,.9);result=vec4(aer
    ambient*=contact*(.75+lightMix.x*.36);
    env=ambient*1.35;
    if(day){
-    incoming+=direct(sunDir(),vec3(4.17,2.86,1.56)*beam*optics.z*(1.-rainfall*.95));sunPart=lumi(incoming);
+    incoming+=direct(sunDir(),vec3(3.95,2.95,1.85)*beam*optics.z*(1.-rainfall*.95));sunPart=lumi(incoming);
     incoming+=direct(normalize(vec3(-.13,.89,.56)),vec3(.075,.106,.136));
     ambient+=glow*.096*beam;
    }
-   if(l.y>0.&&alive>.5){
-     float vis=mix(.16,shadow(4,P+ng*.026,true),smoothstep(.24,.51,normalize(l).y));
+   if(alive>.5){
+     // Fabric shades and globes glow sideways, the open underside throws the hard shadow.
+     float steep=normalize(l).y,side=.4*smoothstep(-.95,-.1,steep)*(1.-.6*smoothstep(.5,.9,steep));penumbra=10.;float vis=l.y>0.?mix(side,1.,shadow(4,P+ng*.026,true)*smoothstep(.5,.93,steep)):side;penumbra=1.;
      incoming+=local(localLamp,glow*(day?2.38:4.2)*(.129+.871*vis),10.);
    }
    if(tvSet.w>.5)incoming+=local(tvSet.xyz+vec3(0.,.05,0.),vec3(.24,.41,.58),2.42);
@@ -884,6 +1266,8 @@ if(kind==15.&&site){vec3 w=water(v);if(day)w*=vec3(1.01,.955,.9);result=vec4(aer
      }
    }
    if(kind==15.)env=sky(normalize(r+vec3(0.,.12,0.)))*1.88;
+   // Empty frames let the sky in from all sides, pale rubble throws it on to the ceilings.
+   if(era==2&&day)ambient+=vec3(.27,.28,.28)*(.8-.25*n.y)*contact;
    if(day&&distance(P,eye)<35.){
      // Indirect skylight through the nearest window in the current room.
      vec3 toWindow=dayWindow.xyz-P;
@@ -919,16 +1303,16 @@ if(kind==15.&&site){vec3 w=water(v);if(day)w*=vec3(1.01,.955,.9);result=vec4(aer
  }else if(zone==1){
    vec3 lamp=localLamp-P;
    vec3 tint=era==1?vec3(1.,.20,.052):era==2?vec3(.64,.85,1.):vec3(1.,.894,.703);
-   float lit=era==1?.44:era==2?.32:1.;
+   float lit=era==1?.44:era==2?.4:1.;
    ambient=vec3(.16,.22,.26)*(.78+.28*n.y)*(.5+.5*smoothstep(.01,.88,y))*lit;
    ambient+=tint*.079*lit*lightMix.x;
    env=ambient*1.93;
    if(lamp.y>.04){
      float vis=shadow(4,P+ng*.034,true);
-     incoming+=local(localLamp,tint*4.8*lit*(.14+.86*vis),11.);
+     incoming+=era==2?local(localLamp,vec3(1.,.76,.47)*7.5*(.14+.86*vis),15.):local(localLamp,tint*4.8*lit*(.14+.86*vis),11.);
    }
    vec3 overhead=vec3(grid(P.x,5.,.5),localLamp.y,grid(P.z,5.,.5));
-   incoming+=local(overhead,tint*2.2*lit,10.);
+   incoming+=local(overhead,tint*2.2*lit*(era==2?.22:1.),10.);
    if(era==2&&ng.y>.8)rough=mix(.154,.61,smoothstep(.3,.77,texture(albedo,vec3(P.xz*.214,0.)).r));
  }else if(hall){
    float pit=length(P.xz-vec2(0.,1.));
@@ -971,15 +1355,19 @@ if(kind==15.&&site){vec3 w=water(v);if(day)w*=vec3(1.01,.955,.9);result=vec4(aer
      ambient*=.33;env*=.17;
      incoming+=local(vec3(1.8,3.06,3.4),vec3(38.,5.3,.54)*fire(),21.);
      incoming+=local(vec3(-5.,1.68,-3.7),vec3(17.,2.4,.4)*fire(),11.);
-     incoming+=local(vec3(10.61*sign(P.x),5.28,grid(P.z,11.5,-1.)),vec3(9.,.48,.11),8.);
-     incoming+=local(vec3(0.,4.,21.1),vec3(8.,.4,.056),9.);
+     incoming+=local(vec3(3.,9.,2.),vec3(9.,1.5,.2)*fire(),26.)*(.4+.6*occlusion);
      incoming+=local(vec3(0.,14.,-2.),vec3(.87,1.47,2.98),26.);
      env+=vec3(2.,.33,.06)*sat(1.-pit*.061);
    }else{
-     ambient*=.72+1.5*sat(1.-pit*.061);
-     incoming+=direct(sunDir(),vec3(4.83,4.02,2.92)*shadow(2,P+ng*.038,true));
-     incoming+=direct(normalize(vec3(1.,24.,2.)-P),cold*.69*sat(1.-pit*.058));
-     env*=1.74;
+     // Two floodlights of the survey teams, one warm, one cold. The rest of the hall stays dark.
+     ambient*=vec3(.2,.17,.145);
+     vec3 l=vec3(-3.9,19.85,5.)-P;float a=spot(l,vec3(-.22,1.,.22),.6,.95);
+     if(a>0.)incoming+=direct(normalize(l),vec3(1.,.8,.55)*(a*760./(55.+dot(l,l))*shadow(0,P+ng*.025,true)));
+     l=vec3(10.3,18.8,-11.7)-P;a=spot(l,vec3(.79,1.,-.62),.46,.95);
+     if(a>0.)incoming+=direct(normalize(l),vec3(.8,.92,1.)*(a*420./(55.+dot(l,l))*shadow(1,P+ng*.029,true)));
+     // Light thrown back by the rust-red heap.
+     ambient+=vec3(.05,.027,.015)*sat(1.-pit*.045)*(.7-.3*n.y)*occlusion;
+     env*=.2;
    }
  }else if(rooms){
    float floorH=clamp(floor((P.y+35.58)/5.)*5.,-5.,35.);
@@ -1033,6 +1421,7 @@ if(kind==15.&&site){vec3 w=water(v);if(day)w*=vec3(1.01,.955,.9);result=vec4(aer
    if(era==1){power=vec3(4.35,.64,.145)*fire();indirect*=vec3(.45,.27,.17);}
    if(era==2){power=cold*1.42;indirect*=vec3(.33,.45,.57);if(P.x>84.){power*=2.25;indirect*=2.3;}}
    if(era!=0&&!shaft&&P.x<84.)pool=.12+.88*smoothstep(.12,.7,hash(floor(at.xz*.5)));
+   if(era==0&&ng.y>.9){n=normalize(mix(n,ng,.8));rough=max(rough,.36);}
    ambient=indirect*(.82+.35*n.y)*(.65+.35*smoothstep(.03,1.14,localY));
    ambient+=vec3(.032,.031,.02)*max(-n.y,0.);
    env=ambient*1.65;
@@ -1091,7 +1480,7 @@ if(kind==15.&&site){vec3 w=water(v);if(day)w*=vec3(1.01,.955,.9);result=vec4(aer
  vec2 split=envBRDF(rough,nv);vec3 spec=f0*split.x+split.y;energy=1.+lumi(f0)*(1./(split.x+split.y)-1.);spec*=energy;
  // Indoors the live probe supplies direction and colour. The lamps of each room set its level.
  bool enclosed=!site||(zone==0&&P.z>53.25&&P.z<103.71&&P.x>-124.&&P.x<626.&&y<32.32);
- if(kind>48.5){float open=kind==49.?uv.y:mat.w;open*=mix(1.,.45,sat(-ng.y));ambient*=open;env*=open*.6;
+ if(kind>48.5&&kind<50.5){float open=kind==49.?uv.y:mat.w;open*=mix(1.,.45,sat(-ng.y));ambient*=open;env*=open*.6;
   if(site&&era==1){float d=length((P-vec3(8.,22.,-3.))*vec3(1.,.55,1.));float ember=smoothstep(12.,3.,d)*smoothstep(.58,.86,vnoise(P.xz*1.7+P.y)*.55+vnoise(P.xz*5.3)*.45);incoming+=vec3(34.,5.6,.5)*ember*fire()*(day?.5:1.);}}
  float level=1.,planar=0.;
  if(enclosed){
@@ -1108,7 +1497,7 @@ if(kind==15.&&site){vec3 w=water(v);if(day)w*=vec3(1.01,.955,.9);result=vec4(aer
  }
  if(site||zone==3)ambient*=mix(vec3(1.),vec3(.83,.94,1.04),rainfall);
  vec3 indirect=base*ambient*(1.-metal)*(1.-lumi(spec))+env*spec;
- vec3 c=indirect+incoming;
+ vec3 c=indirect+incoming+lampLit;
  float share=(lumi(indirect)+.0001)/(lumi(c)+.0001),shine=lumi(spec)*(1.-planar);
  float dry=1.;
  if(site&&rainfall>.01&&ng.y>.86&&P.y<.41&&kind>=0.&&!natural&&kind!=25.&&kind!=10.
@@ -1138,17 +1527,20 @@ if(kind==15.&&site){vec3 w=water(v);if(day)w*=vec3(1.01,.955,.9);result=vec4(aer
       c*=.71+.29*smoothstep(.1,2.8,P.y);
     }
  }
- c+=base*mat.z*(site?day?.057:2.4:hall&&era==0?.39:1.);
+ if(kind==54.)c=mix(vec3(1.3,.11,.006),mix(vec3(4.2,1.1,.09),vec3(7.,4.2,1.3),sat(fire54*1.9-.55)),sat(fire54*3.))*(day?1.2:.8);
+ else c+=base*mat.z*(kind==53.&&!day?.07:1.)*(site?day?.057:2.4:hall&&era==0?.39:1.)*(hall?1.:.45+.55*sat(dot(n,v)));
  if(!site&&!hall)c*=vec3(.78,.78,.84);
- if(site&&day)c*=vec3(1.01,.955,.9);
+ if(site&&day)c*=vec3(1.,.97,.94);
  float dist=distance(eye,P);
  float density=era==1?.016:era==0?.0044:.008;
  if(!hall&&!outside)density*=.36;
  if(site||zone==3)c=aerial(c,P,v);
  else c=mix(c,fogColor(),1.-exp(-dist*density));
+ // Smoke gathers below the roof of the turbine hall.
+ if(site&&enclosed&&era==1){float t=1.-exp(-dist*(.007+.011*smoothstep(13.,29.,P.y+.3*(P.y-eye.y))));c=mix(c,(day?vec3(.12,.115,.11):vec3(.017,.017,.02))+vec3(.07,.019,.006)*fire()*exp(-abs(P.x-1.)*.05),t);}
  result=vec4(min(c,vec3(30.)),reflected?1.:dry);
  surface=vec4(octa(n),rough,enclosed?-level:1.);
- motion=vec4(kind==38.||kind<=-29.?gl_FragCoord.xy/screen-(wasAt.xy/wasAt.w*.5+.5):vec2(0.),max(share,.004)*(sunPart*2.>lumi(incoming)?1.:-1.),shine);
+ motion=vec4(kind==38.||kind<=-29.||moved>0.?gl_FragCoord.xy/screen-(wasAt.xy/wasAt.w*.5+.5):vec2(0.),max(share,.004)*(sunPart*2.>lumi(incoming)?1.:-1.),shine);
 }`
 
 // Quarter resolution shafts, smoke and airborne dust. Integrate only up to the visible surface.
@@ -1219,20 +1611,23 @@ void main(){
     float a=spot(l,vec3(-.22,1.,.22),.905,.985);
     float shaft=windowLight(p,.18)*shadow(2,p,false);
     float phase=.55+1.65*pow(sat(dot(d,normalize(westRay))),5.);
-    haze+=vec3(1.,.594,.257)*shaft*phase*optics.z*optics.w*.023*stepLength;
+    haze+=vec3(1.,.594,.257)*shaft*phase*optics.z*optics.w*.014*stepLength;
     if(a>0.)haze+=vec3(.60,.79,1.)*stepLength*(a*.32*shadow(0,p,false)/(39.+dot(l,l)));
     l=vec3(10.3,18.8,-11.7)-p;
     a=spot(l,vec3(.79,1.,-.62),.93,.997);
     if(a>0.)haze+=vec3(1.,.695,.35)*stepLength*(a*.29*shadow(1,p,false)/(39.+dot(l,l)));
   }else if(era==2){
-    haze+=vec3(.012,.011,.009)*optics.w*stepLength*shadow(2,p,false);
+    vec3 l=vec3(-3.9,19.85,5.)-p;float a=spot(l,vec3(-.22,1.,.22),.6,.95);
+    if(a>0.)haze+=vec3(1.,.78,.5)*stepLength*optics.w*(a*.42*shadow(0,p,false)/(39.+dot(l,l)));
+    l=vec3(10.3,18.8,-11.7)-p;a=spot(l,vec3(.79,1.,-.62),.46,.95);
+    if(a>0.)haze+=vec3(.72,.86,1.)*stepLength*optics.w*(a*.26*shadow(1,p,false)/(39.+dot(l,l)));
   }else{
     vec3 q=p-vec3(2.,0.,3.);
     q.x+=.17*q.y;
     float f=noise(q*vec3(.49,.32,.49)-vec3(0.,time*.72,0.))+.45*noise(q*1.45-vec3(0.,time*1.4,0.));
     float density=sat(1.14-length(q.xz)*.145)*smoothstep(.22,1.18,f);
     float flame=pow(sat(1.-p.y*.115),4.)*smoothstep(.48,1.2,f+.14);
-    haze+=trans*stepLength*density*(vec3(.021,.015,.013)+vec3(2.84,.293,.014)*flame+vec3(2.,1.2,.28)*flame*flame);
+    haze+=trans*stepLength*density*(vec3(.03,.02,.016)+vec3(1.5,.16,.01)*flame+vec3(1.3,.62,.12)*flame*flame*flame);
     trans*=exp(-density*stepLength*.27);
   }
  }

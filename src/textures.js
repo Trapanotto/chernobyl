@@ -118,7 +118,10 @@ export function atlas(){
  for(let i=0;i<4;i++){cell(38+i,'#2a4348');frame();txt('ГЦН – '+(i+1),103,131)}
  cell(42,'#22514b');frame();txt('СПУСК    →',93,136)
  cell(43,'#303e3d');frame();txt('ЛИФТ',110,134)
- for(let i=1;i<=6;i++){cell(43+i);txt(String(i),275,147,'#bc3123')}
+ cell(44);txt('КВАС',168,140,'#1f4f8c')
+ cell(45,'#e5e2d6');txt('ГАЗИРОВАННАЯ',56,84,'#a32a22');txt('ВОДА',84,176,'#a32a22')
+ cell(46);txt('3',275,147,'#bc3123');cell(48,'#a42e1f');txt('ТЕЛЕФОН',98,133)
+ for(const i of [4,6]){cell(43+i);txt(String(i),275,147,'#bc3123')}
  cell(50,'#1a3433');frame();txt('ЦЗ – 4',98,90);txt('+35.500',50,183)
  cell(51,'#dedacb');frame(red);txt('МАШИННЫЙ ЗАЛ',68,130,red)
  cell(52,'#203b37');frame();txt('Ч А Э С',131,141)
@@ -175,12 +178,21 @@ export function atlas(){
    }
    for(let i=0;i<16000;i++)rect(rand()*512,rand()*256,1.5,1,rand()<.5?'#e4d7b926':'#170c0f32')
  }
- cell(106,'#234138');frame('#d2cbb2')
- txt('25 апреля 1986 г.',23,34,white)
- txt('A² + B² = C²',39,96,white)
- txt('144 + 25 = 169',30,151,white)
- txt('√169 = 13',30,208,white)
- for(let i=0;i<1300;i++)rect(rand()*512,rand()*256,2,1,'#c6c7ab24')
+ cell(106,'#22382f')
+ // Wiped chalk: broad pale swipes of the sponge, then a hand that never repeats a letter.
+ for(let i=0;i<46;i++){g.save();g.translate(rand()*512,rand()*256);g.rotate((rand()-.5)*.7);g.fillStyle=`rgba(205,212,196,${.012+rand()*.028})`;g.beginPath();g.ellipse(0,0,40+rand()*110,7+rand()*15,0,0,TAU);g.fill();g.restore()}
+ const chalk=(text,size,x,y)=>{
+   g.save();g.font=`${size}px "Segoe Script","Bradley Hand","Snell Roundhand","Comic Sans MS",cursive`;g.textAlign='left';g.textBaseline='middle'
+   for(const q of text){g.save();g.translate(x,y+(rand()-.5)*size*.1);g.rotate((rand()-.5)*.11);g.fillStyle=`rgba(232,234,222,${.68+rand()*.24})`;g.fillText(q,0,0);g.restore();x+=g.measureText(q).width*(.93+rand()*.07)}
+   g.restore()
+ }
+ chalk('25 апреля 1986 г.',17,300,22);chalk('Классная работа',17,30,26)
+ chalk('a² + b² = c²',25,34,74);chalk('144 + 25 = 169',20,40,114);chalk('c = √169 = 13',20,40,148);chalk('Ответ: 13 см',17,40,190)
+ g.strokeStyle='rgba(232,234,222,.75)';g.lineWidth=2
+ g.beginPath();g.moveTo(312,200);g.lineTo(456,203);g.lineTo(313,92);g.closePath();g.stroke()
+ g.beginPath();g.moveTo(313,186);g.lineTo(327,186);g.lineTo(326,201);g.stroke()
+ chalk('b = 12',16,360,219);chalk('a = 5',16,262,146);chalk('c',18,396,138)
+ for(let i=0;i<900;i++)rect(rand()*512,rand()*256,1+rand()*2,1,'#22382f66')
  cell(107,'#7e352b');frame('#dbac67',5);txt('ОБЪЯВЛЕНИЯ',39,34,gold)
  for(let i=0;i<6;i++){
    rect(18+i*81,60+rand()*8,67,151,white)
@@ -233,7 +245,13 @@ export function atlas(){
  txt('ЭНЕРГЕТИК',72,102,red);rect(37,152,438,5,red);txt('КОНЦЕРТ   •   19.00',42,200,ink)
  cell(133,'#903628');txt('ПРИВЕТСТВУЕМ  РЕШЕНИЯ  XXVII  СЪЕЗДА  КПСС!',87,132,white)
  cell(134,'#e8e4cf');frame(ink,6);txt('ПРАВДА',72,51,red)
- for(let j=0;j<4;j++)for(let i=0;i<20;i++)rect(21+j*120,96+i*7,75+rand()*38,3,ink)
+ // Set columns: real letters, headlines of two lines and a grey press photo.
+ {const words='план труд смена завод бригада партия съезд рабочий энергия строитель город новый работа весна молодёжь колхоз реактор мирный атом победа наука решение пятилетка качество срок совет депутат мастер цех'.split(' ')
+  g.fillStyle=ink;g.textAlign='left';g.textBaseline='alphabetic'
+  for(let j=0;j<4;j++){const x=21+j*120;g.font='bold 11px Arial';g.fillText(words[Math.floor(rand()*words.length)].toUpperCase()+' '+words[Math.floor(rand()*words.length)].toUpperCase(),x,98,110)
+   g.font='7px "Times New Roman",serif';for(let i=0;i<20;i++){if(j===1&&i>2&&i<11||j===2&&i>12&&i<19)continue;let t='';while(t.length<27)t+=words[Math.floor(rand()*words.length)]+' ';g.fillText(t,x,107+i*7,rand()<.12?64:112)}}
+  for(const [x,y] of [[141,126],[261,196]]){rect(x,y,111,46,'#8d8a7e');for(let k=0;k<7;k++)rect(x+4+k*15,y+14+rand()*12,11,30-rand()*10,'#4b4943');rect(x,y+46,111,1,ink)}
+  g.textAlign='center';g.textBaseline='middle'}
  cell(135,'#f3e9d7');frame('#252320',6);txt('43  26   КИ',125,137,ink)
  return canvas
 }

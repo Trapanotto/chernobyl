@@ -22,7 +22,14 @@ float shoreAt(vec2 p){
 }
 // Height and dryness of the sward, 0 to 1.
 vec2 meadow(vec2 p){return vec2(vnoise(p*.057)*.62+vnoise(p*.21+7.)*.38,vnoise(p*.13+31.)*.6+vnoise(p*.55+3.)*.4);}
-float litterAt(vec2 p,float crown){return era==2?smoothstep(.22,.74,crown*.92+(vnoise(p*.37+11.)-.5)*.42+(vnoise(p*1.7)-.5)*.2):smoothstep(.6,1.,crown)*.35;}
+// Earth trodden bare by people, 0 to 1, with a frayed edge. The paths have grown over by 2019.
+float wornAt(vec2 p){
+ if(canopyFrame.z==0.||era==2)return 0.;
+ vec2 u=(p-canopyFrame.xy)*canopyFrame.zw;if(any(greaterThan(abs(u-.5),vec2(.499))))return 0.;
+ float w=textureLod(canopy,u,0.).b;return w<.02?0.:smoothstep(.4,.74,w+(vnoise(p*1.7)-.5)*.34+(vnoise(p*6.3)-.5)*.2);
+}
+// Fallen leaves and needles. Under pines the floor is brown in every season.
+float litterAt(vec2 p,vec2 cover){float crown=cover.x;return era==2?smoothstep(.22,.74,crown*.92+(vnoise(p*.37+11.)-.5)*.42+(vnoise(p*1.7)-.5)*.2):max(smoothstep(.6,1.,crown)*.35,smoothstep(.16,.74,cover.y*.9+(vnoise(p*.61+5.)-.5)*.34+(vnoise(p*2.9)-.5)*.16)*.86);}
 `
 export const groundMaterial=`
 uniform sampler2DArray soil,soilNormals;
@@ -42,7 +49,7 @@ vec3 soilColour(vec2 p,float layer,float far){
 void ground(vec2 p,float shade,inout vec3 base,inout vec3 n,inout float rough){
  float d=distance(eye,P),far=smoothstep(25.,90.,d);
  vec2 crown=crownAt(p),m=meadow(p);
- float litter=litterAt(p,crown.x);
+ float litter=litterAt(p,crown),bare=wornAt(p);
  vec3 turf=soilColour(p,1.,far),leaves=soilColour(p*1.18,0.,far);
  float lum=dot(turf,vec3(.3,.6,.1));
  if(era==2){
@@ -53,11 +60,11 @@ void ground(vec2 p,float shade,inout vec3 base,inout vec3 n,inout float rough){
    float tuft=speckle.y*.6+speckle.z*.4;turf*=mix(1.,.77+.46*smoothstep(.22,.74,tuft),far*(.35+.65*smoothstep(.2,.6,m.x)));
    leaves=mix(vec3(dot(leaves,vec3(.3,.6,.1))),leaves,.24+.4*smoothstep(.6,.8,speckle.w))*mix(vec3(.84,.8,.7),vec3(.68,.6,.5),crown.y);
  }else{
-   turf=mix(turf,vec3(lum),.15)*mix(vec3(.47,.6,.35),vec3(.58,.62,.4),m.y)*(.86+.24*m.x);
-   leaves*=vec3(.66,.6,.5);
+   turf=mix(turf,vec3(lum),.15)*mix(vec3(.43,.57,.29),vec3(.6,.6,.38),smoothstep(.35,.85,m.y*.6+speckle.y*.4))*(.74+.32*m.x);
+   leaves*=mix(vec3(.66,.6,.5),vec3(.62,.53,.43),crown.y);
  }
  // Bare sandy soil along the edges of trodden ground.
- float sandy=smoothstep(.7,.86,(1.-speckle.x)*.7+speckle.y*.3)*(1.-litter)*.6;
+ float sandy=smoothstep(.7,.86,(1.-speckle.x)*.7+speckle.y*.3)*(1.-litter)*.6;sandy=max(sandy,bare*.93);
  base=mix(turf,texture(albedo,vec3(p*.37,10.)).rgb*vec3(.72,.68,.56),sandy);
  base=mix(base,leaves,litter)*shade;
  // Hardly any colour is left in the light before dawn.
@@ -69,8 +76,10 @@ void ground(vec2 p,float shade,inout vec3 base,inout vec3 n,inout float rough){
 // Leaves, moss and soil that have collected on paving since 1986.
 void overgrown(vec2 p,inout vec3 base,inout vec3 n,inout float rough){
  float crown=crownAt(p).x,drifts=speckle.x*.55+speckle.y*.3+speckle.z*.15;
- float soilCover=smoothstep(.61,.8,drifts+crown*.34);
- float leaf=smoothstep(.68,.88,crown*.62+(1.-speckle.y)*.3+speckle.z*.2);
+ // Leaves and earth wash up against the kerbs first.
+ vec2 rim=edgeDistance.zw-abs(edgeDistance.xy);float kerb=exp(-max(min(rim.x,rim.y),0.)/.9)*step(2.6,min(edgeDistance.z,edgeDistance.w));
+ float soilCover=smoothstep(.61,.8,drifts+crown*.34+kerb*.3);
+ float leaf=smoothstep(.6,.86,crown*.62+(1.-speckle.y)*.34+speckle.z*.22+kerb*.24);
  vec3 moss=soilColour(p,1.,0.)*vec3(.55,.6,.36),leaves=soilColour(p*1.18,0.,0.);
  leaves=mix(vec3(dot(leaves,vec3(.3,.6,.1))),leaves,.5)*vec3(.8,.76,.68);
  base=mix(base,moss,soilCover*.86);base=mix(base,leaves,leaf*.93);
@@ -119,7 +128,7 @@ vec3 water(vec3 toEye){
  // Distant waves show their near slopes, which lowers the glancing reflection.
  F*=mix(1.,.86,smoothstep(60.,600.,d));
  float lit=d<226.?mix(shadow(2,P,true),1.,smoothstep(165.,226.,d)):1.;
- vec3 sun=(day?vec3(2.62,1.8,1.08):vec3(.127,.18,.28))*(1.-rainfall*.94)*lit,amb=day?vec3(.125,.17,.215):vec3(.04,.065,.1);
+ vec3 sun=(day?veil(vec3(2.62,1.8,1.08)):vec3(.127,.18,.28))*(1.-rainfall*.94)*lit,amb=day?vec3(.125,.17,.215):vec3(.04,.065,.1);
  // Peaty water. Light is absorbed along the refracted path.
  float path=depth*(1.+1./max(.35,sqrt(1.-(1.-nv*nv)*.565)));
  vec3 bed=pow(texture(albedo,vec3((p+g*depth*2.)*.33,10.)).rgb*vec3(.6,.52,.38),vec3(2.2));

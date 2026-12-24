@@ -221,7 +221,9 @@ export function buildRuin(b,obstacle){
   const y=norm(add(d,[range(-.35,.35),range(-.5,.25),range(-.35,.35)])),x=norm(cross(y,[rnd()-.5,.1,rnd()-.5]))
   M('rebar'+Math.floor(rnd()*4),...p,len,len,len,bar,[x,y,cross(x,y)])
  }
- const fringe=(chance,len=1.3)=>(p,d)=>{if(chip()<chance)for(let i=chip()<.4?2:1;i--;)rebar(add(p,[range(-.2,.2),range(-.1,.1),range(-.2,.2)]),d,range(.4,1)*len)}
+ // Pieces of cladding hang by their bars from the edge of the tear.
+ const flap=(p,d)=>{if(chip()<.075){const q=range(.7,2.1);M('slab'+Math.floor(rnd()*5),p[0]+d[0]*.35,p[1]-q*.42,p[2]+d[2]*.35,q,.16,q*range(.5,.8),debris(pick([0xc9c6be,0xb9b7b0,0xa5a39c])),rot(range(-.6,.6)+(Math.abs(d[0])>.5?PI/2:0),range(1,1.9),range(-.5,.5)));rebar(p,add(d,[0,-1.4,0]),q*.9)}}
+ const fringe=(chance,len=1.3)=>(p,d)=>{if(chance<.12)flap(p,d);if(chip()<chance)for(let i=chip()<.4?2:1;i--;)rebar(add(p,[range(-.2,.2),range(-.1,.1),range(-.2,.2)]),d,range(.4,1)*len)}
  /** Upright wall from (x0,z0) to (x1,z1). top(u) is its broken crest; holes are openings [u,v,w,h]. */
  function wall(out,x0,z0,x1,z1,y0,y1,t,{top=()=>99,holes=[],left=-9,right=1e3,bite=[],size=.5,chance=.16}={}){
   const w=Math.hypot(x1-x0,z1-z0),h=y1-y0,U=[(x1-x0)/w,0,(z1-z0)/w],panels=out===facade
@@ -237,13 +239,13 @@ export function buildRuin(b,obstacle){
     const r=cell(i+x0,j+z0*3),q=tear(u,v)+1.1*(r-.5)
     return q>1.3?1:q<-1.3?0:[crack(tear,u,v,1.5*(cell(j+x0,i+z0)-.5),1.1*(r-.5))]
    }
-   const a=Math.floor(u/3),c=Math.floor(v/1.5),cu=a*3+1.5,cv=c*1.5+.75,r=cell(a+x0*3,c+z0),k=cell(a*3+z0,c*5+x0),q=tear(cu,cv)+3.6*(r-.5)
+   const a=Math.floor(u/3),c=Math.floor(v/1.5),cu=a*3+1.5,cv=c*1.5+.75,r=cell(a+x0*3,c+z0),k=cell(a*3+z0,c*5+x0),q=tear(cu,cv)+2.2*(r-.5)
    // Some panels were blown out on their own, mostly high up.
-   if(q<-.5||y0+v>9&&r>.988-.12*step(18,40,y0+v))return 0
+   if(q<-1.7||y0+v>9&&r>.994-.05*step(18,40,y0+v))return 0
    const cuts=[]
-   if(q<1.1&&k<.6)cuts.push(crack(tear,cu,cv,2.2*(cell(a+7,c*3+x0)-.5),.55*(q-.1)-tear(cu,cv)))
+   if(q<1.7){cuts.push(crack(tear,cu,cv,1.9*(cell(a+7,c*3+x0)-.5),2.2*(r-.5)));if(k<.45)cuts.push(crack(tear,cu+(k<.2?.7:-.7),cv,(k<.2?1:-1)*(.8+k),2.2*(r-.5)+.25))}
    // Corners chip off where neighbours were torn away.
-   if(q<4.5)for(const [m,x,y] of [[1,1,1],[2,-1,1],[3,1,-1],[4,-1,-1]]){const d=cell(a*5+m*9+z0,c*7+m);if(d<.22)cuts.push({u:cu+x*(1.5-.2-d*2),v:cv+y*.75,a:-x*(.5+d),b:-y*(1-d*2)})}
+   if(q<4.5&&cuts.length<2)for(const [m,x,y] of [[1,1,1],[2,-1,1],[3,1,-1],[4,-1,-1]]){const d=cell(a*5+m*9+z0,c*7+m);if(d<.22)cuts.push({u:cu+x*(1.5-.2-d*2),v:cv+y*.75,a:-x*(.5+d),b:-y*(1-d*2)})}
    return cuts.length?cuts:1
   }})
  }
@@ -433,6 +435,22 @@ export function buildRuin(b,obstacle){
 
  // Embers in the crater. The larger glow comes from the material and the smoke.
  for(let k=0;k<26;k++){const a=rnd()*TAU,r=range(1,7.5),x=crater[0]+r*cos(a),z=crater[2]+r*sin(a),q=range(.15,.6);M('crag'+k%4,x,heap(x,z)+.05,z,q,q*.5,q,lit(0xff5410,range(3,8)),rot(rnd()*6))}
+ // Floodlights on tripods with a generator beside them, aimed at the heap. The light itself is in shaders.js.
+ for(const [x,z,tx] of [[-41,-82,-2],[33,-79,6]]){
+  const a=Math.atan2(tx-x,-34-z),grey=s(0x8d9392,3,.45,.5,.3),dark=s(0x2b2e30,3,.6,.3,.3)
+  b.group(x,0,z,rot(a),()=>{
+   b.cyl(0,2.5,0,.035,3.8,grey);for(let k=0;k<3;k++){const t=k*TAU/3+.5;b.link([0,1.5,0],[1.1*sin(t),.03,1.1*cos(t)],.05,grey);b.link([0,.6,0],[.8*sin(t),.45,.8*cos(t)],.025,grey)}
+   b.box(0,4.35,0,1.5,.06,.06,grey);for(const u of [-.52,.52]){b.box(u,4.6,.02,.62,.44,.2,dark,rot(0,-.08));b.box(u,4.6,.135,.55,.37,.02,lit(0xffe9c4,26),rot(0,-.08))}
+   b.box(-1.9,.5,-.6,1.5,.8,.8,s(0x5f6d4e,3,.6,.2,.4));b.box(-1.9,.95,-.6,1.55,.06,.85,dark);b.cyl(-2.5,1.2,-.6,.05,.5,dark);b.box(-1.14,.55,-.6,.03,.4,.5,grey);b.wire([-1.2,.4,-.4],[0,1.2,0],.7,.02,dark,16)
+  })
+  obstacle(x,z,2.2,2.2)
+ }
+ // Thrown wide over road and grass: concrete, roof sheet, graphite. Water from the hoses stands between it.
+ for(let k=0;k<1500;k++){const a=range(-2.75,-.4),d=38+46*rnd()**1.7,x=8+d*cos(a)*1.25,z=-6+d*sin(a),q=.035+.42*rnd()**4;if(z>-40||z<-92)continue;M('bit'+k%4,x,q*.22,z,q*range(1,1.7),q*.7,q,debris(pick(k%6===0?[0x24211f,0x3a2c25]:greys),1),rot(rnd()*6,rnd()*6,rnd()))}
+ for(let k=0;k<150;k++){const x=range(-46,52),z=range(-84,-46),q=range(.35,1.5);M('slab'+k%5,x,.05,z,q,range(.06,.16),q*range(.5,.9),debris(pick(greys),1),rot(rnd()*6,range(-.12,.12),range(-.12,.12)))}
+ for(let k=0;k<46;k++){const x=range(-40,44),z=range(-80,-45);M('graphite',x,.12,z,.25,.25,.6*range(.35,1),debris(0x17181a,1,.2,.5),rot(rnd()*6,rnd()<.3?.4:0,0))}
+ for(let k=0;k<60;k++){const x=range(-44,48),z=range(-84,-46),q=range(.5,2);if(k%2)M('torn'+k%3,x,.12,z,q,q*.35,q,pick([steel,rust]),rot(rnd()*6,range(-.2,.2),range(-.2,.2)));else M('bent'+k%3,x,.12,z,q*.6,q*1.6,q*.6,pick([steel,rust]),rot(rnd()*6,PI/2+range(-.15,.15),rnd()*6))}
+ {const water=s(0x0c0e10,3,.04,.05,1);for(const [x,z,r] of [[-15,-62.5,2.4],[-23.5,-60.5,1.7],[-11,-56,1.9],[2,-59,2.6],[13,-55,1.8],[-27,-71,1.5]])for(let i=0;i<5;i++)M('spill'+i%3,x+range(-.7,.7)*r,.028+i*.002,z+range(-.7,.7)*r,r*range(.7,1.5),.012,r*range(.5,1.1),water,rot(rnd()*6))}
  // The slope is too steep and too loose to walk on.
  // The slope is too steep to climb: block it row by row along its real outline.
  for(let z=-75;z<-36;z+=1.5){
@@ -440,4 +458,112 @@ export function buildRuin(b,obstacle){
   for(let x=-45;x<60;x+=.5)if(Math.max(heap(x,z-.75),heap(x,z),heap(x,z+.75))>.75){l=Math.min(l,x);r=Math.max(r,x)}
   if(l<r)obstacle((l+r)/2,z,r-l,1.5)
  }
+}
+
+/** Rubble in the shaft and on the floor of the reactor hall. The upper shield stands almost upright in it. */
+export const shield={x:-.6,y:2.5,z:-.7,r:6.56,normal:norm([.3,.27,.93])}
+export function hallHeap(x,z){
+ const d=Math.hypot(x*.92,z-1),k=step(11.5,2.5,d)
+ return k*(1.15+1.5*rough(x*.24+5,z*.24)+.6*rough(x*.8,z*.8+3))
+}
+export function hallRuin(b,late){
+ const rnd=rng(1230426),range=(a,c)=>a+(c-a)*rnd(),pick=a=>a[Math.floor(rnd()*a.length)],M=b.shape.bind(b)
+ const debris=(c,open=1,metal=0,r=.9)=>[...s(c,50,r,metal).slice(0,7),open]
+ const greys=late?[0x71675a,0x5f564b,0x7d7364,0x4f4840]:[0x6d6962,0x59564f,0x7d786e,0x4a4843]
+ const steel=debris(0x4b4742,1,.35,.62),rust=debris(late?0x5e3a26:0x4a3429,1,.25,.75),black=debris(0x17181a,1,.2,.5)
+ const spot=(R=11.4)=>{for(;;){const a=rnd()*TAU,d=R*Math.sqrt(rnd()),x=d*cos(a),z=1+d*sin(a);if(Math.abs(x)<11.6&&z<11.6)return [x,z]}}
+ const lying=(tilt=.3)=>rot(rnd()*6,range(-tilt,tilt),range(-tilt,tilt))
+ for(let k=0;k<620;k++){const [x,z]=spot(),q=range(1,2.2);M('gravel'+k%3,x,hallHeap(x,z)-.04,z,q,q*range(.6,1.1),q,debris(pick(greys),range(.6,1)),lying(.25))}
+ for(let k=0;k<1500;k++){const [x,z]=spot(12),q=.05+.4*rnd()**3;M('bit'+k%4,x,hallHeap(x,z)-q*.05,z,q*range(.7,1.6),q*range(.4,1),q*range(.7,1.5),debris(pick(greys),range(.7,1)),rot(rnd()*6,rnd()*6,rnd()*6))}
+ for(let k=0;k<250;k++){
+  const [x,z]=spot(10.6),w=range(.5,2.7),d=w*range(.4,1),t=range(.1,.3),y=hallHeap(x,z)+range(-.1,.4),A=lying(.55)
+  M('slab'+k%5,x,y,z,w,t,d,debris(pick(greys),range(.7,1)),A)
+  if(rnd()<.45)for(let i=0;i<4;i++){const len=range(.4,1.3);M('rebar'+Math.floor(rnd()*4),...add([x,y,z],mul(A[0],w*.32)),len,len,len,rust,rot(rnd()*6,range(.6,2.1),rnd()*6))}
+ }
+ for(let k=0;k<60;k++){const [x,z]=spot(9),q=range(.4,1.2);M('crag'+k%4,x,hallHeap(x,z),z,q,q*range(.5,.8),q*range(.7,1.2),debris(pick(greys),.9),rot(rnd()*6,rnd()*6,rnd()*6))}
+ for(let k=0;k<210;k++){const [x,z]=spot(10.5),l=range(1,4.6),w=l*range(.12,.5);M('bent'+k%3,x,hallHeap(x,z)+range(.1,1.1),z,w,l,w,pick([steel,rust,rust]),rot(rnd()*6,range(.7,2.3),rnd()*6))}
+ for(let k=0;k<26;k++){const [x,z]=spot(10),l=range(2,5.5);M('joist'+k%3,x,hallHeap(x,z)+.25,z,.26,.3,l,pick([steel,rust]),lying(.45))}
+ for(let k=0;k<34;k++){const [x,z]=spot(11),q=range(.9,2.4);M('torn'+k%3,x,hallHeap(x,z)+.2,z,q,q*.6,q,pick([rust,steel]),lying(.7))}
+ // Graphite blocks of the core: 25 × 25 × 60 cm with a bore.
+ for(let k=0;k<150;k++){const [x,z]=spot(11),c=range(.35,1);M('graphite',x,hallHeap(x,z)+.1,z,.25,.25,.6*c,black,rot(rnd()*6,range(-.6,.6),rnd()*6))}
+ // The shield, 15 degrees off the vertical, with the torn ends of the fuel channels.
+ const N=shield.normal,X=norm(cross([0,1,0],N)),Z=cross(X,N),A=[X,N,Z],c=[shield.x,shield.y,shield.z],at=(u,h,v)=>add(add(add(c,mul(X,u)),mul(N,h)),mul(Z,v))
+ M('drum',...c,13.12,1.9,13.12,debris(late?0x5a4436:0x37302b,.9,.3,.8),A)
+ for(const h of [-.95,.95])M('rim',...at(0,h,0),12.96,.16,12.96,rust,A)
+ for(let u=-6;u<6;u+=.47)for(let v=-6;v<6;v+=.47){
+  if(u*u+v*v>37)continue
+  const p=at(u+range(-.04,.04),.95,v+range(-.04,.04)),h=range(.12,.5)
+  M('pipe',...add(p,mul(N,h/2)),.19,h,.19,pick([black,rust,steel]),A)
+  if(rnd()<.42){
+   // Channels tore off and hang down in a tangle.
+   const len=range(.9,5.2),y=norm(add(add(mul(N,range(.5,1.1)),[0,-range(.2,1.3),0]),[range(-.4,.4),0,range(-.2,.2)])),x=norm(cross(y,[.2,.1,1]))
+   M('bent'+Math.floor(rnd()*3),...add(p,mul(y,len*.5)),len*.4,len,len*.4,pick([rust,steel,black]),[x,y,cross(x,y)])
+  }
+ }
+ // The walls did not stay whole either: blown out panels with a rim of bars, sheets and lagging that hang from them,
+ // roof girders that slid down and lean on the heap.
+ const pit=debris(0x0c0b0a,.25,0,1),inner=late?0x6d6558:0x514c45
+ for(const e of [-1,1])for(const [z,y,w,h] of [[-15.5,9.6,4.6,3.6],[-9.4,15.8,5.4,4.4],[-4.2,7.4,3.4,2.6],[2.6,12.6,5.8,4.8],[8.4,8.2,3.2,3.4],[-22,13.4,4.4,5]]){
+  const Z=z+e*1.9,X=e*11.05;for(let i=0;i<7;i++){const u=range(-.32,.32)*w,v=range(-.32,.32)*h;M('slab'+i%5,X+e*.05*i,y+v,Z+u,w*range(.4,.62),.16,h*range(.4,.62),pit,rot(e*PI/2+0,PI/2,range(-.6,.6)))}
+  const n=Math.round((w+h)*4.4);for(let i=0;i<n;i++){const a=i/n*TAU+range(-.08,.08),q=1/Math.max(Math.abs(cos(a))/(w*.5),Math.abs(sin(a))/(h*.5))*range(.82,1.08),u=q*cos(a),v=q*sin(a),t=range(.25,1.05)
+   M(i%3?'crag'+i%4:'slab'+i%5,X-e*range(-.1,.2),y+v,Z+u,t*range(.3,.6),t*range(.7,1.2),t,debris([inner,...greys][i%5],range(.7,1)),rot(range(0,6),range(-.5,.5),range(-.5,.5)))
+   if(i%2){const L=range(.7,2);M('rebar'+i%4,X-e*.1,y+v*.97,Z+u*.97,L,L,L,rust,rot(range(0,6),range(.4,2.6),range(0,6)))}}
+  for(let i=0;i<5;i++){const L=range(1.6,4.4);M('bent'+i%3,X-e*range(.1,.6),y-h*.42-L*.3,Z+range(-.5,.5)*w,L*.3,L,L*.3,pick([steel,rust,black]),rot(range(0,6),range(-.25,.25),range(-.25,.25)))}
+  for(let i=0;i<3;i++){const q=range(1.2,3);M('torn'+i%3,X-e*range(.2,.7),y+range(-.7,.4)*h,Z+range(-.6,.6)*w,q,q*.7,q,pick([steel,rust]),rot(e*PI/2+range(-.4,.4),PI/2+range(-.6,.6),range(-.6,.6)))}
+ }
+ for(const [x,z,X,Y,Z] of [[4.2,5.5,10.9,14.5,1.5],[-5.6,-4,-10.9,17,-8.5],[6.5,-7,10.9,11,-13.5],[-3.5,8.5,-10.9,10.6,10.4]]){
+  // A lattice girder: two booms and zigzag bracing.
+  const p=[x,hallHeap(x,z)-.4,z],q=[X,Y,Z],d=norm([q[0]-p[0],q[1]-p[1],q[2]-p[2]]),side=norm(cross(d,[0,1,0])),up=cross(side,d),len=Math.hypot(q[0]-p[0],q[1]-p[1],q[2]-p[2]),on=(t,h)=>add(add(p,mul(d,t*len)),mul(up,h))
+  for(const h of [-.55,.55])for(let i=0;i<6;i++)b.link(on(i/6,h),add(on((i+1)/6,h),[0,range(-.1,.1),0]),.15,i%2?rust:steel)
+  for(let i=0;i<14;i++)b.link(on(i/14,i%2?.55:-.55),on((i+1)/14,i%2?-.55:.55),.075,rust)
+  for(let i=0;i<4;i++){const c=on(range(.35,1),range(-.6,.6)),L=range(1.5,4);M('bent'+i%3,c[0],c[1]-L*.45,c[2],L*.2,L,L*.2,pick([black,steel]),rot(range(0,6),range(-.15,.15)))}
+ }
+ if(!late)for(let k=0;k<420;k++){const [x,z]=spot(6.8),q=range(.05,.34);M('bit'+k%4,x,hallHeap(x,z)+q*.1,z,q*1.4,q*.6,q,lit(pick([0xff3a06,0xff5a10,0xe02804]),range(.6,5)),rot(rnd()*6,rnd(),rnd()))}
+}
+
+/** What fell through the roof of the turbine hall beside Unit 4: concrete, purlins, crumpled sheet, dust and puddles. */
+/** Fires on the deck of the turbine hall: x, z, radius. */
+export const fires=[[20.5,89.5,2],[47.5,72,1.7],[-21,86,2]]
+export function turbineRuin(b,{deck,front,back,west},late){
+ const rnd=rng(26041986),range=(a,c)=>a+(c-a)*rnd(),pick=a=>a[Math.floor(rnd()*a.length)],M=b.shape.bind(b)
+ const debris=(c,open=1,metal=0,r=.9)=>[...s(c,50,r,metal).slice(0,7),open]
+ const greys=[0x7a766e,0x66625b,0x8a857a,0x57534c],steel=debris(0x55524c,1,.35,.62),rust=debris(0x553626,1,.25,.75),sheet=debris(0x6f7476,1,.35,.55)
+ const top=(x,z)=>deck+step(1,.1,Math.hypot((x-1)/15,(z-62)/8.4))*(1.1+1.7*rough(x*.3,z*.3))
+ const near=()=>{for(;;){const r=Math.sqrt(rnd()),a=rnd()*TAU,x=1+15*r*cos(a),z=62+8*r*sin(a);if(z>front+1.2)return [x,z]}}
+ const far=()=>[1+(rnd()<.5?-1:1)*range(2,64)*rnd()**.6,range(front+2,back-2)]
+ const flat=(t=.2)=>rot(rnd()*6,range(-t,t),range(-t,t))
+ for(let k=0;k<240;k++){const [x,z]=near(),q=range(1,2);M('gravel'+k%3,x,top(x,z)-.04,z,q,q*.8,q,debris(pick(greys)),flat())}
+ for(let k=0;k<900;k++){const w=k%3===0,[x,z]=w?far():near(),q=(w?.03:.05)+(w?.16:.4)*rnd()**3;M('bit'+k%4,x,(w?deck:top(x,z))+q*.15,z,q*1.4,q*.7,q,debris(pick(greys)),rot(rnd()*6,rnd()*6,rnd()*6))}
+ for(let k=0;k<95;k++){const [x,z]=near(),w=range(.6,3);M('slab'+k%5,x,top(x,z)+range(0,.4),z,w,range(.1,.28),w*range(.4,1),debris(pick(greys)),flat(.6))}
+ for(let k=0;k<44;k++){const [x,z]=near(),l=range(2,7);M('joist'+k%3,x,top(x,z)+.4,z,.24,.3,l,pick([steel,rust]),flat(.6))}
+ for(let k=0;k<50;k++){const [x,z]=near(),l=range(1,4);M('bent'+k%3,x,top(x,z)+.4,z,l*.7,l,l*.7,pick([steel,rust]),rot(rnd()*6,range(.7,2.3),rnd()*6))}
+ for(let k=0;k<60;k++){const w=k%2,[x,z]=w?far():near(),q=range(1.2,3.4);M('torn'+k%3,x,(w?deck:top(x,z))+(w?.12:.3),z,q,q*(w?.3:.6),q,pick([sheet,sheet,rust]),flat(w?.12:.6))}
+ // Purlins and strips of cladding hang from the edge of the hole.
+ for(let k=0;k<34;k++){const side=k%2?-1:1,x=1+side*range(12.5,15),z=range(front+2,front+22),l=range(1.4,5.5);if(k%3){const a=range(-.3,.3)+PI/2,c=range(-.45,.45);for(let i=0;i<3;i++)M('box',x-side*(.1+i*.12),31.6-l*(i+.5)/3,z+c*l*(i+.5)/9,range(.8,1.1),l/3+.03,.025,sheet,rot(a+i*.12,.1*i*side,c*.3))}else M('bent'+k%3,x-side*l*.2,31.6-l*.45,z,l*.3,l,l*.3,steel,rot(rnd()*6,range(-.3,.3),range(-.3,.3)))}
+ // Smaller falls all over the end of the hall: plaster, roof slabs, felt and purlins, drifted dust between them.
+ for(let k=0;k<(late?46:20);k++){
+  const x=k<30?range(-46,72):range(72,190),z=k%3?back-range(1.5,9.5):range(front+2,back-3),r=range(.7,2.3)
+  for(let i=0;i<5;i++){const a=rnd()*TAU,d=r*.6*rnd(),q=range(.7,1.5);M('gravel'+i%3,x+d*cos(a),deck-.05,z+d*sin(a),q,q*.42,q,debris(pick(greys)),rot(rnd()*6))}
+  for(let i=0;i<44;i++){const a=rnd()*TAU,d=r*rnd()**.7,q=.04+.26*rnd()**3;M('bit'+i%4,x+d*cos(a),deck+q*.2+.12*(1-d/r),z+d*sin(a),q*1.4,q*.7,q,debris(pick(greys)),rot(rnd()*6,rnd()*6,rnd()*6))}
+  for(let i=0;i<4;i++){const q=range(.35,1.4);M('slab'+(i+k)%5,x+range(-r,r)*.7,deck+range(.08,.24),z+range(-r,r)*.7,q,range(.06,.14),q*range(.5,1),debris(pick(greys)),flat(.3))}
+  if(k%2)M('torn'+k%3,x+range(-1,1),deck+.13,z+range(-1,1),range(1,2.4),.34,range(1,2.2),pick([sheet,rust]),flat(.15))
+  for(let i=0;i<2;i++)M('joist'+i,x+range(-1,1),deck+.16,z+range(-1,1),.09,.12,range(1.2,3.8),pick([rust,steel]),flat(.08))
+ }
+ if(late)return
+ // Panels of the roof have come down on the operating aisle with their felt still burning.
+ const black=debris(0x1b1917,1,.95,0),char=debris(0x2e2823,1,.9,0)
+ const flame=(x,z,h,y=deck)=>{for(let i=0;i<3;i++)M('sheet',x,y+h/2-.05,z,h*.95,h,1,s(0xff7a20,54,1,0,.13+rnd()*.8),rot(i*PI/3+rnd()*.4))}
+ for(const [x,z,r] of fires){
+  for(let i=0;i<7;i++){const a=rnd()*TAU,d=r*rnd(),q=range(1,2.6);M('slab'+i%5,x+d*cos(a),deck+range(.1,.45),z+d*sin(a),q,range(.1,.2),q*range(.5,.9),i%3?char:debris(pick(greys)),flat(.45))}
+  for(let i=0;i<6;i++)M('torn'+i%3,x+range(-r,r),deck+.2,z+range(-r,r),range(1,2.6),.5,range(1,2.2),i%2?black:sheet,flat(.25))
+  for(let i=0;i<5;i++)M('joist'+i%3,x+range(-r,r)*.7,deck+range(.3,.7),z+range(-r,r)*.7,.16,.2,range(2,5.2),pick([steel,black]),flat(.35))
+  for(let i=0;i<120;i++){const a=rnd()*TAU,d=r*1.7*rnd()**.6,q=.03+.22*rnd()**3;M('bit'+i%4,x+d*cos(a),deck+q*.2,z+d*sin(a),q*1.4,q*.7,q,i%5===0?lit(0xff4408,range(1,7)):i%2?black:debris(pick(greys)),rot(rnd()*6,rnd()*6))}
+  for(let i=0;i<5;i++)M('spill'+i%3,x+range(-1,1)*r,deck+.014+.002*i,z+range(-1,1)*r,range(1.6,3.4),.012,range(1.2,3),s(0x14120f,3,.12,.1,1),rot(rnd()*6))
+  for(let i=0;i<22;i++){const a=rnd()*TAU,d=r*.95*rnd();flame(x+d*cos(a),z+d*sin(a),range(.5,2.3)*(1.2-d/r),deck+.12)}
+ }
+ // Canvas hoses run from the hydrants on the south wall to each of the fires.
+ const canvas=s(0xa79c80,28,.9,.02,2),brass=s(0xb0873f,3,.3,.85,2)
+ for(const [i,[x,z,r]] of fires.entries()){const u=x+9+i*2,v=back-1.4,n=40,at=k=>{const t=k/n,w=Math.sin(t*PI);return [u+(x+r+1.7-u)*t+w*(1.3*Math.sin(t*8+i)+.5*Math.sin(t*19)),deck+(k<2?.9-.42*k:.05),v+(z+1.3-v)*t+w*.6*cos(t*11)]}
+  for(let k=0;k<n;k++)b.link(at(k),at(k+1),.075,canvas);b.link(at(n),[x+r+1.1,deck+.35,z+1],.05,brass)}
+ for(let k=0;k<150;k++){const [x,z]=near(),q=range(.05,.3);M('bit'+k%4,x,top(x,z)+.05,z,q*1.4,q*.6,q,lit(pick([0xff3a06,0xff5a10]),range(1,8)),rot(rnd()*6,rnd(),rnd()))}
 }

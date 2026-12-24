@@ -75,7 +75,7 @@ export const stops=[
  {name:'Reaktorhalle',x:0,z:0,inside:true},
  {name:'Block 4 · Nordseite',x:-169,z:-96,tx:5,tz:0,pitch:.264},
  {name:'Block 3 · Eingang',x:124,z:-49,tx:124,tz:-36,pitch:.09},
- {name:'Maschinenhalle',x:519,z:96,tx:484,tz:71,pitch:.102},
+ {name:'Maschinenhalle',x:44,z:94,tx:6,tz:66,pitch:.05},
  {name:'Blöcke 1 und 2',x:407,z:-98,tx:388,tz:0,pitch:.341},
  {name:'Kühlwasserkanal',x:792,z:389,tx:252,tz:236,pitch:.04},
  {name:'Haupteingang',x:775,z:115,tx:780,tz:54,pitch:.1},

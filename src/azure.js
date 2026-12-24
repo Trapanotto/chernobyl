@@ -15,7 +15,7 @@ export function depth(x){
 const ivory=s(0xe1e2d8,31,.38,.04,.27),ceramic=s(0xc9dcda,31,.29,.08,.29)
 const cobalt=s(0x223746,31,.29,.19,.38),white=s(0xe7e5d8,3,.61,.074,.54)
 const blue=s(0x437c93,9,.43,.32,.53),iron=s(0x7b8382,2,.31,.66,.57)
-const tile=s(0xaaa89b,17,.48,.11,.22),rubber=s(0x343739,2,.54,.14,.41)
+const tile=s(0xc3c4ba,31,.42,.05,.27),oil=s(0x8fb3bd,51,.45,.02),rubber=s(0x343739,2,.54,.14,.41)
 const rust=s(0x774930,22,.69,.39,.31),stone=s(0x868076,23,.87,.06,.26)
 const shell=s(0x9cb7ba,3,.64,.13,.52),glass=s(0x91b1b8,33,.16,.31,.46)
 const water=s(0x207790,32,.068,.38,.36)
@@ -176,7 +176,7 @@ export function bathhouse(spec,c,Y,base){
  const {B,b,S,C,L,f,h,late,obstacles}=spec
  const {x,z,w,d}=c,{half,side,balcony,water:level}=pool
  const rim=d/2-balcony
- const metal=late?rust:iron,post=late?stone:white
+ const metal=late?rust:iron,post=late?s(0xbcc4bd,51,.55,.02):white
  const rand=rng(532)
  if(!f){
    obstacles.push([x-half,z-side,x+half,z+side],[x+half,z-.85,x+14.9,z+.85],[x+half,z+2.54,x+14.5,z+3.26])
@@ -215,15 +215,12 @@ export function bathhouse(spec,c,Y,base){
      const v=i*pool.lane
      for(let k of [-1,1]){
        const u=k*(half+.52)
-       if(late&&k<0){
-         B(u,.077,v,.481,.156,.478,stone)
-         for(const side of [-1,1])B(u,.176,v+.16*side,.075,.053,.079,rust)
-         continue
-       }
-       B(u,.331,v,.461,.652,.465,ivory)
-       B(u,.688,v,.706,.081,.671,post)
-       B(u,.736,v,.658,.02,.628,late?stone:blue)
-       S(u+.239*k,.354,v,.244,.262,67+i,rot(k*H))
+       // Tiled blocks on a low plinth; the lane number is on the back and on the sloping top.
+       B(u+.06*k,.11,v,.86,.22,.92,ivory)
+       B(u,.36,v,.52,.5,.56,ivory)
+       B(u,.665,v,.6,.1,.6,ceramic,rot(0,0,-.13*k))
+       if(!late)B(u,.722,v,.56,.014,.56,blue,rot(0,0,-.13*k))
+       S(u+.263*k,.4,v,.3,.32,67+i,rot(k*H))
        B(u-k*.295,.537,v,.086,.043,.574,metal)
      }
    }
@@ -249,13 +246,37 @@ export function bathhouse(spec,c,Y,base){
        b.shape('stone'+i%3,u,.017,v,a,.036,a*.7,i%4===0?white:stone,rot(rand()*PI))
      }
    }
+   // Along the wall under the balcony: benches, towels, boards, lane reel, lifebuoys, notices.
+   const wood=late?s(0x7f776a,27,.85,.02,.5):s(0xb98a58,27,.45,.04,.5),wall=d/2-.02,cloth=c=>s(c,28,.92,0,.5)
+   if(!f)for(let i=0;i<5;i++){
+     const u=(i-2)*w/5
+     if(Math.abs(u)<1.6)continue
+     for(let j=0;j<4;j++)B(u,.44,wall-.24-j*.1,2.1,.03,.08,wood);for(const k of [-.85,.85]){B(u+k,.22,wall-.38,.05,.44,.4,metal)}for(let j=0;j<2;j++)B(u,.72+j*.16,wall-.13,2.1,.1,.025,wood)
+     obstacles.push([x+u-1.1,z+wall-.66,x+u+1.1,z+wall])
+     for(let j=0;j<7;j++){C(u-.9+j*.3,1.74,wall-.09,.012,.1,metal,rot(0,H));if(!late&&(i*3+j)%3)b.shape('curtain',u-.9+j*.3,1.4,wall-.11,.2,.62,.05,cloth([0xe9e4d6,0x4f86a8,0xc9584a,0xe0bf5c,0x7fa58c][(i*2+j)%5]))}
+     B(u,1.78,wall-.03,2.2,.12,.03,wood)
+     if(!late){b.shape('pillow',u+.55,.56,wall-.4,.42,.24,.26,cloth([0x33506e,0x7a3b34,0x55624a][i%3]));for(const q of [-.5,-.32])B(u+q,.03,wall-.75,.09,.04,.25,cloth([0x2f6f95,0xa33b30][i%2]))}
+   }
+   if(!f){
+     // Kickboards and pull buoys beside the short wall, the reel for the lane lines opposite.
+     B(-w/2+.5,.5,d/2-1.9,.5,.05,1.2,metal);for(const q of [-.5,.5])B(-w/2+.5,.25,d/2-1.9+q,.4,.5,.05,metal)
+     if(!late)for(let i=0;i<13;i++)B(-w/2+.5,.545+i*.034,d/2-2.1+.012*(i%3),.3,.03,.44,cloth([0xe0b13a,0x2f63a0,0xc9483a][i%3]),rot(.05*(i%4-1.5)))
+     obstacles.push([x-w/2,z+d/2-2.55,x-w/2+.8,z+d/2-1.25])
+     for(const q of [-.8,.8]){C(w/2-.75,.55,q-7.7,.5,.05,late?rust:blue,rot(0,H),'tube');for(const e of [-.3,.3])B(w/2-.75+e,.1,q-7.7,.06,.2,.3,metal)}C(w/2-.75,.55,-7.7,.12,1.6,metal,rot(0,H))
+     if(!late)for(let i=0;i<34;i++){const a=i*.74,r=.17+.0075*i;C(w/2-.75+r*cos(a),.55+r*sin(a),-8.3+(i*.37)%1.2,.05,.24,i%5?white:blue,rot(0,H),'pipe')}
+     obstacles.push([x+w/2-1.3,z-8.65,x+w/2-.2,z-6.75])
+     for(const u of [-7.2,6.4]){C(u,1.6,wall-.12,.33,.09,late?stone:s(0xd8482c,3,.5,.05,.4),rot(0,H),'ring');for(let j=0;j<4;j++)B(u+.3*cos(j*H),1.6+.3*sin(j*H),wall-.12,.13,.13,.1,white,rot(0,0,j*H))}
+     L([-9,.75,wall-.1],[-5.6,.86,wall-.1],.035,wood);b.shape('hoop',-5.4,.87,wall-.1,.42,.05,.42,metal,rot(0,H))
+     for(const [u,W,q] of [[2.1,1,112],[-2,.8,107]]){B(u,1.7,wall-.04,W+.08,.7,.03,wood);for(let j=0;j<4;j++)B(u-W*.3+j%2*W*.55,1.84-(j>1?.3:0),wall-.058,W*.38,.24,.006,s(0xe9e5d6,3,.8));for(let j=0;j<12;j++)B(u-W*.3+j%2*W*.55,1.92-Math.floor(j/2)%3*.05-(j>5?.3:0),wall-.063,W*.3,.012,.002,s(0x55595a,3,.8))}
+     B(-9.8,1.5,-d/2+.6,.04,.04,.04,metal)
+   }
    if(late)treeline(spec,w,d)
    diving(spec)
    // Steel glazing, ribbed convectors, one-sided viewing balcony.
    b.group(0,0,-d/2,rot(),()=>glazing(spec,w,6,Y))
    b.group(-w/2,0,-d*.174,rot(H),()=>glazing(spec,d*.652,3,Y))
-   B(-w/2+.054,Y/2,d*.326,.109,Y,d*.348,late?stone:shell)
-   B(w/2-.058,Y/2,0,.116,Y,d,late?stone:shell)
+   B(-w/2+.054,Y/2,d*.326,.109,Y,d*.348,late?oil:shell)
+   B(w/2-.058,Y/2,0,.116,Y,d,late?oil:shell)
    B(w/2-.143,1.32,0,.055,2.64,d,ivory)
    // Diffusing panes above the service wing. Keep the backdrop consistent
    // when only the occupied storey of the neighbouring rooms is loaded.
@@ -290,7 +311,7 @@ export function bathhouse(spec,c,Y,base){
    }
    // Close the part of the double-height doorway which is on the other level.
    const lintel=(f+1)*h
-   B(0,(Y+lintel)*.5,d/2-.041,1.15,Y-lintel,.095,late?stone:shell)
+   B(0,(Y+lintel)*.5,d/2-.041,1.15,Y-lintel,.095,late?oil:shell)
    if(f)B(0,h/2,d/2-.106,1.18,h,.092,ivory)
    roof(spec,w,d,Y,c,base)
  })

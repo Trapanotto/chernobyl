@@ -8,7 +8,7 @@ import {water,buildings} from './src/city-data.js'
 import {readFileSync} from 'node:fs'
 import {radiance,panorama} from './src/sky.js'
 function valid(batch){
- for(const a of Object.values(batch.sets)){
+ for(const a of [batch.sets,...(batch.rooms?.values()??[])].flatMap(Object.values)){
   assert.equal(a.length%20,0)
   assert.ok(a.every(Number.isFinite))
  }

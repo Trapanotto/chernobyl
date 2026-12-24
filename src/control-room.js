@@ -1,0 +1,158 @@
+// Control room of Unit 4. Known from photographs: pale panels in a shallow arc, a round
+// board of position dials, a second round board of channel tiles, recorders in rows and
+// three desks for reactor, unit and turbine. The order of the single instruments, their
+// readings and the lit windows are invented.
+import {surface as s,lit} from './geometry.js'
+import {PI,TAU,rot,rng,sin,cos} from './math.js'
+const H=PI/2,facing=rot(0,H)
+
+/** Builds the room in the local frame of the corridor group: x 4 to 21, z 23 to 39. */
+export function controlRoom(b,era,block){
+ const B=b.box.bind(b),C=b.cyl.bind(b),L=b.link.bind(b),G=b.group.bind(b),W=b.wire.bind(b),S=b.sign.bind(b)
+ const M=(mesh,x,y,z,w,h,d,m,r)=>b.shape(mesh,x,y,z,w,h,d,m,r)
+ const late=era===2,rnd=rng(1905),range=(a,c)=>a+(c-a)*rnd(),pick=a=>a[Math.floor(rnd()*a.length)],lost=p=>late&&rnd()<p
+ const paint=late?4:3
+ const panel=s(late?0xa79f86:0xcfd0c2,paint,.44,.06,.3),frame=s(late?0x7e7868:0x9ea398,paint,.42,.2,.3),plinth=s(0x3b4143,3,.6,.2,.4)
+ const bezel=s(0x1e2223,3,.42,.1,.5),face=s(late?0xb9b196:0xeeebdc,3,.4,0,1),paper=s(late?0xa89a78:0xdfe3cf,3,.7,0,1),steel=s(0xa9afae,3,.3,.75,.4),pit=s(0x0f1212,3,.9,0,1)
+ const deskTop=s(late?0x8f8872:0xb9beb0,paint,.36,.06,.3),wood=s(0x6d4a2e,27,.5,0,.6),glassy=s(0x303c3b,3,.12,.05,1),leather=s(0x24282a,55,.45,.3,1),cord=s(0x17191a,3,.6,0,1)
+ const red=s(0xa8281d,3,.35,.02,1),black=s(0x1a1d1e,3,.35,.05,1),green=s(0x2f6b4a,3,.4,.02,1),blue=s(0x2d5a86,3,.4,.02,1),amber=s(0xc98f2b,3,.4,.02,1),grey=s(0x7f8683,3,.4,.05,1),ivory=s(0xd9d3bd,3,.4,.02,1)
+ const glow=(c,p)=>late?s(0x4c4a3f,3,.3,0,1):lit(c,p)
+ const white=glow(0xfff2cf,1.35),hot=glow(0xff4a2c,1.6),gold=glow(0xffb84a,1.5),mint=glow(0x7fe0a0,1.1),dim=s(late?0x716b58:0xb5b19c,3,.25,0,1),dimRed=s(0x7a3428,3,.25,0,1),dimGreen=s(0x496a55,3,.25,0,1)
+ const alarm=era===1?.55:.1
+
+ // --- Instruments on a board. z = 0 is the face of the board. ---
+ const hole=(x,y,w,h)=>{B(x,y,.004,w,h,.008,pit);if(rnd()<.4)for(let k=0;k<3;k++)W([x+range(-.3,.3)*w,y,.01],[x+range(-.8,.8)*w,y-range(.12,.4),range(.02,.09)],.03,.006,pick([cord,red,blue,ivory]),4)}
+ function dial(x,y,r){
+  if(lost(.3)){C(x,y,.003,r*.9,.006,pit,facing,'pipe');return}
+  C(x,y,.012,r,.024,bezel,facing,'pipe');C(x,y,.0255,r*.86,.003,face,facing,'pipe')
+  const a=range(-2.2,2.2);B(x+sin(a)*r*.36,y+cos(a)*r*.36,.0285,r*.12,r*.84,.002,black,rot(0,0,-a))
+ }
+ function meter(x,y,w,h){
+  if(lost(.3))return hole(x,y,w*.9,h*.9)
+  B(x,y,.014,w,h,.028,bezel);B(x,y+h*.06,.029,w*.82,h*.66,.002,face)
+  const upright=h>w*1.3;for(let k=0;k<7;k++)upright?B(x-w*.22,y-h*.2+k*h*.088,.0305,w*(k%3?.18:.3),h*.008,.001,black):B(x-w*.33+k*w*.11,y+h*.24,.0305,w*.008,h*(k%3?.07:.13),.001,black)
+  const v=range(-.25,.3);upright?B(x+w*.1,y+h*(.06+v),.032,w*.4,h*.02,.002,red):B(x+w*v*.55,y+h*.02,.032,w*.013,h*.46,.002,black,rot(0,0,-v*1.5))
+  B(x,y-h*.38,.03,w*.4,h*.06,.002,ivory)
+ }
+ function recorder(x,y,w=.32,h=.36){
+  if(lost(.45))return hole(x,y,w*.9,h*.9)
+  B(x,y,.028,w,h,.056,bezel);B(x-w*.06,y,.057,w*.72,h*.8,.003,paper)
+  for(let k=1;k<8;k++)B(x-w*.42+k*w*.09,y,.059,.0012,h*.8,.001,green);for(let k=0;k<9;k++)B(x-w*.06,y-h*.36+k*h*.09,.059,w*.72,.001,.001,green)
+  let v=range(-.15,.15);for(let k=0;k<11;k++){const q=v+range(-.05,.05);L([x-w*.06+v*w,y-h*.38+k*h*.068,.0605],[x-w*.06+q*w,y-h*.38+(k+1)*h*.068,.0605],.0035,k%2?red:blue);v=q}
+  B(x+w*.39,y,.058,w*.12,h*.82,.004,face);B(x+w*.38,y+range(-.3,.3)*h,.062,w*.12,.006,.004,red);B(x,y-h*.46,.058,w*.35,h*.04,.003,ivory)
+ }
+ function windows(x,y,cols,rows,w=.074,h=.044){
+  B(x,y,.008,cols*w+.02,rows*h+.02,.016,bezel)
+  for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){const q=rnd(),m=lost(.25)?pit:q<alarm*.3?hot:q<alarm?gold:q<alarm+.05?white:q<.9?dim:q<.95?dimRed:dimGreen;B(x+(i-(cols-1)/2)*w,y+(j-(rows-1)/2)*h,.018,w*.9,h*.86,.006,m)}
+ }
+ function keys(x,y,cols,rows,step=.062,z=0){
+  for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){const u=x+(i-(cols-1)/2)*step,v=y+(j-(rows-1)/2)*step,q=rnd()
+   if(lost(.2)){C(u,v,z+.002,step*.22,.004,pit,facing,'pipe');continue}
+   if(q<.56){B(u,v,z+.007,step*.62,step*.62,.014,pick([ivory,ivory,grey,black]));if(q<.2)B(u,v,z+.0145,step*.34,step*.34,.002,pick([dimRed,dimGreen,mint,dim]))}
+   else if(q<.86){C(u,v,z+.007,step*.3,.014,steel,facing,'pipe');C(u,v,z+.02,step*.21,.016,pick([red,black,black,green]),facing,'pipe')}
+   else{C(u,v,z+.006,step*.32,.012,bezel,facing,'pipe');B(u,v,z+.022,step*.16,step*.52,.028,black,rot(0,0,range(-.8,.8)))}}
+ }
+ const tag=(x,y,w=.12)=>{B(x,y,.002,w,.026,.004,ivory);B(x,y,.0045,w*.7,.007,.001,black)}
+ /** Flow diagram: coloured lines with pumps, valves and drums. */
+ function mimic(x,y,w,h){
+  B(x,y,.004,w,h,.008,s(late?0x9b957f:0xdcdccd,3,.4,.02,.4))
+  const line=(p,q,m)=>B(x+(p[0]+q[0])/2,y+(p[1]+q[1])/2,.0095,Math.abs(p[0]-q[0])+.011,Math.abs(p[1]-q[1])+.011,.003,m)
+  for(const [k,m] of [[-1,blue],[1,red]]){const u=k*w*.36
+   for(let j=0;j<3;j++){const v=-h*.36+j*h*.19;line([k*.06,v],[u,v],m);C(x+u*.62,y+v,.013,.026,.008,ivory,facing,'pipe');M('ring',x+u*.62,y+v,.015,.056,.012,.056,black,facing);for(const f of [-1,1])B(x+u*.32+f*.013,y+v,.013,.02,.02,.004,m,rot(0,0,PI/4));if(rnd()<.6)C(x+u*.62,y+v+.045,.013,.009,.008,pick([mint,hot,dimGreen]),facing,'pipe')}
+   line([u,-h*.36],[u,h*.3],m);line([k*.06,-h*.36],[k*.06,h*.12],m);line([u,h*.3],[k*.1,h*.3],m)
+   B(x+k*w*.17,y+h*.3,.014,w*.2,.06,.012,m);B(x+k*w*.17,y+h*.3,.021,w*.18,.04,.002,ivory)
+  }
+  B(x,y-h*.05,.014,.1,h*.36,.012,amber);B(x,y-h*.05,.021,.08,h*.33,.002,ivory);for(let k=0;k<5;k++)B(x,y-h*.17+k*h*.06,.0225,.06,.004,.001,black)
+ }
+
+ const TOP=2.42
+ /** One vertical board, 1.2 m wide. */
+ function board(kind,w){
+  B(0,.06,-.24,w,.12,.46,plinth);B(0,(TOP+.12)/2,-.26,w-.006,TOP-.12,.5,panel);B(0,TOP+.035,-.24,w,.07,.56,frame);B(0,.83,.012,w,.026,.05,frame)
+  for(const f of [-1,1])B(f*(w/2-.006),(TOP+.12)/2,.004,.008,TOP-.16,.012,frame)
+  for(const f of [-1,1]){B(f*w*.245,.47,.006,w*.46,.62,.012,frame);B(f*w*.245,.47,.013,w*.44,.6,.006,panel);B(f*.05,.52,.022,.014,.09,.022,steel);for(let k=0;k<5;k++)B(f*w*.245,.25+k*.022,.018,w*.27,.008,.003,pit)}
+  for(const x of [-.47,.47])for(const y of [.93,2.34])C(x*w,y,.003,.008,.006,steel,facing)
+  if(late&&rnd()<.12){for(let k=0;k<9;k++)W([range(-.4,.4),range(1.4,2.3),.02],[range(-.45,.45),range(.9,1.3),range(.05,.2)],range(.1,.3),.009,pick([cord,red,blue,ivory]),7)}
+  if(kind==='recorders'){windows(0,2.27,13,3);for(let j=0;j<2;j++)for(let i=0;i<3;i++)recorder((i-1)*.37,1.86-j*.43);for(let i=0;i<7;i++)dial((i-3)*.155,1.14,.058);keys(0,.95,16,2,.066)}
+  if(kind==='meters'){windows(0,2.27,13,3);for(let j=0;j<3;j++)for(let i=0;i<6;i++){meter((i-2.5)*.18,1.96-j*.26,.14,.21);tag((i-2.5)*.18,1.835-j*.26,.1)}for(let i=0;i<8;i++){dial((i-3.5)*.135,1.24,.047)}keys(0,1.0,16,3,.066)}
+  if(kind==='mimic'){windows(0,2.3,13,2);mimic(0,1.77,w-.12,.82);for(let i=0;i<5;i++)meter((i-2)*.21,1.22,.17,.17);keys(0,.98,16,3,.066)}
+  if(kind==='switches'){windows(0,2.24,13,4);for(let i=0;i<4;i++)recorder((i-1.5)*.275,1.88,.25,.3);keys(0,1.42,15,5,.072);for(let i=0;i<6;i++)meter((i-2.5)*.18,1.1,.15,.15);keys(0,.94,16,1,.066)}
+  if(kind==='tall'){windows(0,2.29,13,2);for(let i=0;i<8;i++){meter((i-3.5)*.136,1.92,.095,.44);tag((i-3.5)*.136,1.67,.09)}for(let i=0;i<4;i++)recorder((i-1.5)*.275,1.44,.25,.28);for(let i=0;i<8;i++)dial((i-3.5)*.135,1.16,.05);keys(0,.99,16,2,.066)}
+  if(kind==='blank'){B(0,1.65,.006,w-.16,1.1,.01,frame);keys(0,1.65,12,12,.08)}
+ }
+ /** Round boards over two fields: dials that show the rod positions, tiles for the channels. */
+ function core(kind,w){
+  B(0,.06,-.24,w,.12,.46,plinth);B(0,(TOP+.12)/2,-.26,w-.006,TOP-.12,.5,panel);B(0,TOP+.035,-.24,w,.07,.56,frame);B(0,.62,.012,w,.026,.05,frame)
+  for(let i=0;i<4;i++){const x=(i-1.5)*w/4;B(x,.37,.01,w/4-.03,.44,.012,frame);for(let k=0;k<6;k++)B(x,.25+k*.026,.018,w*.16,.009,.003,pit)}
+  const cy=1.53,R=.86;C(0,cy,.004,R+.03,.008,frame,facing,'drum');C(0,cy,.009,R+.008,.006,s(late?0x8f8a77:0xb9bdb1,3,.45,.05,.3),facing,'drum')
+  if(kind==='dials'){const g=.108;for(let i=-8;i<=8;i++)for(let j=-8;j<=8;j++){if(Math.hypot(i,j)*g>R-.045)continue;const x=i*g,y=cy+j*g;if((i+j)&1){M('sheet',0,0,-9,.001,.001,.001,pit);C(x,y,.014,.012,.008,rnd()<.2?gold:dim,facing);B(x,y-.024,.014,.04,.012,.003,ivory)}else{M('ring',x,y,.03,.094,.03,.094,pick([black,black,black,red,green,amber]),facing);G(0,0,.008,rot(),()=>dial(x,y,.043))}}}
+  else{const g=.0355;for(let i=-24;i<=24;i++)for(let j=-24;j<=24;j++){if(Math.hypot(i,j)*g>R-.01)continue;const key=((i%4)+4)%4===2&&((j%4)+4)%4===2,q=rnd();if(lost(.06))continue
+   B(i*g,cy+j*g,.015,g*.9,g*.9,.012,key?pick([red,green,amber,blue]):q<.03?(era===1?hot:gold):q<.045?white:ivory)}}
+  for(const f of [-1,1]){const x=f*(w/2-.14);for(let k=0;k<4;k++)k%2?dial(x,.98+k*.36,.06):meter(x,.98+k*.36,.17,.17);windows(x,2.32,3,2,.07,.04);keys(x,.76,3,1,.066)}
+ }
+
+ // Arc of boards. The two straight wings run towards the entrance.
+ const cx=13.1,cz=31,R=6.95,n=16,step=PI/n,w=2*R*Math.tan(step/2),order=['switches','recorders','meters','core1',null,'recorders','tall','core2',null,'mimic','meters','mimic','recorders','tall','switches','meters']
+ for(let i=0;i<n;i++){
+  if(order[i]===null)continue
+  const wide=order[i].startsWith('core'),t=-H+(i+(wide?1:.5))*step,r=wide?R/cos(step/2)*cos(step)*1.0:R,x=cx+r*cos(t),z=cz+r*sin(t)
+  G(x,0,z,rot(Math.atan2(-cos(t),-sin(t))),()=>wide?core(order[i]==='core1'?'dials':'tiles',2*w*cos(step/2)):board(order[i],w))
+  const reach=wide?1.5:.95;block(x+.42*cos(t),z+.42*sin(t),.75+reach*Math.abs(sin(t))*.75,.75+reach*Math.abs(cos(t))*.75)
+ }
+ for(const f of [-1,1])for(let i=0;i<5;i++){const x=cx-(i+.5)*1.36;G(x,0,cz+f*R,rot(f<0?0:PI),()=>board(['tall','meters','recorders','switches','blank'][(i+(f>0?2:0))%5],1.36));block(x,cz+f*(R+.25),1.36,.6)}
+ // The wall above and behind the boards.
+ const wall=s(late?0xa09a86:0xe2dfd1,late?7:3,.8,.02,.25)
+ for(const f of [-1,1])B(12.37,2.6,31+f*7.72,17.2,5.2,.04,wall)
+ for(let k=0;k<2;k++)B(20.74,2.6,31,.04,5.2,15.4,wall)
+ S(20.7,3.55,31,.9,.9,7,rot(-H));S(20.7,3.55,34.2,2.3,.9,9,rot(-H))
+
+ const rib=s(late?0x8b8371:0xcdc8b5,late?7:3,.78,.02,.3)
+ const upper=(n,build)=>{for(let k=0;k<n;k++)build(k)}
+ for(const f of [-1,1])G(12.6,0,31+f*7.68,rot(f<0?0:PI),()=>{B(0,2.66,.02,16,.05,.07,frame);B(0,4.86,.02,16,.09,.08,frame);upper(9,k=>{const x=-7.1+k*1.775;if(k%4===2){B(x,3.75,.02,1.5,.62,.04,frame);B(x,3.75,.042,1.38,.5,.006,pit);for(let j=0;j<12;j++)B(x,3.53+j*.04,.05,1.38,.008,.03,panel,rot(0,.6))}else{B(x,3.76,.012,1.7,2.05,.02,rib);for(let j=0;j<17;j++)B(x-.8+j*.1,3.76,.03,.045,2.0,.03,rib)}})})
+ G(20.71,0,31,rot(-H),()=>{B(0,2.66,.02,15.3,.05,.07,frame);B(0,4.86,.02,15.3,.09,.08,frame);for(const x of [-6.2,-4.6,4.9,6.5]){B(x,3.76,.012,1.5,2.05,.02,rib);for(let j=0;j<15;j++)B(x-.7+j*.1,3.76,.03,.045,2.0,.03,rib)}})
+
+ // Entrance wall: the same pale paint, a dado rail, trunking and a second set of absorbers.
+ for(const [z,l] of [[26.2,6.3],[36,6]])G(3.925,0,z,rot(H),()=>{B(0,2.5,.006,l,5,.012,wall);B(0,.08,.03,l,.16,.03,plinth);B(0,1.2,.02,l,.06,.024,frame);B(0,2.66,.02,l,.05,.05,frame);for(let k=0;k<3;k++){const x=(k-1)*1.95;B(x,3.76,.018,1.8,2.05,.02,rib);for(let j=0;j<18;j++)B(x-.85+j*.1,3.76,.035,.045,2,.03,rib)}for(const x of [-1.2,1.6]){C(x,2.0,.03,.012,1.3,frame);B(x,1.42,.03,.1,.1,.05,ivory)}})
+ B(3.935,4.3,31,.02,1.7,3.6,wall)
+
+ // Floor of pale vinyl tiles with a metal cable cover, suspended ceiling.
+ B(12.38,.004,31,17.0,.008,15.5,s(late?0x8f8872:0xb7b19c,8,.34,.03,.42))
+ for(let i=0;i<14;i++)B(5+i*1.12,.0105,31,.012,.004,15.4,frame)
+ const tile=s(late?0xa59f8b:0xe9e7da,late?7:3,.86,0,.6)
+ for(let i=0;i<14;i++)for(let j=0;j<13;j++){if(lost(.3))continue;B(4.6+i*1.2,5.0+(late?range(-.02,.02):0),23.7+j*1.2,1.18,.03,1.18,tile,late&&rnd()<.1?rot(0,range(-.15,.15)):undefined);if((i+j)%4===1)for(let q=0;q<4;q++)B(4.6+i*1.2,4.982,23.4+j*1.2+q*.2,.6,.004,.03,bezel)}
+
+ // --- Desks --------------------------------------------------------------------
+ /** One desk segment. The operator sits at -z and looks towards +z. */
+ function segment(w,side,kind){
+  B(0,.38,.12,w,.76,.62,panel);B(0,.05,.12,w-.02,.1,.56,plinth);for(const f of [-1,1]){B(f*w*.24,.4,-.196,w*.45,.6,.014,frame);B(f*w*.24,.4,-.205,w*.42,.56,.008,panel);B(f*.05,.6,-.215,.014,.08,.02,steel)}
+  for(let k=0;k<6;k++)B(0,.2+k*.03,.437,w*.6,.012,.005,pit)
+  B(0,.775,-.02,w,.04,.98,deskTop);B(0,.775,-.515,w,.05,.02,wood)
+  // Sloping key field, then the riser with meters.
+  G(0,.87,.02,rot(PI,H-.24),()=>{ // local z points out of the slope
+   B(0,0,-.03,w-.02,.56,.05,panel)
+   for(let j=0;j<3;j++)keys(0,-.18+j*.15,Math.floor((w-.12)/.066),2,.066)
+  })
+  G(0,.93,.29,rot(PI),()=>{B(0,.13,-.09,w,.36,.18,panel);B(0,.32,-.09,w+.01,.03,.22,frame);const c=Math.floor((w-.06)/.2);for(let i=0;i<c;i++)(i+side)%3?meter((i-(c-1)/2)*.2,.18,.16,.17):dial((i-(c-1)/2)*.2,.18,.075);windows(0,.035,Math.floor((w-.08)/.074),1)})
+  if(kind===1&&!lost(.5)){// Telephone set with handset and papers
+   B(-.2,.83,-.34,.22,.09,.19,black);B(-.2,.9,-.34,.25,.035,.05,cord);for(const f of [-1,1])C(-.2+f*.105,.885,-.34,.03,.05,cord);keys(9,9,0,0)
+   W([-.3,.84,-.34],[-.44,.8,-.3],.02,.01,cord,5)
+  }
+  if(kind===2){B(.12,.802,-.36,.3,.014,.21,wood,rot(.1));B(.12,.812,-.36,.28,.006,.2,face,rot(.1));L([.3,.805,-.4],[.42,.805,-.31],.009,blue);C(-.33,.84,-.36,.036,.085,face,undefined,'mug');C(-.33,.872,-.36,.032,.004,s(0x4a2c16,3,.1,0,1),undefined,'pipe')}
+  if(kind===0){B(-.1,.806,-.38,.21,.012,.29,paper,rot(-.12));B(.24,.803,-.36,.2,.008,.28,face,rot(.24))}
+ }
+ const RD=3.35,dx=11.4
+ for(const [k,mid] of [-.98,0,.98].entries())for(let j=-1;j<=1;j++){
+  const t=mid+j*.272,x=dx+RD*cos(t),z=cz+RD*sin(t)*1.12
+  G(x,0,z,rot(Math.atan2(cos(t),sin(t))),()=>segment(.93,j+k,j+1));block(x,z,.95,.95)
+ }
+ // Chairs, turned at different angles. Those in 2019 are gone but for one.
+ function chair(){for(let i=0;i<5;i++){const a=i*TAU/5;L([0,.12,0],[.29*sin(a),.06,.29*cos(a)],.035,steel);C(.29*sin(a),.03,.29*cos(a),.03,.04,cord,rot(0,0,H))}
+  C(0,.27,0,.025,.32,steel);M('pillow',0,.47,0,.48,.11,.46,leather);M('pillow',0,.84,-.23,.45,.44,.09,leather,rot(0,-.1));for(const f of [-1,1])B(f*.13,.6,-.23,.03,.3,.012,steel);for(const f of [-1,1]){L([f*.25,.46,-.05],[f*.27,.68,-.02],.02,steel);B(f*.27,.69,.02,.04,.03,.27,cord)}}
+ for(const [t,a] of late?[[.4,2.2]]:[[-.98,.12],[-.05,-.2],[.95,.35]]){const x=dx+(RD-.98)*cos(t),z=cz+(RD-.98)*sin(t)*1.12;G(x,.01,z,rot(Math.atan2(cos(t),sin(t))+a),chair);block(x,z,.55,.55)}
+
+ // Entrance side: coats, plan table, document shelf, wall telephone, extinguisher, plants.
+ G(5.3,0,26.6,rot(H),()=>{B(0,.76,0,1.7,.04,.8,wood);for(const u of [-.78,.78])for(const v of [-.33,.33])B(u,.37,v,.05,.74,.05,steel);for(let k=0;k<5;k++)B(-.4+k*.2,.785+k*.004,range(-.12,.12),.42,.004,.3,pick([face,paper,s(0x9fb4c6,3,.7,0,1)]),rot(range(-.3,.3)));C(.6,.9,.1,.05,.26,s(0x9fb8b4,3,.1,0,1));C(.62,.82,-.12,.034,.09,face,undefined,'pipe')});block(5.3,26.6,.85,1.75)
+ G(4.55,0,35.6,rot(H),()=>{B(0,1,0,1.5,2,.36,wood);for(let j=0;j<5;j++){B(0,.24+j*.38,.03,1.42,.32,.34,pit);let u=-.68;while(u<.62){const q=range(.035,.075);if(!lost(.4))B(u+q/2,.22+j*.38+range(-.01,.01),.12,q*.94,range(.25,.3),.22,pick([red,blue,green,black,ivory,grey,amber]));u+=q}}});block(4.6,35.6,.5,1.55)
+ G(4.02,0,33.6,rot(H),()=>{B(0,1.05,.08,.14,.5,.13,red);M('globe',0,1.32,.08,.13,.1,.13,red);B(0,1.4,.09,.12,.03,.03,black)})
+ S(4.02,1.95,29.0,1.0,.75,19,rot(H));S(4.02,1.95,33.6,.36,.28,53,rot(H))
+}

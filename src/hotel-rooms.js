@@ -1,18 +1,21 @@
 // Furniture is illustrative. The room numbers are model identifiers.
 import {surface as s,lit} from './geometry.js'
 import {rng,rot,PI} from './math.js'
+import {woven} from './murals.js'
+import {diningChair,placeSetting,bedding,housePlant} from './furniture.js'
 const H=PI/2
 const oak=s(0xbd8051,27,.423,.139,.43),walnut=s(0x673d29,27,.41,.16,.52)
 const linen=s(0xe7e1c9,28,.743,.019,.39),cream=s(0xe5dbc1,3,.59,.045,.47)
 const gold=s(0xcda15a,2,.34,.64,.64),steel=s(0x797971,2,.41,.47,.17),dark=s(0x292b29,2,.526,.34,.52)
 const enamel=s(0xdfdfcf,31,.285,.061,.49),rust=s(0x915230,22,.792,.34,.24)
 const teal=s(0x385751,9,.436,.31,.46),leather=s(0x713e2c,28,.626,.092,.42)
-const cotton=[0x465853,0x965541,0x9f7543,0x65727c,0x685853].map(c=>s(c,28,.86,.04,.47))
+export const cotton=[0x465853,0x965541,0x9f7543,0x65727c,0x685853].map(c=>s(c,28,.86,.04,.47))
 function digits({B,S},n,y){
  const t=String(n)
  B(0,y,.109,.38,.18,.029,teal)
  for(let i=0;i<t.length;i++)S((i-(t.length-1)/2)*.095,y,.134,.147,.153,64+Number(t[i]))
 }
+const diner=rng(8604)
 export function corridor(spec,c){
  const {b,B,C,S,m,f,late}=spec
  for(const e of m.doors){
@@ -59,20 +62,12 @@ function bed(spec,u,z,hue){
    B(u+k*.454,.322,z,.059,.139,2.097,mat)
    for(const j of [-1,1])B(u+k*.43,.174,z+j*.918,.063,.342,.072,mat)
  }
- B(u,.53,z+.998,.949,.895,.057,mat)
+ B(u,.53,z+.998,.949,.895,.057,mat);B(u,.4,z-1.02,.949,.42,.045,mat);B(u,.3,z,.9,.06,2,mat)
  if(late){
    for(let j=0;j<10;j++)B(u,.326,z+j*.197-.87,.923,.043,.074,rust)
    return
  }
- b.shape('pillow',u,.445,z,.917,.207,1.971,linen)
- b.shape('pillow',u,.596,z+.692,.753,.206,.432,linen,rot(.04,-.082))
- b.shape('pillow',u,.558,z-.218,.968,.129,1.478,hue)
- for(let k of [-1,1]){
-   B(u+k*.482,.481,z-.219,.027,.211,1.452,hue)
-   B(u+k*.496,.417,z-.219,.009,.017,1.445,linen)
- }
- for(let j=0;j<3;j++)B(u,.626,z-.656+j*.056,.91,.007,.022,linen)
- b.shape('pillow',u,.651,z+.382,.948,.047,.231,linen)
+ b.group(u,0,z,rot(H),()=>bedding(b,hue,false,1.95,.9,.36))
 }
 function guest(spec,c){
  const {B,C,b,S,f,late,obstacles}=spec
@@ -100,7 +95,7 @@ function guest(spec,c){
    C(night,.846,v+.728,.016,.413,dark)
    C(night,1.035,v+.728,.162,.202,lit(0xffdaa1,1.27))
    C(night,.943,v+.728,.169,.021,gold)
-   S(c.x,.017,c.z-k*.95,Math.min(2.35,c.w-.58),1.393,103+(f+c.i)%3,rot(0,-H))
+   b.shape('sheet',c.x,.017,c.z-k*.95,Math.min(2.35,c.w-.58),1.393,.001,woven(f+c.i),rot(0,-H))
  }
  // Small luggage cupboard at the corridor end.
  const near=c.z-k*1.887
@@ -110,13 +105,6 @@ function guest(spec,c){
    B(c.r-.78+j*.068,1.03,near+k*.327,.023,.241,.036,gold)
  }
  at(c.r-.78,near,1.21,.63)
- for(let j of [-1,1]){
-   const u=c.x+j*(c.w*.315)
-   if(!late)for(let i=0;i<11;i++){
-     const x=u+j*i*.043,v=(k>0?c.b:c.t)-k*(.263+.056*(i%2))
-     B(x,1.522,v,.058,2.09,.072,i%2?hue:linen,rot(j*.19,0,.004*i))
-   }
- }
  if(c.w>4){
    const u=c.l+.643,v=c.z-k*1.998
    b.group(u,0,v,rot(k>0?0:PI),()=>{
@@ -140,34 +128,50 @@ function guest(spec,c){
 function cafe(spec,c){
  const {B,C,b,late,obstacles}=spec
  // Keep both wall-centre entrances and the cross aisle free.
- for(const a of [-1,1])for(let i=0;i<2;i++)for(let j of [-1,1]){
-   const x=c.x+a*(2.01+i*3.33),z=c.z+j*3.382
+ if(!late){const w=1.5,runner=s(0x6e2426,28,.92,.02,.4),band=s(0xb08c52,28,.92,.02,.4);B(c.x,.008,c.z,w,.014,c.d-2.2,runner);for(const k of [-1,1])B(c.x+k*(w/2-.09),.0125,c.z,.05,.012,c.d-2.2,band)}
+ const rows=c.d>14?[-5.05,-1.95,1.95,5.05]:[-3.382,3.382]
+ for(const a of [-1,1])for(const k of [-1,1]){
+   // Sideboards with glasses under a mirror, potted plants in the corners.
+   const u=c.x+a*(c.w/2-.3),free=q=>spec.m.doors.every(e=>(e.u!==c.i&&e.v!==c.i)||Math.hypot(e.x-u,e.z-q)>1.9),v=[3.2,4.2,2.4,5.1,1.6].map(q=>c.z+k*(c.d/2-q)).find(free)
+   if(v===undefined)continue
+   obstacles.push([u-.26,v-.8,u+.26,v+.8],[c.x+a*(c.w/2-.5)-.2,c.z+k*(c.d/2-.55)-.2,c.x+a*(c.w/2-.5)+.2,c.z+k*(c.d/2-.55)+.2])
+   housePlant(b,c.x+a*(c.w/2-.5),c.z+k*(c.d/2-.55),1.75,late)
+   b.group(u,0,v,rot(-a*H),()=>{
+     B(0,.46,0,1.6,.74,.46,late?rust:walnut);B(0,.845,0,1.66,.035,.5,late?rust:oak);B(0,.05,0,1.5,.09,.4,dark)
+     for(const j of [-1,1]){B(j*.4,.47,.235,.77,.66,.018,walnut);C(j*.07,.52,.25,.012,.02,gold,rot(0,H))}
+     if(late)return
+     B(0,1.72,-.2,1.3,.86,.03,oak);B(0,1.72,-.182,1.2,.76,.006,s(0xaab4b4,2,.08,.9,4))
+     for(let q=0;q<9;q++)b.shape('mug',-.62+.09*(q%5)+.02*(q>4),.915,-.08+.12*(q>4),.062,.11,.062,china)
+     for(let q=0;q<6;q++)b.shape('plate',.18,.87+.012*q,0,.24,.022,.24,china)
+     C(.52,.97,.02,.05,.21,s(0x2c4a3a,3,.12,.1,3));C(.52,1.12,.02,.017,.1,s(0x2c4a3a,3,.12,.1,3));C(.64,.97,-.05,.05,.21,s(0x5a2a1a,3,.12,.1,3));C(.64,1.12,-.05,.017,.1,s(0x5a2a1a,3,.12,.1,3))
+   })
+ }
+ for(const a of [-1,1])for(let i=0;i<2;i++)for(const row of rows){
+   const x=c.x+a*(2.01+i*3.33),z=c.z+row
    obstacles.push([x-.824,z-1.282,x+.824,z+1.282])
    b.group(x,0,z,rot(),()=>{
-     B(0,.744,0,1.629,.082,1.174,late?rust:oak)
+     B(0,.744,0,late?1.6:1.5,.028,late?1.15:1.07,late?rust:oak);B(0,.69,0,1.46,.08,1.0,late?rust:walnut)
+     if(!late){b.shape('cloth',0,.664,0,1.66,.21,1.21,linen)}
      for(let k of [-1,1])for(let u of [-1,1]){
-       B(.713*u,.361,.511*k,.065,.721,.063,walnut)
+       b.link([.72*u,0,.5*k],[.69*u,.7,.46*k],.05,walnut)
        if(late&&k<0)continue
-       B(.423*u,.478,.944*k,.432,.081,.459,late?rust:leather)
-       B(.423*u,.718,1.143*k,.421,.489,.055,late?rust:walnut)
-       for(let v of [-1,1])for(let q of [-1,1])B(.423*u+q*.176,.23,.944*k+v*.166,.039,.461,.041,walnut)
+       b.group(.38*u+.02*k,0,(.86+.05*u)*k,rot((k>0?0:PI)+.09*u),()=>diningChair(b,walnut,leather,late))
        if(late)continue
-       C(.398*u,.823,.337*k,.146,.022,enamel)
-       C(.398*u,.838,.337*k,.099,.012,cream)
-       C(.561*u,.872,.151*k,.046,.146,teal)
-       B(.398*u+.191,.831,.346*k,.015,.018,.191,steel)
+       b.shape('plate',.38*u,.782,.36*k,.25,.026,.25,china)
+       b.shape('mug',.52*u,.822,.12*k,.066,.105,.066,china)
+       if((i+u+k+Math.round(row))%3)b.group(.38*u,.772,.36*k,rot(k>0?0:PI),()=>placeSetting(b,diner,false))
+       for(const j of [-1,1]){B(.38*u+j*.155,.771,.37*k,.011,.004,.19,steel);B(.38*u+j*.155,.771,(.37-.075*(j*k>0?1:-1)*k)*k,.022,.004,.05,steel)}
      }
      if(!late){
-       C(0,.906,0,.061,.224,teal)
-       C(0,1.084,0,.015,.232,verdant)
-       b.shape('spray',0,1.189,0,.211,.144,.221,leather)
-       C(0,2.52,0,.015,.691,gold)
-       b.shape('globe',0,2.119,0,.424,.424,.424,lit(0xffd2a7,2.443))
+       b.shape('mug',0,.845,0,.075,.155,.075,teal)
+       for(let i=0;i<3;i++){const a=i*2.1,x=.05*Math.sin(a),z=.05*Math.cos(a),y=1.05+i*.025;b.link([0,.84,0],[x,y,z],.005,verdant);b.shape('globe',x,y+.012,z,.045,.035,.045,petal);b.shape('globe',x,y-.012,z,.02,.03,.02,verdant)}
+       C(0,2.6,0,.007,.69,dark);C(0,2.32,0,.045,.07,dark)
+       b.shape('globe',0,2.119,0,.36,.36,.36,lit(0xffd2a7,2.443))
      }
    })
  }
 }
-const verdant=s(0x617141)
+const verdant=s(0x617141),china=s(0xe8e6dd,3,.2,.05,.1),petal=s(0xb0302a,28,.8,.01,.6)
 export function hotelRoom(spec,c,k){
  const {B,C,b,late}=spec
  if(k==='hotel')guest(spec,c)
@@ -184,7 +188,7 @@ export function hotelRoom(spec,c,k){
  }else if(k==='linen'){
    for(let i=0;i<6;i++){
      B(c.r-.446,.21+i*.416,c.z,.557,.063,c.d-.524,late?rust:walnut)
-     if(!late)for(let j=0;j<6;j++)b.shape('pillow',c.r-.466,.389+i*.416,c.z+j*.64-1.61,.491,.278,.544,linen)
+     if(!late)for(let j=0;j<6;j++)b.shape('cushion'+(i+j)%2,c.r-.466,.389+i*.416,c.z+j*.64-1.61,.52,.3,.6,linen,rot((i*7+j*3)%5*.06-.12))
    }
  }else return false
  return true

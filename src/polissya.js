@@ -2,6 +2,8 @@
 // The same local coordinates are used for the street, windows and roof.
 import {surface as s,lit,tint} from './geometry.js'
 import {rng,rot,PI,cos,sin} from './math.js'
+import {furnishSquare,wares} from './kiosks.js'
+import {wheeled} from './streetlife.js'
 const H=PI/2
 export const hotel={id:357266685,x:164.24773945,z:-118.04844273,a:-.967566474,w:51.1599522,d:13.5659152,h:3.05}
 const {w,d,h}=hotel
@@ -87,7 +89,7 @@ export function rooftop(b,late,obstacles=null){
 export function hotelExterior(b,late){
  const B=b.box.bind(b),S=b.sign.bind(b),random=rng(357266),metal=late?rust:steel
  b.group(hotel.x,0,hotel.z,rot(hotel.a),()=>{
-   const thick=.211,bay=w/16
+   const thick=.211,bay=w/16,shut=s(0x1b2024,3,.1,.12,5),veil=s(0x8f9189,28,.7,.02,.5),seam=s(0x77736a,0,.95,0,.6),stain=s(late?0x8f887a:0xbab3a2,0,.95,0,.8),drape=[0x9a7a62,0x8f856a,0x7d6058,0x6f7a68,0xa89c84,0x6c7680].map(c=>s(c,28,.85,0,.7))
    B(0,h*3,0,w-.46,h*6-.04,d-.71,dark)
    for(const k of [-1,1]){
      B(k*(w/2-.117),h*3.5,0,.23,h*7,d,offwhite)
@@ -114,8 +116,24 @@ export function hotelExterior(b,late){
            for(const i of [-1,1]){
              B(u+i*(bay/2-.236),y+1.653,-.086,.472,1.76,thick,finish)
              B(u+i*1.104,y+1.653,-.164,.065,1.76,.085,metal)
-             B(u+i*.522,y+1.653,-.235,1.034,1.76,.048,late&&random()<.48?dark:glass)
+             {
+               // Dark rooms behind clear panes, half drawn net curtains, and empty frames in 2019.
+               const v=random(),open=late&&v<.62,q=(v*7.31)%1
+               B(u+i*.522,y+1.653,open?-.33:-.235,1.034,1.76,.048,open?dark:shut)
+               if(!late&&v<.55)B(u+i*(.522+.14*v),y+1.653,-.206,.42+v*.7,1.72,.006,veil)
+               // Curtains in the colour of the room, now and then a lamp, a flower pot or an open vent.
+               if(!late&&q<.72){const m=drape[(v*41|0)%drape.length];for(let e=0;e<4;e++)B(u+i*(1.0-e*.085),y+1.653,-.2+.014*(e%2),.086,1.72,.02,e%2?m:tint(m,.8))}
+               if(!late&&q>.9)b.shape('globe',u+i*.5,y+2.22,-.2,.24,.24,.05,lit(0xffd9a0,1.6))
+               if(!late&&q>.55&&q<.68){b.cyl(u+i*.35,y+.9,.0,.07,.14,s(0x9a4b30,3,.7,.02,.4));b.shape('globe',u+i*.35,y+1.05,0,.26,.24,.2,s(0x47703a,38,.8,0,.5))}
+               if(!late&&q>.8&&q<.9)B(u+i*.8,y+2.3,.02,.5,.42,.03,metal,rot(.5*i))
+               if(late&&q<.3)for(let e=0;e<3;e++)B(u+i*(.95-e*.16),y+1.9-.1*e,-.2,.12,1.1+.2*e,.012,tint(veil,.6),rot(0,0,.06*(e-1)))
+             }
            }
+           // Deep reveals, a drip edge with streaks below it and the joints between the cast panels.
+           B(u,y+.722,.06,2.42,.028,.16,metal);B(u,y+2.548,.03,2.36,.05,.12,grey)
+           for(const i of [-1,1])B(u+i*1.17,y+1.653,.035,.05,1.8,.1,grey)
+           B(u,y+.012,.023,bay,.022,.012,seam)
+           {const g=random();if(g<.75)B(u+(g-.4)*2.6,y+.42,.0215,.05+.12*g,.5+.3*g,.003,stain);if(g>.4)B(u-(g-.7)*3,y+.36,.0215,.04+.09*g,.62,.003,stain)}
            B(u,y+1.653,-.165,.081,1.76,.14,metal)
            B(u,y+2.063,-.159,2.207,.067,.085,metal)
            B(u,y+.769,.039,2.362,.079,.222,grey)
@@ -126,6 +144,17 @@ export function hotelExterior(b,late){
        B(0,21.281,.061,w,.107,.212,metal)
      })
    }
+   // Blind gables: panel joints, stains, plinth and apron, fire ladder, lightning conductor, a service door with its lamp.
+   for(const f of [-1,1])b.group(f*w/2,0,0,rot(f*H),()=>{const v=.03,top=21.2,tar=s(0x4c4943,6,.9,.02,.3),slab=s(0x6d6c68,6,.8,.05,.2)
+    for(let i=1;i<=7;i++){B(0,i*h-.05,v,d,.03,.012,seam);for(let u=-d/2+1.2;u<d/2-.4;u+=3.1){const g=random();if(g<.4)B(u,i*h-.4-.3*g,v+.002,.06+.3*g,.7+g,.003,stain);if(g>.72)B(u+1.2,i*h-.05,v+.004,1.6,.12,.006,tar)}}
+    for(let u=-d/2+3;u<d/2-1;u+=3){B(u,top/2,v,.03,top-.4,.012,seam);if(random()<.4)B(u,3+random()*14,v+.004,.13,2+random()*2,.006,tar)}
+    B(0,.4,.06,d,.8,.12,grey);B(0,.83,.1,d,.05,.2,grey);B(0,-.02,.8,d+1,.1,1.5,slab)
+    const L=d/2-1.3;for(const k of [-.23,.23])B(L+k,12.2,.3,.045,19,.045,metal);for(let y=3;y<21.6;y+=.32)b.cyl(L,y,.3,.013,.46,metal,rot(0,0,H));for(let y=5;y<21.4;y+=1.3)b.shape('hoop',L,y,.62,.72,.05,.72,metal);for(const k of [-.33,0,.33])B(L+k,13.3,.95-Math.abs(k)*.4,.03,16.6,.012,metal);for(let y=3.5;y<21;y+=3)for(const k of [-.23,.23])B(L+k,y,.16,.04,.04,.3,metal)
+    b.cyl(-d/2+.5,10.8,.1,.011,21.4,metal);for(let y=1;y<21;y+=1.6)B(-d/2+.5,y,.06,.06,.03,.1,metal)
+    b.cyl(-d/2+1,10.6,.2,.065,20.6,metal);for(let y=1.6;y<21;y+=3.05)b.cyl(-d/2+1,y,.2,.08,.06,brown)
+    B(-1.6,1.12,.1,1.3,2.3,.16,brown);B(-1.6,1.1,.19,1.08,2.1,.04,metal);B(-1.6,2.5,.6,1.8,.1,1.1,grey);b.shape('globe',-1.6,2.72,.16,.2,.26,.2,late?grey:lit(0xffe3b0,1.4));B(-1.6,.06,.8,1.7,.14,1.3,grey)
+    B(1.2,1.5,.14,.8,1.1,.24,metal);b.cyl(1.05,.5,.14,.03,1,brown);b.cyl(1.35,6,.08,.02,8,brown)
+    B(d/4,3.6,.1,.9,.6,.1,brown);for(let i=0;i<6;i++)B(d/4,3.36+i*.095,.17,.84,.02,.06,metal,rot(0,.6))})
    b.group(-10.78,0,d/2,rot(),()=>{
       B(0,2.81,1.73,9.01,.284,3.87,offwhite)
       for(const k of [-1,1]){
@@ -157,16 +186,17 @@ for(let i=0;i<5;i++)for(const u of [-8,17,54]){
  const z=71+i*21.5
  beds.push([u,z])
 }
-export function plazaBlock(x,z){
+export function plazaBlock(x,z,late=false){
  const X=x-hotel.x,Z=z-hotel.z,a=hotel.a
  const u=X*cos(a)-Z*sin(a),v=X*sin(a)+Z*cos(a)
  if(u< -24||u>73||v<51||v>177)return false
+ if(!late&&wares.some(([,i,j,,p,q])=>Math.abs(i-u)<p+.25&&Math.abs(j-v)<q+.25))return true
  return beds.some(([i,j])=>Math.abs(i-u)<1.822&&Math.abs(j-v)<4.38||
    Math.hypot(i+2.2-u,j+.21-v)<.38||Math.hypot(i+3.4-u,j-4.24-v)<1.292)
 }
 function poplar(b,u,v,height,late,random){
  const seed=random()*97
- b.tree(height<7?'young':'poplar',u,0,v,height,{seed,autumn:late?.12+.55*random():0,full:.85,tint:late?[.9,.79,.86]:[1,1,1]})
+ b.tree(height<7?'young':'poplar',u,0,v,height,{seed,autumn:late?.12+.55*random():0,full:late?.85:.4,tint:late?[.9,.79,.86]:[.88,1.12,.82]})
 }
 export function square(b,late,view=false){
  const B=b.box.bind(b),C=b.cyl.bind(b),S=b.sign.bind(b),random=rng(7546)
@@ -177,7 +207,7 @@ export function square(b,late,view=false){
    for(let i=0;i<7;i++){
      const v=66.7+i*16.6
      B(-4.65,.035,v,39,.026,15.72,brick)
-     B(-4.65,.047,v+7.81,39,.029,.106,grey)
+     B(-4.65,.037,v+7.81,39,.026,.3,s(0x6f6d68,0,.86,.05,.6))
    }
    for(const [u,v] of beds){
      B(u,.108,v,3.24,.186,8.31,grey)
@@ -190,7 +220,9 @@ export function square(b,late,view=false){
      C(u+3.4,.19,v+4.24,.689,.28,grey)
      for(let k=0;k<5;k++)C(u+3.4,.31+k*.051,v+4.24,.72+k*.109,.062,offwhite)
      C(u+3.4,.571,v+4.24,1.09,.038,travertine)
-     for(let i=0;i<(late?15:24);i++){
+     // Thirty years on, seedlings have taken over the bowls.
+     if(late){C(u+3.4,.6,v+4.24,1.02,.03,s(0x4d4a33,28,.95,0,.8));for(let i=0;i<5;i++){const a=i*2.4;b.tree('shrub',u+3.4+.55*cos(a),.56,v+4.24+.55*sin(a),.28+.3*random(),{seed:i*7+u,autumn:.25+.5*random(),full:.6})}}
+     for(let i=0;i<(late?0:24);i++){
        const a=i*2.4,r=.93*Math.sqrt(random())
        const x=u+3.4+r*cos(a),z=v+4.24+r*sin(a)
        S(x,.769,z,.477,.49,96+i%4,rot(a))
@@ -213,6 +245,23 @@ export function square(b,late,view=false){
      const u=i<9?-19.67:66.177,v=82+i%9*10.95
      poplar(b,u,v,(late?13:5)+random()*(late?10:3.94),late,random)
    }
+   if(!late)furnishSquare(b,wheeled())
+   // Ground of the square: strips between the fields, gullies, covers, spills, chalk drawings, small litter.
+   {const own=rng(1905),at=()=>[own()*80-22,own()*118+66],free=(u,v,r)=>!beds.some(([p,q])=>Math.abs(u-p)<1.9+r&&Math.abs(v-q)<4.4+r||Math.hypot(u-p-3.4,v-q-4.24)<1.3+r),strip=s(late?0x77756d:0x86817a,0,.85,.03,.6),iron=s(0x3b3a38,late?4:2,.6,.6,1),pit=s(0x141414,3,.9,0,1),Y=.052
+    for(let v=66;v<194;v+=15.6)B(24,Y-.006,v,96,.014,.42,strip);for(let u=-18;u<73;u+=15.1)B(u,Y-.007,130,.42,.014,132,strip)
+    for(let i=0;i<34;i++){const [u,v]=at();if(!free(u,v,.6))continue;if(i%3){B(u,Y+.002,v,.62,.012,.42,iron);for(let k=0;k<7;k++)B(u-.24+k*.08,Y+.006,v,.035,.008,.32,pit)}else{C(u,Y,v,.43,.014,strip);C(u,Y+.005,v,.35,.016,iron);for(let k=0;k<6;k++)B(u,Y+.0138,v-.25+k*.1,.03+.6*Math.sqrt(.12-(k*.1-.25)**2),.003,.025,pit)}}
+    for(let i=0;i<150;i++){const [u,v]=at(),r=.25+own()**2*1.5;if(free(u,v,r*.4))b.shape('spill'+i%3,u,Y+.001+own()*.002,v,r,1,r*(.6+.5*own()),s([0x45413a,0x524c40,0x3b3935][i%3],3,.62+.3*own(),.02,.6),rot(own()*6))}
+    for(let i=0;i<(late?900:420);i++){const [u,v]=at(),q=late?.05+own()*.1:.02+own()*.045;b.shape(i%3?'spill'+i%3:'box',u,Y+.006,v,q,i%3?1:.004,q*(.5+own()*.6),s(late?[0x7d5b2c,0x5d4a28,0x8c7433][i%3]:[0xd8d2c0,0x7b7347,0xa99b72][i%3],3,.9,0,1),rot(own()*6,(own()-.5)*.2))}
+    if(!late){
+     // Hopscotch, a sun, a house and a flower by the children of the square.
+     const chalk=[0xe9e6dc,0xdba9a4,0xa9c3d6,0xe0d08f].map(c=>s(c,3,.95,0,1)),line=(p,q,m)=>{const du=q[0]-p[0],dv=q[1]-p[1],l=Math.hypot(du,dv);B((p[0]+q[0])/2,Y+.009,(p[1]+q[1])/2,l,.002,.035,m,rot(-Math.atan2(dv,du)))},poly=(c,m)=>c.forEach((p,i)=>i&&line(c[i-1],p,m)),round=(u,v,r,m,n=14)=>poly(Array.from({length:n+1},(_,i)=>[u+r*cos(i*Math.PI*2/n),v+r*sin(i*Math.PI*2/n)]),m)
+     for(const [u,v,k] of [[12.5,104,0],[43,143,2]]){let q=v;for(const n of [1,1,2,1,2,1]){for(let i=0;i<n;i++){const l=u-n*.25+i*.5;poly([[l,q],[l+.5,q],[l+.5,q+.5],[l,q+.5],[l,q]],chalk[k])}q+=.5}round(u,q+.32,.36,chalk[(k+1)%4])}
+     for(const [u,v] of [[14.6,106],[40.7,141.5]]){round(u,v,.3,chalk[3]);for(let i=0;i<9;i++){const a=i*.698;line([u+.38*cos(a),v+.38*sin(a)],[u+.6*cos(a),v+.6*sin(a)],chalk[3])}poly([[u+1,v+.6],[u+1,v-.1],[u+1.4,v-.5],[u+1.8,v-.1],[u+1.8,v+.6],[u+1,v+.6]],chalk[0]);poly([[u+1.3,v+.6],[u+1.3,v+.25],[u+1.5,v+.25],[u+1.5,v+.6]],chalk[1]);line([u+2.4,v+.6],[u+2.4,v-.1],chalk[2]);for(let i=0;i<5;i++)round(u+2.4+.17*cos(i*1.257),v-.2+.17*sin(i*1.257),.1,chalk[1],7)}
+    }}
+   // Flags for the first of May are already up. Decoration assumed.
+   for(const [i,[u,v]] of beds.entries())for(const f of [i%2?1:-1]){const x=u-.4,z=v+f*2.9,m=s([0xb3201c,0xa81d1a][i%2],28,.72,0,.5)
+    C(x,3.6,z,.034,7,metal);C(x,.7,z,.06,.6,metal);b.shape('globe',x,7.13,z,.1,.1,.1,late?metal:s(0xc79f45,3,.3,.8,1))
+    if(!late)b.shape('flag'+(i+(f>0?1:0))%3,x+.03,6.35,z,1.9-.16*(i%3),1.05,1.2-.5*(i%2),m,rot(.5+.23*Math.sin(i*2.3)+f*.06))}
    if(late)for(let j=0;j<190;j++){
      const x=random()*83-18,z=random()*110+68
      const len=random()*1.8+.25
