@@ -22,7 +22,7 @@ for(const material of materials) for(const type of ['Diffuse','nor_gl','Rough'])
 for(const [,,name] of [...floraFiles,...soilFiles])embed(name+'.jpg')
 embed('herringbone_parquet_Diffuse.jpg')
 images[panorama]='data:application/gzip;base64,'+gzipSync(readFileSync('assets/'+panorama),{level:9}).toString('base64')
-const html=text('index.html')
+const html=text('index.html').replace(/\s*<!-- modules -->[\s\S]*?<!-- \/modules -->/,'')
   .replace('<link rel="stylesheet" href="style.css">',()=>'<style>'+text('style.css')+'</style>')
   .replace(/<script type="module" src="src\/main.js"><\/script>[\s\S]*?<\/script>/,()=>
    '<script type="importmap">'+JSON.stringify({imports})+'</script>\n'+

@@ -1,8 +1,9 @@
-// Smaller copies of the textures for the offline file (needs ffmpeg). The online version keeps the originals.
+// Smaller copies of the textures (needs ffmpeg). The JPEG files in assets/ remain the source.
 // Run again after changing a JPEG in assets/, then run build.mjs.
 import {execFile} from 'node:child_process'
 import {mkdirSync,readdirSync,readFileSync,statSync,rmSync,writeFileSync} from 'node:fs'
 import {promisify} from 'node:util'
+import {gzipSync} from 'node:zlib'
 const run=promisify(execFile),from='assets/',to='assets/offline/'
 mkdirSync(to,{recursive:true})
 const files=readdirSync(from).filter(name=>name.endsWith('.jpg')&&!name.startsWith('flora_'))
@@ -19,6 +20,10 @@ async function pack(name){
 }
 await Promise.all(Array.from({length:4},async()=>{while(files.length)await pack(files.pop())}))
 console.log((before/1048576).toFixed(1)+' MiB -> '+(after/1048576).toFixed(1)+' MiB, '+kept+' unchanged')
+// The program reads from this list which textures have a packed copy.
+const names=readdirSync(to).filter(name=>name.endsWith('.webp')).map(name=>name.replace('.webp','.jpg')).sort()
+writeFileSync('src/compact.js','// Textures with a packed copy in assets/offline. Written by tools/pack-textures.mjs.\nexport const compact=new Set('+JSON.stringify(names).replaceAll('"',"'")+')\n')
+writeFileSync(from+'evening_road_01_puresky_2k.hdr.gz',gzipSync(readFileSync(from+'evening_road_01_puresky_2k.hdr'),{level:9}))
 // Phones get copies with half the edge length, also as WebP.
 const small='assets/mobile/',queue=readdirSync(from).filter(name=>name.endsWith('.jpg'))
 mkdirSync(small,{recursive:true})

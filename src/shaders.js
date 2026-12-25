@@ -1,6 +1,7 @@
 import {handheld} from './device.js'
 import {terrain,groundMaterial} from './terrain.js'
 import {imageLight,surfaces,pack} from './light.js'
+import {only} from './surface-groups.js'
 export const quad=`#version 300 es
 out vec2 uv;
 void main(){
@@ -50,6 +51,13 @@ void main(){
  col=paint;
  gl_Position=vp*vec4(P,1.);wasAt=vp*vec4(before,1.);
 }`
+/** A flat piece of water, only asked whether anything of it can be seen. */
+export const poolVertex=`#version 300 es
+precision highp float;
+uniform mat4 vp;uniform vec4 area;uniform float y;
+void main(){gl_Position=vp*vec4(mix(area.x,area.z,float(gl_VertexID&1)),y,mix(area.y,area.w,float(gl_VertexID>>1)),1.);}`
+export const poolFrag=`#version 300 es
+void main(){}`
 export const depth=`#version 300 es
 precision highp float;
 in vec2 uv;
@@ -80,11 +88,7 @@ void main(){
  }
 }`
 // Fix the area at compile time. The compiler then drops all other areas.
-// Elaborate surfaces get a small shader of their own: façades, hotel glass, worn slabs, people. Compilers
-// take several times longer for one shader with everything in it than for the parts side by side.
-export const apart=[19,36,37,55]
-const single=(source,kind)=>kind?source.replace('float kind=mat.x;','const float kind='+kind+'.;'):apart.reduce((t,k)=>t.replaceAll('kind=='+k+'.','false'),source)
-export const materialFor=(site,zone,glass=false,kind=0)=>(glass?material.replace(surfaces,'out vec4 result;vec4 surface,motion;').replace('float kind=mat.x;','const float kind=33.;'):single(pack(material),kind))
+export const materialFor=(site,zone,glass=false,group=0)=>(glass?material.replace(surfaces,'out vec4 result;vec4 surface,motion;').replace('float kind=mat.x;','const float kind=33.;'):only(pack(material),group))
  .replace('uniform int era,zone;','uniform int era;const int zone='+zone+';')
  .replace('uniform bool torch,bodycam,site,day;','uniform bool torch,bodycam,day;const bool site='+!!site+';')
 export const common=`

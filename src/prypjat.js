@@ -41,7 +41,7 @@ export function inside({l,r,t,b,p},x,z){
 }
 export const blocks=buildings.map(([id,type,n,p])=>({...bounds(p),id,type,n:id===357266685?n+1:n}))
 const barriers=[...blocks.filter(a=>a.type!=='roof'&&a.id!==278811217),...water.map(bounds)]
-const tile=(x,z)=>Math.floor(x/64)+':'+Math.floor(z/64),bins=new Map()
+const tile=(x,z)=>Math.floor(x/64)*65536+Math.floor(z/64),bins=new Map()
 for(const poly of barriers){
  for(let x=poly.l;x<=poly.r+64;x+=64)for(let z=poly.t;z<=poly.b+64;z+=64){
   const id=tile(x,z)
@@ -53,7 +53,7 @@ const coaches=[[-17.04,15.3,red],[-9.61,16.5,blue],[12.68,15.6,red],[20.11,17.1,
 export let life=null
 const local=(dx,dz,a)=>[dx*cos(a)-dz*sin(a),dx*sin(a)+dz*cos(a)]
 function furniture(x,z,era){
- if(Math.hypot(x-62,z+42)<75&&forecourtBlock(x,z,era))return true
+ if((x-62)*(x-62)+(z+42)*(z+42)<5625&&forecourtBlock(x,z,era))return true
  if(x> -12&&x<183&&z> -116&&z<67&&plazaBlock(x,z,era===2))return true
  if(parkBlocked(x,z)||era===0&&fairBlocked(x,z))return true
  if(Math.abs(x+79)<75&&Math.abs(z+498)<65){
@@ -77,7 +77,8 @@ export function cityGround(x,z){
 export function cityBlocked(player,x,z,era=0){
  if(x< -2260||x>2260||z< -2200||z>2220)return true
  if(leaving&&evac&&player&&evac.blocked(x,z)&&!evac.blocked(player.x,player.z))return true
- if(bins.get(tile(x,z))?.some(a=>inside(a,x,z)))return true
+ const here=bins.get(tile(x,z))
+ if(here)for(const a of here)if(inside(a,x,z))return true
  if(life&&(!player||!life.blocked(player.x,player.z))&&life.blocked(x,z,era))return true
  // A vehicle might appear around the viewer after an epoch change.
  return furniture(x,z,era)&&(!player||!furniture(player.x,player.z,era))
@@ -210,8 +211,23 @@ export function nearbyHouse(p){
  }
  return at
 }
+// Pieces of road by squares of 32 m, each entered wherever it comes closer than two metres.
+const lanes=new Map(),MARGIN=2
+for(const [w,p] of roads)for(let i=2;i<p.length;i+=2){
+ const x=p[i-2],z=p[i-1],u=p[i]-x,v=p[i+1]-z,m=w/2+MARGIN,part=[x,z,u,v,u*u+v*v,w/2];if(!part[4])continue
+ for(let a=Math.floor((Math.min(x,x+u)-m)/32);a<=Math.floor((Math.max(x,x+u)+m)/32);a++)for(let b=Math.floor((Math.min(z,z+v)-m)/32);b<=Math.floor((Math.max(z,z+v)+m)/32);b++){const k=a*65536+b;if(!lanes.has(k))lanes.set(k,[]);lanes.get(k).push(part)}
+}
+/** Whether a road comes closer to a point than r, at most two metres. */
+function onRoad(x,z,r){
+ const list=lanes.get(Math.floor(x/32)*65536+Math.floor(z/32));if(!list)return false
+ for(const [X,Z,U,V,L,w] of list){const t=Math.max(0,Math.min(1,((x-X)*U+(z-Z)*V)/L)),dx=X+U*t-x,dz=Z+V*t-z;if(dx*dx+dz*dz<(w+r)*(w+r))return true}
+ return false
+}
 const grounds=paving.map(p=>({...bounds(p),p}))
-export function buildCity(era){
+/** Build the town in one go. */
+export function buildCity(era){const work=cityInParts(era);for(;;){const {done,value}=work.next();if(done)return value}}
+/** The same in steps, so that the page can breathe in between. */
+export function* cityInParts(era){
  const b=new Batch(),B=b.box.bind(b),C=b.cyl.bind(b),S=b.sign.bind(b),L=b.link.bind(b),rnd=rng(182),late=era===2
  const lamp=lit(0xf8d293,late?.02:1.4)
  const rusty=late?s(0xcc8357,22,.66,.45,.46):steel
@@ -383,13 +399,16 @@ export function buildCity(era){
    S(0,h+letterHeight*.32,.162,w*.79,letterHeight,sign,undefined,late?.096:.42)
   })
  }
+ yield
  palaceExterior(b,late)
  hotelExterior(b,late)
- if(!late)fairground(b.small);furnishStreets(b.small,life,late);palaceWalls(b,b.small,late)
+ if(!late)fairground(b.small);yield;furnishStreets(b.small,life,late);palaceWalls(b,b.small,late)
+ yield
  dressTown(b.small,{houses,roads,segments,inside,blocked:(x,z)=>cityBlocked(null,x,z,era),paved:(x,z)=>grounds.some(a=>x>a.l-1&&x<a.r+1&&z>a.t-1&&z<a.b+1&&inside(a,x,z))||inPark(x,z),glass:[9198635,357266685,84141486,84141808,209878496,84141949,4122139],fronts,special:[hotel.id,palace.id,769145670,769145671,776372948,776615158]},late)
  square(b,late)
+ yield
  const mid=[hotel.x+cos(hotel.a)*34+sin(hotel.a)*128.88,hotel.z-sin(hotel.a)*34+cos(hotel.a)*128.88]
- layPavement(b.small,{paving,fields:[[[[-1,-1],[1,-1],[1,1],[-1,1]].flatMap(([i,j])=>[mid[0]+cos(hotel.a)*i*38+sin(hotel.a)*j*67,mid[1]-sin(hotel.a)*i*38+cos(hotel.a)*j*67]),.022,.72,(x,z,r)=>[[0,0],[r,r],[-r,r],[r,-r],[-r,-r]].every(([i,j])=>!cityBlocked(null,x+i,z+j,era))&&!inPark(x,z)]],paved:(x,z)=>grounds.some(a=>x>a.l&&x<a.r&&z>a.t&&z<a.b&&inside(a,x,z)),free:(x,z,r)=>!cityBlocked(null,x,z,era)&&!inPark(x,z)&&!life.near(x,z,r)&&!roads.some(([w,p])=>{for(let i=2;i<p.length;i+=2){const X=p[i-2],Z=p[i-1],U=p[i]-X,V=p[i+1]-Z,L=U*U+V*V;if(!L)continue;const t=Math.max(0,Math.min(1,((x-X)*U+(z-Z)*V)/L));if(Math.abs(X+U*t-x)+Math.abs(Z+V*t-z)<(w/2+r)*1.42&&Math.hypot(X+U*t-x,Z+V*t-z)<w/2+r)return true}return false})},late)
+ layPavement(b.small,{paving,fields:[[[[-1,-1],[1,-1],[1,1],[-1,1]].flatMap(([i,j])=>[mid[0]+cos(hotel.a)*i*38+sin(hotel.a)*j*67,mid[1]-sin(hotel.a)*i*38+cos(hotel.a)*j*67]),.022,.72,(x,z,r)=>[[0,0],[r,r],[-r,r],[r,-r],[-r,-r]].every(([i,j])=>!cityBlocked(null,x+i,z+j,era))&&!inPark(x,z)]],paved:(x,z)=>grounds.some(a=>x>a.l&&x<a.r&&z>a.t&&z<a.b&&inside(a,x,z)),free:(x,z,r)=>!cityBlocked(null,x,z,era)&&!inPark(x,z)&&!life.near(x,z,r)&&!onRoad(x,z,r)},late)
  frontage(392.61,-225.08,2.17,37.86,9.8,81,red,3.17)
  frontage(625.6,-212.93,-.314,15.18,6.58,77,blue,2.56)
  frontage(684.87,-77.55,-H,34.14,4.17,101,cream,1.34)
@@ -509,6 +528,7 @@ export function buildCity(era){
    const a=scatter()*TAU
    for(let j=0;j<3;j++)S(x,y+h*.47,z,h*(1.43+.63*scatter()),h,96+Math.floor(scatter()*4),rot(a+j*PI/3,.3*scatter()-.15))
  }
+ yield
  plantCity(b,late,{blocks,water,woods,paving,roads,verges,places,keep:(x,z)=>{
    if(inPark(x,z))return true
    const [px,pz]=toPalace(x,z)

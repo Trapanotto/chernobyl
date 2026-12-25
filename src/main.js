@@ -14,7 +14,7 @@ import {levels,roomAt,visit} from './blueprints.js'
 import {onDuty,nightCrew} from './staff.js'
 import {guests} from './guests.js'
 import {buildBlock,leaves,roomsInView} from './block.js'
-import {buildCity,places,blocks,nearbyHouse,inhabitants,setEvacuation} from './prypjat.js'
+import {buildCity,cityInParts,places,blocks,nearbyHouse,inhabitants,setEvacuation} from './prypjat.js'
 import {live,heard,shining} from './crowd.js'
 import {setupOptics} from './optics.js'
 import {createMinimap} from './minimap.js'
@@ -53,10 +53,18 @@ async function start(){
   loading.style.setProperty('--done',share);loading.setAttribute('aria-valuenow',percent)
   $('#percent').textContent=percent+' %';$('#step').textContent=label
  })
+ const prepared=[],town=n=>{const made=prepared[n];delete prepared[n];return made??buildCity(n)}
  progress.plan({files:45,shaders:14,models:16,setup:6,world:9,area:8,frame:2})
  progress.say('Vegetation und Geometrie')
  await progress.breathe()
- const renderer=await createRenderer(canvas,progress,look,openingArea())
+ const renderer=await createRenderer(canvas,progress,look,openingArea(),async()=>{
+  if(!openingArea()[0])return
+  progress.say('Prypjat entsteht');await progress.breathe()
+  const late=location.hash.endsWith('-2019'),work=cityInParts(late?2:0)
+  for(let n=1;;n++){const {done,value}=work.next();if(done){prepared[late?2:0]=value;break}progress.set('world',n*.12);await progress.breathe()}
+  if(!late)inhabitants()
+  progress.set('world',.8)
+ })
  progress.set('setup',1);progress.say('Gebäude und Gelände');await progress.breathe()
  const map=$('#plan'),mini=$('#mini'),updateMini=createMinimap($('#radar'))
  const sound=new Soundscape(),keys=new Set(),aim=steadyAim()
@@ -99,10 +107,10 @@ async function start(){
    // Reuse the full outdoor city buffers on the terrace. Walk tests and
    // the floor plan stay in hotel coordinates, only the camera changes.
    if(onTerrace()){
-     const city=renderer.world(()=>buildCity(n),n===2)
+     const city=renderer.world(()=>town(n),n===2)
      return {...city,barriers:buildHome(player.house,player.floor,n).barriers}
    }
-   return renderer.world(()=>indoors()?buildHome(player.house,player.floor,n):player.city?buildCity(n):player.site?buildSite(n):player.plan!=null?buildBlock(player.plan,n):buildWorld(n),player.city&&!indoors()?n===2:null,scene()+'/'+n)
+   return renderer.world(()=>indoors()?buildHome(player.house,player.floor,n):player.city?town(n):player.site?buildSite(n):player.plan!=null?buildBlock(player.plan,n):buildWorld(n),player.city&&!indoors()?n===2:null,scene()+'/'+n)
  }
  const zone=()=>onTerrace()?2:indoors()?3:player.plan!=null?1:player.city?2:0
  const dialog=$('#compare'),archive=$('#archive')

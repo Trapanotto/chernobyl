@@ -6,7 +6,7 @@ import { execFile } from "node:child_process";
 import { brotliCompress, constants } from "node:zlib";
 import { networkInterfaces } from "node:os";
 const base = fileURLToPath(new URL(".",import.meta.url));
-const types = {".html":"text/html", ".css":"text/css", ".js":"text/javascript", ".hdr":"application/octet-stream", ".jpg":"image/jpeg", ".webp":"image/webp", ".svg":"image/svg+xml"};
+const types = {".html":"text/html", ".css":"text/css", ".js":"text/javascript", ".hdr":"application/octet-stream", ".gz":"application/gzip", ".jpg":"image/jpeg", ".webp":"image/webp", ".svg":"image/svg+xml"};
 // Phones in the same network can connect with --lan. Without it only this computer can.
 const host=process.argv.includes("--lan")?"0.0.0.0":"127.0.0.1";
 const packed=new Map();
@@ -18,7 +18,7 @@ const server=http.createServer((req,res)=>{
     if(!file.startsWith(base) || !type) throw Error();
     const info=statSync(file);
     if(!info.isFile()) throw Error();
-    const picture=type.startsWith("image/")||file.endsWith(".hdr"),tag='"'+info.size.toString(36)+"-"+Math.round(info.mtimeMs).toString(36)+'"';
+    const picture=type.startsWith("image/")||/\.(hdr|gz)$/.test(file),tag='"'+info.size.toString(36)+"-"+Math.round(info.mtimeMs).toString(36)+'"';
     const head={"Content-Type":type,"Cache-Control":picture?"max-age=86400":"no-cache",ETag:tag};
     if(req.headers["if-none-match"]===tag){res.writeHead(304,head).end();return;}
     // Program text shrinks to a fifth. The result is kept until the file changes.

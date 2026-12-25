@@ -1,0 +1,37 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {existsSync,readFileSync,readdirSync} from 'node:fs'
+import {gunzipSync} from 'node:zlib'
+import {groups,groupOf,only} from './src/surface-groups.js'
+import {materialFor} from './src/shaders.js'
+import {sortOut,squares,partition} from './src/visibility.js'
+import {compact} from './src/compact.js'
+import {block} from './tools/preload.mjs'
+
+test('the page asks for every module at once',()=>{
+ assert.ok(readFileSync('index.html','utf8').replaceAll('\r\n','\n').includes(block()),'run node tools/preload.mjs')
+})
+test('packed textures and sky exist and match their list',()=>{
+ for(const name of compact)assert.ok(existsSync('assets/offline/'+name.replace('.jpg','.webp')),name)
+ assert.equal(readdirSync('assets/offline').filter(n=>n.endsWith('.webp')).length,compact.size)
+ const sky='assets/evening_road_01_puresky_2k.hdr';assert.ok(gunzipSync(readFileSync(sky+'.gz')).equals(readFileSync(sky)))
+})
+test('every surface belongs to one group',()=>{
+ for(let k=-144;k<=54;k++)assert.ok(groups.includes(groupOf(k)))
+ for(const g of groups)assert.equal(groupOf(g),g)
+ assert.equal(groupOf(-20),0);assert.equal(groupOf(18),12);assert.equal(groupOf(19),19);assert.equal(groupOf(38),32);assert.equal(groupOf(50),48)
+})
+test('a group shader answers settled comparisons and keeps open ones',()=>{
+ const source='float kind=mat.x;if(kind==50.)a();if(kind==49.||kind>25.5)b();if(kind<0.)c();if(kind==19.)d();'
+ assert.equal(only(source,48),'float kind=mat.x;if(kind==50.)a();if(kind==49.||true)b();if(false)c();if(false)d();')
+ assert.ok(only(source,19).startsWith('const float kind=19.;'))
+ for(const g of groups){const text=materialFor(true,2,false,g);assert.ok(text.includes('void main'));if(![19,36,37,55].includes(g))assert.ok(!/kind==(19|36|37|55)\./.test(text))}
+})
+test('sorting instances loses none and keeps their order',()=>{
+ const data=new Float32Array(20*60);for(let i=0;i<60;i++){data[i*20]=1;data[i*20+3]=i%3*20;data[i*20+12]=i*7;data[i*20+16]=i}
+ const lists=sortOut(data,(a,i)=>groupOf(a[i+3]));assert.deepEqual(lists.map(l=>l[0]).sort((a,b)=>a-b),[0,12,32])
+ assert.equal(lists.reduce((n,[,l])=>n+l.length,0),data.length)
+ for(const [,l] of lists)for(let i=20;i<l.length;i+=20)assert.ok(l[i+16]>l[i-4])
+ assert.equal(squares(data,48),partition(data,48).groups.length)
+ assert.equal(sortOut(data,()=>2)[0][1],data)
+})

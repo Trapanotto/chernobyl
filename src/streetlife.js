@@ -12,9 +12,11 @@ const reach={bench:1.05,pram:.7,bicycle:.95,car:0,swing:0,climber:1.45,sandbox:1
 /** Extent of long objects along and across their own axis. */
 const box={car:[2.3,.95],swing:[1.75,.3],truck:[2.3,.95],washing:[3.3,.25],slide:[2.1,.45],beater:[1.6,.2],dumpster:[2.6,1.1],garden:[2.9,.75],board:[1.05,.2],substation:[2.5,1.9],tennis:[1.45,.85],bars:[2.3,.25],hedge:[3.2,.55],logs:[1.3,.6],busstop:[2.5,1.05]}
 export function layout({houses,roads,free}){
- const R=rng(26041),items=[],bins=new Map(),cell=(x,z)=>Math.floor(x/16)+':'+Math.floor(z/16)
- const near=(x,z,r)=>{for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const o of bins.get(cell(x+i*16,z+j*16))||[])if(Math.hypot(o.x-x,o.z-z)<r+(box[o.kind]?.[0]??reach[o.kind]))return true;return false}
- const square=(x,z)=>Math.floor(x/24)+':'+Math.floor(z/24),doors=new Map()
+ const R=rng(26041),items=[],bins=new Map(),cell=(x,z)=>Math.floor(x/16)*65536+Math.floor(z/16),none=[],around=new Map()
+ const near=(x,z,r)=>{for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const o of bins.get(cell(x+i*16,z+j*16))||none){const dx=o.x-x,dz=o.z-z,l=r+(box[o.kind]?.[0]??reach[o.kind]);if(l>0&&dx*dx+dz*dz<l*l)return true}return false}
+ /** Everything near a cell, prepared for the many questions whether a place is free. */
+ const close=(i,j)=>{const list=[];for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(const o of bins.get((i+a)*65536+j+b)||none){const e=box[o.kind];list.push({x:o.x,z:o.z,c:cos(o.a),s:sin(o.a),u:e?e[0]:o.kind==='bench'?.95:0,v:e?e[1]:.35,r:(reach[o.kind]*.8)**2})}return list}
+ const square=(x,z)=>Math.floor(x/24)*65536+Math.floor(z/24),doors=new Map()
  for(const {entry:e} of houses)for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const k=square(e.out.x+i*5,e.out.z+j*5);doors.has(k)||doors.set(k,[]);if(!doors.get(k).includes(e))doors.get(k).push(e)}
  function put(kind,x,z,a,clear=0,seed=R()){
    const [u,v]=box[kind]||[reach[kind],reach[kind]]
@@ -108,11 +110,12 @@ export function layout({houses,roads,free}){
  }
  // Long tulip beds on the central strip of the boulevard.
  return {items,near,blocked(x,z){
-   for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const o of bins.get(cell(x+i*16,z+j*16))||[]){
-     const dx=x-o.x,dz=z-o.z,e=box[o.kind]
-     if(e){if(Math.abs(dx*cos(o.a)-dz*sin(o.a))<e[0]&&Math.abs(dx*sin(o.a)+dz*cos(o.a))<e[1])return true}
-     else if(o.kind==='bench'){if(Math.abs(dx*cos(o.a)-dz*sin(o.a))<.95&&Math.abs(dx*sin(o.a)+dz*cos(o.a))<.35)return true}
-     else if(dx*dx+dz*dz<(reach[o.kind]*.8)**2)return true
+   const i=Math.floor(x/16),j=Math.floor(z/16),key=i*65536+j;let list=around.get(key)
+   if(!list)around.set(key,list=close(i,j))
+   for(let k=0;k<list.length;k++){
+     const o=list[k],dx=x-o.x,dz=z-o.z
+     if(o.u){if(Math.abs(dx*o.c-dz*o.s)<o.u&&Math.abs(dx*o.s+dz*o.c)<o.v)return true}
+     else if(dx*dx+dz*dz<o.r)return true
    }
    return false
  }}

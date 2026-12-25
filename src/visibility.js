@@ -1,10 +1,25 @@
+/** How many squares of this size hold something. */
+export function squares(data,side){
+ const ids=new Set();let last=NaN
+ for(let i=12;i<data.length;i+=20){const id=Math.floor(data[i]/side)+65536*Math.floor(data[i+2]/side);if(id!==last)ids.add(last=id)}
+ return ids.size
+}
+/** Sort instances into lists. choose(data,start) names the list of an instance with a small whole number. */
+export function sortOut(data,choose){
+ const n=data.length/20,at=new Uint8Array(n),sizes=[]
+ for(let i=0;i<n;i++){const k=at[i]=choose(data,i*20);sizes[k]=(sizes[k]||0)+20}
+ if(Object.keys(sizes).length<2)return n?[[at[0],data]]:[]
+ const lists=sizes.map(size=>new Float32Array(size)),heads=sizes.map(()=>0)
+ for(let i=0,j=0;i<n;i++){const k=at[i],list=lists[k];let h=heads[k];for(const end=h+20;h<end;)list[h++]=data[j++];heads[k]=h}
+ return Object.keys(lists).map(k=>[+k,lists[k]])
+}
 // Pack nearby instances together without changing any vertex positions. A
 // group stays visible until its entire world-space box leaves one clip plane.
 export function partition(data,side){
- const groups=new Map(),slots=[]
+ const groups=new Map(),slots=new Array(data.length/20);let last=NaN,g=null
  for(let i=0;i<data.length;i+=20){
    const x=data[i+12],z=data[i+14],id=Math.floor(x/side)+65536*Math.floor(z/side)
-   let g=groups.get(id)
+   if(id!==last){last=id;g=groups.get(id)}
    if(!g){
      g={min:[Infinity,Infinity,Infinity],max:[-Infinity,-Infinity,-Infinity],size:0}
      groups.set(id,g)
@@ -16,7 +31,7 @@ export function partition(data,side){
      if(pos+r>g.max[axis])g.max[axis]=pos+r
    }
    g.size++
-   slots.push(g)
+   slots[i/20]=g
  }
  const out=new Float32Array(data.length)
  let head=0

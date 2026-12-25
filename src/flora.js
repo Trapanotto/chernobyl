@@ -170,6 +170,9 @@ export async function growModels(pause){
  library=list
 }
 
+/** Take over plants that a worker has grown. */
+export function adoptModels(list){library??=list.map((m,i)=>({...m,spec:species[i]}))}
+
 /** Instances are 12 floats: x,y,z,scale · yaw,autumn,fullness,seed · r,g,b,model. */
 export const INSTANCE=12
 export class Grove{

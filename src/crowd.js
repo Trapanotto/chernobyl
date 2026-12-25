@@ -5,17 +5,18 @@ import {PI,TAU,rng,rot,sin,cos,clamp} from './math.js'
 import {person,figure,swimmer} from './people.js'
 import {sedan,bus,lorry} from './palace-exterior.js'
 import {wheeled} from './streetlife.js'
+import {groupOf} from './surface-groups.js'
 const sets=new Map(),identity=[[1,0,0],[0,1,0],[0,0,1]]
 const hyp=(a,b)=>Math.sqrt(a*a+b*b)
 let drift=[0,0,0],tape=null,taped=0,frame=0
-// Skin and clothes are drawn with a shader of their own. The mark in front of the name keeps them apart.
-const own={}
+// Each group of surfaces has a shader of its own. The mark in front of the name keeps them apart.
+const own=new Map()
 // Beyond some 40 metres a person covers a few dozen pixels: plain hulls do, hands, shoes and bags are left out.
 let slim=false
 const plain={},small=/^man(Hand|Shoe|Pump|Bag|Case|Scarf|Apron)/
 function emit(name,m,p,c){
  if(slim&&name.startsWith('man')){name=plain[name]??=name.endsWith('Far')&&!small.test(name)?name.slice(0,-3)+'Dot':'-';if(name==='-')return}
- if(c[4]===55)name=own[name]??='~'+name
+ if(c[4]>11.5){const g=groupOf(c[4]);let names=own.get(g);if(!names)own.set(g,names={});name=names[name]??='~'+g+name}
  let t=sets.get(name);if(!t){t={data:new Float32Array(23*32),size:0};sets.set(name,t)}
  if(t.size+23>t.data.length){const d=new Float32Array(t.data.length*2);d.set(t.data);t.data=d}
  const d=t.data;let i=t.size

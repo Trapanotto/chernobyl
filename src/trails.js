@@ -5,12 +5,12 @@ const hyp=Math.hypot
 const worn={sandbox:2.6,swing:2.4,slide:2,climber:2.4,washing:2.2,domino:2.2,tennis:2.6,bars:2.2,beater:2,dumpster:2.8,pump:1.5,logs:1.9,dovecote:2,bench:1.5,column:1.6,truck:1.9,busstop:2.2}
 /** spots: [x,z,x,z,radius,strength]; ways: walked short cuts as [x,z] lines. */
 export function beaten({items,houses,roads,free}){
- const R=rng(71903),spots=[],ways=[],cells=new Map(),key=(x,z)=>Math.floor(x/40)+':'+Math.floor(z/40),edges=[]
+ const R=rng(71903),spots=[],ways=[],cells=new Map(),key=(x,z)=>Math.floor(x/40)*65536+Math.floor(z/40),edges=[]
  for(const [w,p] of roads)for(let i=2;i<p.length;i+=2){
   const x=p[i-2],z=p[i-1],u=p[i],v=p[i+1],l=hyp(u-x,v-z);if(hyp((x+u)/2-120,(z+v)/2-60)>1300)continue
   for(let d=0;d<=l;d+=5){const X=x+(u-x)*d/l,Z=z+(v-z)*d/l,k=key(X,Z);cells.has(k)||cells.set(k,[]);cells.get(k).push([X,Z,w]);if(w<=5||d%15===0)edges.push([X,Z,w])}
  }
- const nearest=(x,z)=>{let best=null,d=1e9;for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const q of cells.get(key(x+i*40,z+j*40))||[]){const e=hyp(q[0]-x,q[1]-z)-q[2]/2;if(e<d){d=e;best=q}}return best&&[best,d]}
+ const nearest=(x,z)=>{let best=null,d=1e9;for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const q of cells.get(key(x+i*40,z+j*40))||[]){const e=Math.sqrt((q[0]-x)**2+(q[1]-z)**2)-q[2]/2;if(e<d){d=e;best=q}}return best&&[best,d]}
  // A path never runs quite straight: it gives way a little to one side.
  function way(a,b,r,k,go=false){
   const l=hyp(b[0]-a[0],b[1]-a[1]),n=Math.max(2,Math.round(l/5)),bow=(R()-.5)*Math.min(6,l*.16),wig=R()*6,line=[]
