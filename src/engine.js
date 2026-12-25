@@ -36,9 +36,9 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  for(const [set,,file] of floraFiles)expect(file+'.jpg',set==='leaves'||set==='detail'?SIZE*2:SIZE)
  for(const [,,file] of soilFiles)expect(file+'.jpg')
  expect(woodFile);for(let k=0;k<materials.length;k++)for(const j of firstMaps)expect(mapFile(k,j))
- for(let i=0;i<castLayers;i++)expect(layerFile(i))
+ const peopleLayers=cast.shown?castLayers:0;for(let i=0;i<peopleLayers;i++)expect(layerFile(i))
  for(const wait of arriving.values())wait.catch(()=>{})
- const people=loadCast();people.catch(()=>{})
+ const people=cast.shown?loadCast():null;people?.catch(()=>{})
  const {TEXTURE_2D:D,TEXTURE_2D_ARRAY:A,FRAMEBUFFER:FB,ARRAY_BUFFER:BUF,DEPTH_ATTACHMENT:DEP,COLOR_ATTACHMENT0:RGB}=gl
  const anis=gl.getExtension('EXT_texture_filter_anisotropic')
  // Queue the entire shader graph first. Waiting on each individual
@@ -93,7 +93,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  programs.gate=program(gateVertex,gateView);programs.gateCopy=program(shader.quad,gateCopy(shader.common))
  // One large material shader takes long to compile. Each kind of area gets its own,
  // with everything that never occurs there left out.
- const areaOf=(site,zone,kind='')=>'material'+(+site)+zone+(kind&&'#'+kind),whole=groups
+ const areaOf=(site,zone,kind='')=>'material'+(+site)+zone+(kind&&'#'+kind),whole=groups.filter(kind=>kind!==56||cast.shown)
  programs.unpack=program(shader.quad,unpackScene)
  programs.glass=program(shader.vertex,shader.materialFor(false,3,true))
  // The area of the start comes first. The others follow one by one while people already look around.
@@ -277,7 +277,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  }
  const loaded=sources.map((key,i)=>{
    const tex=texture(A,gl.LINEAR_MIPMAP_LINEAR,true)
-   gl.texStorage3D(A,1+Math.log2(SIZE),i===2?gl.R8:gl.RGBA8,SIZE,SIZE,materials.length+1+artLayers+(i?0:castLayers))
+   gl.texStorage3D(A,1+Math.log2(SIZE),i===2?gl.R8:gl.RGBA8,SIZE,SIZE,materials.length+1+artLayers+(i?0:peopleLayers))
    return tex
  })
  let mapsReady=offline
@@ -297,14 +297,15 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  settled()
  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(A,loaded[0])
  for(const [i,canvas] of artwork(SIZE).entries())gl.texSubImage3D(A,0,0,0,materials.length+1+i,SIZE,SIZE,1,gl.RGBA,gl.UNSIGNED_BYTE,canvas)
- for(let i=0;i<castLayers;i++)await layer(materials.length+1+artLayers+i,0,layerFile(i))
+ for(let i=0;i<peopleLayers;i++)await layer(materials.length+1+artLayers+i,0,layerFile(i))
  for(const i of firstMaps){gl.bindTexture(A,loaded[i]);gl.generateMipmap(A)}
  await people
  // All people share one list of points and one of triangles.
- const flesh=gl.createBuffer(),bonesTex=texture(D,gl.NEAREST);gl.bindVertexArray(null)
+ const flesh=gl.createBuffer(),joinery=gl.createBuffer(),bonesTex=texture(D,gl.NEAREST);gl.bindVertexArray(null)
+ if(cast.shown){
  gl.bindBuffer(BUF,flesh);gl.bufferData(BUF,cast.vertices,gl.STATIC_DRAW)
- const joinery=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,joinery);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,cast.index,gl.STATIC_DRAW);cast.vertices=cast.index=null
- gl.bindTexture(D,bonesTex);gl.texStorage2D(D,1,gl.RGBA32F,BONES*3,ROWS)
+ gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,joinery);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,cast.index,gl.STATIC_DRAW);cast.vertices=cast.index=null}
+ gl.bindTexture(D,bonesTex);gl.texStorage2D(D,1,gl.RGBA32F,BONES*3,cast.shown?ROWS:1)
  flora.bake(1)
  // Start with neutral micro-normals and scalar roughness. Limit simultaneous
  // decodes and publish both complete mip chains atomically.

@@ -196,13 +196,13 @@ Der Rundgang verbindet eine begehbare Reaktorhalle und ausgewählte Räume mit e
 
 ### Leben in Stadt und Kraftwerk
 
-Am 25. April 1986 sind Straßen, Höfe und Räume bewohnt. Passanten folgen den Wegen und Trampelpfaden, warten an Bushaltestellen, stehen am Kwasswagen an oder sitzen vor den Häusern. In den Gebäuden lesen, essen und lernen Gäste. Im Werk arbeiten Schichtpersonal in der Leitwarte, Schlosser in der Maschinenhalle und Trupps an der Südstraße. Alle Personen sind erfunden.
+Der Rundgang zeigt Stadt und Kraftwerk ohne Menschen. Am 25. April 1986 fahren Autos, Busse und Lastwagen, Tauben sitzen auf dem Platz. Gedeckte Tische, offene Hefte und Werkzeug lassen den Alltag erkennen. Am 27. April stehen Busse und Gepäck vor den Häusern.
 
 | [Zentralplatz](https://trapanotto.github.io/chernobyl/#zentrum) am 25. April 1986 | Evakuierung am 27. April 1986 |
 | --- | --- |
-| ![Belebter Zentralplatz](dist/Zentralplatz.jpg) | ![Buskolonne und wartende Bewohner](dist/Evakuierung.jpg) |
+| ![Zentralplatz mit Kwasswagen](dist/Zentralplatz.jpg) | ![Buskolonne und Gepäck](dist/Evakuierung.jpg) |
 
-Für die Evakuierung wähle in Prypjat mit **2** den zweiten Zeitstand und schalte mit **L** auf Tag. [Belege und Annahmen](SOURCES.md#menschen-und-alltag) stehen in den Quellennotizen.
+Für die Evakuierung wähle in Prypjat mit **2** den zweiten Zeitstand und schalte mit **L** auf Tag. [Belege und Annahmen](SOURCES.md#alltag-und-evakuierung) stehen in den Quellennotizen.
 
 Als visuelle Vorlagen dienten die [Fotogalerie des Kraftwerks](https://chnpp.gov.ua/en/infocenter/photos/category/26-chornobilska-aes-3), Aufnahmen der [Halle und Leitwarte von Block 2](https://carlwillis.wordpress.com/2017/01/18/chernobyl-unit-2-november-2016-part-2/) und der [Pumpenhallen](https://carlwillis.wordpress.com/tag/chernobyl/). Die Aufnahmen aus anderen Blöcken sind Vergleichsmaterial. Es wurden keine Fotos in die Räume projiziert.
 
@@ -244,7 +244,7 @@ Die eigene WebGL2-Engine verwendet instanzierte Geometrie, Materialien mit Norma
 - `src/machines.js` erzeugt die Turbinensätze und die Einrichtung der Maschinenhalle, `src/furniture.js` Stühle und Tische.
 - `src/passages.js` verbindet die Bereiche an den Türen, `src/aim.js` glättet die Mausbewegung.
 - `src/assets.js` lädt Bilder und berechnet den Fortschritt. `src/device.js` und `src/touch.js` erkennen Handys und steuern die Bedienung per Finger.
-- `src/cast.js` lädt Körper, Gesichter, Haare und Kleidung mit einem Skelett aus 15 Knochen, `src/people.js` bestimmt Aussehen, Haltung und Gang. Die Gelenke verformt der Vertex-Shader. `src/cloth-meshes.js` formt weiche Stoffe. `src/crowd.js` verteilt Passanten und Verkehr in der Stadt, `src/guests.js` Personen in den Gebäuden, `src/staff.js` die Schicht im Kraftwerk. `src/evacuation.js` stellt den 27. April 1986 dar.
+- `src/cast.js` lädt Körper, Gesichter, Haare und Kleidung mit einem Skelett aus 15 Knochen, `src/people.js` bestimmt Aussehen, Haltung und Gang. Die Gelenke verformt der Vertex-Shader. `src/cloth-meshes.js` formt weiche Stoffe. Die Figuren sind abgeschaltet. Mit `shown:true` in `src/cast.js` und einem neuen Lauf von `node build.mjs` erscheinen sie wieder. `src/crowd.js` verteilt Passanten und Verkehr in der Stadt, `src/guests.js` Personen in den Gebäuden, `src/staff.js` die Schicht im Kraftwerk. `src/evacuation.js` stellt den 27. April 1986 dar.
 - `src/streetlife.js`, `src/street-meshes.js` und `src/kiosks.js` erzeugen Straßenmöbel, Fahrzeuge, Spielplätze, Haltestellen und Verkaufsstände. `src/town-details.js` ergänzt die Hausfassaden, `src/pavement.js` die Platzflächen, `src/trails.js` Trampelpfade und `src/fairground.js` die Arbeiten im Freizeitpark.
 - `src/park.js`, `src/park-rides.js`, `src/dodgems.js` und `src/park-meshes.js` enthalten Maße und Fahrgeschäfte des Freizeitparks.
 - `src/wall-decor.js`, `src/posters.js` und `src/murals.js` gestalten Wände, Plakate und Wandbilder.

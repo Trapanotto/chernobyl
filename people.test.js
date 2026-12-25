@@ -16,8 +16,10 @@ import {person,figure,sleeper,swimmer} from './src/people.js'
 import {worker,fireman} from './src/staff.js'
 import {stackingChair} from './src/furniture.js'
 
-// The shapes that the page downloads.
-Object.assign(cast,unpack(new Uint8Array(gunzipSync(readFileSync('assets/'+castFile)))),{ready:true})
+// The walk itself shows nobody. The figures are kept in order all the same.
+const shownInWalk=cast.shown
+// The shapes that the page would download.
+Object.assign(cast,unpack(new Uint8Array(gunzipSync(readFileSync('assets/'+castFile)))),{ready:true,shown:true})
 const finite=sets=>{let n=0;for(const {data,size} of sets.values()){for(let i=0;i<size;i++)assert.ok(Number.isFinite(data[i]));n+=size}return n}
 const body=[[0,0],[.28,0],[-.28,0],[0,.28],[0,-.28]]
 test('A chair remembers where one sits and which way one looks',()=>{
@@ -100,4 +102,17 @@ test('Asleep one keeps the eyes shut, in the water one wears a cap',()=>{
  const worn=(fn,p,...a)=>{const names=[];fn(n=>names.push(n),p,...a);return names.join()}
  const s=worn(sleeper,person(.2,'woman'),[0,0,0],0);assert.match(s,/Asleep/);assert.doesNotMatch(s,/Eyes|Shoes/)
  const w={...person(.2,'man'),trunks:[.1,.1,.3,0,55,.8,0,0],cap:[1,1,1,0,55,.8,0,0],spray:[1,1,1,0,3,.3,0,0]};assert.match(worn(swimmer,w,[0,0,0],0,{time:1}),/Swimwear.*Calotte/)
+})
+test('School clothes and hairstyles exist for whoever wears them',()=>{
+ let aprons=0,scarves=0;const missing=[]
+ for(const kind of kinds)for(let i=0;i<120;i++){const p=person((i*.0137+.003)%1,kind),used=new Set();figure(name=>{if(name[0]==='@')used.add(name.slice(1,-1))},p,[0,0,0],0,{},0)
+  if(p.apron){aprons++;assert.ok(used.has('girlApron'))}if(p.scarf){scarves++;assert.ok(used.has(kind+'Scarf'))}
+  if(p.kind==='girl'&&used.has('girlHair_Plaits'))assert.ok(used.has('girlBows'))
+  if(p.style!=='manScarf'&&![...used].some(n=>n.includes('Hair_')))missing.push(kind+i)}
+ assert.deepEqual(missing,[]);assert.ok(aprons>20&&scarves>40)
+})
+test('The walk shows nobody: cars and pigeons stay, voices and steps are silent',()=>{
+ assert.equal(shownInWalk,false);cast.shown=false
+ try{for(const town of [inhabitants(),evacuation().town]){const {sets}=live(town,[62,1.65,-30],1/30,1,{range:150}),{voices,steps}=heard(town,[62,1.65,-30])
+  for(const [name,{size}] of sets)if(size)assert.ok(!name.includes('@'),name);assert.ok([...sets].some(([name,{size}])=>name.includes('bird')&&size));assert.equal(voices.length+steps.length,0)}}finally{cast.shown=true}
 })

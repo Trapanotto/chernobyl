@@ -119,15 +119,15 @@ Die [Etagenübersicht](dist/Etagen.jpg) beschreibt neun Modellhöhen. Das Treppe
 
 Die Ansichten vom 25. und 26. April 1986 sowie von 2019 sind ausgewählte Vergleichszustände. Trümmer, Feuer, Rauch, Beleuchtung, Verwitterung und der Blick ins zerstörte Gebäude sind Interpretationen. Die späte Innenansicht zeigt keinen dokumentierten Begehungsweg unter der Hülle. Der Kühlteich ist angeschnitten. Die meisten Nebenbauten besitzen Außenhüllen. Es gibt keine durchgehende Rekonstruktion aller Räume und Stockwerke.
 
-## Menschen und Alltag
+## Alltag und Evakuierung
 
-Alle Personen, ihre Gesichter, Kleidung, Wege und Tätigkeiten sind erfunden. Es ist niemand Reales dargestellt. Der Alltag orientiert sich allgemein an veröffentlichten Aufnahmen aus der Zeit vor dem Unfall, etwa bei [Atlas Obscura](https://www.atlasobscura.com/articles/pripyat-before-after) und [UkraineTrek](https://ukrainetrek.com/blog/cities/pripyat-before-the-chernobyl-disaster/).
+Der Rundgang zeigt keine Menschen. Der Alltag orientiert sich allgemein an veröffentlichten Aufnahmen aus der Zeit vor dem Unfall, etwa bei [Atlas Obscura](https://www.atlasobscura.com/articles/pripyat-before-after) und [UkraineTrek](https://ukrainetrek.com/blog/cities/pripyat-before-the-chernobyl-disaster/).
 
-Körper, Haut, Haare und Kleidung stammen aus [MakeHuman](https://static.makehumancommunity.org/about/license.html) und dem Paket [MakeHuman System Assets](https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html), beide CC0. Daraus sind fünf Körper mit 14 erfundenen Gesichtern abgeleitet. Kittel, Mäntel, längere Röcke, Kappen, Schirmmützen, Helme und Kopftücher sind für diesen Rundgang ergänzt. Der Schnitt der Kleidung ist zeittypisch angenähert und keinem belegten Kleidungsstück nachgebildet.
+Im Quellcode liegen abgeschaltete, frei erfundene Figuren. Ihre Körper, Haut, Haare und Kleidung stammen aus [MakeHuman](https://static.makehumancommunity.org/about/license.html) und dem Paket [MakeHuman System Assets](https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html), beide CC0. Daraus sind fünf Körper mit 14 erfundenen Gesichtern abgeleitet. Kittel, Mäntel, längere Röcke, Kappen, Schirmmützen, Helme, Kopftücher, Schulschürzen, Pionierhalstücher, Zöpfe mit Schleifen und drei Frauenfrisuren sind für diesen Rundgang ergänzt. Der Schnitt der Kleidung ist zeittypisch angenähert und keinem belegten Kleidungsstück nachgebildet.
 
 ### Evakuierung am 27. April 1986
 
-Der [Bericht Wolkows an das Zentralkomitee der KPU](https://digitalarchive.umd.edu/document/pp-volkovs-report-central-committee-ukrainian-communist-party) nennt 1.125 Busse, 250 Lastwagen und 13:30 Uhr. Andere Veröffentlichungen, darunter [The Moscow Times](https://www.themoscowtimes.com/2011/04/21/the-day-a-soviet-paradise-stood-still-a6499) und [History.com](https://www.history.com/articles/chernobyl-disaster-timeline), weichen bei einzelnen Zahlen ab. Das Modell zeigt nur einen Ausschnitt mit höchstens 170 Fahrzeugen im Stadtkern. Aufstellung der Kolonnen, Gepäck, Warteschlangen, Miliz und Streifenwagen mit Lautsprechern sind frei verteilt.
+Der [Bericht Wolkows an das Zentralkomitee der KPU](https://digitalarchive.umd.edu/document/pp-volkovs-report-central-committee-ukrainian-communist-party) nennt 1.125 Busse, 250 Lastwagen und 13:30 Uhr. Andere Veröffentlichungen, darunter [The Moscow Times](https://www.themoscowtimes.com/2011/04/21/the-day-a-soviet-paradise-stood-still-a6499) und [History.com](https://www.history.com/articles/chernobyl-disaster-timeline), weichen bei einzelnen Zahlen ab. Das Modell zeigt nur einen Ausschnitt mit höchstens 170 Fahrzeugen im Stadtkern. Aufstellung der Kolonnen, Gepäck und Streifenwagen mit Lautsprechern sind frei verteilt.
 
 ### Annahmen in der Stadt
 
@@ -136,18 +136,18 @@ Der [Bericht Wolkows an das Zentralkomitee der KPU](https://digitalarchive.umd.e
 | Straßen und Höfe | Art und Lage von Bänken, Spielgeräten, Wäscheplätzen, Ständen, Telefonzellen, Fahrzeugen, Haltestellen und ihren Mosaiken, Fahnen und Kreidezeichnungen |
 | Boden | Trampelpfade, Kanten, erneuerte und abgesackte Platten, Nadel- und Laubstreu |
 | Häuser | Türen, Aushänge, Briefkästen, Leitungen, Balkoninhalte, Vorgärten und beleuchtete Fenster |
-| Innenräume | Möbel, Speisen, Teppiche, Bücher, Bilder, Wandschmuck und Patienten. Plakate, Lehrtafeln, Schulmosaike und das Wandbild im Foyer sind eigene Zeichnungen im Stil der Zeit |
-| Kulturpalast und Schwimmhalle | Farben, Losungen und Lage des Wandbilds, Verglasung des Cafés, Ausstattung am Beckenrand und Schwimmer |
-| Freizeitpark | Monteure, Gerüste und Material kurz vor der geplanten Eröffnung |
+| Innenräume | Möbel, Speisen, Teppiche, Bücher, Bilder und Wandschmuck. Plakate, Lehrtafeln, Schulmosaike und das Wandbild im Foyer sind eigene Zeichnungen im Stil der Zeit |
+| Kulturpalast und Schwimmhalle | Farben, Losungen und Lage des Wandbilds, Verglasung des Cafés, Ausstattung am Beckenrand |
+| Freizeitpark | Gerüste und Material kurz vor der geplanten Eröffnung |
 | 2019 | Verteilung von Schutt, Laub, umgestürzten Möbeln, Türblättern und Durchbrüchen |
 
 Zum Vergleich dienten die Galerien von Chernobyl Gallery zu [Kulturpalast](https://www.chernobylgallery.com/galleries/palace-of-culture/), [Schwimmhalle](https://www.chernobylgallery.com/galleries/swimming-pool-azure/), [Café](https://www.chernobylgallery.com/galleries/cafe-pripyat/) und [Krankenhaus](https://www.chernobylgallery.com/galleries/pripyat-hospital/).
 
 ### Annahmen im Kraftwerk
 
-Schichtpersonal und Standorte, Instrumente und Anzeigen der Leitwarte, Geräte und Leitungen der Nebenräume, Reparaturplatz im Pumpensaal, Montageplatz in der Maschinenhalle, Abspannportale an den Transformatoren, Fassadenanbauten, Heizleitungen, Lagerplätze, Kontrollstelle sowie Arbeitstrupps und Fahrzeuge an der Südstraße sind frei gestaltet. Dasselbe gilt für Löschfahrzeuge, Schläuche und Brandstellen in der Unfallnacht und für Strahler und Arbeitsspuren von 2019. Für die späten Ansichten wurden Fotoreportagen von [Podniesiński](https://www.podniesinski.pl/portal/sarcophagus-and-other-most-radioactive-places-in-chernobyl/), [RFE/RL](https://www.rferl.org/a/deep-inside-chernobyl-radioactive-ruins-update/31217207.html) und [PetaPixel](https://petapixel.com/2019/08/27/the-sarcophagus-photographing-the-most-radioactive-places-in-chernobyl) betrachtet.
+Instrumente und Anzeigen der Leitwarte, Geräte und Leitungen der Nebenräume, Reparaturplatz im Pumpensaal, Montageplatz in der Maschinenhalle, Abspannportale an den Transformatoren, Fassadenanbauten, Heizleitungen, Lagerplätze, Kontrollstelle sowie Baustellen und Fahrzeuge an der Südstraße sind frei gestaltet. Dasselbe gilt für Löschfahrzeuge, Schläuche und Brandstellen in der Unfallnacht und für Strahler und Arbeitsspuren von 2019. Für die späten Ansichten wurden Fotoreportagen von [Podniesiński](https://www.podniesinski.pl/portal/sarcophagus-and-other-most-radioactive-places-in-chernobyl/), [RFE/RL](https://www.rferl.org/a/deep-inside-chernobyl-radioactive-ruins-update/31217207.html) und [PetaPixel](https://petapixel.com/2019/08/27/the-sarcophagus-photographing-the-most-radioactive-places-in-chernobyl) betrachtet.
 
-Schritte, Stimmen, Motoren und der Walzer auf dem Platz werden vom Programm erzeugt. Es sind keine historischen Aufnahmen.
+Schritte, Motoren und der Walzer auf dem Platz werden vom Programm erzeugt. Es sind keine historischen Aufnahmen.
 
 ## Ausbau zur historisch überprüfbaren Rekonstruktion
 

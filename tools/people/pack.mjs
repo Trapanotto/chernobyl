@@ -90,8 +90,14 @@ function tile(k,src,[x0,y0,w,h],shade=(r,g,b,a)=>[r,g,b,a],from=(u,v)=>[u,v]){
 const bodyShare=.635,skinU=u=>u<bodyShare?u/bodyShare*.5:.5+(u-bodyShare)/(1-bodyShare)*.5,skinBack=u=>u<.5?u*2*bodyShare:bodyShare+(u-.5)*2*(1-bodyShare)
 for(const s of ['young_caucasian_male','middleage_caucasian_male','old_caucasian_male','young_caucasian_female','middleage_caucasian_female','old_caucasian_female']){const k=layer(s),src=raster(find('skins/'+s,/diffuse\.png/));let sum=0,n=0;for(let y=.1;y<.9;y+=.02)for(let x=.68;x<.98;x+=.01){const o=(Math.floor(y*src.h)*src.w+Math.floor(x*src.w))*4,l=src.rgba[o]*.3+src.rgba[o+1]*.6+src.rgba[o+2]*.1;if(l>70){sum+=l;n++}}const gain=clamp(162/(sum/n),.85,1.4);console.log(s,(sum/n).toFixed(0));tile(k,src,[0,0,1024,1024],(a,b,c)=>[a*gain,b*gain,c*gain,255],(u,v)=>[skinBack(u),v])}
 const spots={}
-const hairs=['short02','short04','short03','short01','bob02','ponytail01','braid01','afro01']
-hairs.forEach((name,i)=>{const k=6+(i>>2);if(!layers[k])layer('hair'+(i>>2));const src=raster(find('hair/'+name,/diffuse\.png/)),r=[i%2*512,(i%4>>1)*512,512,512];let sum=0,n=0;for(let q=0;q<src.rgba.length;q+=64)if(src.rgba[q+3]>128){sum+=(src.rgba[q]*.3+src.rgba[q+1]*.6+src.rgba[q+2]*.1);n++}const gain=118/(sum/n);tile(k,src,r,(a,b,c,d)=>{const l=(a*.3+b*.6+c*.1)*gain;return [l,l,l,d]});spots['hair/'+name]=[k,r]})
+// Strands for the hairstyles formed here: v runs from the root to the tip, both ends are frayed, left and right fit together.
+const strands=(()=>{const w=1024,h=1024,rgba=new Uint8Array(w*h*4);let q=7;const rnd=()=>(q=q*16807%2147483647)/2147483647,table=n=>Array.from({length:n},rnd),bands=[[24,.3],[90,.3],[310,.4]].map(([n,a])=>[n,a,table(n)]),ends=table(420),roots=table(420)
+ const at=(t,x)=>{const n=t.length,i=Math.floor(x),f=x-i,g=f*f*(3-2*f);return t[(i%n+n)%n]*(1-g)+t[((i+1)%n+n)%n]*g}
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const v=1-(y+.5)/h,u=(x+.5)/w+.006*Math.sin(v*9)+.003*Math.sin(v*23+2);let l=0;for(const [n,a,t] of bands)l+=a*at(t,u*n)
+  const o=(y*w+x)*4,c=118*(.45+1.1*l);rgba[o]=rgba[o+1]=rgba[o+2]=c;rgba[o+3]=255*step(-.012,.05,v-.03*at(roots,u*420))*step(-.012,.05,1-v-.045*at(ends,u*420))}
+ return {w,h,rgba}})()
+const hairs=['short02','short04','','short01','strands','ponytail01','','afro01']
+hairs.forEach((name,i)=>{if(!name)return;const k=6+(i>>2);if(!layers[k])layer('hair'+(i>>2));const src=name==='strands'?strands:raster(find('hair/'+name,/diffuse\.png/)),r=[i%2*512,(i%4>>1)*512,512,512];let sum=0,n=0;for(let q=0;q<src.rgba.length;q+=64)if(src.rgba[q+3]>128){sum+=(src.rgba[q]*.3+src.rgba[q+1]*.6+src.rgba[q+2]*.1);n++}const gain=118/(sum/n);tile(k,src,r,(a,b,c,d)=>{const l=(a*.3+b*.6+c*.1)*gain;return [l,l,l,d]});spots['hair/'+name]=[k,r]})
 {const k=layer('small');['brownlight','grey','bluegreen'].forEach((n,i)=>{const r=[i*256,0,256,256];tile(k,raster(join(pack,'eyes/materials/'+n+'_eye.png')),r);spots['eye'+i]=[k,r]})
  ;['001','004','006','005'].forEach((n,i)=>{const r=[i*256,256,256,256];tile(k,raster(join(pack,'eyebrows/eyebrow'+n+'/eyebrow'+n+'.png')),r,(a,b,c,d)=>[190,190,190,d*.85]);spots['brow'+i]=[k,r]})
  const r=[768,0,256,256];tile(k,raster(find('eyelashes/eyelashes02',/\.png$/)),r,(a,b,c,d)=>[60,60,60,d*.7]);spots.lash=[k,r]
@@ -139,6 +145,21 @@ function lengthen(g,v,w,part,bottom,{flare=.3,folds=9,knee,leg:hang=.86,rows=9})
   last=row}
  return {v:new Float64Array(V),w:Wt,faces:[...part,...faces]}
 }
+/** Outermost point of some clothes along a ray, with the bones that move it. Sleeves do not count. */
+function onto(sources){
+ const tris=[];for(const {p,w,faces} of sources)for(const f of faces)for(let i=2;i<f.length;i++){const q=[f[0][0],f[i-1][0],f[i][0]];if(q.some(j=>{let s=0;for(let b=3;b<9;b++)s+=w[j][b];return s>.55}))continue
+  const [a,b,c]=q.map(j=>[p[j*3],p[j*3+1],p[j*3+2]]);tris.push([a,sub(b,a),sub(c,a),q.map(j=>w[j])])}
+ return (o,d)=>{let best=null;for(const [a,e,g,w] of tris){const h=cross(d,g),k=dot(e,h);if(Math.abs(k)<1e-9)continue;const s=sub(o,a),u=dot(s,h)/k;if(u<-1e-4||u>1.0001)continue;const q=cross(s,e),r=dot(d,q)/k;if(r<-1e-4||u+r>1.0001)continue;const t=dot(g,q)/k;if(t>0&&(!best||t>best.t))best={t,u,r,w}}
+  if(!best)return null;const {t,u,r,w}=best;return {t,w:Float32Array.from({length:15},(_,b)=>w[0][b]*(1-u-r)+w[1][b]*u+w[2][b]*r)}}
+}
+/** Sheets of cloth or hair laid as grids; they face away from the point given. */
+function sewing(){
+ const V=[],w=[],T=[],F=[]
+ const sheet=(n,m,at,from,both)=>{const o=V.length/3,own=[];for(let j=0;j<=m;j++)for(let i=0;i<=n;i++){const {p,w:q,t}=at(i/n,j/m);V.push(...p);w.push(q);T.push(t??[2+p[0]*.12+p[2]*.05,p[1]*.12+1])}
+  let turn=0;for(let j=0;j<m;j++)for(let i=0;i<n;i++){const a=o+j*(n+1)+i,q=[a,a+1,a+n+2,a+n+1],P=q.map(k=>V.slice(k*3,k*3+3));turn+=dot(cross(sub(P[2],P[0]),sub(P[3],P[1])),sub(P[0],from));own.push(q.map(k=>[k,k]))}
+  const right=turn<0?own.map(f=>f.slice().reverse()):own;F.push(...right);if(both){const back=V.length/3-o,x=V.length/3;V.push(...V.slice(o*3));w.push(...w.slice(o));T.push(...T.slice(o));F.push(...right.map(f=>f.map(([k])=>[k-o+x,k-o+x]).reverse()))}}
+ return {sheet,finish:(name,layer,levels,at=t=>t)=>{const P=new Float64Array(V);piece(name,layer,P,smooth(P,F),w,F,t=>at(T[t]),levels)}}
+}
 const table={}
 for(const [kind,shape] of Object.entries(bodies)){
  if(only&&!only.split(',').includes(kind))continue
@@ -160,8 +181,40 @@ for(const [kind,shape] of Object.entries(bodies)){
   const bi=kind==='man'?n%2:kind==='woman'&&n%2?3:2,bg=L.garment('eyebrows/eyebrow'+['001','004','006','005'][bi]),bv=bg.fit(m);piece(kind+'Brow'+n,spots['brow'+bi][0],bv,smooth(bv,bg.faces),rigid(bg),bg.faces,t=>place('brow'+bi,bg.t[t*2],bg.t[t*2+1]),[0,0])
   if(!male){const lg=L.garment('eyelashes/eyelashes02'),lv=lg.fit(m);piece(kind+'Lash'+n,spots.lash[0],lv,smooth(lv,lg.faces),rigid(lg),lg.faces,t=>place('lash',lg.t[t*2],lg.t[t*2+1]),[0])}
  })
- table[kind].hair=male?['short02','short04','short01','short03']:kind==='gran'?['afro01','short03']:kind==='girl'?['braid01','ponytail01','short03']:['short03','afro01','ponytail01','ponytail01','braid01']
- for(const h of new Set(table[kind].hair)){const g=L.garment('hair/'+h),p=g.fit(v);piece(kind+'Hair_'+h,spots['hair/'+h][0],p,smooth(p,g.faces),blend(g.pins).map(w=>w[2]>.4?Float32Array.from({length:15},(_,b)=>+(b===2)):w),g.faces,t=>place('hair/'+h,g.t[t*2],g.t[t*2+1]),[3400,1000,220])}
+ table[kind].hair=male?['short02','short04','short01','short02']:kind==='gran'?['afro01','Wave','Knot']:kind==='girl'?['Plaits','ponytail01','Fringe']:['Wave','afro01','ponytail01','Fringe','Knot']
+ for(const h of new Set(table[kind].hair))if(spots['hair/'+h]){const g=L.garment('hair/'+h),p=g.fit(v);piece(kind+'Hair_'+h,spots['hair/'+h][0],p,smooth(p,g.faces),blend(g.pins).map(w=>w[2]>.4?Float32Array.from({length:15},(_,b)=>+(b===2)):w),g.faces,t=>place('hair/'+h,g.t[t*2],g.t[t*2+1]),[3400,1000,220])}
+ // Hairstyles of the time: set in waves, cut straight with a fringe, or parted and combed back into plaits or a knot.
+ if(!male){
+  const g=L.garment('eyes/low-poly'),ev=g.fit(v),eyeY=ev.reduce((s,y,i)=>i%3===1?s+y:s,0)*3/ev.length,C=[0,eyeY+.1,rig.skull[2]/U+L.head(v,'neck01')[2]],k=(top-eyeY)/1.2,R=Math.PI/180,head=Float32Array.from({length:15},(_,b)=>+(b===2)),hit=onto([{p:v,w:W,faces:skin.filter(f=>f.every(c=>headOnly(c[0])))}])
+  const polar=(a,e)=>[Math.sin(a)*Math.cos(e),Math.sin(e),Math.cos(a)*Math.cos(e)],far=d=>hit(C,d)?.t??1
+  const style=(name,n,m,dir,thick,around,v0,more)=>{
+   const D=[],l=[];for(let j=0;j<=m;j++)for(let i=0;i<=n;i++){const d=norm(dir(i/n,j/m)),flat=Math.hypot(d[0],d[2]);D.push(d);l.push(d[1]<0?Math.max(far(d)*.9,far([d[0]/flat,0,d[2]/flat])/flat*(1+.12*d[1])):far(d))}
+   for(let pass=0;pass<4;pass++){const o=l.slice(),q=(i,j)=>o[clamp(j,0,m)*(n+1)+(around?(i+n)%n:clamp(i,0,n))];for(let j=1;j<=m;j++)for(let i=0;i<=n;i++)l[j*(n+1)+i]=Math.max(o[j*(n+1)+i]*.985,(q(i-1,j)+q(i+1,j)+q(i,j-1)+q(i,j+1))/4)}
+   const s=sewing(),put=(i,j,low)=>{const x=Math.round(j*m)*(n+1)+Math.round(i*n),q=l[x]+(low?.015:thick(i,j)*k);return {p:D[x].map((a,b)=>C[b]+a*q),w:head,t:[i,v0+(1-v0)*j]}}
+   s.sheet(n,m,(i,j)=>put(i,j),C)
+   // The rim turns inwards, so that nobody looks into an empty shell.
+   s.sheet(n,1,(i,j)=>{const e=put(i,(m-3+j)/m,j>0);e.t=[i,.6+.1*j];return e},[0,C[1]+9,C[2]],true)
+   more?.(s,(a,e)=>{const d=polar(a*R,e*R);return C.map((c,b)=>c+d[b]*far(d))},head)
+   s.finish(kind+'Hair_'+name,spots['hair/strands'][0],[0,name==='Plaits'?900:560,name==='Plaits'?260:150],t=>place('hair/strands',...t))}
+  style('Wave',52,20,(i,j)=>{const u=i*2-1,b=Math.abs(u),F=polar(u*84*R,(44-46*b**2.4)*R),M=[Math.sin(u*95*R)*1.1,Math.cos(u*95*R)*1.15,-.12],E=polar(Math.PI-u*66*R,(-36-4*b)*R);return [0,1,2].map(c=>F[c]*(1-j)**2+M[c]*2*j*(1-j)+E[c]*j*j)},
+   (i,j)=>{const u=i*2-1;return .02+.25*step(0,.2,j)*(1-.6*step(.86,1,j))+.09*(1-u*u)*step(0,.12,j)*(1-step(.15,.5,j))+.05*Math.sin(j*17+Math.sin(u*4)*1.3)*step(.08,.25,j)+.014*Math.sin(u*37+j*6)*step(0,.2,j)-.11*Math.exp(-(((u-.34)/.05)**2))*(1-step(.25,.55,j))},false,0)
+  const sleek=(i,j)=>{const u=i*2-1,b=Math.abs(u),F=polar(u*82*R,(46-46*b**2.4)*R),M=[Math.sin(u*95*R)*1.1,Math.cos(u*95*R)*1.15,-.12],E=polar(Math.PI-u*58*R,(-30-4*b)*R);return [0,1,2].map(c=>F[c]*(1-j)**2+M[c]*2*j*(1-j)+E[c]*j*j)}
+  const flat=(i,j)=>{const u=i*2-1;return .015+.085*step(0,.25,j)*(1-.5*step(.85,1,j))-.045*Math.exp(-((u/.035)**2))*(1-step(.45,.7,j))+.006*Math.sin(u*61+j*3)*step(0,.2,j)}
+  if(child){
+   // Two plaits with bows, from behind the ears down to the shoulders.
+   const ends=[],plait=(s,start,q)=>{const len=1.38*k;for(const e of [-1,1]){const o=start(e*128,-20),path=j=>[o[0]+e*(.1+.36*Math.sin(j*1.7))*k,o[1]+.08-len*j,o[2]-.12*k-.26*Math.sin(j*2)*k];ends.push([e,path(.72)])
+    s.sheet(12,40,(i,j)=>{const a=i*2*Math.PI,c=path(j),turn=j*Math.PI*7,lobe=Math.max(Math.abs(Math.cos((turn+a)/2)),Math.abs(Math.cos((turn-a)/2+.8))),r=k*(j<.8?(.1+.075*lobe)*(1-.25*j):(.05+.1*step(.8,.9,j))*(1-.6*step(.93,1,j)));return {p:[c[0]+Math.sin(a)*r*1.15,c[1],c[2]+Math.cos(a)*r],w:q,t:[(i*.1+.4*(e+1)/2)%1,.2+.55*j]}},[o[0]+e*.1,o[1]-len*.5,o[2]-.15])}}
+   style('Plaits',44,16,sleek,flat,false,0,plait)
+   const s=sewing();for(const [e,o] of ends){for(const l of [-1,1]){
+     s.sheet(12,4,(i,j)=>{const a=i*2*Math.PI,r=(1-Math.cos(a))/2;return {p:[o[0]+l*r*.52*k,o[1]+(.05+r*.16)*Math.sin(a)*k*1.5+.06*r*k,o[2]-.02+(j-.5)*(.1+.22*r)*k],w:head}},[o[0]+l*.25*k,o[1],o[2]],true)
+     s.sheet(3,5,(i,j)=>({p:[o[0]+l*(.03+.2*j)*k+(i-.5)*(.08+.16*j)*k,o[1]-.42*j*k,o[2]-.16*k+.03*Math.sin(j*6)],w:head}),[o[0],o[1],o[2]+1],true)}
+    s.sheet(10,5,(i,j)=>{const a=i*2*Math.PI,b=(j-.5)*Math.PI;return {p:[o[0]+.17*k*Math.cos(b)*Math.sin(a),o[1]+.1*k*Math.sin(b),o[2]+.19*k*Math.cos(b)*Math.cos(a)],w:head}},o)}
+   s.finish(kind+'Bows',spots['clothes/male_casualsuit03'][0],[0,240,70])
+  }else style('Knot',44,16,sleek,(i,j)=>flat(i,j)+.05*step(.05,.3,j),false,0,(s,start,q)=>{const o=start(180,-16);o[2]-=.16*k
+   s.sheet(28,12,(i,j)=>{const a=i*2*Math.PI,b=(j-.5)*Math.PI,r=k*(.42+.03*Math.sin(a*2+b*5)+.02*Math.sin(b*9+a));return {p:[o[0]+r*Math.cos(b)*Math.cos(a)*1.05,o[1]+r*Math.cos(b)*Math.sin(a)*.92,o[2]-r*Math.sin(b)*.72],w:q,t:[(j*.7+i)%1,.2+.6*Math.abs(i*2-1)]}},o)})
+  style('Fringe',56,18,(i,j)=>{const a=(i*2-1)*Math.PI,b=Math.abs(a),low=(15+(kind==='girl'?-46:-54)*step(.92,1.2,b)+6*step(2,3,b))*R;return polar(a,Math.PI/2+(low-Math.PI/2)*Math.max(j,.001)-0)},
+   (i,j)=>{const a=(i*2-1)*Math.PI,b=Math.abs(a),side=step(.8,1.3,b);return .07+.1*Math.sin(Math.min(1,j*1.5)*Math.PI/2)+.05*side*step(.3,.8,j)-.05*step(.88,1,j)+.012*Math.sin(a*19+j*3)*j},true,.14)
+ }
  // Hats grow out of the scalp.
  // Caps: a band around the head, soft cloth above it. The work cap has a peak in front.
  {const g=L.garment('eyes/low-poly'),ev=g.fit(v),eyeY=ev.reduce((s,y,i)=>i%3===1?s+y:s,0)*3/ev.length,H=top-eyeY,cz=rig.skull[2]/U+L.head(v,'neck01')[2],headBone=n=>Array.from({length:n},()=>Float32Array.from({length:15},(_,b)=>+(b===2))),cloth=spots['clothes/male_casualsuit03'][0],scalp=[]
@@ -202,7 +255,7 @@ for(const [kind,shape] of Object.entries(bodies)){
  const c3=dress('clothes/male_casualsuit03',c=>c),top3=loose(c3,.2),below=(y,i)=>y<L.head(v,'upperleg01.L')[1]+1&&W[i][3]+W[i][4]+W[i][5]+W[i][6]+W[i][7]+W[i][8]<.3,legs=['Trousers',c3.g,c3.p,c3.w,c3.parts[1],below,[0,360,90],'clothes/male_casualsuit03'],tunic=['Tunic',c3.g,top3,c3.w,c3.parts[0],null,[0,620,140],'clothes/male_casualsuit03']
  const coat=()=>{const l=lengthen(c3.g,top3,c3.w,c3.parts[0],kneeY-.55,{flare:.34,knee:kneeY});return ['Coat',c3.g,l.v,l.w,l.faces,null,[0,800,190],'clothes/male_casualsuit03']}
  const long=coat();wear('tunic',[tunic,legs,...sock]);wear('coat',[long,legs,...sock]);if(!male)wear('mantle',[long.with(5,y=>y>kneeY+.8),...sock])
- const bare=(y,i)=>W[i][3]+W[i][4]+W[i][5]+W[i][6]<.6,longer=c=>lengthen(c.g,loose(c,-.1),c.w,c.parts[0],hipY-.25,{flare:-.06,folds:4,leg:.25,rows:4})
+ const bare=(y,i)=>W[i][3]+W[i][4]+W[i][5]+W[i][6]<.6,longer=c=>lengthen(c.g,loose(c,-.19),c.w,c.parts[0],hipY+.3,{flare:-.17,folds:4,leg:.25,rows:4})
  if(male){const c=dress('clothes/female_casualsuit01',c=>c),l=longer(c);wear('tee',[['Tee',c.g,l.v,l.w,l.faces,bare,[0,420,110],'clothes/female_casualsuit01'],legs,...sock])}
  if(kind==='man'){
   const j=dress('clothes/male_casualsuit05',c=>c);wear('jacket',[['Jacket',j.g,j.p,j.w,[...j.parts[0],...j.parts[3]],null,[0,700,150],'clothes/male_casualsuit05'],['Shirt',j.g,j.p,j.w,j.parts[2],null,[0,140,40],'clothes/male_casualsuit05'],legs,...sock])
@@ -214,6 +267,29 @@ for(const [kind,shape] of Object.entries(bodies)){
   wear('skirt',[blouse,['Skirt',b.g,l.v,l.w,l.faces,below,[0,360,100],'clothes/female_elegantsuit01'],...sock])
   const c=dress('clothes/female_casualsuit01',c=>c);wear('slacks',[blouse,['Slacks',c.g,c.p,c.w,c.parts[1],null,[0,360,90],'clothes/female_casualsuit01'],...sock])
   const t=longer(c);wear('tee',[['Tee',c.g,t.v,t.w,t.faces,(y,i)=>y>hipY-.2&&bare(y,i),[0,420,110],'clothes/female_casualsuit01'],['Skirt',b.g,l.v,l.w,l.faces,below,[0,360,100],'clothes/female_elegantsuit01'],...sock])
+ }
+ // School: a pioneer's red neckerchief, and for girls an apron with a bib and frilled straps.
+ if(child){
+  const cloth=spots['clothes/male_casualsuit03'][0],shoulder=L.head(v,'upperarm01.L'),neck=L.head(v,'neck01'),b=male?null:dress('clothes/female_elegantsuit01',c=>c),sheets=male?[{p:top3,w:c3.w,faces:c3.parts[0]}]:[{p:b.p,w:b.w,faces:b.parts[0]}],R=Math.PI/180
+  const hit=onto([...sheets,{p:v,w:W,faces:skin.filter(f=>f.every(c=>v[c[0]*3+1]>neck[1]-1.2&&v[c[0]*3+1]<neck[1]+.9))}]),C=[0,neck[1]-.75,neck[2]],s=sewing(),up=male?0:.07,polar=(a,e)=>[Math.sin(a)*Math.cos(e),Math.sin(e),Math.cos(a)*Math.cos(e)]
+  let last=null;const lay=(o,d,off,h=hit)=>{const q=h(o,norm(d))??last;last=q;const n=norm(d);return {p:o.map((x,k)=>x+n[k]*(q.t+off)),w:q.w}}
+  const band=a=>(56-44*((1+Math.cos(a))/2)**3)*R
+  s.sheet(48,6,(i,j)=>{const a=(i*2-1)*Math.PI,back=step(1.9,3.1,Math.abs(a)),wide=(13+50*back-7*step(.7,0,Math.abs(a)))*R;return lay(C,polar(a,band(a)+4*R-wide*j),.075+up+.035*Math.sin(j*Math.PI)+.012*Math.sin(j*9+a*2))},C)
+  const knot=lay(C,polar(0,band(0)),.1+up)
+  s.sheet(10,6,(i,j)=>{const a=i*2*Math.PI,e=(j-.5)*Math.PI;return {p:[knot.p[0]+.17*Math.cos(e)*Math.sin(a),knot.p[1]+.13*Math.sin(e),knot.p[2]+.1*Math.cos(e)*Math.cos(a)],w:knot.w}},knot.p)
+  for(const e of [-1,1])s.sheet(5,9,(i,j)=>{const y=knot.p[1]-.05-(1.25+.12*e)*j+(i-.5)*e*.36*j,x=e*(.03+.3*j)+(i-.5)*(.12+.42*j);const q=lay([x,y,neck[2]-.2],[0,0,1],.15+up*1.6+.03*Math.sin(i*7+j*4+e));return q},[0,knot.p[1],neck[2]-3],true)
+  s.finish(kind+'Scarf',cloth,[0,420,130])
+  if(!male){
+   const hem=lengthen(b.g,b.p,b.w,b.parts[1],kneeY+.3,{flare:.13,folds:6,knee:kneeY}),cover=onto([...sheets,{p:hem.v,w:hem.w,faces:hem.faces}]),z=L.head(v,'spine03')[2],waist=hipY+.4*(shoulder[1]-hipY),bib=waist+.62*(shoulder[1]-waist),xs=shoulder[0]*.56,A=sewing(),most=(...rays)=>rays.reduce((q,r)=>q.far>=r.far?q:r),lift=(o,d,o2)=>{const q=lay(o,d,0,cover);q.far=dot(sub(q.p,o),norm(d));return q},over=(o,d,off,near)=>{const q=most(lift(o,d),...near.map(([a,b])=>lift(a,b))),n=norm(d),own=lift(o,d);return {p:o.map((x,k)=>x+n[k]*(q.far+off)),w:own.w}},round=(a,y,off)=>{const ray=(b,h)=>[[0,h,z],[Math.sin(b),0,Math.cos(b)]];return over(...ray(a,y),off,[ray(a-.035,y),ray(a+.035,y),ray(a,y+.07),ray(a,y-.07),ray(a+.018,y-.035),ray(a-.018,y-.035)])}
+   A.sheet(48,12,(i,j)=>{const a=(i*2-1)*112*R;return round(a,waist+(kneeY+.55-waist)*j,.14+.03*j+.045*Math.sin(a*17+Math.sin(a*5))*(1-.4*j)*step(0,.08,j))},[0,waist,z])
+   A.sheet(48,2,(i,j)=>round((i*2-1)*Math.PI,waist-.1+.24*j,.19),[0,waist,z])
+   A.sheet(12,8,(i,j)=>lay([(i*2-1)*(xs*(.86+.28*j)+.02),waist+(bib-waist)*j,z],[0,0,1],.13,cover),[0,waist,z])
+   const mid=(waist+shoulder[1])/2,up=Math.atan2(bib-mid,1),down=Math.atan2(mid-waist,1)
+   for(const e of [-1,1]){
+    const strap=(i,j,off=.1)=>{const a=up*.8+(Math.PI+down*1.1-up*.8)*j;return lay([e*(xs+(i-.5)*.3),mid,z],[0,Math.sin(a),Math.cos(a)],off,cover)}
+    A.sheet(3,26,(i,j)=>strap(i,j),[e*xs,mid,z])
+    A.sheet(4,40,(i,j)=>{const t=.06+.62*j,q=strap(.95,t,.11),r=Math.sin(j*Math.PI)**.5*i;return {p:[q.p[0]+e*.46*r,q.p[1]+.07*r-.16*r*r+.04*Math.sin(j*52)*r,q.p[2]+.035*Math.cos(j*52)*r],w:q.w}},[0,mid,z],true)}
+   A.finish(kind+'Apron',cloth,[0,900,260])}
  }
  // Swimmers show everything but what the trunks cover.
  if(!child&&kind!=='gran'){const low=hipY-(male?1.1:.35),high=male?hipY+.95:L.head(v,'upperarm01.L')[1]-.55,F=skin.filter(f=>f.every(c=>{const i=c[0],y=v[i*3+1],w=W[i];return y>low&&y<high&&w[3]+w[4]<.3&&w[5]+w[6]+w[7]+w[8]<.05})),q=v.slice();for(let i=0;i<13380;i++)for(let k=0;k<3;k++)q[i*3+k]+=N[i*3+k]*.05;piece(kind+'Swimwear',spots['clothes/male_casualsuit03'][0],q,smooth(q,F),W,F,()=>[2,0],[0,260,70])}

@@ -13,6 +13,7 @@ import {drawBlock,drawCity,navigation} from './atlas.js'
 import {levels,roomAt,visit} from './blueprints.js'
 import {onDuty,nightCrew} from './staff.js'
 import {guests} from './guests.js'
+import {cast} from './cast.js'
 import {buildBlock,leaves,roomsInView} from './block.js'
 import {buildCity,cityInParts,places,blocks,nearbyHouse,inhabitants,setEvacuation} from './prypjat.js'
 import {live,heard,shining} from './crowd.js'
@@ -636,10 +637,10 @@ async function start(){
    // The day shift at the plant.
    const place=indoors()&&era<2?'house'+player.house+'-'+player.floor+(era===1?'n':'')+(barriers.plan?'':'?'):era===1&&player.site&&!player.city&&!indoors()?'night':era===0&&!player.city&&!indoors()?player.plan!=null?player.plan:player.site?'yard':'route':null
    if(place!==shiftAt||shiftIn!==barriers){shiftAt=place;shiftIn=barriers;const at={x:-1e5,z:-1e5,plan:null,site:false,city:false,house:null,y:player.y,...typeof place==='number'?{plan:place}:place==='yard'||place==='night'?{site:true}:{}}
-    duty=place==null?null:indoors()?barriers.plan?guests({seats:barriers.seats,rooms:barriers.plan.rooms,seed:barriers.plan.b.id,floor:player.floor,night:era===1},(x,z)=>Math.hypot(x-player.x,z-player.z)>2.1&&[[0,0],[.28,0],[-.28,0],[0,.28],[0,-.28]].every(([u,v])=>!blocked({...player,flight:0},x+u,z+v,barriers,[]))):null:(place==='night'?(k,f)=>nightCrew(f):onDuty)(place,(x,z)=>place==='route'||[[0,0],[.3,0],[-.3,0],[0,.3],[0,-.3]].every(([u,v])=>!blocked(at,x+u,z+v,barriers,[])),barriers?.seats)}
+    duty=place==null||!cast.shown&&place!=='yard'?null:indoors()?barriers.plan?guests({seats:barriers.seats,rooms:barriers.plan.rooms,seed:barriers.plan.b.id,floor:player.floor,night:era===1},(x,z)=>Math.hypot(x-player.x,z-player.z)>2.1&&[[0,0],[.28,0],[-.28,0],[0,.28],[0,-.28]].every(([u,v])=>!blocked({...player,flight:0},x+u,z+v,barriers,[]))):null:(place==='night'?(k,f)=>nightCrew(f):onDuty)(place,(x,z)=>place==='route'||[[0,0],[.3,0],[-.3,0],[0,.3],[0,-.3]].every(([u,v])=>!blocked(at,x+u,z+v,barriers,[])),barriers?.seats)}
    if(duty)renderer.crowd(live(duty,eye,lab?.step||dt,elapsed,{day:true,dir,range:place==='yard'||place==='night'?90:indoors()?34:60}).sets,[]);else renderer.crowd(null)}
   const around=lively?column||inhabitants():indoors()||player.site||player.plan!=null||!player.city?duty:null
-  sound.life(around?heard(around,eye):null,eye,{birds:openAir()&&day!==false&&era!==1||lively?(rainfall>.3?.3:era===2?1.4:1):0,music:lively&&!leaving&&Math.hypot(eye[0]-62,eye[2]+42)<190?[62,6,-42]:null,clink:indoors()&&era!==2&&/Speisesaal|Küche|Café/.test(name)})
+  sound.life(around?heard(around,eye):null,eye,{birds:openAir()&&day!==false&&era!==1||lively?(rainfall>.3?.3:era===2?1.4:1):0,music:lively&&!leaving&&Math.hypot(eye[0]-62,eye[2]+42)<190?[62,6,-42]:null,clink:cast.shown&&indoors()&&era!==2&&/Speisesaal|Küche|Café/.test(name)})
   const cell=!indoors()&&!player.city&&!player.site&&player.plan!=null?roomAt(player):null
   renderer.limit(cell?roomsInView(levels[player.plan],cell.idx,open):null)
   renderer.render(eye,dir,era,torch,elapsed,lab?.step||dt,look.bodycam,roll,openAir(),day,zone(),lights,rainfall,zoom)

@@ -46,7 +46,7 @@ export function person(seed,kind){
   const uniform=R()<.6;p.top=uniform?'manJacket':'manTorso';p.shirt=fig(uniform?0x2c3f63:pick(bright,R()));p.legs=fig(uniform?0x2a3b5c:pick(dark,R()));p.long=true;p.style=R()<.5?'manHairShort':'manHairPart';p.scarf=uniform;p.bag=uniform&&R()<.6?'manCase':null
  }
  // Nobody wears the colour of their hair.
- {const d=[0,1,2].reduce((q,i)=>q+Math.abs(p.hair[i]-p.shirt[i]),0);if(d<.3)p.shirt=[...p.shirt.map((v,i)=>i<3?v*(kind==='gran'?.45:v>.5?.55:1.35):v)]}
+ {const d=[0,1,2].reduce((q,i)=>q+Math.abs(p.hair[i]-p.shirt[i]),0),whole=p.skirt===p.shirt;if(d<.3)p.shirt=[...p.shirt.map((v,i)=>i<3?v*(kind==='gran'?.45:v>.5?.55:1.35):v)];if(whole)p.skirt=p.shirt}
  p.face=[...p.skin];p.face[7]=kind==='man'?9:8
  p.bagSkin=fig(pick([0x3a2418,0x1f1c1b,0x6e2f28,0x7d6040,0x2f3e52],R()),.4,0);p.red=fig(0xc22a22,.7);p.sleeve=kind==='man'&&p.top==='manTorso'?R()<.5:kind==='woman'&&p.top==='manBlouse'?R()<.5:false
  return p
@@ -69,9 +69,10 @@ function wardrobe(p){
  const flesh=[tone,tone*(.97+.03*(p.seed*97%1)),tone,0]
  add(p.sleeps?'Asleep':'Head'+n,flesh,p.sleeps?undefined:skin,.5)
  for(const part of dress?b.outfits[dress]:p.swims?['Bare','Swimwear']:[])if(part.startsWith('Skin')||part==='Bare')add(part,flesh,skin,.52);else if(part==='Swimwear')add(part,plain(p.trunks||p.suitWet),undefined,.4);else add(part,part==='Suit'?[...plain(p.shirt).slice(0,3),1+Math.floor(p.seed*211%1*6)]:plain(wear[part]),undefined,part==='Shoes'?.4:.88)
+ if(dress&&p.apron)add('Apron',plain(p.apron));if(dress&&p.scarf)add('Scarf',[p.red[0],p.red[1],p.red[2],0],undefined,.7)
  add('Eyes'+n,[...pick([[.62,.42,.27],[.5,.56,.6],[.5,.62,.72],[.55,.52,.36],[.48,.34,.24]],p.seed*53%1),1+Math.floor(p.seed*29%1*3)],undefined,.12)
  const hair=[p.hair[0],p.hair[1],p.hair[2],0],kerchief=p.style==='manScarf',hood=p.hat==='manCalotte'||p.hat==='manHelmet'
- if(kerchief)add('Kerchief',[...plain(p.hair).slice(0,3),p.seed*57%1<.55?4.5:0]);else if(!p.swims)add('Hair_'+b.hair[({manHairShort:0,manHairPart:1,manHairBack:p.seed*83%1<.6?2:3,manHairWave:0,manHairCurly:1,manHairLong:3,manHairBraid:p.seed*37%1<.5?4:2}[p.style]??0)*!hood%b.hair.length+(hood&&male?1:hood?2:0)],hair,undefined,.5)
+ if(kerchief)add('Kerchief',[...plain(p.hair).slice(0,3),p.seed*57%1<.55?4.5:0]);else if(!p.swims)add('Hair_'+b.hair[K==='girl'?p.plaits?q<.68?0:2:1:({manHairShort:0,manHairPart:1,manHairBack:p.seed*83%1<.6?2:3,manHairWave:0,manHairCurly:1,manHairLong:3,manHairBraid:p.seed*37%1<.5?4:2}[p.style]??0)*!hood%b.hair.length+(hood&&male?1:hood?2:0)],hair,undefined,.5);if(K==='girl'&&p.plaits&&q<.68&&!p.swims)add('Bows',plain(p.bows),undefined,.6)
  if(p.hat==='manCalotte')add('Calotte',plain(p.hatCloth));else if(p.hat==='manCap')add('Cap',plain(p.hatCloth));else if(p.hat==='manHelmet')add('Helmet',plain(p.hatCloth),undefined,.32);else if(p.swims)add('Calotte',plain(p.cap),undefined,.35)
  const brow=kerchief||K==='gran'?[.42,.39,.36,0]:hair.map(v=>v*.8);add('Brow'+n,brow,undefined,.7);add('Lash'+n,[.3,.24,.2,0],undefined,.7)
  return list

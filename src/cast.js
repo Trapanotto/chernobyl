@@ -3,8 +3,11 @@
 import {archive} from './assets.js'
 export const castFile='people/people.bin.gz',castLayers=15,BONES=15,ROWS=1024
 export const layerFile=i=>'people/layer'+i+'.webp'
-/** Filled once the shapes have arrived. Until then nobody is on the scene. */
-export const cast={ready:false,bodies:{},pieces:{},vertices:null,index:null}
+/**
+ * shown: does anybody appear at all? The walk shows town and plant without people, so nothing of them is loaded or built in.
+ * The shapes are filled in once they have arrived.
+ */
+export const cast={shown:false,ready:false,bodies:{},pieces:{},vertices:null,index:null}
 const STRIDE=24
 /** Put the packed columns back into one list of vertices for the graphics card. */
 export function unpack(raw){

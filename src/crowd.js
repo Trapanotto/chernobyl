@@ -3,7 +3,7 @@
 import {Batch,surface as s} from './geometry.js'
 import {PI,TAU,rng,rot,sin,cos,clamp} from './math.js'
 import {person,figure,swimmer,sleeper} from './people.js'
-import {holds,tick} from './cast.js'
+import {cast as company,holds,tick} from './cast.js'
 import {sedan,bus,lorry} from './palace-exterior.js'
 import {wheeled} from './streetlife.js'
 import {groupOf} from './surface-groups.js'
@@ -131,7 +131,7 @@ export function live(town,eye,dt,time,{day=true,range=150,dir=null}={}){
  const cast=(d,x,z,r,h)=>{if(d<60)shades.push([d,x,z,r,h])}
  const reach=day?range:range*.7,asleep=p=>!day&&(p.child||p.seed*97%1>.14),seen=(x,z,r)=>!dir||(x-eye[0])*dir[0]+(z-eye[2])*dir[2]>-r-3+hyp(x-eye[0],z-eye[2])*.12*hyp(dir[0],dir[2])*(Math.abs(dir[1])<.6?1:-1)
  frame++;tick();town.dark=!day
- for(const w of town.walkers){
+ for(const w of company.shown?town.walkers:[]){
   // Far from the visitor nobody has to be moved every frame.
   if(w.hidden&&w.skip-->0)continue
   if(asleep((w.mate||w).p)){w.hidden=true;w.skip=30;continue}
@@ -167,7 +167,7 @@ export function live(town,eye,dt,time,{day=true,range=150,dir=null}={}){
  }
  drift=[0,0,0]
  let turnAt=0
- for(const q of town.still){
+ for(const q of company.shown?town.still:[]){
   turnAt++
   q.off=asleep(q.p)||!day&&q.mode==='sit';if(q.off)continue
   const ex=eye[0]-q.x,ez=eye[2]-q.z,d=hyp(ex,ez);if(d>reach)continue
@@ -190,7 +190,7 @@ export function live(town,eye,dt,time,{day=true,range=150,dir=null}={}){
   else{tape=q.tape??=[];taped=0;q.near_=rank;figure(emit,q.p,[q.x,q.h,q.z],q.yaw,{sit:q.mode==='sit',crouch:q.mode==='crouch',height:q.height,act:q.act??(q.act=q.mode==='sit'?['lap','clasp','lap','fold'][Math.floor(q.p.seed*37)%4]:q.mode==='stand'?['fold','hip','back','pocket','plain','plain'][Math.floor(q.p.seed*37)%6]:''),desk:q.desk,near:q.near,look:q.look,nod:speaks?.07*sin(time*5+q.talk):0,wave:speaks?(q.talk*10|0)%2:null,time},rank);tape.length=taped;tape=null}
   cast(d,q.x,q.z,.23*q.p.girth,(q.mode==='stand'?1.72:q.mode==='sit'?1.3:.9)*q.p.size)
  }
- const nearby=town.cars.length?town.walkers.filter(w=>!w.hidden&&!w.mate&&w.x!=null):[]
+ const nearby=company.shown&&town.cars.length?town.walkers.filter(w=>!w.hidden&&!w.mate&&w.x!=null):[]
  for(const c of town.cars){
   const r=c.route,long=c.kind==='cars'?2.2:c.kind==='buses'?5.6:3.6
   let [x,z,dx,dz]=on(r,c.s),away=hyp(x-eye[0],z-eye[2])
@@ -254,5 +254,5 @@ export function shining(list,eye,dir){
 /** Where a voice or an engine should be heard: the nearest few sources. */
 export function heard(town,eye){
  const by=(list,n)=>list.filter(o=>o.x!=null).map(o=>[hyp(o.x-eye[0],o.z-eye[2]),o]).filter(([d])=>d<70).sort((a,b)=>a[0]-b[0]).slice(0,n)
- return {cars:by(town.dark?[]:town.idling||town.cars,3).map(([d,c])=>({x:c.x,z:c.z,v:c.v||0,big:c.kind!=='cars'})),voices:by(town.still.filter(q=>q.talk!=null&&!q.off),4).map(([d,q])=>({id:q.p.seed,x:q.x,y:(q.h||0)+1.45,z:q.z,child:q.p.child,woman:q.p.kind==='woman'||q.p.kind==='gran'})),steps:by(town.walkers.filter(w=>!w.hidden&&w.v>.2),2).filter(([d])=>d<11).filter(([,w])=>{const k=Math.floor(w.phase/Math.PI),hit=w.step!==k;w.step=k;return hit}).map(([,w])=>({x:w.x,y:w.h,z:w.z,hard:w.p.pump}))}
+ return {cars:by(town.dark?[]:town.idling||town.cars,3).map(([d,c])=>({x:c.x,z:c.z,v:c.v||0,big:c.kind!=='cars'})),voices:by(company.shown?town.still.filter(q=>q.talk!=null&&!q.off):[],4).map(([d,q])=>({id:q.p.seed,x:q.x,y:(q.h||0)+1.45,z:q.z,child:q.p.child,woman:q.p.kind==='woman'||q.p.kind==='gran'})),steps:by((company.shown?town.walkers:[]).filter(w=>!w.hidden&&w.v>.2),2).filter(([d])=>d<11).filter(([,w])=>{const k=Math.floor(w.phase/Math.PI),hit=w.step!==k;w.step=k;return hit}).map(([,w])=>({x:w.x,y:w.h,z:w.z,hard:w.p.pump}))}
 }
