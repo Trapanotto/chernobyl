@@ -22,6 +22,8 @@ export const wings=[
  {x:328,unit:2,name:'Schulungsraum'},
  {x:498,unit:1,name:'Messraum'}
 ]
+/** The reactor lid in the hall before the accident: its rim and the field of channel covers rise above the floor. */
+export function lid(x,z){const d=Math.hypot(x,z-1);return d>8.52?0:d<7.42?.25:.16}
 export const controlY=10-datum,shift=7
 const within=(x,z,l,t,r,b)=>x>=l&&x<=r&&z>=t&&z<=b
 export function landing(f){return {x:.28,z:26,y:f.y,yaw:f.north?0:Math.PI,pitch:-.058,site:false}}

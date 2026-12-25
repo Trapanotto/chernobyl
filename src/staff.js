@@ -5,17 +5,17 @@ import {PI,rng,sin,cos} from './math.js'
 import {person} from './people.js'
 import {stretches} from './crowd.js'
 import {levels} from './blueprints.js'
-import {controlY,shift} from './levels.js'
+import {controlY,shift,lid} from './levels.js'
 import {ground} from './survey.js'
 import {fires} from './ruin.js'
 import {parties,hands} from './works.js'
 const H=PI/2,cloth=(c,rough=.9)=>s(c,55,rough,1,1),hide=(c,rough=.4)=>s(c,55,rough,0,1)
 
 /** A member of staff. Everybody inside the controlled area wears white and a cap. */
-export function worker(seed,dress='white'){
- const woman=(seed*53)%1<.22,p=person(seed,woman?'woman':'man'),white=cloth([0xf4f2ea,0xecebe2,0xf8f6ef][Math.floor(seed*97)%3]),blue=cloth([0x6b8cb0,0x7390ae,0x8391a0][Math.floor(seed*89)%3])
+export function worker(seed,dress='white',man=false){
+ const woman=!man&&(seed*53)%1<.22,p=person(seed,woman?'woman':'man'),white=cloth([0xf4f2ea,0xecebe2,0xf8f6ef][Math.floor(seed*97)%3]),blue=cloth([0x6b8cb0,0x7390ae,0x8391a0][Math.floor(seed*89)%3])
  const wear=dress==='white'?white:dress==='blue'?blue:cloth([0x7d7f69,0x8a7f6a,0x6f7a86][Math.floor(seed*71)%3])
- p.top=dress==='white'&&(seed*31)%1<.4&&!woman?'manCoat':'manJacket';p.shirt=wear;p.legs=wear;p.long=true;p.skirt=null;p.apron=null;p.bag=null;p.scarf=null;p.sleeve=false;p.pump=false
+ p.top=dress==='white'&&(seed*31)%1<.4&&!woman?'manCoat':'manJacket';p.shirt=wear;p.legs=wear;p.long=true;p.skirt=null;p.apron=null;p.bag=null;p.scarf=null;p.sleeve=false;p.pump=false;p.suit=false;p.duty=true;p.fitter=dress!=='white'&&seed*61%1<.45
  p.shoes=hide(dress==='white'?0x3a3230:0x1d1b1a);p.style='manHairShort';p.cap=null
  // The white cap that belongs to the clothes, a helmet-like hard cap for the fitters.
  p.hat=dress==='white'?'manCalotte':'manCap';p.hatCloth=dress==='blue'?cloth(0x44586c):dress==='white'?white:cloth(0x4b4d40)
@@ -23,8 +23,8 @@ export function worker(seed,dress='white'){
 }
 /** Fire crew in canvas jacket and helmet. Invented figures, no portraits. */
 export function fireman(seed){
- const p=worker(seed,'grey'),canvas=cloth([0xc2b68c,0xb0a57c,0xcdbd88][Math.floor(seed*67)%3],.95)
- p.top='manJacket';p.shirt=canvas;p.legs=cloth(0x7a7660,.95);p.shoes=hide(0x141312,.3);p.hat='manHelmet';p.hatCloth=s(seed*37%1<.3?0xe4e0d2:0x9a9d8c,55,.32,0,1);return p
+ const p=worker(seed,'grey',true),canvas=cloth([0xc2b68c,0xb0a57c,0xcdbd88][Math.floor(seed*67)%3],.95)
+ p.top='manJacket';p.fitter=false;p.shirt=canvas;p.legs=cloth(0x7a7660,.95);p.shoes=hide(0x141312,.3);p.hat='manHelmet';p.hatCloth=s(seed*37%1<.3?0xe4e0d2:0x9a9d8c,55,.32,0,1);return p
 }
 /** The first hour after the explosion: crews on the hoses, the shift fights the fires in the hall. */
 export function nightCrew(free){
@@ -57,9 +57,9 @@ export function onDuty(kind,free,seats=[]){
   stand(-6.2,cz+1.3,.1,y,'blue');stand(-17.6,cz-.7,PI+.5,y,'white',{talk:2});stand(-17.1,cz-1.6,-.4,y,'white',{talk:5})
   stand(9.4,-8.6,H+.25,0);stand(-9.1,2.2,-H,0,'white',{talk:1});walk([[9.65,-54],[9.65,-2]],1,'white',9)
   // The hall crew: at the refuelling machine, on the lid and along the storage pool.
-  for(const [x,z,a,act,dress] of [[2.6,1.8,2.4,'work'],[3.4,.9,-.6,'hip'],[-3.1,-2.2,.7,'back'],[4.6,9.3,PI,'pocket'],[5.4,8.4,-1.2,'fold','blue']])if(free(x,z))stand(x,z,a,0,dress||'white',{act,talk:x})
-  for(let i=0,n=0;i<60&&n<7;i++){const x=-9+R()*18,z=-54+R()*44;if(!free(x,z)||still.some(q=>Math.hypot(q.x-x,q.z-z)<2.5))continue;n++;stand(x,z,R()*6.28,0,n%3?'white':'blue',{act:['work','fold','hip','back'][n%4],talk:R()*6});if(n%2&&free(x+.9,z+.3))stand(x+.9,z+.3,-H,0,'white',{act:'pocket',talk:R()*6})}
-  return {walkers,still,cars,flocks,groundAt:(x,z)=>z>30?y:0}
+  for(const [x,z,a,act,dress] of [[2.6,1.8,2.4,'work'],[3.4,.9,-.6,'hip'],[-3.1,-2.2,.7,'back'],[4.6,9.3,PI,'pocket'],[5.4,8.4,-1.2,'fold','blue']])if(free(x,z))stand(x,z,a,lid(x,z),dress||'white',{act,talk:x})
+  for(let i=0,n=0;i<60&&n<7;i++){const x=-9+R()*18,z=-54+R()*44;if(!free(x,z)||still.some(q=>Math.hypot(q.x-x,q.z-z)<2.5))continue;n++;stand(x,z,R()*6.28,lid(x,z),n%3?'white':'blue',{act:['work','fold','hip','back'][n%4],talk:R()*6});if(n%2&&free(x+.9,z+.3))stand(x+.9,z+.3,-H,lid(x+.9,z+.3),'white',{act:'pocket',talk:R()*6})}
+  return {walkers,still,cars,flocks,groundAt:(x,z)=>z>30?y:lid(x,z)}
  }
  if(kind==='yard'){
   // Operating aisles of the turbine hall.

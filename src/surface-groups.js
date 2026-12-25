@@ -1,6 +1,6 @@
 // Surfaces fall into groups, and each group gets a shader of its own. Compilers take many times longer
 // for one shader with every surface in it than for the parts side by side. A group is named after its first kind.
-const elaborate=[19,36,37,55]
+const elaborate=[19,36,37,55,56]
 const bounds=[[0,-200,11],[12,12,25],[26,26,31],[32,32,47],[48,48,50],[51,51,54]]
 export const groups=[...bounds.map(([name])=>name),...elaborate]
 /** The group whose shader draws this kind of surface. */

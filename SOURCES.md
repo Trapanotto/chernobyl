@@ -123,6 +123,8 @@ Die Ansichten vom 25. und 26. April 1986 sowie von 2019 sind ausgewählte Vergle
 
 Alle Personen, ihre Gesichter, Kleidung, Wege und Tätigkeiten sind erfunden. Es ist niemand Reales dargestellt. Der Alltag orientiert sich allgemein an veröffentlichten Aufnahmen aus der Zeit vor dem Unfall, etwa bei [Atlas Obscura](https://www.atlasobscura.com/articles/pripyat-before-after) und [UkraineTrek](https://ukrainetrek.com/blog/cities/pripyat-before-the-chernobyl-disaster/).
 
+Körper, Haut, Haare und Kleidung stammen aus [MakeHuman](https://static.makehumancommunity.org/about/license.html) und dem Paket [MakeHuman System Assets](https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html), beide CC0. Daraus sind fünf Körper mit 14 erfundenen Gesichtern abgeleitet. Kittel, Mäntel, längere Röcke, Kappen, Schirmmützen, Helme und Kopftücher sind für diesen Rundgang ergänzt. Der Schnitt der Kleidung ist zeittypisch angenähert und keinem belegten Kleidungsstück nachgebildet.
+
 ### Evakuierung am 27. April 1986
 
 Der [Bericht Wolkows an das Zentralkomitee der KPU](https://digitalarchive.umd.edu/document/pp-volkovs-report-central-committee-ukrainian-communist-party) nennt 1.125 Busse, 250 Lastwagen und 13:30 Uhr. Andere Veröffentlichungen, darunter [The Moscow Times](https://www.themoscowtimes.com/2011/04/21/the-day-a-soviet-paradise-stood-still-a6499) und [History.com](https://www.history.com/articles/chernobyl-disaster-timeline), weichen bei einzelnen Zahlen ab. Das Modell zeigt nur einen Ausschnitt mit höchstens 170 Fahrzeugen im Stadtkern. Aufstellung der Kolonnen, Gepäck, Warteschlangen, Miliz und Streifenwagen mit Lautsprechern sind frei verteilt.

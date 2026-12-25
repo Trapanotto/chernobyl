@@ -2,20 +2,18 @@
 // traffic, pigeons. All persons, routes and timings are invented; nobody real is portrayed.
 import {Batch,surface as s} from './geometry.js'
 import {PI,TAU,rng,rot,sin,cos,clamp} from './math.js'
-import {person,figure,swimmer} from './people.js'
+import {person,figure,swimmer,sleeper} from './people.js'
+import {holds,tick} from './cast.js'
 import {sedan,bus,lorry} from './palace-exterior.js'
 import {wheeled} from './streetlife.js'
 import {groupOf} from './surface-groups.js'
+import {handheld} from './device.js'
 const sets=new Map(),identity=[[1,0,0],[0,1,0],[0,0,1]]
 const hyp=(a,b)=>Math.sqrt(a*a+b*b)
 let drift=[0,0,0],tape=null,taped=0,frame=0
 // Each group of surfaces has a shader of its own. The mark in front of the name keeps them apart.
 const own=new Map()
-// Beyond some 40 metres a person covers a few dozen pixels: plain hulls do, hands, shoes and bags are left out.
-let slim=false
-const plain={},small=/^man(Hand|Shoe|Pump|Bag|Case|Scarf|Apron)/
 function emit(name,m,p,c){
- if(slim&&name.startsWith('man')){name=plain[name]??=name.endsWith('Far')&&!small.test(name)?name.slice(0,-3)+'Dot':'-';if(name==='-')return}
  if(c[4]>11.5){const g=groupOf(c[4]);let names=own.get(g);if(!names)own.set(g,names={});name=names[name]??='~'+g+name}
  let t=sets.get(name);if(!t){t={data:new Float32Array(23*32),size:0};sets.set(name,t)}
  if(t.size+23>t.data.length){const d=new Float32Array(t.data.length*2);d.set(t.data);t.data=d}
@@ -124,15 +122,15 @@ export function populate({roads,houses=[],free,items,ways=[],square,groundAt}){
  for(const [x,z] of [[69,-33],[92,-48],[58,-58],[110,-30],[84,-12]]){const birds=[];for(let i=0;i<13;i++){const a=R()*TAU,r=2.7*Math.sqrt(R());birds.push({dx:sin(a)*r,dz:cos(a)*r,a:R()*TAU,t:R()*9,q:R()})}flocks.push({x,z,birds,fly:0,away:0})}
  return {walkers,still,cars,flocks,groundAt,bins:null}
 }
-const capsules=[]
+const capsules=[],level=d=>d<(handheld?3:7)?0:d<(handheld?14:24)?1:2
 /** Move everybody by dt and write the instances around the viewer. day: hour decides how busy the town is. */
-export function live(town,eye,dt,time,{day=true,range=150,dir=null,far=range<50?11:20}={}){
+export function live(town,eye,dt,time,{day=true,range=150,dir=null}={}){
  for(const t of sets.values())t.size=0
  capsules.length=0
  const m=stock(),step=Math.min(dt,.1),shades=[],{groundAt}=town
  const cast=(d,x,z,r,h)=>{if(d<60)shades.push([d,x,z,r,h])}
  const reach=day?range:range*.7,asleep=p=>!day&&(p.child||p.seed*97%1>.14),seen=(x,z,r)=>!dir||(x-eye[0])*dir[0]+(z-eye[2])*dir[2]>-r-3+hyp(x-eye[0],z-eye[2])*.12*hyp(dir[0],dir[2])*(Math.abs(dir[1])<.6?1:-1)
- frame++;town.dark=!day
+ frame++;tick();town.dark=!day
  for(const w of town.walkers){
   // Far from the visitor nobody has to be moved every frame.
   if(w.hidden&&w.skip-->0)continue
@@ -161,9 +159,9 @@ export function live(town,eye,dt,time,{day=true,range=150,dir=null,far=range<50?
   w.phase+=v*step/stride*TAU
   let look=0;if(d<5){look=Math.atan2(ex,ez)-w.yaw;look=((look+PI)%TAU+TAU)%TAU-PI;look=Math.abs(look)<1.35?clamp(look,-1,1)*.8:0}w.look+=(look-w.look)*Math.min(1,step*3)
   const chat=w.mate?.35*Math.max(0,sin(time*.5+w.p.seed*30))*(w.beside*1>0?-1:1):0
-  const rank=d>42?2:d>20?1:0,pace=d<10?1:d<22?2:d<45?3:d<75?5:d<110?8:11;w.nr??=Math.floor(w.p.seed*60)
-  if(!seen(X,Z,1)){}else if(w.tape&&pace>1&&(frame+w.nr)%pace&&w.near_===rank)replay(w.tape,[X-w.tx,w.h-w.ty,Z-w.tz])
-  else{tape=pace>1?w.tape??=[]:null;taped=0;w.near_=pace>1?rank:-1;slim=rank>1;w.tx=X;w.ty=w.h;w.tz=Z;figure(emit,w.p,[X,w.h,Z],w.yaw,{walk:v>.12?w.phase:null,swing,look:w.look||chat,push:w.pram>=0,time},d>20);slim=false;if(tape)tape.length=taped;tape=null}
+  const rank=level(d),pace=d<10?1:d<22?2:d<45?3:d<75?5:d<110?8:11;w.nr??=Math.floor(w.p.seed*60)
+  if(!seen(X,Z,1)){}else if(w.tape&&pace>1&&(frame+w.nr)%pace&&w.near_===rank&&holds(w.p))replay(w.tape,[X-w.tx,w.h-w.ty,Z-w.tz])
+  else{tape=pace>1?w.tape??=[]:null;taped=0;w.near_=pace>1?rank:-1;w.tx=X;w.ty=w.h;w.tz=Z;figure(emit,w.p,[X,w.h,Z],w.yaw,{walk:v>.12?w.phase:null,swing,look:w.look||chat,push:w.pram>=0,time},rank);if(tape)tape.length=taped;tape=null}
   cast(d,X,Z,.21*w.p.girth,1.72*w.p.size)
   if(w.pram>=0&&seen(X,Z,2)){const px=X+sin(w.yaw)*1.12,pz=Z+cos(w.yaw)*1.12;place(m.prams[w.pram],px,w.h,pz,Math.atan2(-cos(w.yaw),sin(w.yaw)));cast(d,px,pz,.34,.95)}
  }
@@ -178,19 +176,18 @@ export function live(town,eye,dt,time,{day=true,range=150,dir=null,far=range<50?
   const speaks=q.talk!=null&&sin(time*.33+q.talk)>.55
   if(q.mode==='swim'){
    // Lengths of the lane, with a push off the wall at each end.
-   const s=q.s=(time*q.pace+q.p.seed*90)%(2*q.len),back=s>q.len,u=back?2*q.len-s:s,x=q.x-q.len/2+u;if(seen(x,q.z,2))swimmer(emit,q.p,[x,q.h,q.z+(back?.55:-.55)],back?-PI/2:PI/2,{time,pace:q.pace},d>16);continue
+   const s=q.s=(time*q.pace+q.p.seed*90)%(2*q.len),back=s>q.len,u=back?2*q.len-s:s,x=q.x-q.len/2+u;if(seen(x,q.z,2))swimmer(emit,q.p,[x,q.h,q.z+(back?.55:-.55)],back?-PI/2:PI/2,{time,pace:q.pace},level(d));continue
   }
   if(q.mode==='lie'){
    // On the back, head on the pillow. Everything below the chest is under the blanket.
    if(!seen(q.x,q.z,2))continue
-   const hx=sin(q.yaw),hz=cos(q.yaw),t=v=>[-v[0]*hz+v[1]*hx,v[2],v[0]*hx+v[1]*hz]
-   figure((n,a,p,c)=>{if(p[1]<1.02||Math.abs(p[0])>.13)return;const o=t(p);emit(n,a.map(t),[q.x+o[0],q.h+o[1]+.02+Math.max(0,p[1]-1.3)*.42+(p[1]<1.4?.008*sin(time*1.3+q.p.seed*9):0),q.z+o[2]],c)},q.p,[0,0,0],0,{look:q.look*.5,act:'plain',time},d>far);continue
+   sleeper(emit,q.p,[q.x,q.h,q.z],q.yaw,{look:q.look*.5},level(d));continue
   }
   // Whoever sits or stands far away is posed less often, the parts stay as they were in between.
   const pace=d<4?1:d<9?2:d<20?4:d<50?7:14
-  const rank=far===20&&d>42?2:d>far?1:0
-  if(!seen(q.x,q.z,1)){}else if(q.tape&&pace>1&&(frame+turnAt)%pace&&q.near_===rank)replay(q.tape)
-  else{tape=q.tape??=[];taped=0;q.near_=rank;slim=rank>1;figure(emit,q.p,[q.x,q.h,q.z],q.yaw,{sit:q.mode==='sit',crouch:q.mode==='crouch',height:q.height,act:q.act??(q.act=q.mode==='sit'?['lap','clasp','lap','fold'][Math.floor(q.p.seed*37)%4]:q.mode==='stand'?['fold','hip','back','pocket','plain','plain'][Math.floor(q.p.seed*37)%6]:''),desk:q.desk,near:q.near,look:q.look,nod:speaks?.07*sin(time*5+q.talk):0,wave:speaks?(q.talk*10|0)%2:null,time},d>far);slim=false;tape.length=taped;tape=null}
+  const rank=level(d)
+  if(!seen(q.x,q.z,1)){}else if(q.tape&&pace>1&&(frame+turnAt)%pace&&q.near_===rank&&holds(q.p))replay(q.tape)
+  else{tape=q.tape??=[];taped=0;q.near_=rank;figure(emit,q.p,[q.x,q.h,q.z],q.yaw,{sit:q.mode==='sit',crouch:q.mode==='crouch',height:q.height,act:q.act??(q.act=q.mode==='sit'?['lap','clasp','lap','fold'][Math.floor(q.p.seed*37)%4]:q.mode==='stand'?['fold','hip','back','pocket','plain','plain'][Math.floor(q.p.seed*37)%6]:''),desk:q.desk,near:q.near,look:q.look,nod:speaks?.07*sin(time*5+q.talk):0,wave:speaks?(q.talk*10|0)%2:null,time},rank);tape.length=taped;tape=null}
   cast(d,q.x,q.z,.23*q.p.girth,(q.mode==='stand'?1.72:q.mode==='sit'?1.3:.9)*q.p.size)
  }
  const nearby=town.cars.length?town.walkers.filter(w=>!w.hidden&&!w.mate&&w.x!=null):[]

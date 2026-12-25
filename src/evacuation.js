@@ -11,7 +11,7 @@ const exit=[1433,1969],heart=[75,-15],cloth=(c,r=.9)=>s(c,55,r,1,1)
 
 function officer(seed){
  const p=person(seed,'man'),blue=cloth(0x55616f)
- p.top='manJacket';p.suit=false;p.tie=null;p.shirt=blue;p.legs=cloth(0x3a434f);p.long=true;p.hat='manCap';p.hatCloth=blue;p.bag=null;p.scarf=null;p.sleeve=false;p.style='manHairShort';p.shoes=s(0x17181a,55,.35,0,1);return p
+ p.top='manJacket';p.duty=true;p.suit=false;p.tie=null;p.shirt=blue;p.legs=cloth(0x3a434f);p.long=true;p.hat='manCap';p.hatCloth=blue;p.bag=null;p.scarf=null;p.sleeve=false;p.style='manHairShort';p.shoes=s(0x17181a,55,.35,0,1);return p
 }
 /** One of those who leave, with a bag or a suitcase in the hand. */
 function leaving(R,kind){const p=person(R(),kind);if(!p.child&&R()<.8)p.bag=R()<.6?'manCase':'manBag';return p}

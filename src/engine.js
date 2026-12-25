@@ -17,6 +17,7 @@ import {tiers,ladder,pocket,createGovernor} from './quality.js'
 import {picture,panoramaBytes} from './assets.js'
 import {handheld} from './device.js'
 import {groups,groupOf} from './surface-groups.js'
+import {cast,loadCast,stance,rows,BONES,ROWS,castLayers,layerFile} from './cast.js'
 
 export async function createRenderer(canvas,progress,look,opening=[false,0],meanwhile=()=>{}){
  const shapes=order('shapes'),plants=order('plants')
@@ -35,7 +36,9 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  for(const [set,,file] of floraFiles)expect(file+'.jpg',set==='leaves'||set==='detail'?SIZE*2:SIZE)
  for(const [,,file] of soilFiles)expect(file+'.jpg')
  expect(woodFile);for(let k=0;k<materials.length;k++)for(const j of firstMaps)expect(mapFile(k,j))
+ for(let i=0;i<castLayers;i++)expect(layerFile(i))
  for(const wait of arriving.values())wait.catch(()=>{})
+ const people=loadCast();people.catch(()=>{})
  const {TEXTURE_2D:D,TEXTURE_2D_ARRAY:A,FRAMEBUFFER:FB,ARRAY_BUFFER:BUF,DEPTH_ATTACHMENT:DEP,COLOR_ATTACHMENT0:RGB}=gl
  const anis=gl.getExtension('EXT_texture_filter_anisotropic')
  // Queue the entire shader graph first. Waiting on each individual
@@ -96,7 +99,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  // The area of the start comes first. The others follow one by one while people already look around.
  function areaShader(site,zone,kind=0){
   const name=areaOf(site,zone,kind||'')
-  if(!programs[name])(programs[name]=program(shader.vertex,shader.materialFor(site,zone,false,kind))).area=true
+  if(!programs[name])(programs[name]=program(kind===56?shader.posed:shader.vertex,shader.materialFor(site,zone,false,kind))).area=true
   return programs[name]
  }
  for(const kind of whole)areaShader(...opening,kind)
@@ -191,13 +194,15 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
   company=[];shadeCount=0
   if(!sets)return
   for(const [name,{data,size}] of sets){
-   const mesh=name.replace(/^~\d*/,'');if(!size||!geo[mesh])continue
+   const mesh=name.replace(/^~\d*/,''),actor=mesh[0]==='@'?cast.pieces[mesh.slice(1,-1)]:null;if(!size||!actor&&!geo[mesh])continue
+   const lod=actor?.lods[+mesh.at(-1)]
    let t=troupe.get(name)
    if(!t||t.space<size){
     if(t){gl.deleteBuffer(t.buf);gl.deleteVertexArray(t.vao)}
-    t={space:Math.max(23*16,size*2),buf:gl.createBuffer(),vao:gl.createVertexArray(),count:geo[mesh].count,glass:groupOf(data[3])};troupe.set(name,t)
-    gl.bindVertexArray(t.vao);gl.bindBuffer(BUF,geo[mesh].buffer)
-    for(let j=0;j<4;j++){gl.enableVertexAttribArray(j);gl.vertexAttribPointer(j,j===3?2:3,gl.FLOAT,false,44,j*12)}
+    t={space:Math.max(23*16,size*2),buf:gl.createBuffer(),vao:gl.createVertexArray(),count:lod?lod[1]:geo[mesh].count,from:lod?lod[0]*2:-1,glass:groupOf(data[3])};troupe.set(name,t)
+    gl.bindVertexArray(t.vao);gl.bindBuffer(BUF,actor?flesh:geo[mesh].buffer)
+    if(actor){const at=actor.first*24;gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,joinery);for(const [j,n,type,unit,o] of [[0,3,gl.SHORT,false,0],[1,3,gl.BYTE,true,8],[3,2,gl.UNSIGNED_SHORT,false,12],[10,4,gl.UNSIGNED_BYTE,false,16],[11,4,gl.UNSIGNED_BYTE,true,20]]){gl.enableVertexAttribArray(j);gl.vertexAttribPointer(j,n,type,unit,24,at+o)}}
+    else for(let j=0;j<4;j++){gl.enableVertexAttribArray(j);gl.vertexAttribPointer(j,j===3?2:3,gl.FLOAT,false,44,j*12)}
     gl.bindBuffer(BUF,t.buf);gl.bufferData(BUF,t.space*4,gl.DYNAMIC_DRAW)
     for(let j=4;j<10;j++){gl.enableVertexAttribArray(j);gl.vertexAttribPointer(j,j===9?3:4,gl.FLOAT,false,92,(j-4)*16);gl.vertexAttribDivisor(j,1)}
     gl.bindVertexArray(null)
@@ -205,6 +210,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
    gl.bindBuffer(BUF,t.buf);gl.bufferData(BUF,t.space*4,gl.DYNAMIC_DRAW);gl.bufferSubData(BUF,0,data,0,size)
    t.instances=size/23;company.push(t)
   }
+  if(rows.used){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(D,bonesTex);gl.texSubImage2D(D,0,0,0,BONES*3,rows.used,gl.RGBA,gl.FLOAT,stance)}
   shadeCount=Math.min(24,capsules.length);for(let i=0;i<shadeCount;i++)shades.set(capsules[i],i*4)
  }
  // The turbine hall is closed, so its contents are only drawn from inside or its gates.
@@ -251,11 +257,11 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  function draw(parts,vp,glass=false,coarse=false,bulk=false){
   sift(parts,vp,coarse);const {list,plain}=sifted
   for(let i=0;i<list.length;i++){
-   const {vao,count,instances,glass:pane,low}=list[i]
+   const {vao,count,instances,glass:pane,low,from}=list[i]
    if(glass===false?pane===true:pane!==glass)continue
    if(bulk&&list[i].fine)continue
    if(plain[i]){gl.bindVertexArray(low.vao);gl.drawArraysInstanced(gl.TRIANGLES,0,low.count,instances);continue}
-   gl.bindVertexArray(vao);gl.drawArraysInstanced(gl.TRIANGLES,0,count,instances)
+   gl.bindVertexArray(vao);if(from>=0)gl.drawElementsInstanced(gl.TRIANGLES,count,gl.UNSIGNED_SHORT,from,instances);else gl.drawArraysInstanced(gl.TRIANGLES,0,count,instances)
   }
   gl.bindVertexArray(null)
  }
@@ -271,7 +277,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  }
  const loaded=sources.map((key,i)=>{
    const tex=texture(A,gl.LINEAR_MIPMAP_LINEAR,true)
-   gl.texStorage3D(A,1+Math.log2(SIZE),i===2?gl.R8:gl.RGBA8,SIZE,SIZE,materials.length+1+artLayers)
+   gl.texStorage3D(A,1+Math.log2(SIZE),i===2?gl.R8:gl.RGBA8,SIZE,SIZE,materials.length+1+artLayers+(i?0:castLayers))
    return tex
  })
  let mapsReady=offline
@@ -291,7 +297,14 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  settled()
  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(A,loaded[0])
  for(const [i,canvas] of artwork(SIZE).entries())gl.texSubImage3D(A,0,0,0,materials.length+1+i,SIZE,SIZE,1,gl.RGBA,gl.UNSIGNED_BYTE,canvas)
+ for(let i=0;i<castLayers;i++)await layer(materials.length+1+artLayers+i,0,layerFile(i))
  for(const i of firstMaps){gl.bindTexture(A,loaded[i]);gl.generateMipmap(A)}
+ await people
+ // All people share one list of points and one of triangles.
+ const flesh=gl.createBuffer(),bonesTex=texture(D,gl.NEAREST);gl.bindVertexArray(null)
+ gl.bindBuffer(BUF,flesh);gl.bufferData(BUF,cast.vertices,gl.STATIC_DRAW)
+ const joinery=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,joinery);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,cast.index,gl.STATIC_DRAW);cast.vertices=cast.index=null
+ gl.bindTexture(D,bonesTex);gl.texStorage2D(D,1,gl.RGBA32F,BONES*3,ROWS)
  flora.bake(1)
  // Start with neutral micro-normals and scalar roughness. Limit simultaneous
  // decodes and publish both complete mip chains atomically.
@@ -549,7 +562,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
    sampler('maps',maps,A);sampler('horizon',horizon);sampler('canopy',ground.canopy);sampler('shore',ground.shore)
    // While a probe is being written it cannot be read.
    sampler('skyProbe',bare?blank:probes.sky,CUBE);sampler('roomProbe',bare?blank:probes.room,CUBE)
-   gl.uniform1i(l.walkers,shadeCount);if(shadeCount&&l.walker)gl.uniform4fv(l.walker,shades)
+   sampler('stance',bonesTex);gl.uniform1i(l.walkers,shadeCount);if(shadeCount&&l.walker)gl.uniform4fv(l.walker,shades)
    return {l,sampler,unit:sampler.count()}
   }
   gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LESS);gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK)
@@ -828,5 +841,5 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  function passage(next,batch){
   gate=next;if(batch||!next){release(leaves);leaves=batch?upload(batch):[]}
  }
- return {get cold(){return cold.length},crowd,evacuate,limit,capture,aside,passage,ready:(site,zone)=>finishPrograms(whole.filter(kind=>!kind||occurs(kind)).map(kind=>areaShader(site,zone,kind)).filter(p=>pending.includes(p)),'area'),render,world,pace,quality,programs,stats:flora.stats,resetExposure(){first=true;fresh=true;samples=0},doors(batch,settled){probes.refresh();release(dynamic);dynamic=upload(batch);if(settled)bake=true}}
+ return {get cold(){return cold.length},crowd,evacuate,limit,capture,aside,passage,ready:(site,zone)=>finishPrograms(whole.filter(kind=>!kind||kind===56||occurs(kind)).map(kind=>areaShader(site,zone,kind)).filter(p=>pending.includes(p)),'area'),render,world,pace,quality,programs,stats:flora.stats,resetExposure(){first=true;fresh=true;samples=0},doors(batch,settled){probes.refresh();release(dynamic);dynamic=upload(batch);if(settled)bake=true}}
 }

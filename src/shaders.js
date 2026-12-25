@@ -51,6 +51,18 @@ void main(){
  col=paint;
  gl_Position=vp*vec4(P,1.);wasAt=vp*vec4(before,1.);
 }`
+/** People: the same as above, but every point follows up to four bones. Their places are in one row of a picture. */
+export const posed=vertex
+ .replace('layout(location=9) in vec3 drift;','layout(location=9) in vec3 drift;layout(location=10) in vec4 joints;layout(location=11) in vec4 pull;uniform highp sampler2D stance;')
+ .replace(/void main\(\)\{[\s\S]*$/,`void main(){
+ moved=dot(abs(drift),vec3(1.));int row=int(a.x);
+ vec4 r0=vec4(0.),r1=vec4(0.),r2=vec4(0.);
+ for(int i=0;i<4;i++){float w=pull[i];if(w>0.){int b=int(joints[i])*3;r0+=w*texelFetch(stance,ivec2(b,row),0);r1+=w*texelFetch(stance,ivec2(b+1,row),0);r2+=w*texelFetch(stance,ivec2(b+2,row),0);}}
+ vec4 q=vec4(point/4000.,1.);P=d.xyz+vec3(dot(r0,q),dot(r1,q),dot(r2,q));vec3 before=P-drift;
+ N=normalize(vec3(dot(r0.xyz,normal),dot(r1.xyz,normal),dot(r2.xyz,normal))+1e-6);T=normalize(cross(N,vec3(.31,.2,.93)));
+ uv=texco/4095.;edgeDistance=vec4(0.,0.,1.,1.);mat=vec4(a.w,b.w,c.w,d.w);col=paint;
+ gl_Position=vp*vec4(P,1.);wasAt=vp*vec4(before,1.);
+}`)
 /** A flat piece of water, only asked whether anything of it can be seen. */
 export const poolVertex=`#version 300 es
 precision highp float;
@@ -69,7 +81,6 @@ uniform vec4 shoreFrame;
 void main(){
  if((mat.x==25.||mat.x==10.)&&P.y<.03&&shoreFrame.z>0.){vec2 u=(P.xz-shoreFrame.xy)*shoreFrame.zw;if(all(lessThan(abs(u-.5),vec2(.499)))&&texture(shore,u).r>0.)discard;}
  if(mat.x==15.||mat.x==54.)discard;
- if(early&&mat.x==55.&&mat.w>5.5&&mat.w<6.5)discard;
  // Ahead of the main pass, only surfaces without holes may write depth.
  if(early&&(mat.x<0.||mat.x==38.))discard;
  if(hallCut>0.&&P.z>hallCut)discard;
@@ -305,21 +316,9 @@ if(kind==15.&&site){vec3 w=water(v);if(day)w*=vec3(1.01,.955,.9);result=vec4(aer
    }else base*=.94+.1*grain*see;
    base*=1.-min(.8,.62*gap)*see;
  }else if(kind==55.){
-  if(mat.w>5.5&&mat.w<6.5){float s1=uv.x*61.;float cut=.004+.04*hash(vec2(floor(s1),4.))*(1.-.6*abs(fract(s1)-.5)*2.);if(uv.y<cut)discard;}
-  // People: skin or cloth in one colour, folds follow the body and not the ground.
+  // Cloth and leather in one colour, folds follow the shape and not the ground.
   vec2 q=vec2(cos(uv.x*6.2832),sin(uv.x*6.2832))*1.6+uv.y*vec2(2.3,5.)+col.rg*31.;float weave=mix(vnoise(uv*vec2(210.,170.)),.5,sat(length(fwidth(uv))*330.)),fold=vnoise(q)-.5+.5*(vnoise(q*2.7)-.5);
-  if(mat.w>9.5){ // Iris with pupil, fibres and a darker rim.
-   float fibre=vnoise(vec2(uv.x*46.,uv.y*2.));base*=.65+.8*fibre*smoothstep(.35,.75,uv.y);base*=1.-.75*smoothstep(.8,1.,uv.y);base*=smoothstep(.36,.46,uv.y);rough=.08;
-  }else if(mat.w>7.5){ // Face: cheeks, eye sockets, and the shadow of a beard.
-   float a=abs(uv.x-.5);float pore=vnoise(uv*vec2(260.,190.)),blot=vnoise(uv*vec2(23.,17.)+col.rg*31.);base*=.95+.05*fold+.05*blot;vec3 flush=base*vec3(1.1,.84,.8);
-   base=mix(base,flush,.26*smoothstep(.09,.01,length(vec2(a-.1,(uv.y-.47)*1.1)))+.3*smoothstep(.035,.0,length(vec2(a,(uv.y-.475)*.8)))+.5*smoothstep(.06,.0,abs(uv.x-.2))*step(.49,uv.y)*step(uv.y,.51));
-   base*=1.-.2*smoothstep(.05,.012,length(vec2(a-.066,(uv.y-.56)*1.2)));base*=1.-.55*smoothstep(.0085,.003,length(vec2((a-.0135)*.9,(uv.y-.4585)*1.7)));base*=1.-.1*smoothstep(.012,.0,abs(a-.062-(.47-uv.y)*.42))*smoothstep(.37,.41,uv.y)*smoothstep(.47,.44,uv.y);
-   rough=mix(.44,.56,pore);n=normalize(ng+.05*sat(1.2-length(fwidth(uv))*160.)*(vnoise(uv*vec2(260.,190.)+vec2(.5,0.))-pore)*normalize(T));
-   if(mat.w>8.5)base*=mix(vec3(1.),vec3(.84,.87,.92),.62*smoothstep(.45,.38,uv.y)*smoothstep(.2,.26,uv.y)*smoothstep(.25,.17,a));
-  }else if(mat.w>5.5){ // Hair in strands.
-   float s0=uv.x*(mat.w>6.5?30.:230.)+1.6*vnoise(uv*vec2(9.,3.)),soft=sat(1.3-length(fwidth(uv))*60.),strand=mix(.5,vnoise(vec2(s0,uv.y*2.6))*.65+.35*vnoise(vec2(s0*2.3,uv.y*5.)),soft);
-   base*=.68+.68*strand;n=normalize(ng+.32*soft*(vnoise(vec2(s0+.5,uv.y*2.6))-vnoise(vec2(s0-.5,uv.y*2.6)))*normalize(T));rough=.66+.2*strand;
-  }else if(mat.w>.5){
+  if(mat.w>.5){
    float kind_=floor(mat.w);vec2 g=uv*(fract(mat.w)>.25?vec2(8.,7.):vec2(22.,15.));float px=length(fwidth(g)),near=sat(1.6-px*2.);
    if(kind_==2.){vec2 k=smoothstep(vec2(.5-px),vec2(.5+px),abs(fract(g)-.5)*2.);base*=mix(.86,1.12-.27*(k.x+k.y),near);}
    else if(kind_==3.)base*=mix(.93,1.03-.22*smoothstep(.62-px,.62+px,abs(fract(g.x*2.2)-.5)*2.),near);
@@ -332,6 +331,32 @@ if(kind==15.&&site){vec3 w=water(v);if(day)w*=vec3(1.01,.955,.9);result=vec4(aer
    base*=(.9+.14*weave)*(1.+.14*fold);vec3 t=normalize(T);n=normalize(ng-.2*(t*(c1-c0)+cross(ng,t)*(c2-c0))*3.+.13*(t*(vnoise(q+vec2(.09,0.))-vnoise(q))+cross(ng,t)*(vnoise(q+vec2(0.,.09))-vnoise(q)))*5.);
    base+=col.rgb*.12*pow(1.-sat(dot(v,ng)),3.);}
   else base*=.95+.1*fold;
+ }else if(kind==56.){
+  // People out of assets/people: skin (0-5), hair and other small things with holes (6-8), cloth (9-13), suit (14).
+  metal=0.;float id_=mat.w;vec2 at_=id_==8.&&col.w>.5?(uv+vec2(col.w-1.,0.))*.25:uv;vec4 tx=texture(albedo,vec3(at_,22.+id_));if(uv.x>1.5)tx=vec4(.502,.502,.93,1.);vec2 dx=dFdx(uv),dy=dFdy(uv);float px=max(length(dx),length(dy))*1024.;
+  if(id_>5.5&&id_<8.5){
+   float cut=.5*exp2(-.35*max(0.,log2(max(px,1.))));if(tx.a<mix(cut,cut*(.4+1.2*fract(52.9829*fract(dot(gl_FragCoord.xy+5.588*mod(frameIndex,64.),vec2(.0671,.00584))))),.7))discard;
+   base=tx.rgb*col.rgb*(id_<7.5?1.7:1.);if(id_<7.5){base*=.55+.9*tx.g;base=mix(vec3(lumi(base)),base,.75);}else if(col.w>.5){
+    // The iris takes the colour of the person, the white stays.
+    float iris=smoothstep(.12,.3,max(tx.r,max(tx.g,tx.b))-min(tx.r,min(tx.g,tx.b)));base=mix(vec3(lumi(tx.rgb))*.82,lumi(tx.rgb)*col.rgb,iris);}
+  }else if(id_<5.5){base=pow(tx.rgb,vec3(1.3))*col.rgb;base=mix(vec3(dot(base,vec3(.3,.6,.1))),base,.76)*vec3(.95,.96,.97);}
+  else if(id_>13.5){
+   // The picture holds jacket, shirt and tie. The tie is what has a colour of its own.
+   float hi=max(tx.r,max(tx.g,tx.b)),tie=smoothstep(.07,.14,hi-min(tx.r,min(tx.g,tx.b))),k=col.w-1.,shirt=smoothstep(.5,.62,tx.g);
+   vec3 tone=k<1.?vec3(.42,.1,.09):k<2.?vec3(.12,.2,.4):k<3.?vec3(.2,.26,.17):k<4.?vec3(.36,.24,.13):k<5.?vec3(.2,.19,.21):vec3(.4,.32,.18);
+   base=mix(mix(col.rgb*(.35+2.1*tx.g),vec3(.82,.83,.82)*(tx.g*1.1),shirt),tone*(.45+1.1*hi),tie);}
+  else{
+   float near=sat(1.5-px*.35);base*=mix(.35,1.,tx.b);
+   if(col.w>1.5){float k_=floor(col.w);vec2 g=uv*(fract(col.w)>.25?34.:76.);float w=length(fwidth(g)),see=sat(1.5-w*2.);
+    if(k_==2.){vec2 k=smoothstep(vec2(.5-w),vec2(.5+w),abs(fract(g)-.5)*2.);base*=mix(.86,1.12-.27*(k.x+k.y),see);}
+    else if(k_==3.)base*=mix(.93,1.03-.22*smoothstep(.62-w,.62+w,abs(fract(g.x*1.6)-.5)*2.),see);
+    else if(k_==4.){vec2 i=floor(g),f=fract(g)-.5-.28*(vec2(hash(i),hash(i+7.))-.5);float r=length(f)*(1.+.22*sin(atan(f.y,f.x)*5.)),h=hash(i+3.);vec3 petal=h<.35?vec3(.92,.88,.8):h<.65?base*.4:h<.85?vec3(.85,.62,.2):vec3(.72,.2,.2);base=mix(base,petal,see*step(.18,hash(i+11.))*smoothstep(.27,.21,r));}
+    else if(k_==5.)base*=mix(.92,.8+.24*abs(sin(g.x*9.)),see);}
+   base*=mix(1.,.93+.14*vnoise(uv*vec2(900.,820.)),near)*(.95+.1*vnoise(uv*17.+col.rg*31.));
+   // The folds come as a slope along the picture. Its axes in space follow from the screen.
+   vec2 slope=(tx.rg*2.-1.)*.75;vec3 px1=dFdx(P),px2=dFdy(P),a1=cross(px2,ng),a2=cross(ng,px1),t=a1*dx.x+a2*dy.x,s=a1*dx.y+a2*dy.y;float m=inversesqrt(max(dot(t,t),max(dot(s,s),1e-20)));
+   n=normalize(ng*max(.2,sqrt(max(0.,1.-dot(slope,slope))))+(t*slope.x-s*slope.y)*m);
+   base+=col.rgb*.1*pow(1.-sat(dot(v,ng)),3.);}
  }else if(kind==53.){
    // Pictures and leaded glass; the instance colour selects a rectangle.
    vec2 a=vec2(uv.x,1.-uv.y),t=col.rg+a*vec2(col.b,col.a);base=texture(albedo,vec3(t,18.+mat.w)).rgb;metal=0.;

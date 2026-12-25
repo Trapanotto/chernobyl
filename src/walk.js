@@ -4,7 +4,7 @@ import {where} from './town-plans.js'
 import {blockWall,passage} from './block.js'
 import {roomAt,title,levels} from './blueprints.js'
 import {cityName,cityGround} from './prypjat.js'
-import {canWalkFloor,isTower,interiorHeight,floorName} from './levels.js'
+import {lid,canWalkFloor,isTower,interiorHeight,floorName} from './levels.js'
 import {ground,zone} from './survey.js'
 import {doors} from './world.js'
 import {inDoorway} from './passages.js'
@@ -77,9 +77,7 @@ export function height(p,era){
  if(p.y< -1||isTower(p.x,p.z))return interiorHeight(p.x,p.z,p.y)
  if(onStairs(p.x,p.z))return clamp((p.z-1)*6.4/12+.07,0,6.4)
  if(p.y>5.9&&p.z>12.96&&p.z<16.51)return 6.4
- let d=Math.hypot(p.x,p.z-1)
- if(d>8.52)return 0
- if(!era)return d<7.42?.25:.16
+ if(!era||!lid(p.x,p.z))return lid(p.x,p.z)
  return .1+.5*Math.max(0,hallHeap(p.x,p.z))
 }
 const GRAVITY=9.81,JUMP=2.72 // 38 cm: the eye stays below door frames and ceilings

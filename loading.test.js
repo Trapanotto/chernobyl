@@ -25,7 +25,7 @@ test('a group shader answers settled comparisons and keeps open ones',()=>{
  const source='float kind=mat.x;if(kind==50.)a();if(kind==49.||kind>25.5)b();if(kind<0.)c();if(kind==19.)d();'
  assert.equal(only(source,48),'float kind=mat.x;if(kind==50.)a();if(kind==49.||true)b();if(false)c();if(false)d();')
  assert.ok(only(source,19).startsWith('const float kind=19.;'))
- for(const g of groups){const text=materialFor(true,2,false,g);assert.ok(text.includes('void main'));if(![19,36,37,55].includes(g))assert.ok(!/kind==(19|36|37|55)\./.test(text))}
+ for(const g of groups){const text=materialFor(true,2,false,g);assert.ok(text.includes('void main'));if(![19,36,37,55,56].includes(g))assert.ok(!/kind==(19|36|37|55|56)\./.test(text))}
 })
 test('sorting instances loses none and keeps their order',()=>{
  const data=new Float32Array(20*60);for(let i=0;i<60;i++){data[i*20]=1;data[i*20+3]=i%3*20;data[i*20+12]=i*7;data[i*20+16]=i}

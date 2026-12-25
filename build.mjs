@@ -5,6 +5,7 @@ import { panorama } from './src/sky.js'
 import { materials } from './src/textures.js'
 import { floraFiles } from './src/flora-gl.js'
 import { soilFiles } from './src/ground.js'
+import { castFile, castLayers, layerFile } from './src/cast.js'
 const text=path=>readFileSync(path,'utf8').replace(/^\uFEFF/,'')
 const imports={},images={}
 // tools/pack-textures.mjs writes smaller WebP copies. Textures without a copy go in unchanged.
@@ -21,6 +22,8 @@ for(const material of materials) for(const type of ['Diffuse','nor_gl','Rough'])
 }
 for(const [,,name] of [...floraFiles,...soilFiles])embed(name+'.jpg')
 embed('herringbone_parquet_Diffuse.jpg')
+for(let i=0;i<castLayers;i++)images[layerFile(i)]='data:image/webp;base64,'+readFileSync('assets/'+layerFile(i)).toString('base64')
+images[castFile]='data:application/gzip;base64,'+readFileSync('assets/'+castFile).toString('base64')
 images[panorama]='data:application/gzip;base64,'+gzipSync(readFileSync('assets/'+panorama),{level:9}).toString('base64')
 const html=text('index.html').replace(/\s*<!-- modules -->[\s\S]*?<!-- \/modules -->/,'')
   .replace('<link rel="stylesheet" href="style.css">',()=>'<style>'+text('style.css')+'</style>')

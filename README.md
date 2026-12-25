@@ -238,12 +238,13 @@ Die eigene WebGL2-Engine verwendet instanzierte Geometrie, Materialien mit Norma
 - `src/sky.js` dekodiert das HDR-Panorama für Außenlicht und Reflexionen.
 - `src/flora.js` lässt Bäume, Sträucher und Schilf aus Zahlenwerten wachsen. `src/flora-gl.js` und `src/nature-shaders.js` zeichnen sie je nach Entfernung als feines Modell, als einfaches Modell oder als vorab gerendertes Bild. `src/woodland.js` verteilt sie im Gelände.
 - `src/ground.js`, `src/ground-shaders.js`, `src/terrain.js` und `src/shoreline.js` erzeugen Gras, Laub, Moos, Ufer und Wasser. `src/quality.js` enthält die Detailstufen.
+- `tools/people/pack.mjs <Programmordner> <Assetordner>` erzeugt `assets/people` aus den CC0-Daten von MakeHuman (benötigt ffmpeg). `makehuman.mjs` liest diese Daten, `simplify.mjs` vereinfacht die Formen für größere Entfernungen, `preview.mjs` zeichnet einzelne Teile ohne Browser.
 - `tools/flora-bake.js` setzt aus gescannten Blättern die Zweige und Kräuter im Texturatlas zusammen.
 - `src/light.js` enthält Beleuchtung, Dunst und Schatten, `src/post.js` die Bildnachbearbeitung.
 - `src/machines.js` erzeugt die Turbinensätze und die Einrichtung der Maschinenhalle, `src/furniture.js` Stühle und Tische.
 - `src/passages.js` verbindet die Bereiche an den Türen, `src/aim.js` glättet die Mausbewegung.
 - `src/assets.js` lädt Bilder und berechnet den Fortschritt. `src/device.js` und `src/touch.js` erkennen Handys und steuern die Bedienung per Finger.
-- `src/people.js` formt und bewegt die Figuren, `src/cloth-meshes.js` weiche Stoffe. `src/crowd.js` verteilt Passanten und Verkehr in der Stadt, `src/guests.js` Personen in den Gebäuden, `src/staff.js` die Schicht im Kraftwerk. `src/evacuation.js` stellt den 27. April 1986 dar.
+- `src/cast.js` lädt Körper, Gesichter, Haare und Kleidung mit einem Skelett aus 15 Knochen, `src/people.js` bestimmt Aussehen, Haltung und Gang. Die Gelenke verformt der Vertex-Shader. `src/cloth-meshes.js` formt weiche Stoffe. `src/crowd.js` verteilt Passanten und Verkehr in der Stadt, `src/guests.js` Personen in den Gebäuden, `src/staff.js` die Schicht im Kraftwerk. `src/evacuation.js` stellt den 27. April 1986 dar.
 - `src/streetlife.js`, `src/street-meshes.js` und `src/kiosks.js` erzeugen Straßenmöbel, Fahrzeuge, Spielplätze, Haltestellen und Verkaufsstände. `src/town-details.js` ergänzt die Hausfassaden, `src/pavement.js` die Platzflächen, `src/trails.js` Trampelpfade und `src/fairground.js` die Arbeiten im Freizeitpark.
 - `src/park.js`, `src/park-rides.js`, `src/dodgems.js` und `src/park-meshes.js` enthalten Maße und Fahrgeschäfte des Freizeitparks.
 - `src/wall-decor.js`, `src/posters.js` und `src/murals.js` gestalten Wände, Plakate und Wandbilder.
