@@ -3,6 +3,7 @@ import {wheel,cabin,track,canopy,cars} from './park.js'
 import {palace,pitch} from './energetik.js'
 import {hotel} from './polissya.js'
 import {hospital,reception} from './hospital.js'
+import {cinema,musicSchool} from './cinema.js'
 import {grade,pool} from './azure.js'
 import {dimensions} from './survey.js'
 
@@ -75,6 +76,13 @@ const files=[
   known:'GRS-121 zeigt die ca. 750 m lange, gemeinsame Maschinenhalle (51 m breit) für acht Turbogeneratoren K-500-65/3000. Filmtranskript und EBRD-Bericht belegen den Goldenen Korridor auf +10 m Höhe als Verbindung zwischen den Blöcken. Fotos aus Vergleichsblöcken zeigen den Bogen aus Instrumententafeln und drei Bedienpulten.',
   model:'Reihenfolge und Anzeigen der Einzelinstrumente in Leitwarte 4, genaue Aufstellung der Abscheider-Überhitzer (СПП-500) sowie Nebenräume auf +5 bis +30 m sind rekonstruierte Ergänzungen. Die Leitwarte 3 und der Schulungs-/Messraum sind schematische Vergleichsräume.',
   links:[['GRS-121 Lageplan','https://www.grs.de/sites/default/files/2024-03/GRS_121_eng_0.pdf#page=20'],['CHNPP · Maschinenhalle','https://chnpp.gov.ua/panorama/180/turbine.html'],['Carl Willis · Fotos','https://carlwillis.wordpress.com/tag/chernobyl/'],['EBRD · Korridor','https://www.ebrd.com/content/dam/ebrd_dxp/assets/pdfs/nuclear-safety/chernobyl-book.pdf#page=38']]
+ },
+ {
+  title:'Kino Prometej & Musikschule',tab:'Prometej & Musik',
+  places:[['prometej','Vorplatz 1986'],['prometej-2019','Sockel 2019'],['kino','Kinosaal'],['vorfuehrraum','Vorführraum'],['musikschule','Musikschule'],['konzertsaal','Konzertsaal']],
+  known:'Kino Prometej (OSM 84141486, ca. 40 × 38 m) und die Musikschule an der vul. Kurchatova 4A (OSM 84141772, ca. 46 × 39 m) stehen am östlichen Rand des Zentrums. Die historische Prometheus-Statue vor dem Kino wurde später abgebaut und an den Haupteingang des Kernkraftwerks versetzt.',
+  model:'Mosaikfries, Kassenhäuschen, zwei 35-mm-Filmprojektoren (КПТ), Konzertflügel und Übungsräume sind Modellrekonstruktionen. Im Jahr 2019 zeigt der Kinovorplatz den leeren Betonsockel, während die Statue am Werkseingang steht.',
+  links:[['Kino Prometej (OSM)','https://www.openstreetmap.org/way/84141486'],['Musikschule (OSM)','https://www.openstreetmap.org/way/84141772'],['Wikimedia · Prometheus','https://commons.wikimedia.org/wiki/Category:Prometheus_monument_(Chornobyl)']]
  }
 ]
 export {files}
@@ -250,6 +258,7 @@ export function recordAt(player,plan){
  if(plan.b.id===9198635)return 3
  if(plan.b.id===209878496)return 4
  if(plan.b.id===hospital.id||plan.b.id===reception.id)return 7
+ if(plan.b.id===cinema.id||plan.b.id===musicSchool.id)return 10
  return 0
 }
 function cafeDrawing(){
@@ -279,13 +288,35 @@ function cafeDrawing(){
   </g>
  </svg>`
 }
+function cinemaDrawing(){
+ return `<svg viewBox="0 0 760 198" role="img" aria-label="Lageplan von Kino Prometej, Musikschule und Prometheus-Denkmal">
+  <defs><pattern id="cinGrid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#8bcccc" opacity=".2"/></pattern></defs>
+  <rect width="760" height="198" fill="url(#cinGrid)"/>
+  <g stroke="#90c9c7" stroke-width="1.6" fill="#2b4549">
+   <rect x="82" y="54" width="110" height="96"/>
+   <rect x="192" y="96" width="38" height="34" fill="#3a5254"/>
+   <rect x="230" y="34" width="110" height="106"/>
+   <rect x="448" y="42" width="150" height="122"/>
+   <rect x="598" y="62" width="20" height="82" fill="#f0a85644" stroke="#f0a856"/>
+  </g>
+  <circle cx="672" cy="103" r="14" fill="#5b4933" stroke="#ffd094" stroke-width="2"/>
+  <g fill="#ddeee8" font-size="12" text-anchor="middle">
+   <text x="210" y="168">Musikschule (2 Etagen · Konzertsaal)</text>
+   <text x="523" y="102">Kino Prometej</text>
+   <text x="523" y="121" font-size="10.5" fill="#92d8cd">Saal + Vorführraum (1. OG)</text>
+   <text x="672" y="138" font-size="11" fill="#ffd094">Prometheus</text>
+   <text x="672" y="153" font-size="9.5" fill="#aaa">1986 hier · 2019 KKW</text>
+   <text x="735" y="188" text-anchor="end" fill="#efc987" font-size="10.5" letter-spacing="2">MODELL</text>
+  </g>
+ </svg>`
+}
 export function drawingFor(index){
- return index===0?section():index===3?palaceDrawing():index===4?cafeDrawing():index===5?elevation():index===6?parkDrawing():index===7?hospitalDrawing():index===8?reactorDrawing():index===9?controlDrawing():''
+ return index===0?section():index===3?palaceDrawing():index===4?cafeDrawing():index===5?elevation():index===6?parkDrawing():index===7?hospitalDrawing():index===8?reactorDrawing():index===9?controlDrawing():index===10?cinemaDrawing():''
 }
 export function fieldbook(root,go){
  const show=(index=0)=>{
    const file=files[index]
-   const area=index>=8?'KRAFTWERK':'PRYPJAT'
+   const area=(index===8||index===9)?'KRAFTWERK':'PRYPJAT'
    root.innerHTML=`<div class="title"><b>${area} &nbsp; / &nbsp; QUELLEN</b><button aria-label="Schließen" id="closeNotes">×</button></div>
     <nav>${files.map((f,i)=>`<button data-file="${i}" aria-pressed="${i===index}">${f.tab}</button>`).join('')}</nav>
     <article>

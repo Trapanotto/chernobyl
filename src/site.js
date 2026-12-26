@@ -8,6 +8,7 @@ import {plantSite} from './woodland.js'
 import {dressWorks} from './works.js'
 import {transformer} from './transformers.js'
 import {bus,lorry,sedan} from './palace-exterior.js'
+import {prometheusMonument} from './cinema.js'
 const H=PI/2, north=rot(PI), right=rot(H), left=rot(-H), horiz=rot(0,0,H)
 const ivory=s(0xd4d3c5,0,.75,.04,.103), grey=s(0x999b96,0,.76,.07,.13), base=s(0x756f65,11,.79,.05,.092)
 const dark=s(0x41484b,9,.53,.48,.27),black=s(0x24292c,3,.57,.44,.42),steel=s(0x858d8e,3,.42,.61,.5)
@@ -459,6 +460,11 @@ export function buildSite(era){
  }
  })
  for(let x=766;x<=794;x+=1.2)B(x,.039,134,.66,.041,8.12,paint)
+ if(late){
+  // Relocated Prometheus monument beside the NPP main entrance (moved from Prypjat cinema).
+  G(765,0,98,rot(),()=>prometheusMonument(b,{withStatue:true,late:true,granite:true}))
+  obstacle(765,98,2.2,2.2)
+ }
  if(!late){
   passage(-29,24,-112,24,false);passage(-112,24,-112,89,false)
   for(let i=0;i<3;i++){

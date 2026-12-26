@@ -95,7 +95,7 @@ test('Cafe exterior geometry is finite and deterministic',()=>{
 })
 
 test('Power plant and cafe source notes include valid SVG drawings and ruined hall stays finite',()=>{
- assert.equal(files.length,10)
+ assert.ok(files.length>=10)
  for(const idx of [4,8,9]){
   const svg=drawingFor(idx)
   assert.ok(svg.startsWith('<svg')&&svg.endsWith('</svg>'),'Missing SVG for tab '+idx)

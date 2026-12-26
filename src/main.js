@@ -6,6 +6,7 @@ import {palace,outsideViews,toPalace} from './energetik.js'
 import {hotel,postcard,fromHotel} from './polissya.js'
 import {hospitalViews,inHospitalYard} from './hospital.js'
 import {cafeViews,inCafeArea} from './cafe.js'
+import {cinemaViews,inCinemaArea} from './cinema.js'
 import {chapters,chapterMenu,createHints} from './chapters.js'
 import {fieldbook,recordAt} from './fieldbook.js'
 import {createComparison} from './comparison.js'
@@ -40,12 +41,12 @@ const canvas=$('#view'),hud=$('#hud'),guide=$('#guide'),loading=$('#loading')
 const dates=[['25. APR 1986','Vor dem Unfall'],['26. APR 1986','Nach dem Unfall'],['2019','Neue Schutzhülle']]
 
 // Rooms with an address of their own: building, storey, kind of room.
-const homes={schwimmbad:[0,0,'pool'],sprungturm:[0,0,'pool'],fensterfront:[0,0,'pool'],badegalerie:[0,1,'pool'],lehrbecken:[0,0,'learner'],turnhalle:[0,0,'gym'],duschen:[0,0,'showers'],energetik:[1,0,'cinema'],palastfoyer:[1,0,'foyer'],kasse:[1,0,'tickets'],tanzsaal:[1,1,'dance'],sporthalle:[1,1,'court'],tribuene:[1,2,'stand'],kleinbecken:[1,0,'plunge'],boxen:[1,0,'boxing'],bibliothek:[1,0,'reading'],polissja:[2,0,'foyer'],hotelzimmer:[2,4,'hotel'],hotelflur:[2,4,'stair'],dachterrasse:[2,7,'stair'],restaurant:[2,0,'cafe'],wohnung:[3,3,'flat'],fernseher:[3,3,'flat'],kino:[4,0,'cinema'],cafe:[5,0,'cafe'],cafegalerie:[5,1,'cafe'],klinik:[6,1,'ward'],station:[6,1,'ward'],klinikfoyer:[6,0,'foyer'],behandlung:[6,0,'surgery'],roentgen:[6,0,'xray'],empfang:[12,0,'triage'],schleuse:[12,0,'sluice'],schule:[7,1,'class']}
+const homes={schwimmbad:[0,0,'pool'],sprungturm:[0,0,'pool'],fensterfront:[0,0,'pool'],badegalerie:[0,1,'pool'],lehrbecken:[0,0,'learner'],turnhalle:[0,0,'gym'],duschen:[0,0,'showers'],energetik:[1,0,'cinema'],palastfoyer:[1,0,'foyer'],kasse:[1,0,'tickets'],tanzsaal:[1,1,'dance'],sporthalle:[1,1,'court'],tribuene:[1,2,'stand'],kleinbecken:[1,0,'plunge'],boxen:[1,0,'boxing'],bibliothek:[1,0,'reading'],polissja:[2,0,'foyer'],hotelzimmer:[2,4,'hotel'],hotelflur:[2,4,'stair'],dachterrasse:[2,7,'stair'],restaurant:[2,0,'cafe'],wohnung:[3,3,'flat'],fernseher:[3,3,'flat'],kino:[4,0,'cinema'],vorfuehrraum:[4,1,'projection'],cafe:[5,0,'cafe'],cafegalerie:[5,1,'cafe'],klinik:[6,1,'ward'],station:[6,1,'ward'],klinikfoyer:[6,0,'foyer'],behandlung:[6,0,'surgery'],roentgen:[6,0,'xray'],empfang:[12,0,'triage'],schleuse:[12,0,'sluice'],konzertsaal:[14,1,'rehearsal'],schule:[7,1,'class']}
 /** The kind of area the address leads to, so its shader can be prepared first. */
 function openingArea(slug=location.hash.slice(1).replace(/-2019$/,'')){
  if(!slug||slug==='pumpensaal'||slug==='leitwarte'||slug==='unfallnacht'||slug==='ruine'||slug==='schutzhuelle')return [false,+!!slug&&slug==='pumpensaal']
  if(Object.hasOwn(homes,slug))return [false,3]
- const town=Object.hasOwn(parkViews,slug)||Object.hasOwn(outsideViews,slug)||Object.hasOwn(hospitalViews,slug)||Object.hasOwn(cafeViews,slug)||/^(hotelplatz|kolonnade|zentrum|busbahnhof|stadion|evakuierung)$/.test(slug)
+ const town=Object.hasOwn(parkViews,slug)||Object.hasOwn(outsideViews,slug)||Object.hasOwn(hospitalViews,slug)||Object.hasOwn(cafeViews,slug)||Object.hasOwn(cinemaViews,slug)||/^(hotelplatz|kolonnade|zentrum|busbahnhof|stadion|evakuierung)$/.test(slug)
  return town?[true,2]:[false,0]
 }
 async function start(){
@@ -153,7 +154,7 @@ async function start(){
      return showRecord(inControl||nearTurbines?9:8)
    }
    const [u,v]=toPalace(player.x,player.z)
-   showRecord(indoors()?recordAt(player,barriers.plan):player.city&&inPark(player.x,player.z)?6:player.city&&inHospitalYard(player.x,player.z)?7:player.city&&inCafeArea(player.x,player.z)?4:player.city&&u> -32&&u<46&&v>24&&v<100?3:player.city&&Math.hypot(player.x-hotel.x,player.z-hotel.z)<130?5:0)
+   showRecord(indoors()?recordAt(player,barriers.plan):player.city&&inPark(player.x,player.z)?6:player.city&&inHospitalYard(player.x,player.z)?7:player.city&&inCafeArea(player.x,player.z)?4:player.city&&inCinemaArea(player.x,player.z)?10:player.city&&u> -32&&u<46&&v>24&&v<100?3:player.city&&Math.hypot(player.x-hotel.x,player.z-hotel.z)<130?5:0)
  }
  $('#openNotes').onclick=notes
  function photograph(left,right){
@@ -397,7 +398,7 @@ async function start(){
   const landmark={zentrum:0,'zentrum-2019':0,busbahnhof:10,stadion:5}
   const view=slug.replace(/-2019$/,'')
   zoom=view==='hotelplatz'?1.8:view==='kulturpalast'?1.59:1
-  const dest=Object.hasOwn(parkViews,view)?parkViews[view]:Object.hasOwn(outsideViews,view)?outsideViews[view]:Object.hasOwn(hospitalViews,view)?hospitalViews[view]:Object.hasOwn(cafeViews,view)?cafeViews[view]:view==='hotelplatz'?postcard(-.73,87.47,.004,.125):view==='kolonnade'?postcard(-10,68,.187,.082):
+  const dest=Object.hasOwn(parkViews,view)?parkViews[view]:Object.hasOwn(outsideViews,view)?outsideViews[view]:Object.hasOwn(hospitalViews,view)?hospitalViews[view]:Object.hasOwn(cafeViews,view)?cafeViews[view]:Object.hasOwn(cinemaViews,view)?cinemaViews[view]:view==='hotelplatz'?postcard(-.73,87.47,.004,.125):view==='kolonnade'?postcard(-10,68,.187,.082):
     Object.hasOwn(landmark,slug)?places[landmark[slug]]:view==='evakuierung'?places[0]:null
   player=spawn()
   const room=homes[view]
