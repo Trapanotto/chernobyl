@@ -6,7 +6,8 @@ import {homeSpawn,homeBlocked,buildHome,crossFlight} from './src/homes.js'
 import {cityBlocked,nearbyHouse,places} from './src/prypjat.js'
 import {recordAt,files,drawingFor} from './src/fieldbook.js'
 import {buildSite} from './src/site.js'
-import {Batch} from './src/geometry.js'
+import {Batch,meshes} from './src/geometry.js'
+import {buildCity} from './src/prypjat.js'
 
 const cinB=named(cinema.id)
 const musB=named(musicSchool.id)
@@ -103,4 +104,23 @@ test('Cinema exterior is deterministic and fieldbook tab 10 has valid SVG',()=>{
  assert.ok(files.length>=11)
  const svg=drawingFor(10)
  assert.ok(svg.startsWith('<svg')&&svg.includes('Prometej')&&svg.includes('Musikschule'))
+})
+
+test('All meshes emitted by site, city and custom landmark interiors exist in geometry catalog',()=>{
+ const known=new Set(Object.keys(meshes()))
+ const verify=(label,batch)=>{
+  for(const key of Object.keys(batch.sets)){
+   assert.ok(known.has(key),'Unknown mesh "'+key+'" in '+label)
+  }
+ }
+ for(const era of [0,1,2]){
+  verify('site-'+era,buildSite(era).batch)
+  verify('city-'+era,buildCity(era).batch)
+ }
+ for(const id of featured){
+  const b=named(id)
+  for(let f=0;f<b.n;f++)for(const era of [0,1,2]){
+   verify('home-'+id+'-f'+f+'-e'+era,buildHome(b.key,f,era).batch)
+  }
+ }
 })

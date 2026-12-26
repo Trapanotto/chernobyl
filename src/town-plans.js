@@ -371,7 +371,8 @@ export const storey=(b,f)=>b.id===357266685&&f===7?'Dach':levelName(f)
 export const floorTitle=(b,f)=>b.title+' · '+storey(b,f)
 export function where(p){
  const plan=study(blocks[p.house],p.floor),room=roomAt(plan,p)
- return floorTitle(plan.b,p.floor)+(room?' · '+roomNames[roomType(plan,room,p.floor)]+(room.guest?' '+(p.floor*100+room.guest):room.ward?' '+(p.floor*100+room.ward):''):'')
+ const label=room&&plan.b.id===84141252&&p.floor===2&&room.k==='rehearsal'?'Krisenstab':room?roomNames[roomType(plan,room,p.floor)]+(room.guest?' '+(p.floor*100+room.guest):room.ward?' '+(p.floor*100+room.ward):''):''
+ return floorTitle(plan.b,p.floor)+(label?' · '+label:'')
 }
 export function visitHome(b,f=0,c=null){
  const p=study(b,f)

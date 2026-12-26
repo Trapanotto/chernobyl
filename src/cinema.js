@@ -60,7 +60,7 @@ export function prometheusMonument(b,{withStatue=true,late=false,granite:useGran
  B(0,4.35,0,.58,1.02,.36,fig,rot(.08,-.08))
  B(-.24,4.28,.22,.34,1.15,.16,fig,rot(-.18,.12))
  // Head slightly angled up toward the flame.
- b.shape('dome',0,5.08,-.04,.2,.26,.22,fig)
+ b.shape('globe',0,5.08,-.04,.2,.26,.22,fig)
  // Raised right arm holding the flame aloft.
  L([.26,4.76,-.02],[.46,5.32,-.18],.095,fig)
  L([.46,5.32,-.18],[.42,5.82,-.24],.082,fig)

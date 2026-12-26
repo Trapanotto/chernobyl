@@ -8,8 +8,8 @@ import {hotel,hotelExterior,square,plazaBlock} from './polissya.js'
 import {hospital,reception,hospitalExterior,hospitalBlock,inHospitalYard} from './hospital.js'
 import {cafe,riverPort,cafeExterior,cafeBlock,cafePier,inCafePier,onCafePierDeck} from './cafe.js'
 import {cinema,musicSchool,cinemaExterior,cinemaBlock,inCinemaArea} from './cinema.js'
-import {firehouse,firehouseExterior,firehouseBlock} from './firehouse.js'
-import {school,schoolExterior,schoolBlock} from './school.js'
+import {firehouse,firehouseExterior,firehouseBlock,inFireArea} from './firehouse.js'
+import {school,schoolExterior,schoolBlock,inSchoolArea} from './school.js'
 import {busStation,postOffice,departmentStore,commerceExterior} from './commerce.js'
 import {jupiter,council,avanhard,civicExterior} from './civic.js'
 import {layPavement} from './pavement.js'
@@ -135,6 +135,8 @@ export const nearestCity=p=>places.reduce((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)<Mat
 export function cityName(p){
  if(Math.hypot(p.x-boat.x,p.z-boat.z)<11.1)return 'Bootsschaukeln'
  if(Math.hypot(p.x-swing.x,p.z-swing.z)<13.4)return 'Karussell'
+ if(inFireArea(p.x,p.z))return 'Feuerwache СВПЧ-6'
+ if(inSchoolArea(p.x,p.z))return 'Mittelschule Nr. 3'
  const a=nearestCity(p)
  return Math.hypot(p.x-a.x,p.z-a.z)<110?a.name:'Prypjat · Stadtgebiet'
 }

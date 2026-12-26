@@ -312,11 +312,12 @@ async function start(){
   el.textContent=text;el.classList.add('show')
   clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>el.classList.remove('show'),1800)
  }
- /** In the town the day view of the accident era is the day of the evacuation. */
- const parting=()=>era===1&&day&&(indoors()||player.city)
+ /** In the town the day view of the accident era is the day of the evacuation (except the 26 Apr crisis meeting). */
+ const crisisRoom=()=>indoors()&&home().id===84141252&&player.floor===2
+ const parting=()=>era===1&&day&&(indoors()||player.city)&&!crisisRoom()
  function dateline(){
   $('#date').textContent=parting()?'27. APR 1986':dates[era][0]
-  $('#state').textContent=parting()?'Tag der Evakuierung':era===2&&(indoors()||player.city)?'Prypjat · 33 Jahre später':dates[era][1]
+  $('#state').textContent=parting()?'Tag der Evakuierung':crisisRoom()&&era===1?'Krisenstab · Stadtverwaltung':era===2&&(indoors()||player.city)?'Prypjat · 33 Jahre später':dates[era][1]
  }
  function change(n,resetLight=true){
   if(n!==era)closePassage()
@@ -409,7 +410,7 @@ async function start(){
   if(Array.isArray(room)){
     const b=named(featured[room[0]])
     const list=study(b,room[1]).rooms.filter(c=>c.k===room[2])
-    const c=view==='hotelzimmer'?list.find(q=>q.guest===14):view==='chemieraum'||view==='verkaufshalle'?list[1]:room[2]==='flat'?list[1]:list[0]
+    const c=view==='hotelzimmer'?list.find(q=>q.guest===14):view==='werkhalle'?list.find(q=>q.w>30)||list[0]:view==='chemieraum'||view==='verkaufshalle'?list[1]:room[2]==='flat'?list[1]:list[0]
     Object.assign(player,homeSpawn(b,room[1],c))
     if(c?.k==='pool'&&slug.startsWith('sprungturm'))Object.assign(player,{x:c.r-1.37,z:c.z-4.88,yaw:-1.84,pitch:-.09})
     if(c?.k==='pool'&&slug.startsWith('fensterfront'))Object.assign(player,{x:c.l+1.57,z:c.z+3.45,yaw:1.313,pitch:-.084})
@@ -418,6 +419,8 @@ async function start(){
     if(view==='restaurant')Object.assign(player,{x:c.x,z:c.b-1.24,yaw:-.07,pitch:-.097})
     if(view==='hotelflur')Object.assign(player,{x:c.l+1.35,z:c.z+1.14,yaw:1.486,pitch:-.019})
     if(view==='cafe')Object.assign(player,{x:c.x,z:c.b-.91,yaw:-.581,pitch:-.097})
+    if(view==='krisenstab')Object.assign(player,{x:c.r-1.5,z:c.z,yaw:-Math.PI/2,pitch:-.12})
+    if(view==='werkhalle')Object.assign(player,{x:c.x-2.0,z:c.z,yaw:Math.PI*.3,pitch:-.06})
     if(slug==='fernseher')Object.assign(player,{yaw:-2.045,pitch:-.4})
     else if(c?.k==='flat')Object.assign(player,{x:c.l+.72,z:c.t+.72,yaw:2.17,pitch:-.208})
   }else if(dest)Object.assign(player,dest)

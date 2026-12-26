@@ -60,7 +60,7 @@ export function ambulance(b,late=false){
  B(0,.78,0,4.9,1.02,1.88,cream)
  B(.24,1.56,0,4.42,.66,1.84,cream)
  B(.26,1.95,0,4.2,.16,1.68,cream)
- B(-2.12,1.46,0,.72,.68,1.76,glass,rot(0,-.34))
+ B(-2.12,1.46,0,.42,.64,1.76,glass,rot(0,0,-.34))
  // Characteristic red band around the waist.
  B(0,.96,0,4.93,.15,1.9,red)
  for(const k of [-1,1]){
