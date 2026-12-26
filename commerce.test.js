@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {busStation,postOffice,departmentStore,commerceViews,commerceExterior,inCommerceArea} from './src/commerce.js'
+import {busStation,postOffice,departmentStore,gastronom,pharmacy,olympia,commerceViews,commerceExterior,inCommerceArea} from './src/commerce.js'
 import {named,study,featured} from './src/town-plans.js'
 import {homeSpawn,homeBlocked,buildHome,crossFlight} from './src/homes.js'
 import {cityBlocked,nearbyHouse,places} from './src/prypjat.js'
@@ -75,4 +75,26 @@ test('Commerce exteriors are deterministic and fieldbook tab 12 has valid SVG',(
  assert.ok(files.length>=13)
  const svg=drawingFor(12)
  assert.ok(svg.startsWith('<svg')&&svg.includes('Busbahnhof')&&svg.includes('Postamt')&&svg.includes('Kaufhaus'))
+})
+
+test('Everyday landmarks (Gastronom, pharmacy, Cafe Olympia) keep valid interiors across eras',()=>{
+ assert.equal(featured[18],gastronom.id)
+ assert.equal(featured[19],pharmacy.id)
+ assert.equal(featured[20],olympia.id)
+ for(const id of [gastronom.id,pharmacy.id,olympia.id]){
+  const b=named(id)
+  for(let f=0;f<b.n;f++){
+   const m=study(b,f)
+   assert.equal(m.discarded,0,'discarded '+id+' f='+f)
+   const base=buildHome(b.key,f,0).barriers.obstacles
+   for(const era of [0,1,2]){
+    const {batch,barriers}=buildHome(b.key,f,era)
+    assert.deepEqual(barriers.obstacles,base)
+    for(const a of Object.values(batch.sets))assert.ok(a.every(Number.isFinite))
+    const p=homeSpawn(b,f,m.rooms[0])
+    assert.equal(recordAt(p,m),12)
+    assert.ok(!homeBlocked(barriers,p.x,p.z,[],p),'Blocked spawn '+id+' f='+f+' era '+era)
+   }
+  }
+ }
 })

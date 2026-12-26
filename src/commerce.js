@@ -14,6 +14,9 @@ export const postOffice={
 export const departmentStore={
  id:84141651,x:601.00,z:408.15,a:1.5620,w:45.35,d:28.20,h:4.6
 }
+export const gastronom={id:4122139}
+export const pharmacy={id:279251230}
+export const olympia={id:84141584}
 
 const fromLocal=(o,u,v)=>[o.x+cos(o.a)*u+sin(o.a)*v,o.z-sin(o.a)*u+cos(o.a)*v]
 const lookFrom=(o,u,v,tu,tv,pitch=.08)=>{

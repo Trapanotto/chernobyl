@@ -28,6 +28,36 @@ function poolPlan(c,f){
   <path d="${lanes}" stroke="#9fddd5" opacity=".6" stroke-width=".09"/>
   <path d="${rail}" stroke="#f5bd63" stroke-width=".18"/></g>`
 }
+function landmarkDetails(b,c,f){
+ const {k,w,d}=c
+ let svg=''
+ if(k==='cinema'&&b.id!==9198635){
+  svg=`<rect x="${-w*.36}" y="${-d*.36}" width="${w*.72}" height="${Math.min(.65,d*.06)}" fill="#f0ead6"/>`+
+   Array.from({length:6},(_,i)=>`<path d="M${-w*.34} ${-d*.14+i*d*.09}h${w*.28}m${w*.12} 0h${w*.28}" stroke="#cf9077" stroke-width=".22"/>`).join('')
+ }else if(k==='projection'){
+  svg=`<path d="M-2.8 ${-d*.36}l-.9 1.6h1.8ZM2.8 ${-d*.36}l-.9 1.6h1.8Z" fill="#ffd094"/>`
+ }else if(k==='rehearsal'){
+  svg=b.id===84141252?`<path d="M-4.6 -3.1h9.2v1.1h-9.2ZM-4.6 2.0h9.2v1.1h-9.2ZM-5.5 -2.2h1.1v4.4h-1.1Z" fill="#77b89c"/>`:
+   `<rect x="${-w*.35}" y="${d*.26}" width="${w*.7}" height="${d*.16}" fill="#d9ac72"/>`
+ }else if(k==='triage'||k==='surgery'){
+  const r=Math.min(w,d)*.16
+  svg=`<path d="M${-r} 0h${r*2}M0 ${-r}v${r*2}" stroke="#e36d60" stroke-width="${Math.max(.25,r*.45)}"/>`
+ }else if(k==='ward'){
+  svg=`<rect x="${-w*.38}" y="${-d*.32}" width="${Math.min(1.8,w*.26)}" height=".85" fill="#d9e3e0"/><rect x="${w*.38-Math.min(1.8,w*.26)}" y="${-d*.32}" width="${Math.min(1.8,w*.26)}" height=".85" fill="#d9e3e0"/>`
+ }else if(k==='gym'&&w>14&&d>14){
+  const cw=w*.74,ch=d*.72
+  svg=`<rect x="${-cw/2}" y="${-ch/2}" width="${cw}" height="${ch}" fill="none" stroke="#b2dacf" stroke-width=".18"/><path d="M0 ${-ch/2}v${ch}" stroke="#b2dacf" stroke-width=".16"/><circle r="${Math.min(cw,ch)*.14}" fill="none" stroke="#b2dacf" stroke-width=".16"/>`
+ }else if(b.id===84141514&&k==='work'){
+  svg=Array.from({length:4},(_,i)=>`<line x1="${-w*.36+i*w*.24}" y1="${-d*.34}" x2="${-w*.36+i*w*.24}" y2="${d*.38}" stroke="#e89a87" stroke-width=".2" stroke-dasharray=".8 .5"/>`).join('')
+ }else if(k==='post'){
+  svg=`<rect x="${-w*.36}" y="${-d*.32}" width="${w*.58}" height=".85" fill="#77b5d4"/>`+
+   Array.from({length:4},(_,i)=>`<rect x="${-w*.34+i*1.65}" y="${d*.26}" width=".95" height=".95" fill="#d9ac72"/>`).join('')
+ }else if(k==='shop'&&w>16){
+  const span=Math.min(12,w*.22)
+  svg=`<path d="M${-span*1.1} ${-d*.22}h${span*.7}M${span*.4} ${-d*.22}h${span*.7}M${-span*1.1} ${d*.22}h${span*.7}M${span*.4} ${d*.22}h${span*.7}" stroke="#9dd1cf" stroke-width=".75"/>`
+ }
+ return svg?`<g pointer-events="none" opacity=".55" transform="translate(${c.x} ${c.z})">${svg}</g>`:''
+}
 export function showHomes(root,p,travel,open,state){
  const b=state?.b||blocks[p.house]||(p.city&&nearbyHouse(p))||sorted[0]
  const old=root.querySelector('#houseSearch')
@@ -37,7 +67,7 @@ export function showHomes(root,p,travel,open,state){
  const current=p.house===b.key&&p.floor===f
  const rects=m.rooms.map(c=>{
     const size=Math.min(c.w*.38,c.d*.61,Math.max(1.13,m.E.w*.022))
-    return `<g class="lot kind-${c.k}" data-room-key="${c.i}"><rect x="${c.l}" y="${c.t}" width="${c.w}" height="${c.d}"/>${poolPlan(c,f)}${b.id===9198635?palaceDetails(c):''}<text x="${c.x}" y="${c.z+size*.31}" style="font-size:${size}px">${c.i+1}</text></g>`
+    return `<g class="lot kind-${c.k}" data-room-key="${c.i}"><rect x="${c.l}" y="${c.t}" width="${c.w}" height="${c.d}"/>${poolPlan(c,f)}${b.id===9198635?palaceDetails(c):landmarkDetails(b,c,f)}<text x="${c.x}" y="${c.z+size*.31}" style="font-size:${size}px">${c.i+1}</text></g>`
  }).join('')
  const doors=m.doors.map(e=>`<path d="M${e.x-(e.a?0:e.half)} ${e.z-(e.a?e.half:0)} ${e.a?'v':'h'}${2*e.half}" stroke="${e.free?'#74d7b8':'#ffbf69'}" stroke-width=".23"/>`).join('')
  const g=m.gate,t=m.stairs

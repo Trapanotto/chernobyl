@@ -12,19 +12,24 @@ export const chapters=[
   slug:'leitwarte',era:0,day:true
  },
  {
+  id:'pumpensaal',group:'Kraftwerk Block 4',title:'Pumpensaal +12,50 m (402/4)',eraLabel:'25. April 1986',
+  summary:'Hauptumwälzpumpen der Planstudie von Block 4 auf +12,50 m.',
+  slug:'pumpensaal',era:0,day:true
+ },
+ {
   id:'unfallnacht',group:'Kraftwerk Block 4',title:'Unfallnacht an Block 4',eraLabel:'26. April 1986 · Nacht',
   summary:'Nordseite der aufgerissenen Ruine mit Schutthalde, Glut und Rauchfahne.',
   slug:'unfallnacht',era:1,day:false
  },
  {
-  id:'notaufnahme',group:'Prypjat & Unfallfolgen',title:'Krankenhaus Nr. 126 in der Unfallnacht',eraLabel:'26. April 1986 · Nacht',
-  summary:'Vorfahrt mit Krankenwagen vor Empfang, Sanitärschleuse und Hauptbau (МСЧ-126).',
-  slug:'notaufnahme',era:1,day:false
- },
- {
   id:'zentrum',group:'Prypjat & Unfallfolgen',title:'Zentralplatz, Polissja & Energetik',eraLabel:'25. April 1986',
   summary:'Alltag vor Hotel Polissja und Kulturpalast Energetik mit direktem Eintritt.',
   slug:'zentrum',era:0,day:true
+ },
+ {
+  id:'gastronom',group:'Prypjat & Unfallfolgen',title:'Handelszentrum & Gastronom',eraLabel:'25. April 1986',
+  summary:'Supermarkt mit Kühltheken, Kassen und Einkaufswagen am Zentralplatz.',
+  slug:'gastronom',era:0,day:true
  },
  {
   id:'prypjat',group:'Prypjat & Unfallfolgen',title:'Freizeitpark vor dem 1. Mai',eraLabel:'25. April 1986',
@@ -37,17 +42,52 @@ export const chapters=[
   slug:'schwimmbad',era:0,day:true
  },
  {
-  id:'evakuierung',group:'Prypjat & Unfallfolgen',title:'Evakuierung der Stadt',eraLabel:'27. April 1986 · Tag',
+  id:'anleger',group:'Prypjat & Unfallfolgen',title:'Café Prypjat & Schiffsanleger',eraLabel:'25. April 1986',
+  summary:'Uferterrasse, 28 m langer Anleger über dem Fluss und Tragflächenboot.',
+  slug:'anleger',era:0,day:true
+ },
+ {
+  id:'prometej',group:'Prypjat & Unfallfolgen',title:'Kino Prometej & Statue',eraLabel:'25. April 1986',
+  summary:'Vorplatz mit Mosaikfries und der historischen Prometheus-Statue vor dem Kino.',
+  slug:'prometej',era:0,day:true
+ },
+ {
+  id:'konzertsaal',group:'Prypjat & Unfallfolgen',title:'Musikschule · Konzertsaal',eraLabel:'25. April 1986',
+  summary:'Vortragssaal mit Bühne und geöffnetem Konzertflügel an der Kurchatova-Straße.',
+  slug:'konzertsaal',era:0,day:true
+ },
+ {
+  id:'wachschicht',group:'Prypjat & Unfallfolgen',title:'Feuerwache СВПЧ-6 · Alarmnacht',eraLabel:'26. April 1986 · Nacht',
+  summary:'Schlauchturm, vier Tore und Löschfahrzeuge im Stil АЦ-40 bei Nachtalarm.',
+  slug:'wachschicht',era:1,day:false
+ },
+ {
+  id:'notaufnahme',group:'Prypjat & Unfallfolgen',title:'Krankenhaus Nr. 126 · Unfallnacht',eraLabel:'26. April 1986 · Nacht',
+  summary:'Vorfahrt mit Krankenwagen vor Empfang, Sanitärschleuse und Hauptbau (МСЧ-126).',
+  slug:'notaufnahme',era:1,day:false
+ },
+ {
+  id:'krisenstab',group:'Prypjat & Unfallfolgen',title:'Stadtverwaltung · Krisenstab',eraLabel:'26. April 1986',
+  summary:'Sitzungssaal im 2. OG mit U-Tisch, Kartenwand und Einsatzunterlagen.',
+  slug:'krisenstab',era:1,day:true
+ },
+ {
+  id:'evakuierung',group:'Prypjat & Unfallfolgen',title:'Evakuierung am 27. April 1986',eraLabel:'27. April 1986 · Tag',
   summary:'Buskolonnen und Gepäck auf den Straßen rund um den Zentralplatz.',
   slug:'evakuierung',era:1,day:true
  },
  {
-  id:'schutzhuelle',group:'33 Jahre später',title:'Neue Schutzhülle (NSC)',eraLabel:'2019',
+  id:'schutzhuelle',group:'33 Jahre später',title:'Neue Schutzhülle (NSC 2019)',eraLabel:'2019',
   summary:'Die 108 Meter hohe Bogenhalle über Block 4 mit dem neuen Schornstein.',
   slug:'schutzhuelle',era:2,day:true
  },
  {
-  id:'prypjat-2019',group:'33 Jahre später',title:'Überwachsenes Prypjat',eraLabel:'2019',
+  id:'stadion-2019',group:'33 Jahre später',title:'Überwachsenes Stadion Awanhard',eraLabel:'2019',
+  summary:'Wald auf dem ehemaligen Spielfeld vor der verwitterten Haupttribüne.',
+  slug:'stadion-2019',era:2,day:true
+ },
+ {
+  id:'prypjat-2019',group:'33 Jahre später',title:'Waldstadt Prypjat & Riesenrad',eraLabel:'2019',
   summary:'Wald in Straßen und Höfen rund um das verlassene Riesenrad.',
   slug:'prypjat-2019',era:2,day:true
  }

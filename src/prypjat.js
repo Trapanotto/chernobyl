@@ -514,8 +514,32 @@ export function* cityInParts(era){
   }
   for(let k of [-1,1]){
    B(50*k,.093,0,.13,.043,63,cream)
-   for(let j of [-1,1])B(50*k,1.25,3.69*j,.11,2.5,.11,cream)
+   for(let j of [-1,1]){
+    B(50*k,1.25,3.69*j,.11,2.5,.11,cream)
+    // Rear goal net support frame.
+    B(51.15*k,1.2,3.69*j,.06,2.4,.06,late?rusty:cream)
+    B(50.6*k,2.42,3.69*j,1.2,.06,.06,late?rusty:cream)
+    if(!late){
+     C(49.5*k,.75,31*j,.035,1.5,cream)
+     B(49.5*k+.18,1.38,31*j,.36,.24,.03,red)
+    }
+   }
    B(50*k,2.48,0,.12,.12,7.5,cream)
+   B(51.15*k,2.42,0,.06,.06,7.45,late?rusty:cream)
+  }
+  if(late){
+   const stadRng=rng(19862019),ca=cos(.072),sa=sin(.072)
+   let planted=0
+   for(let i=0;i<160&&planted<52;i++){
+    const u=(stadRng()-.5)*112,v=(stadRng()-.5)*58
+    if(Math.hypot(u+26,v+6)<8.5||v<-34)continue
+    const wx=-79+ca*u+sa*v,wz=-498-sa*u+ca*v
+    if(cityBlocked(null,wx,wz,era))continue
+    const p=stadRng(),kind=p<.36?'birch':p<.58?'young':p<.74?'pine':p<.88?'poplar':'shrub'
+    const h=kind==='shrub'?1.6+stadRng()*1.8:3.5+stadRng()*11.0
+    b.tree(kind,u,0,v,h,{seed:i*37+19,autumn:.25+.6*stadRng(),full:.75+.2*stadRng()})
+    planted++
+   }
   }
   B(0,.093,0,.114,.044,63,cream)
   for(let j of [-1,1])B(0,.093,j*31.5,100,.044,.133,cream)
@@ -523,9 +547,23 @@ export function* cityInParts(era){
   S(0,10.71,-42,21,3.46,82,undefined,.26)
  })
  b.group(1461,0,1951,rot(-.33),()=>{
-   B(0,.41,0,15,.82,1.46,concrete);B(0,1.5,0,14.4,2.34,.46,cream)
-   for(let j of [-1,1])S(0,1.63,j*.28,13.74,2.72,89,rot(j===1?0:PI),.24)
-   for(let x of [-7.8,7.8])B(x,2.44,0,.57,4.88,.82,cream)
+   // Modernist ПРИПЯТЬ 1970 city entrance stele (kept strictly within |u|<7.72, |v|<0.85).
+   B(0,.32,0,14.8,.64,1.38,concrete)
+   // Left tapered vertical concrete pylon with stylized atom/torch fins.
+   for(let t=0;t<4;t++){
+    const w=1.35-t*.2,h=1.82
+    B(-5.6,.64+t*h+h/2,0,w,h,1.15-t*.14,cream)
+   }
+   for(const a of [0,PI/3,-PI/3])B(-5.6,7.15,0,1.65,.12,.12,late?rusty:yellow,rot(0,a,.45))
+   // Horizontal white wing wall carrying ПРИПЯТЬ and 1970 on both faces.
+   B(.8,1.72,0,12.2,2.35,.52,cream)
+   for(const j of [-1,1]){
+    S(.4,2.02,j*.28,10.2,1.18,89,rot(j===1?0:PI),late?.14:.34)
+    for(const [k,sg] of [65,73,71,64].entries()){
+     S(j*(3.7+k*.58),1.05,j*.28,.48,.52,sg,rot(j===1?0:PI),late?.14:.36)
+    }
+    B(1.1,.68,j*.56,10.4,.14,.28,late?concrete:red)
+   }
  })
  // Benches, planters, pavement and street lighting at the civic square.
  b.group(78,0,-16,rot(.599),()=>{

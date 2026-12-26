@@ -3,8 +3,8 @@
 import {surface as s} from './geometry.js'
 import {poster} from './murals.js'
 import {PI,rot} from './math.js'
-import {busStation,postOffice,departmentStore} from './commerce.js'
-import {canteenTable,housePlant} from './furniture.js'
+import {busStation,postOffice,departmentStore,gastronom,pharmacy,olympia} from './commerce.js'
+import {canteenTable,diningChair,housePlant} from './furniture.js'
 const H=PI/2
 
 const steel=s(0xa2aaa8,2,.32,.74,.4),dark=s(0x232729,9,.56,.12,.32)
@@ -153,6 +153,98 @@ export function commerceRoom(spec,c,k){
    return true
   }
   return false
+ }
+
+ // Handelszentrum & Gastronom am Zentralplatz (4122139)
+ if(id===gastronom.id&&c.i===0){
+  // Keep |u - c.x| < 6.5 && |v - c.z| < 4.0 (central stair) and 3.6 m perimeter clear!
+  if(f===0){
+   S(c.x-14,2.6,c.t+.14,6.4,1.0,78,undefined,late?.12:.46)
+   S(c.x+14,2.6,c.t+.14,3.4,.65,93,undefined,late?.12:.48)
+   // Four refrigerated dairy/meat display cases.
+   for(const sx of [-14,14])for(const sz of [-7.5,7.5]){
+    const dx=c.x+sx,dz=c.z+sz
+    B(dx,.52,dz,8.0,1.04,1.18,late?rust:enamel)
+    B(dx,1.16,dz,7.8,.32,1.08,late?s(0x3a4042,3,.5,.1,.3):glass)
+    addObs(obstacles,dx,dz,8.2,1.35)
+   }
+   // Two checkout counters flanking central stair clear zone.
+   for(const sx of [-14,14]){
+    B(c.x+sx,.48,c.z,3.6,.96,.88,late?rust:teal)
+    addObs(obstacles,c.x+sx,c.z,3.8,1.05)
+   }
+   // Four wire supermarket shopping carts (тележки).
+   for(const sx of [-9.5,9.5])for(const sz of [-7.5,7.5]){
+    const cx=c.x+sx,cz=c.z+sz,cm=late?rust:steel
+    B(cx,.56,cz,.62,.42,.92,cm)
+    B(cx,.16,cz,.52,.06,.82,dark)
+    B(cx,.84,cz-.48,.62,.06,.06,late?dark:red)
+    for(const kx of [-.26,.26])for(const kz of [-.38,.38])C(cx+kx,.1,cz+kz,.06,.05,dark,rot(0,0,H))
+    addObs(obstacles,cx,cz,.9,1.2)
+   }
+   if(late)scatterPaper(b,c,R,34)
+  }else{
+   S(c.x,2.6,c.t+.14,6.4,1.0,79,undefined,late?.12:.46)
+   b.shape('sheet',c.l+.14,1.72,c.z,1.8,1.2,.001,poster('books'),rot(H))
+   for(const sx of [-14,14])for(const sz of [-7.5,7.5]){
+    B(c.x+sx,.75,c.z+sz,8.0,1.5,.92,late?rust:oak)
+    addObs(obstacles,c.x+sx,c.z+sz,8.2,1.1)
+   }
+   for(const sx of [-14,14]){
+    B(c.x+sx,.48,c.z,3.6,.96,.88,late?rust:enamel)
+    addObs(obstacles,c.x+sx,c.z,3.8,1.05)
+   }
+   if(late)scatterPaper(b,c,R,24)
+  }
+  return true
+ }
+
+ // Stadtapotheke (279251230)
+ if(id===pharmacy.id&&c.i===0){
+  // Keep |v - c.z| < 3.6 (stair) and 2.8 m perimeter walls clear!
+  if(f===0){
+   S(c.x,2.55,c.t+.14,4.2,.85,88,undefined,late?.12:.48)
+   // Green medical cross emblem on north wall.
+   const crossM=late?s(0x4c6858,4,.68,.06,.3):s(0x2f7d57,3,.42,.08,.35)
+   B(c.x+3.2,1.85,c.t+.16,.9,.28,.06,crossM)
+   B(c.x+3.2,1.85,c.t+.16,.28,.9,.06,crossM)
+   // Prescription counter & apothecary drawer cabinet.
+   B(c.x,.5,c.t+4.2,4.4,1.0,.85,late?rust:enamel)
+   B(c.x,1.18,c.t+4.2,4.3,.38,.78,late?s(0x3a4042,3,.5,.1,.3):glass)
+   addObs(obstacles,c.x,c.t+4.2,4.6,1.05)
+   B(c.x,.95,c.b-4.2,4.4,1.9,.75,late?rust:cream)
+   if(!late)for(let i=-3;i<=3;i++)C(c.x+i*.52,1.2,c.b-3.78,.06,.18,i%2?s(0x3f7b58,3,.2,.2,.3):s(0x9a6228,3,.2,.2,.3))
+   addObs(obstacles,c.x,c.b-4.2,4.6,.95)
+   b.shape('sheet',c.l+.14,1.68,c.z-2.2,1.2,1.5,.001,poster('hands'),rot(H))
+   b.shape('sheet',c.l+.14,1.68,c.z+2.2,1.2,1.5,.001,poster('eyes'),rot(H))
+  }else{
+   for(const dz of [c.t+4.2,c.b-4.2]){
+    B(c.x,.95,dz,4.4,1.9,.72,late?rust:steel)
+    addObs(obstacles,c.x,dz,4.6,.92)
+   }
+  }
+  if(late)scatterPaper(b,c,R,16)
+  return true
+ }
+
+ // Café Olympia (84141584)
+ if(id===olympia.id&&c.i===0){
+  // Keep |u - c.x| < 3.0 && |v - c.z| < 2.5 and 3.0 m perimeter clear!
+  B(c.x-9.0,.52,c.z,4.2,1.04,.85,late?rust:teal)
+  B(c.x-9.0,1.06,c.z,4.3,.05,.92,enamel)
+  addObs(obstacles,c.x-9.0,c.z,4.4,1.05)
+  S(c.x-9.0,2.45,c.t+.14,2.8,.55,114,undefined,late?.12:.48)
+  S(c.x,2.45,c.t+.14,2.8,.55,87,undefined,late?.12:.48)
+  S(c.x+8.5,2.45,c.t+.14,5.4,.62,131,undefined,late?.12:.42)
+  for(const tx of [c.x+6.0,c.x+11.0])for(const tz of [c.z-3.0,c.z+3.0]){
+   b.group(tx,0,tz,rot(),()=>{
+    canteenTable(b,1.2,.8,cream,late)
+    b.group(0,0,.62,rot(PI),()=>diningChair(b,oak,s(0x567a74,3,.5,.06,.3),late))
+   })
+   addObs(obstacles,tx,tz,1.35,1.35)
+  }
+  if(late)scatterPaper(b,c,R,20)
+  return true
  }
 
  return false

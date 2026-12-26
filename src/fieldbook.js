@@ -6,7 +6,7 @@ import {hospital,reception} from './hospital.js'
 import {cinema,musicSchool} from './cinema.js'
 import {firehouse} from './firehouse.js'
 import {school} from './school.js'
-import {busStation,postOffice,departmentStore} from './commerce.js'
+import {busStation,postOffice,departmentStore,gastronom,pharmacy,olympia} from './commerce.js'
 import {jupiter,council,avanhard} from './civic.js'
 import {grade,pool} from './azure.js'
 import {dimensions} from './survey.js'
@@ -97,9 +97,9 @@ const files=[
  },
  {
   title:'Busbahnhof, Postamt & Kaufhaus',tab:'Handel & Verkehr',
-  places:[['busbahnhof','Busbahnhof'],['wartehalle','Wartehalle'],['postamt','Postamt'],['schalterhalle','Schalterhalle'],['vermittlung','Vermittlung (АТС)'],['kaufhaus','Kaufhaus'],['verkaufshalle','Verkaufshalle']],
-  known:'Busbahnhof (OSM 84141949), Postamt mit Fernmeldezentrale an der vul. Serzhanta Lazareva 4 (OSM 84141435) und Kaufhaus „Uniwermag“ (OSM 84141651) folgen heutigen OpenStreetMap-Umrissen.',
-  model:'Bahnsteigdach, Wartebänke, Fahrpläne, Postschalter, Fernsprechzellen, АТС-Relaisgestelle im 1. OG, Verkaufstheken und Kassen sind rekonstruierte Modellergänzungen.',
+  places:[['busbahnhof','Busbahnhof'],['wartehalle','Wartehalle'],['postamt','Postamt'],['schalterhalle','Schalterhalle'],['vermittlung','Vermittlung (АТС)'],['kaufhaus','Kaufhaus'],['verkaufshalle','Verkaufshalle'],['gastronom','Gastronom'],['apotheke','Stadtapotheke'],['olympia','Café Olympia']],
+  known:'Busbahnhof (OSM 84141949), Postamt (OSM 84141435), Kaufhaus „Uniwermag“ (OSM 84141651), Handelszentrum & Gastronom am Zentralplatz (OSM 4122139), Stadtapotheke (OSM 279251230) und Café Olympia (OSM 84141584) folgen heutigen OpenStreetMap-Umrissen.',
+  model:'Bahnsteigdach, Wartebänke, Fahrpläne, Postschalter, Telefonzellen, АТС-Relaisräume, Kühltheken, Einkaufswagen, Apothekenschrank und Sportbuffet sind rekonstruierte Modellergänzungen.',
   links:[['Busbahnhof (OSM)','https://www.openstreetmap.org/way/84141949'],['Postamt (OSM)','https://www.openstreetmap.org/way/84141435'],['Kaufhaus (OSM)','https://www.openstreetmap.org/way/84141651']]
  },
  {
@@ -285,7 +285,7 @@ export function recordAt(player,plan){
  if(plan.b.id===hospital.id||plan.b.id===reception.id)return 7
  if(plan.b.id===cinema.id||plan.b.id===musicSchool.id)return 10
  if(plan.b.id===firehouse.id||plan.b.id===school.id)return 11
- if(plan.b.id===busStation.id||plan.b.id===postOffice.id||plan.b.id===departmentStore.id)return 12
+ if([busStation.id,postOffice.id,departmentStore.id,gastronom.id,pharmacy.id,olympia.id].includes(plan.b.id))return 12
  if(plan.b.id===jupiter.id||plan.b.id===council.id||plan.b.id===avanhard.id)return 13
  return 0
 }
