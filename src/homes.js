@@ -5,6 +5,8 @@ import {palaceExterior} from './palace-exterior.js'
 import {palaceRoom,monumentalStair,curtainWall} from './palace-rooms.js'
 import {hotelRoom,cotton} from './hotel-rooms.js'
 import {hotel,rooftop,square} from './polissya.js'
+import {hospital,reception,hospitalExterior} from './hospital.js'
+import {hospitalRoom} from './hospital-rooms.js'
 import {Batch,surface as s,lit,tint} from './geometry.js'
 import {sin,cos,PI,rot,rng,norm,clamp} from './math.js'
 import {blocks,segments,cityBlocked,life} from './prypjat.js'
@@ -142,8 +144,12 @@ function district(b,m,f,late){
     square(b,late,true)
     palaceExterior(b,late,m.b.id===palace.id)
   }
+  if(m.b.id===hospital.id||m.b.id===reception.id){
+    hospitalExterior(b,late)
+  }
   for(const other of blocks){
     if((m.b.id===hotel.id||m.b.id===palace.id)&&[205936235,776612520,palace.id].includes(other.id))continue
+    if((m.b.id===hospital.id||m.b.id===reception.id)&&(other.id===hospital.id||other.id===reception.id))continue
     if(other===m.b||other.type==='roof'||Math.hypot((other.l+other.r)/2-x,(other.t+other.b)/2-z)>640)continue
     const h=other.n*3.05+.55,far=Math.hypot((other.l+other.r)/2-x,(other.t+other.b)/2-z)>300
     segments(other.p,(l,t,r,u,L,A)=>{
@@ -167,6 +173,7 @@ export function buildHome(key,f,era){
  const m=study(blocks[key],f),{h,stairs:t,gate:g}=m
  const b=new Batch(),B=b.box.bind(b),S=b.sign.bind(b),C=b.cyl.bind(b),L=b.link.bind(b)
  const culture=m.b.id===palace.id,isHotel=m.b.id===hotel.id,onRoof=isHotel&&f===7
+ const isHospital=m.b.id===hospital.id,isReception=m.b.id===reception.id,clinic=isHospital||isReception
  const late=era===2,R=rng(m.b.id+f*8731),walls=m.walls.map(w=>w.line),obstacles=[],lamps=[],receivers=[]
  lamps.windows=[]
  lamps.sun=norm([-.91*cos(m.E.a)+.414*sin(m.E.a),.335,-.91*sin(m.E.a)-.414*cos(m.E.a)])
@@ -184,9 +191,9 @@ export function buildHome(key,f,era){
    const high=culture&&['court','dance'].includes(k)
    const Y=k==='pool'?10.56:full?m.b.n*h-.18:high?2*h-.18:h-.18
    const gym=culture&&k==='court'
-   const plaster=gym?s(0x9fbfc6,51,.42,.02):culture?late?s(0xc9c4b2,51,.6,.02):s(0xdad3bd,39,.742,.061,.245):domestic?s(finishes[(c.i+f+key)%5],29,.73,.04,.4):late?s(0xc6bfa9,51,.6,.02):paper
-   const paint=gym?plaster:culture?late?s(0x9fb0a4,51,.5,.02):s(0xb7c3b0,40,.55,.061,.28):domestic?plaster:s(colour,late?51:3,.5,.04,.34)
-   const floor=gym?s(0xb08a55,52,.36,.02):culture&&['stair','foyer','gallery','tickets','hall','aisle','plunge'].includes(k)?s(0xbfb7aa,40,.28,.07,.27):culture&&['dance','boxing','court'].includes(k)&&!late?rug:late&&domestic?s(0x8d7a62,26,.6,.05,.237):late&&k!=='pool'?s(0x77746a,23,.567,.09,.233):domestic||['gym','class','cinema'].includes(k)?rug:k==='pool'||k==='bath'?cold:['work','store'].includes(k)?stone:tile
+   const plaster=gym?s(0x9fbfc6,51,.42,.02):clinic?late?s(0xc3bfb0,51,.62,.02):s(0xdfded2,3,.64,.04,.22):culture?late?s(0xc9c4b2,51,.6,.02):s(0xdad3bd,39,.742,.061,.245):domestic?s(finishes[(c.i+f+key)%5],29,.73,.04,.4):late?s(0xc6bfa9,51,.6,.02):paper
+   const paint=gym?plaster:clinic?k==='surgery'||k==='sluice'||k==='bath'?s(late?0x7b928c:0x9fc2ba,31,.32,.06,.3):s(late?0x6d847d:0x7ea59d,late?51:3,.46,.06,.3):culture?late?s(0x9fb0a4,51,.5,.02):s(0xb7c3b0,40,.55,.061,.28):domestic?plaster:s(colour,late?51:3,.5,.04,.34)
+   const floor=gym?s(0xb08a55,52,.36,.02):clinic?late?s(0x7a7b73,23,.62,.08,.25):k==='surgery'||k==='sluice'||k==='bath'?s(0xaec2be,8,.32,.08,.24):s(0xb7beb6,8,.38,.06,.24):culture&&['stair','foyer','gallery','tickets','hall','aisle','plunge'].includes(k)?s(0xbfb7aa,40,.28,.07,.27):culture&&['dance','boxing','court'].includes(k)&&!late?rug:late&&domestic?s(0x8d7a62,26,.6,.05,.237):late&&k!=='pool'?s(0x77746a,23,.567,.09,.233):domestic||['gym','class','cinema'].includes(k)?rug:k==='pool'||k==='bath'?cold:['work','store'].includes(k)?stone:tile
    floors.set(c,{k,base,Y,domestic,plaster,paint,floor})
    const {l,r,t:top,b:bottom,x,z,w,d}=c
    function slab(y,mat,l,t,r,bottom){
@@ -345,7 +352,8 @@ export function buildHome(key,f,era){
    if(k==='pool'&&w.side!==2)continue
    if(culture&&curtainWall(spec,w,k,Y))continue
    const large=k==='pool'||k==='foyer'||k==='station'||k==='cafe'||k==='shop'
-   const window=!(culture&&(k==='court'||k==='stand'||k==='projection'||k==='props'||k==='stair'))&&!(isHotel&&(w.side%2||k==='host'||k==='linen'||f===6))&&w.outer&&W>1.73&&k!=='cinema'&&k!=='bath'&&k!=='store'&&k!=='hall'&&(w!==g||f>0)
+   const isLinkDoor=(isReception&&f===0&&k==='triage'&&w.side===0)||(isHospital&&f===0&&k==='hall'&&w.side===0)
+   const window=!isLinkDoor&&!(culture&&(k==='court'||k==='stand'||k==='projection'||k==='props'||k==='stair'))&&!(isHotel&&(w.side%2||k==='host'||k==='linen'||f===6))&&w.outer&&W>1.73&&k!=='cinema'&&k!=='bath'&&k!=='store'&&k!=='hall'&&(w!==g||f>0)
    if(window)lamps.windows.push({room:c,pos:[w.x,base+Y*.57,w.z,Math.min(11,3.7+W*.58)]})
    b.group(w.x,base,w.z,rot(a),()=>{
     const band=k==='pool'?3.28:domestic?.097:1.173
@@ -441,6 +449,7 @@ export function buildHome(key,f,era){
    const {k,Y,base}=floors.get(c)
    if(onRoof)continue
    if(culture&&palaceRoom(spec,c,k,Y))continue
+   if(clinic&&hospitalRoom(spec,c,k))continue
    if(k==='cinema')lamps.stage=[c.x,base,c.t+4.11,c.w*.345]
    if(k==='pool')bathhouse(spec,c,Y,base)
    else if(k==='learner')learnerPool(spec,c)

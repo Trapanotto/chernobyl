@@ -6,7 +6,7 @@ import {homeSpawn} from './homes.js'
 const sorted=[...featured.map(named),...houses.filter(b=>!featured.includes(b.id)).sort((a,b)=>a.title.localeCompare(b.title,'de'))]
 const escapeText=t=>t.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const numbers=b=>String(b.key+1).padStart(3,'0')
-const label=(m,c,f)=>c.guest?roomNames[c.k]+' '+(100*f+c.guest):c.unit?'Whg. '+(f*Math.max(...m.rooms.map(q=>q.unit))+c.unit)+' · '+roomNames[c.k]:
+const label=(m,c,f)=>c.guest?roomNames[c.k]+' '+(100*f+c.guest):c.ward?roomNames[c.k]+' '+(100*f+c.ward):c.unit?'Whg. '+(f*Math.max(...m.rooms.map(q=>q.unit))+c.unit)+' · '+roomNames[c.k]:
  f&&['pool','cinema'].includes(c.k)?'Galerie · '+roomNames[c.k]:roomNames[roomType(m,c,f)]
 function palaceDetails(c){
  const drawing={

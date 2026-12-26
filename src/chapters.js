@@ -1,0 +1,97 @@
+// Curated starting points across the plant, Prypjat and the three eras, plus
+// one-time discovery hints so visitors find comparisons, sources and interactions.
+export const chapters=[
+ {
+  id:'galerie',group:'Kraftwerk Block 4',title:'Reaktorhalle vor dem Unfall',eraLabel:'25. April 1986',
+  summary:'Blick von der Besuchergalerie über den runden Reaktordeckel, Halle und Kran.',
+  slug:'',era:0,day:true
+ },
+ {
+  id:'leitwarte',group:'Kraftwerk Block 4',title:'Leitwarte 4 & Goldener Korridor',eraLabel:'25. April 1986',
+  summary:'Auf +10,00 m vor der gebogenen Instrumentenwand mit Übergang in den Korridor.',
+  slug:'leitwarte',era:0,day:true
+ },
+ {
+  id:'unfallnacht',group:'Kraftwerk Block 4',title:'Unfallnacht an Block 4',eraLabel:'26. April 1986 · Nacht',
+  summary:'Nordseite der aufgerissenen Ruine mit Schutthalde, Glut und Rauchfahne.',
+  slug:'unfallnacht',era:1,day:false
+ },
+ {
+  id:'notaufnahme',group:'Prypjat & Unfallfolgen',title:'Krankenhaus Nr. 126 in der Unfallnacht',eraLabel:'26. April 1986 · Nacht',
+  summary:'Vorfahrt mit Krankenwagen vor Empfang, Sanitärschleuse und Hauptbau (МСЧ-126).',
+  slug:'notaufnahme',era:1,day:false
+ },
+ {
+  id:'zentrum',group:'Prypjat & Unfallfolgen',title:'Zentralplatz, Polissja & Energetik',eraLabel:'25. April 1986',
+  summary:'Alltag vor Hotel Polissja und Kulturpalast Energetik mit direktem Eintritt.',
+  slug:'zentrum',era:0,day:true
+ },
+ {
+  id:'prypjat',group:'Prypjat & Unfallfolgen',title:'Freizeitpark vor dem 1. Mai',eraLabel:'25. April 1986',
+  summary:'Riesenrad, Karussell und Autoscooter; mit E in Gondel oder Wagen Platz nehmen.',
+  slug:'prypjat',era:0,day:true
+ },
+ {
+  id:'schwimmbad',group:'Prypjat & Unfallfolgen',title:'Schwimmhalle Lasurnyj',eraLabel:'25. April 1986',
+  summary:'25-Meter-Becken mit Sprungturm, Galerie und Lehrbecken am Ufer.',
+  slug:'schwimmbad',era:0,day:true
+ },
+ {
+  id:'evakuierung',group:'Prypjat & Unfallfolgen',title:'Evakuierung der Stadt',eraLabel:'27. April 1986 · Tag',
+  summary:'Buskolonnen und Gepäck auf den Straßen rund um den Zentralplatz.',
+  slug:'evakuierung',era:1,day:true
+ },
+ {
+  id:'schutzhuelle',group:'33 Jahre später',title:'Neue Schutzhülle (NSC)',eraLabel:'2019',
+  summary:'Die 108 Meter hohe Bogenhalle über Block 4 mit dem neuen Schornstein.',
+  slug:'schutzhuelle',era:2,day:true
+ },
+ {
+  id:'prypjat-2019',group:'33 Jahre später',title:'Überwachsenes Prypjat',eraLabel:'2019',
+  summary:'Wald in Straßen und Höfen rund um das verlassene Riesenrad.',
+  slug:'prypjat-2019',era:2,day:true
+ }
+]
+
+const groups=['Kraftwerk Block 4','Prypjat & Unfallfolgen','33 Jahre später']
+
+export function chapterMenu(dialog,onSelect,onTour){
+ const show=(activeId='')=>{
+  dialog.innerHTML=`<div class="title"><b>TSCHERNOBYL &nbsp; / &nbsp; STATIONEN &amp; ZEITSTÄNDE</b><button id="closeChapters" aria-label="Schließen">×</button></div>
+   <div class="chapterBody">${groups.map(group=>{
+    const items=chapters.filter(c=>c.group===group)
+    return `<section class="chapterGroup"><h3>${group}</h3><div class="chapterGrid">${items.map(c=>
+     `<button data-chapter="${c.id}" aria-current="${c.id===activeId}"><span>${c.eraLabel}</span><strong>${c.title}</strong><small>${c.summary}</small></button>`
+    ).join('')}</div></section>`
+   }).join('')}</div>
+   <footer>
+    <span class="chapterTip">Überall: <kbd>X</kbd> Zeitvergleich &nbsp;·&nbsp; <kbd>Q</kbd> Quellen &nbsp;·&nbsp; <kbd>M</kbd> Karte</span>
+    <button id="startTour">Fototour öffnen <kbd>X</kbd></button>
+   </footer>`
+  if(!dialog.open)dialog.showModal()
+  dialog.querySelector('#closeChapters').onclick=()=>dialog.close()
+  dialog.querySelector('#startTour').onclick=()=>{dialog.close();onTour()}
+  for(const btn of dialog.querySelectorAll('[data-chapter]')){
+   btn.onclick=()=>{
+    const chapter=chapters.find(c=>c.id===btn.dataset.chapter)
+    dialog.close()
+    if(chapter)onSelect(chapter)
+   }
+  }
+ }
+ return show
+}
+
+/** Shows each contextual tip at most once per session so the view stays calm. */
+export function createHints(show){
+ const seen=new Set()
+ return {
+  hint(key,text){
+   if(seen.has(key))return false
+   seen.add(key)
+   show(text)
+   return true
+  },
+  has:key=>seen.has(key)
+ }
+}

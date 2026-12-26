@@ -4,10 +4,11 @@
 import {PI,sin,cos,rot} from './math.js'
 import {Batch,surface as s} from './geometry.js'
 import {controlY,datum,crossings} from './levels.js'
-import {study,roomAt} from './town-plans.js'
+import {study,roomAt,named as studyById} from './town-plans.js'
 import {hotel} from './polissya.js'
 import {fronts,cityGround} from './prypjat.js'
 import {palace} from './energetik.js'
+import {hospital,reception} from './hospital.js'
 import {levels,roomAt as cellAt} from './blueprints.js'
 export const DEPTH=.9 // of the reveal between both door faces
 const H=PI/2
@@ -31,6 +32,14 @@ export function passageFor(action,p,near,era=0){
   const c=cellAt({plan:9,x:-19.5,z:-3.55}),h=5
   const plans={x:-18.21,z:-3.55,y:0,a:-H,front:.16,w:2.1,h:2.3,area:{...route,plan:9},box:[[c.l,0,c.t],[c.r,h,c.b]]}
   return action==='toPlans'?{from:hall,to:plans,paint}:{from:plans,to:hall,paint}
+ }
+ if(action==='toHospitalMain'||action==='toHospitalReception'){
+  const recB=study(near?.id===reception.id?near:studyById(reception.id),0)
+  const mainB=study(near?.id===hospital.id?near:studyById(hospital.id),0)
+  const rc=recB.rooms.find(r=>r.k==='triage'),mc=mainB.rooms.find(r=>r.k==='hall')
+  const rec={x:0,z:-reception.d/2,y:0,a:0,front:.16,w:1.7,h:2.2,area:{...route,house:recB.b.key,floor:0},box:[[rc.l,0,rc.t],[rc.r,recB.h,rc.b]]}
+  const mainDoor={x:.65,z:hospital.slabLeft,y:0,a:0,front:.16,w:1.7,h:2.2,area:{...route,house:mainB.b.key,floor:0},box:[[mc.l,0,mc.t],[mc.r,mainB.h,mc.b]]}
+  return action==='toHospitalMain'?{from:rec,to:mainDoor,paint}:{from:mainDoor,to:rec,paint}
  }
  if(action==='house'||action==='street'){
   const b=near,m=study(b,0),g=m.gate,e=b.entry,own=b.id===hotel.id||b.id===palace.id

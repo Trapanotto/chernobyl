@@ -4,6 +4,8 @@ import {touchControls} from './touch.js'
 import {parkViews,seatAt,inPark} from './park.js'
 import {palace,outsideViews,toPalace} from './energetik.js'
 import {hotel,postcard,fromHotel} from './polissya.js'
+import {hospitalViews,inHospitalYard} from './hospital.js'
+import {chapters,chapterMenu,createHints} from './chapters.js'
 import {fieldbook,recordAt} from './fieldbook.js'
 import {createComparison} from './comparison.js'
 import {buildHome,homeSpawn,homeLeaves,homeAction,crossFlight,receiverInView} from './homes.js'
@@ -24,7 +26,7 @@ import {buildWorld,doorLeaves,doors} from './world.js'
 import {Soundscape} from './audio.js'
 import {blocked,advance,spawn,camera,nearest,locationName,atDoor,height} from './walk.js'
 import {buildSite} from './site.js'
-import {transfer} from './levels.js'
+import {controlY,transfer} from './levels.js'
 import {drawLevels} from './directory.js'
 import {stops} from './survey.js'
 import {drawPlan} from './map.js'
@@ -37,12 +39,12 @@ const canvas=$('#view'),hud=$('#hud'),guide=$('#guide'),loading=$('#loading')
 const dates=[['25. APR 1986','Vor dem Unfall'],['26. APR 1986','Nach dem Unfall'],['2019','Neue Schutzhülle']]
 
 // Rooms with an address of their own: building, storey, kind of room.
-const homes={schwimmbad:[0,0,'pool'],sprungturm:[0,0,'pool'],fensterfront:[0,0,'pool'],badegalerie:[0,1,'pool'],lehrbecken:[0,0,'learner'],turnhalle:[0,0,'gym'],duschen:[0,0,'showers'],energetik:[1,0,'cinema'],palastfoyer:[1,0,'foyer'],kasse:[1,0,'tickets'],tanzsaal:[1,1,'dance'],sporthalle:[1,1,'court'],tribuene:[1,2,'stand'],kleinbecken:[1,0,'plunge'],boxen:[1,0,'boxing'],bibliothek:[1,0,'reading'],polissja:[2,0,'foyer'],hotelzimmer:[2,4,'hotel'],hotelflur:[2,4,'stair'],dachterrasse:[2,7,'stair'],restaurant:[2,0,'cafe'],wohnung:[3,3,'flat'],fernseher:[3,3,'flat'],kino:[4,0,'cinema'],cafe:[5,0,'cafe'],klinik:[6,1,'ward'],schule:[7,1,'class']}
+const homes={schwimmbad:[0,0,'pool'],sprungturm:[0,0,'pool'],fensterfront:[0,0,'pool'],badegalerie:[0,1,'pool'],lehrbecken:[0,0,'learner'],turnhalle:[0,0,'gym'],duschen:[0,0,'showers'],energetik:[1,0,'cinema'],palastfoyer:[1,0,'foyer'],kasse:[1,0,'tickets'],tanzsaal:[1,1,'dance'],sporthalle:[1,1,'court'],tribuene:[1,2,'stand'],kleinbecken:[1,0,'plunge'],boxen:[1,0,'boxing'],bibliothek:[1,0,'reading'],polissja:[2,0,'foyer'],hotelzimmer:[2,4,'hotel'],hotelflur:[2,4,'stair'],dachterrasse:[2,7,'stair'],restaurant:[2,0,'cafe'],wohnung:[3,3,'flat'],fernseher:[3,3,'flat'],kino:[4,0,'cinema'],cafe:[5,0,'cafe'],klinik:[6,1,'ward'],station:[6,1,'ward'],klinikfoyer:[6,0,'foyer'],behandlung:[6,0,'surgery'],roentgen:[6,0,'xray'],empfang:[12,0,'triage'],schleuse:[12,0,'sluice'],schule:[7,1,'class']}
 /** The kind of area the address leads to, so its shader can be prepared first. */
 function openingArea(slug=location.hash.slice(1).replace(/-2019$/,'')){
- if(!slug||slug==='pumpensaal')return [false,+!!slug]
+ if(!slug||slug==='pumpensaal'||slug==='leitwarte'||slug==='unfallnacht'||slug==='ruine'||slug==='schutzhuelle')return [false,+!!slug&&slug==='pumpensaal']
  if(Object.hasOwn(homes,slug))return [false,3]
- const town=Object.hasOwn(parkViews,slug)||Object.hasOwn(outsideViews,slug)||/^(hotelplatz|kolonnade|zentrum|busbahnhof|stadion)$/.test(slug)
+ const town=Object.hasOwn(parkViews,slug)||Object.hasOwn(outsideViews,slug)||Object.hasOwn(hospitalViews,slug)||/^(hotelplatz|kolonnade|zentrum|busbahnhof|stadion|evakuierung)$/.test(slug)
  return town?[true,2]:[false,0]
 }
 async function start(){
@@ -114,20 +116,38 @@ async function start(){
    return renderer.world(()=>indoors()?buildHome(player.house,player.floor,n):player.city?town(n):player.site?buildSite(n):player.plan!=null?buildBlock(player.plan,n):buildWorld(n),player.city&&!indoors()?n===2:null,scene()+'/'+n)
  }
  const zone=()=>onTerrace()?2:indoors()?3:player.plan!=null?1:player.city?2:0
- const dialog=$('#compare'),archive=$('#archive')
+ const dialog=$('#compare'),archive=$('#archive'),chaptersDialog=$('#chapters')
+ const hints=createHints(text=>note(text))
  const showRecord=fieldbook(archive,id=>{
-   const at=id==='fensterfront'?2:era,slug=id+(at===2?'-2019':'')
+   const at=id==='fensterfront'?2:id==='notaufnahme'?1:era,slug=id+(at===2?'-2019':'')
    arrival(slug)
    if(era!==at)change(at)
+   if(id==='notaufnahme'){day=false;dateline()}
    try{history.replaceState(null,'','#'+slug)}catch{}
  })
+ const showChapters=chapterMenu(chaptersDialog,chapter=>{
+   arrival(chapter.slug)
+   if(chapter.era!==era)change(chapter.era)
+   day=chapter.day;dateline()
+   try{history.replaceState(null,'',chapter.slug?'#'+chapter.slug:'#galerie')}catch{}
+ },compare)
+ function openChapters(){
+   if(chaptersDialog.open)return chaptersDialog.close()
+   panel.hidden=guide.hidden=map.hidden=true
+   if(playing())leave()
+   keys.clear()
+   const slug=location.hash.slice(1)
+   const active=chapters.find(c=>c.slug===slug||(!slug&&c.id==='galerie'))?.id||''
+   showChapters(active)
+ }
+ $('#openChapters').onclick=openChapters
  function notes(){
    if(archive.open)return archive.close()
    panel.hidden=guide.hidden=map.hidden=true
    if(playing())leave()
    keys.clear()
    const [u,v]=toPalace(player.x,player.z)
-   showRecord(indoors()?recordAt(player,barriers.plan):player.city&&inPark(player.x,player.z)?6:player.city&&u> -32&&u<46&&v>24&&v<100?3:player.city&&Math.hypot(player.x-hotel.x,player.z-hotel.z)<130?5:0)
+   showRecord(indoors()?recordAt(player,barriers.plan):player.city&&inPark(player.x,player.z)?6:player.city&&inHospitalYard(player.x,player.z)?7:player.city&&u> -32&&u<46&&v>24&&v<100?3:player.city&&Math.hypot(player.x-hotel.x,player.z-hotel.z)<130?5:0)
  }
  $('#openNotes').onclick=notes
  function photograph(left,right){
@@ -236,6 +256,9 @@ async function start(){
        if(!player.floor&&Math.abs(player.x+10.78)<3.37&&player.z< -1.68&&player.z> -4.16&&Math.cos(player.yaw)>.46)return 'reception'
        if(player.floor>0&&player.floor<6&&Math.abs(player.x+15.99)<2.47&&player.z<-.33&&player.z> -1.79&&Math.cos(player.yaw)>.54)return 'hotelLift'
      }
+     if(home().id===783440881&&!player.floor&&Math.abs(player.x)<1.6&&player.z<-1.1&&Math.cos(player.yaw)>.25)return 'toHospitalMain'
+     if(home().id===776890387&&!player.floor&&Math.abs(player.x-.65)<1.6&&player.z<-4.2&&Math.cos(player.yaw)>.25)return 'toHospitalReception'
+     if((home().id===783440881&&!player.floor&&Math.hypot(player.x-3.55,player.z+1.25)<2.4)||(home().id===776890387&&!player.floor&&Math.hypot(player.x-34.9,player.z+3.8)<2.4))return 'hospitalHistory'
      const action=homeAction(player)
      if(action)return action
      if(home().kind==='pool'&&!player.floor){
@@ -366,10 +389,10 @@ async function start(){
   const landmark={zentrum:0,'zentrum-2019':0,busbahnhof:10,stadion:5}
   const view=slug.replace(/-2019$/,'')
   zoom=view==='hotelplatz'?1.8:view==='kulturpalast'?1.59:1
-  const dest=Object.hasOwn(parkViews,view)?parkViews[view]:Object.hasOwn(outsideViews,view)?outsideViews[view]:view==='hotelplatz'?postcard(-.73,87.47,.004,.125):view==='kolonnade'?postcard(-10,68,.187,.082):
-    Object.hasOwn(landmark,slug)?places[landmark[slug]]:null
+  const dest=Object.hasOwn(parkViews,view)?parkViews[view]:Object.hasOwn(outsideViews,view)?outsideViews[view]:Object.hasOwn(hospitalViews,view)?hospitalViews[view]:view==='hotelplatz'?postcard(-.73,87.47,.004,.125):view==='kolonnade'?postcard(-10,68,.187,.082):
+    Object.hasOwn(landmark,slug)?places[landmark[slug]]:view==='evakuierung'?places[0]:null
   player=spawn()
-  const room=homes[slug.replace(/-2019$/,'')]
+  const room=homes[view]
   if(Array.isArray(room)){
     const b=named(featured[room[0]])
     const list=study(b,room[1]).rooms.filter(c=>c.k===room[2])
@@ -385,13 +408,21 @@ async function start(){
     if(slug==='fernseher')Object.assign(player,{yaw:-2.045,pitch:-.4})
     else if(c?.k==='flat')Object.assign(player,{x:c.l+.72,z:c.t+.72,yaw:2.17,pitch:-.208})
   }else if(dest)Object.assign(player,dest)
+  else if(view==='leitwarte')Object.assign(player,{x:7.2,z:38,y:controlY,yaw:Math.PI/2,pitch:-.04})
+  else if(view==='unfallnacht'||view==='ruine'||view==='schutzhuelle'){
+   const p=stops[1]
+   Object.assign(player,{site:true,x:p.x,z:p.z,yaw:Math.atan2(p.tx-p.x,p.z-p.tz),pitch:p.pitch})
+  }
   else if(slug==='pumpensaal'){
    const deck=levels.findIndex(f=>f.h===12.5)
    Object.assign(player,visit(deck,levels[deck].cells.find(c=>c.id==='402/4').idx))
   }
   keys.clear()
   map.hidden=guide.hidden=panel.hidden=true
-  change(slug.endsWith('-2019')?2:0)
+  const nextEra=slug.endsWith('-2019')||view==='schutzhuelle'?2:(view==='unfallnacht'||view==='ruine'||view==='notaufnahme'||view==='evakuierung')?1:0
+  change(nextEra)
+  if(view==='evakuierung'){day=true;dateline()}
+  if(view==='unfallnacht'||view==='ruine'||view==='notaufnahme'){day=false;dateline()}
   if(slug==='gebaeude')showAtlas('homes')
   if(slug==='block-4')showAtlas('block')
   if(slug==='stadtplan')showAtlas('city')
@@ -421,7 +452,7 @@ async function start(){
    try{await canvas.requestPointerLock({unadjustedMovement:true})}
    catch{try{await canvas.requestPointerLock()}catch{note('Erneut klicken, um die Maus zu aktivieren')}}
  }
- const actions={closeGate:'Tür schließen',openGate:'Tür öffnen',stand:'Aussteigen',gondola:'In die Gondel setzen',dodgem:'Am Lenkrad Platz nehmen',program:'Kasse · Räume und Geschichte',reception:'Rezeption · Zimmer und Geschichte',hotelLift:'Aufzug · Etage wählen',poolHistory:'Lasurnyj · Historische Angaben',tvOff:'Fernseher ausschalten',tvOn:'Fernseher einschalten',deadTV:'Fernseher · kein Strom',street:'Tür nach draußen öffnen',storeys:'Etage wählen',house:'Tür öffnen',toPlans:'Block 4 · Zum Transportgang',toHall:'Zur Reaktorhalle',archive:'Aufzug · Planebene wählen',works:'Zum Kraftwerk',town:'Nach Prypjat',main:'Zum Goldenen Korridor',forecourt:'Zum Vorplatz',gate:'Eingang · Block 3',outside:'Zum Gelände',machines:'Zur Maschinenhalle',turbine:'Zum Goldenen Korridor',lift:'Aufzug · Etage wählen'}
+ const actions={closeGate:'Tür schließen',openGate:'Tür öffnen',stand:'Aussteigen',gondola:'In die Gondel setzen',dodgem:'Am Lenkrad Platz nehmen',program:'Kasse · Räume und Geschichte',reception:'Rezeption · Zimmer und Geschichte',hotelLift:'Aufzug · Etage wählen',poolHistory:'Lasurnyj · Historische Angaben',hospitalHistory:'МСЧ-126 · Quellen und Räume',toHospitalMain:'Zum Hauptbau · Poliklinik & Stationen',toHospitalReception:'Zur Notaufnahme · Empfang',tvOff:'Fernseher ausschalten',tvOn:'Fernseher einschalten',deadTV:'Fernseher · kein Strom',street:'Tür nach draußen öffnen',storeys:'Etage wählen',house:'Tür öffnen',toPlans:'Block 4 · Zum Transportgang',toHall:'Zur Reaktorhalle',archive:'Aufzug · Planebene wählen',works:'Zum Kraftwerk',town:'Nach Prypjat',main:'Zum Goldenen Korridor',forecourt:'Zum Vorplatz',gate:'Eingang · Block 3',outside:'Zum Gelände',machines:'Zur Maschinenhalle',turbine:'Zum Goldenen Korridor',lift:'Aufzug · Etage wählen'}
  function stand(){
    const {oldYaw,oldPitch}=player.seated
    Object.assign(player,{yaw:oldYaw,pitch:oldPitch,seated:null})
@@ -451,7 +482,7 @@ async function start(){
      if(action==='reception')return notes()
      return showAtlas('homes')
    }
-   if(action==='poolHistory'||action==='program')return notes()
+   if(action==='poolHistory'||action==='program'||action==='hospitalHistory')return notes()
    if(action==='deadTV')return note('Das Gerät hat keinen Strom.')
    if(action==='tvOn'||action==='tvOff'){
      const set=receiverInView(player,barriers.receivers)
@@ -502,6 +533,10 @@ async function start(){
   player.pitch=clamp(player.pitch-my*.002,-1.5,1.5)
  })
  document.addEventListener('keydown',e=>{
+  if(chaptersDialog.open){
+    if(e.code==='Digit0'&&!e.repeat)chaptersDialog.close()
+    return
+  }
   if(archive.open){
     if(e.code==='KeyQ'&&!e.repeat)archive.close()
     return
@@ -519,6 +554,7 @@ async function start(){
     return
   }
   if(e.altKey||e.ctrlKey||e.metaKey||e.repeat)return
+  if(e.code==='Digit0'){e.preventDefault();openChapters();return}
   if(e.code==='KeyQ'){e.preventDefault();notes();return}
   if(e.code==='KeyX'){e.preventDefault();compare();return}
   if(e.code==='KeyI'){optics();return}
@@ -586,7 +622,7 @@ async function start(){
  const lab=new URLSearchParams(location.search).has('lab')?globalThis.lab={renderer,sound,duty:()=>duty,folk:()=>inhabitants(),look,arrival,jump,change,player:()=>player,view:null,step:0,walk:null,times:[]}:null
  let lastMapFrame=-Infinity
  function tick(now){
-  if(dialog.open||archive.open){last=now;requestAnimationFrame(tick);return}
+  if(dialog.open||archive.open||chaptersDialog.open){last=now;requestAnimationFrame(tick);return}
   // No active controls behind a modal. Only refresh the obscured view at 8 Hz.
   if((!map.hidden||!guide.hidden)&&now-lastMapFrame<125){requestAnimationFrame(tick);return}
   lastMapFrame=now
@@ -620,7 +656,12 @@ async function start(){
     $('#location').textContent=lastLocation=name
     $('#sector').textContent=sector
     status()
+    if(!lab&&loading.hidden){
+     if(player.city&&inPark(player.x,player.z))hints.hint('ride-tip','Am Einstieg oder Wagen mit E Platz nehmen · X vergleicht 1986 und 2019')
+     else if(/Lasurnyj|Energetik|Polissja|Café Prypjat|Krankenhaus Nr\. 126/.test(name))hints.hint('landmark','Q Quellen & Modellmaße · X Zeitvergleich')
+    }
   }
+  if(!lab&&loading.hidden&&era===1&&!day&&(player.city||indoors()))hints.hint('evac-tip','26. April 1986 · Taste L zeigt die Evakuierung am 27. April')
   const action=interaction(),i=player.site?-1:nearest(player)
   const d=activeDoors[i]
   const facing=i>=0&&((d.x-player.x)*dir[0]+(d.z-player.z)*dir[2])>-.1
@@ -652,5 +693,6 @@ async function start(){
  tick(performance.now())
  progress.set('frame',1)
  hud.hidden=false;loading.classList.add('done');setTimeout(()=>{loading.hidden=true},450)
+ if(!lab&&!location.hash)setTimeout(()=>hints.hint('welcome','0 Stationen · X Zeitvergleich · H Steuerung'),700)
 }
 start().catch(e=>{console.error(e);loading.className='error';loading.textContent=e.message||'Fehler beim Laden von WebGL2.'})

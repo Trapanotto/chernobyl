@@ -1,0 +1,130 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {hospital,reception,hospitalBlock,hospitalViews,hospitalExterior,ambulances,inHospitalYard} from './src/hospital.js'
+import {named,study,roomAt,featured} from './src/town-plans.js'
+import {homeSpawn,homeBlocked,buildHome,crossFlight} from './src/homes.js'
+import {cityBlocked,nearbyHouse,places} from './src/prypjat.js'
+import {passageFor,carry,inDoorway,place} from './src/passages.js'
+import {recordAt} from './src/fieldbook.js'
+import {Batch} from './src/geometry.js'
+
+const mainB=named(hospital.id)
+const recB=named(reception.id)
+
+test('Hospital No. 126 keeps original building heights and featured indices intact',()=>{
+ assert.equal(mainB.n,5)
+ assert.equal(recB.n,1)
+ assert.equal(featured[6],hospital.id)
+ assert.equal(featured[12],reception.id)
+ assert.equal(nearbyHouse(mainB.entry.out),mainB)
+ assert.equal(nearbyHouse(recB.entry.out),recB)
+ assert.ok(inHospitalYard(660,-78))
+})
+
+test('Forecourt approaches and views stay clear while ambulances block only in 1986',()=>{
+ for(const era of [0,1,2]){
+  assert.ok(!cityBlocked(null,mainB.entry.out.x,mainB.entry.out.z,era))
+  assert.ok(!cityBlocked(null,recB.entry.out.x,recB.entry.out.z,era))
+  assert.ok(!cityBlocked(null,places[9].x,places[9].z,era))
+  for(const [name,p] of Object.entries(hospitalViews)){
+   assert.ok(!cityBlocked(null,p.x,p.z,era),'Blocked view '+name+' era '+era)
+  }
+  for(const v of ambulances){
+   assert.equal(hospitalBlock(v.x,v.z,era),era!==2,'Ambulance '+v.x+','+v.z+' era '+era)
+  }
+ }
+ // Direct walk along the reception axis from places[9] / krankenhaus to reception door.
+ for(let x=648;x<=683;x+=.5){
+  for(const era of [0,1,2])assert.ok(!cityBlocked(null,x,-77.5,era),'Blocked approach at x='+x+' era '+era)
+ }
+})
+
+test('Interior connecting passage between reception and main block aligns cleanly',()=>{
+ const toMain=passageFor('toHospitalMain',{house:recB.key,floor:0},recB,0)
+ const toRec=passageFor('toHospitalReception',{house:mainB.key,floor:0},mainB,0)
+ assert.ok(toMain&&toRec)
+ const recStudy=study(recB,0),mainStudy=study(mainB,0)
+ const [rx,rz]=recStudy.E.world(toMain.from.x,toMain.from.z)
+ const [mx,mz]=mainStudy.E.world(toMain.to.x,toMain.to.z)
+ assert.ok(Math.hypot(rx-mx,rz-mz)<.3,'World gap '+Math.hypot(rx-mx,rz-mz))
+ // Carrying a visitor stepping through the open doorway keeps them inside the reveal and aimed into the target room.
+ const fromPos=place(toMain.from,0,-.46)
+ const landed=carry(toMain,{x:fromPos[0],z:fromPos[1],y:0,yaw:0})
+ assert.ok(inDoorway(toMain.to,landed.x,landed.z))
+ const insideMain=place(toMain.to,0,.4)
+ assert.equal(roomAt(mainStudy,{x:insideMain[0],z:insideMain[1]})?.k,'hall')
+ const backPos=place(toRec.from,0,-.46)
+ const backLanded=carry(toRec,{x:backPos[0],z:backPos[1],y:0,yaw:0})
+ assert.ok(inDoorway(toRec.to,backLanded.x,backLanded.z))
+ const insideRec=place(toRec.to,0,.4)
+ assert.equal(roomAt(recStudy,{x:insideRec[0],z:insideRec[1]})?.k,'triage')
+})
+
+test('All floors, special rooms, numbered wards and obstacles are valid across all eras',()=>{
+ const recPlan=study(recB,0)
+ assert.equal(recPlan.discarded,0)
+ for(const k of ['triage','sluice','clinic','duty','pharmacy']){
+  assert.ok(recPlan.rooms.some(c=>c.k===k),'Missing reception room '+k)
+ }
+ const recBase=buildHome(recB.key,0,0).barriers.obstacles
+ for(const era of [0,1,2]){
+  const {batch,barriers}=buildHome(recB.key,0,era)
+  assert.deepEqual(barriers.obstacles,recBase)
+  for(const a of Object.values(batch.sets))assert.ok(a.every(Number.isFinite))
+  for(const c of recPlan.rooms){
+   const p=homeSpawn(recB,0,c)
+   assert.equal(recordAt(p,recPlan),7)
+   assert.ok(!homeBlocked(barriers,p.x,p.z,[],p),'Blocked rec spawn '+c.k+' era '+era)
+  }
+  for(const e of recPlan.doors)assert.ok(!homeBlocked(barriers,e.x,e.z,recPlan.doors.map(()=>1)),'Blocked rec door era '+era)
+ }
+
+ const wards=new Set()
+ for(let f=0;f<5;f++){
+  const m=study(mainB,f)
+  assert.equal(m.discarded,0)
+  assert.ok(m.stairs&&m.stairs.w>4)
+  if(f===0)for(const k of ['foyer','hall','surgery','xray','duty','pharmacy','ward'])assert.ok(m.rooms.some(c=>c.k===k),'Missing EG room '+k)
+  if(f>0)for(const c of m.rooms)if(c.k==='ward')wards.add(f*100+c.ward)
+  const base=buildHome(mainB.key,f,0).barriers.obstacles
+  for(const era of [0,1,2]){
+   const {batch,barriers}=buildHome(mainB.key,f,era)
+   assert.deepEqual(barriers.obstacles,base)
+   for(const a of Object.values(batch.sets))assert.ok(a.every(Number.isFinite))
+   for(const c of m.rooms){
+    const p=homeSpawn(mainB,f,c)
+    assert.equal(recordAt(p,m),7)
+    assert.ok(!homeBlocked(barriers,p.x,p.z,[],p),'Blocked main spawn '+c.k+' f='+f+' era '+era)
+   }
+   for(const e of m.doors)assert.ok(!homeBlocked(barriers,e.x,e.z,m.doors.map(()=>1)),'Blocked main door f='+f+' era '+era)
+  }
+  if(f<4){
+   const s=m.stairs,p={...homeSpawn(mainB,f,m.stairs.room),x:s.l+.02,z:s.z}
+   crossFlight(p,s.l-.02)
+   assert.equal(p.flight,1)
+   p.x=s.r+.02
+   assert.ok(crossFlight(p,s.r-.02))
+   assert.equal(p.floor,f+1)
+   p.x=s.r-.02
+   crossFlight(p,s.r+.02)
+   assert.equal(p.flight,-1)
+   p.x=s.l-.02
+   assert.ok(crossFlight(p,s.l+.02))
+   assert.equal(p.floor,f)
+  }
+ }
+ assert.equal(wards.size,36)
+ assert.ok(wards.has(101)&&wards.has(409))
+})
+
+test('Hospital exterior geometry is finite and deterministic',()=>{
+ for(const late of [false,true]){
+  const a=new Batch(),b=new Batch()
+  hospitalExterior(a,late)
+  hospitalExterior(b,late)
+  for(const [name,values] of Object.entries(a.sets)){
+   assert.deepEqual(values,b.sets[name])
+   assert.ok(values.every(Number.isFinite))
+  }
+ }
+})

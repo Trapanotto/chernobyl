@@ -1,5 +1,16 @@
 # Rundgang durch Block 4 und Prypjat
 
+## Aktueller technischer Stand
+
+Nach den früheren Messungen unten wurden Ladezeit, Darstellung und Inhalt in mehreren Schritten deutlich überarbeitet:
+
+- **Geteilte Oberflächen-Shader & Worker (`src/surface-groups.js`, `src/workshop.js`, `src/forge.js`):** Der früher im Abschnitt „Pflanzen, Wasser und Detailstufen“ beschriebene große Einzelshader (16–26 s Erstübersetzung) ist inzwischen in kleine Oberflächengruppen aufgeteilt. Die Gruppen übersetzen parallel; beim Start werden zunächst nur die Shader des ersten Bereichs abgewartet. Geometrieformen und Pflanzen entstehen parallel in zwei Web Workern.
+- **Übertragung & Zeichenkosten:** Online werden verkleinerte WebP-Karten (`assets/offline`) und der verlustfrei gepackte HDR-Himmel (`evening_road_01_puresky_2k.hdr.gz`) geladen; die Ladeliste (`index.html`) fordert alle Module gleichzeitig an. Wasserspiegelungen entfallen, solange kein Wasser sichtbar ist, und in der zerstörten Reaktorhalle entfällt die Bodenspiegelung. Kleine und runde Bauteile stufen sich mit der Entfernung ab.
+- **Ruine von Block 4 & Stadtleben:** Die Außenruine vom 26. April 1986 (`src/ruin.js`) wurde anhand von Fotografien von 1986 mit kantigen Bruchflächen und Schutthalden neu aufgebaut. Am 25. April 1986 beleben Fahrzeuge und Tauben die Stadt, am 27. April (**2** + **L**) stehen Buskolonnen und Gepäck für die Evakuierung. Die vollständigen MakeHuman-Figuren sind über `cast.shown = false` (`src/cast.js`) standardmäßig abgeschaltet, sodass die Offline-Datei `dist/Block-04.html` unter 50 MiB bleibt.
+- **Stationen-Auswahl & Krankenhaus Nr. 126:** Mit **0** bietet `src/chapters.js` zehn kuratierte Einstiege (inkl. Leitwarte 4, Unfallnacht, Evakuierung und 2019) sowie einmalige Hinweise auf Quellen (`Q`) und Zeitvergleich (`X`). Das Krankenhaus Nr. 126 (`МСЧ-126`, `src/hospital.js`, `src/hospital-rooms.js`) ergänzt die Stadt um Empfang, Sanitärschleuse, Verbindungstür, Poliklinik-Foyer, Eingriffsraum, Röntgen, vier Bettenstationen, zwei Krankenwagen (1986) und einen eigenen Reiter in der Quellenansicht (**Q**).
+
+Die folgenden Abschnitte dokumentieren die jeweiligen Vergleichsmessungen vor diesen Umbauten.
+
 ## Bildaufbau, Start und Handy
 
 Gemessen in Microsoft Edge auf einer GeForce RTX 3080 bei 1920 × 1080 und Detailgrad Hoch. Andere Programme nutzten die Grafikkarte zeitweise mit, deshalb sind die Werte Näherungen.
@@ -33,7 +44,7 @@ Gemessen in Microsoft Edge auf einer GeForce RTX 3080, jeweils der schnellste vo
 
 Das Flimmern wurde an aufeinanderfolgenden Bildern bei festem Zeitschritt geprüft. Am Riesenrad sprangen bei stehender Kamera anfangs 10,1 % der Bildpunkte deutlich, jetzt 0,03 %. Beim Gehen und Drehen enthält derselbe Wert auch echte Bewegung und eignet sich nicht als Maß für Flimmern.
 
-Der große Materialshader braucht beim ersten Start länger zum Übersetzen als vor dem Umbau, im direkten Vergleich etwa 1,5- bis 1,9-mal so lange. Je nach Auslastung der Grafikkarte waren das 16 bis 26 statt 8 bis 17 Sekunden. Danach nutzt der Browser seinen Zwischenspeicher.
+Der große Materialshader brauchte vor der Aufteilung in Oberflächengruppen (`src/surface-groups.js`) beim ersten Start länger zum Übersetzen als vor dem Umbau, im direkten Vergleich etwa 1,5- bis 1,9-mal so lange. Je nach Auslastung der Grafikkarte waren das 16 bis 26 statt 8 bis 17 Sekunden. Inzwischen übersetzen die geteilten Gruppenshader parallel; danach nutzt der Browser seinen Zwischenspeicher.
 
 ## Freizeitpark Prypjat
 

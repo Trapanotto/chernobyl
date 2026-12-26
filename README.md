@@ -2,9 +2,17 @@
 
 [Rundgang auf GitHub Pages starten](https://trapanotto.github.io/chernobyl/) und ins Bild klicken. Für den Offline-Betrieb [Block-04.html herunterladen](https://github.com/Trapanotto/chernobyl/raw/refs/heads/main/dist/Block-04.html) und lokal im Browser öffnen. Die einzelne Datei enthält die Engine, Geometrie, Beschriftungen und Texturen. Sie kann auf einen anderen Rechner kopiert werden. Benötigt werden ein Desktop-Browser mit WebGL2, aktiviertem Hardware-Rendering und der Erweiterung `EXT_color_buffer_float` sowie Tastatur und Maus. Für die verlustfreie Dekomprimierung des Himmels in der Offline-Datei muss der Browser auch `DecompressionStream` unterstützen. Getestet wurde mit Microsoft Edge und einer GeForce RTX 3080.
 
-**Direkte Einstiege** · [Block 4](https://trapanotto.github.io/chernobyl/#block-4) · [Pumpensaal](https://trapanotto.github.io/chernobyl/#pumpensaal) · [Kraftwerksgelände](https://trapanotto.github.io/chernobyl/#gelaende) · [Stadtplan](https://trapanotto.github.io/chernobyl/#stadtplan) · [Riesenrad 1986](https://trapanotto.github.io/chernobyl/#prypjat) · [Riesenrad 2019](https://trapanotto.github.io/chernobyl/#prypjat-2019)
+**Direkte Einstiege** · [Block 4](https://trapanotto.github.io/chernobyl/#block-4) · [Leitwarte 4](https://trapanotto.github.io/chernobyl/#leitwarte) · [Pumpensaal](https://trapanotto.github.io/chernobyl/#pumpensaal) · [Unfallnacht](https://trapanotto.github.io/chernobyl/#unfallnacht) · [Krankenhaus Nr. 126](https://trapanotto.github.io/chernobyl/#notaufnahme) · [Kraftwerksgelände](https://trapanotto.github.io/chernobyl/#gelaende) · [Stadtplan](https://trapanotto.github.io/chernobyl/#stadtplan) · [Riesenrad 1986](https://trapanotto.github.io/chernobyl/#prypjat) · [Riesenrad 2019](https://trapanotto.github.io/chernobyl/#prypjat-2019)
+
+Mit **0** öffnest du jederzeit die **Stationen und Zeitstände** mit zehn kuratierten Einstiegen vom 25. April 1986 über die Unfallnacht und Evakuierung bis 2019.
 
 [Analyse von Grafik, Bedienung und Leistung](ANALYSE.md)
+
+## Krankenhaus Nr. 126 (МСЧ-126)
+
+[Zufahrt](https://trapanotto.github.io/chernobyl/#krankenhaus) · [Unfallnacht](https://trapanotto.github.io/chernobyl/#notaufnahme) · [Aufnahme](https://trapanotto.github.io/chernobyl/#empfang) · [Sanitärschleuse](https://trapanotto.github.io/chernobyl/#schleuse) · [Poliklinik-Foyer](https://trapanotto.github.io/chernobyl/#klinikfoyer) · [Eingriffsraum](https://trapanotto.github.io/chernobyl/#behandlung) · [Röntgen](https://trapanotto.github.io/chernobyl/#roentgen) · [Bettenstation](https://trapanotto.github.io/chernobyl/#klinik)
+
+Das Krankenhaus verbindet den eingeschossigen Empfangsbau mit dem fünfgeschossigen Hauptbau über eine begehbare Verbindungstür (**E**). In der Ansicht vom 26. April 1986 stehen zwei Krankenwagen unter dem beleuchteten Vordach `МСЧ-126`; in Aufnahme und Sanitärschleuse liegen Trage, Messkoffer und Einsatzkleidung bereit. **Q** öffnet die [Quellennotizen und Grundriss-Skizze](SOURCES.md#krankenhaus-nr-126-мсч-126-im-detail). Der reale Keller ist im Modell nicht begehbar.
 
 ## Freizeitpark Prypjat
 
@@ -83,7 +91,7 @@ Probiere auch den [Röhrenfernseher](https://trapanotto.github.io/chernobyl/#fer
 [Gebäude und Etagen durchsuchen](https://trapanotto.github.io/chernobyl/#gebaeude) · [Schwimmhalle](https://trapanotto.github.io/chernobyl/#schwimmbad) · [Kulturpalast Energetik](https://trapanotto.github.io/chernobyl/#energetik) · [Hotel Polissja](https://trapanotto.github.io/chernobyl/#polissja) · [Wohnung](https://trapanotto.github.io/chernobyl/#wohnung) · [Schule](https://trapanotto.github.io/chernobyl/#schule) · [Poliklinik](https://trapanotto.github.io/chernobyl/#klinik) · [Café](https://trapanotto.github.io/chernobyl/#cafe) · [Kino Prometej](https://trapanotto.github.io/chernobyl/#kino)
 
 1. Drücke **J** und klicke auf einen Gebäudeumriss. **U** öffnet direkt das [Gebäudeverzeichnis](dist/Gebaeude.jpg). Suche nach Name, Modellnummer oder einer erfassten Adresse. Wähle rechts eine Etage und klicke im Grundriss auf einen Raum.
-2. Für den Weg von der Straße wähle **Draußen vor dem Eingang** und drücke **E**. Das Haus lädt als eigene Szene. **E** öffnet Innentüren und bringt dich an der Ausgangstür zurück auf die Straße. **K** zeigt den Grundriss mit deiner Position.
+2. Für den Weg von der Straße wähle **Draußen vor dem Eingang** und drücke **E**. Das Haus lädt als eigene Szene. **E** öffnet Innentüren und bringt dich an der Ausgangstür zurück auf die Straße. **M** zeigt den Grundriss mit deiner Position.
 3. Gehe über die Treppe oder wähle mit **U** direkt ein Geschoss. Mit **1**, **2** und **3** vergleichst du die Zeitstände vom selben Standort. Mit **F** schaltest du die Taschenlampe ein.
 
 Das Stadtmodell enthält 702 geschlossene Gebäudeumrisse mit insgesamt 1.967 begehbaren Modelletagen einschließlich der Dachterrasse des Hotels. In 257 der 261 mehrgeschossigen Umrisse gibt es begehbare Treppen. Bei vier schmalen Verbindungsbauten erfolgt der Etagenwechsel über den Plan. Die übrigen 53 Umrisse im Kartenausschnitt sind offene Überdachungen und ein Durchgang.
@@ -230,6 +238,8 @@ Die eigene WebGL2-Engine verwendet instanzierte Geometrie, Materialien mit Norma
 - `src/audio.js` erzeugt Geräusche, räumliche Quellen und Nachhall.
 - `src/energetik.js` beschreibt die Gebäudeachsen und Geschosse des Kulturpalasts. `src/palace-exterior.js` gestaltet den Platz, `src/palace-rooms.js` die Innenräume.
 - `src/polissya.js` erzeugt die Hotelfassade, den Vorplatz und den Dachaufbau. `src/hotel-rooms.js` enthält die Einrichtung der Hoteletagen.
+- `src/hospital.js` beschreibt Hauptbau, Empfang, Vorfahrt und Krankenwagen von Krankenhaus Nr. 126 (`МСЧ-126`). `src/hospital-rooms.js` richtet Aufnahme, Schleuse, OP, Röntgen und die Stationen über alle Zeitstände ein.
+- `src/chapters.js` enthält die zehn kuratierten Stationen (**0**) und die einmaligen Hinweise während der Erkundung.
 - `src/azure.js` erzeugt die beiden Becken, den Turm, die Glasfassaden, die Galerie und die Duschen. `src/fieldbook.js` zeigt Schnitt und öffentliche Belege.
 - `src/optics.js` verwaltet die Regler, Standardwerte und gespeicherten Kameraeinstellungen.
 - `src/blueprints.js` und `src/block.js` enthalten die Grundrisse und die Szenen der Planstudie. `src/atlas.js` verbindet die Karten.

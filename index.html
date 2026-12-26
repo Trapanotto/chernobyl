@@ -14,6 +14,8 @@
   <link rel="modulepreload" href="src/park.js">
   <link rel="modulepreload" href="src/energetik.js">
   <link rel="modulepreload" href="src/polissya.js">
+  <link rel="modulepreload" href="src/hospital.js">
+  <link rel="modulepreload" href="src/chapters.js">
   <link rel="modulepreload" href="src/fieldbook.js">
   <link rel="modulepreload" href="src/comparison.js">
   <link rel="modulepreload" href="src/homes.js">
@@ -51,6 +53,7 @@
   <link rel="modulepreload" href="src/palace-exterior.js">
   <link rel="modulepreload" href="src/palace-rooms.js">
   <link rel="modulepreload" href="src/hotel-rooms.js">
+  <link rel="modulepreload" href="src/hospital-rooms.js">
   <link rel="modulepreload" href="src/city-data.js">
   <link rel="modulepreload" href="src/town-objects.js">
   <link rel="modulepreload" href="src/people.js">
@@ -98,7 +101,7 @@
 <canvas id="view" tabindex="0" aria-label="Begehbare 3D-Rekonstruktion von Block 4"></canvas>
 <div id="loading" role="progressbar" aria-label="Ladevorgang" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><b>BLOCK 04</b><output id="percent">0 %</output><div><i></i></div><small id="step">Programm</small></div>
 <div id="hud" hidden>
-  <button id="mini" aria-label="Karte öffnen" title="Karte (K) · Minimap ein- oder ausblenden (N)"><canvas id="radar" width="440" height="440"></canvas></button>
+  <button id="mini" aria-label="Karte öffnen" title="Karte (M) · Minimap ein- oder ausblenden (N)"><canvas id="radar" width="440" height="440"></canvas></button>
   <a id="credit" hidden href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap-Mitwirkende · ODbL</a>
   <header>
     <div class="site">
@@ -111,6 +114,7 @@
   <div id="use" hidden><kbd>E</kbd> <span></span></div>
   <div id="buttons">
     <button id="enter"><svg viewBox="0 0 20 26" aria-hidden="true"><rect x="2" y="1.5" width="16" height="23" rx="8"/><path d="M10 6v5"/></svg><span>Klicken zum Erkunden</span></button>
+    <button id="openChapters" title="Kuratierte Stationen und Zeitstände (0)"><kbd>0</kbd>Stationen</button>
     <button id="openPlan"><kbd>M</kbd>Karte</button>
     <button id="openBlock"><kbd>O</kbd>Block 4</button>
     <button id="openCity"><kbd>J</kbd>Prypjat</button>
@@ -128,6 +132,7 @@
     <p class="touch">Umsehen <kbd>Rechts ziehen</kbd></p>
     <p class="touch">Tür, Aufzug oder Fernseher <kbd>Rechts tippen</kbd></p>
     <p class="touch">Karte <kbd>Minimap antippen</kbd></p>
+    <p>Stationen und Zeitstände <kbd>0</kbd></p>
     <p>Karte <kbd>M</kbd></p>
     <p>Zeitvergleich und Fototour <kbd>X</kbd></p>
     <p>Quellen und Modellmaße <kbd>Q</kbd></p>
@@ -159,6 +164,7 @@
   <section id="plan" hidden aria-label="Geländeplan"></section>
   <div id="notice" role="status"></div>
 </div>
+<dialog id="chapters" aria-label="Stationen und Zeitstände"></dialog>
 <dialog id="archive" aria-label="Historische Angaben und Modellmaße"></dialog>
 <dialog id="compare" aria-label="Zeitvergleich und Fototour"></dialog>
 <script type="module" src="src/main.js"></script>

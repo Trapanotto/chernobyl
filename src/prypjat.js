@@ -5,6 +5,7 @@ import {inPark,parkGround,parkBlocked,parkViews,promenade,boat,swing} from './pa
 import {palace,frontDoor,forecourtBlock,forecourtHeight,toPalace} from './energetik.js'
 import {palaceExterior,palaceWalls} from './palace-exterior.js'
 import {hotel,hotelExterior,square,plazaBlock} from './polissya.js'
+import {hospital,reception,hospitalExterior,hospitalBlock,inHospitalYard} from './hospital.js'
 import {layPavement} from './pavement.js'
 import {buildings,roads,rail,fields,paving,water,woods} from './city-data.js'
 import {Batch,surface as s,lit,tint} from './geometry.js'
@@ -55,6 +56,7 @@ const local=(dx,dz,a)=>[dx*cos(a)-dz*sin(a),dx*sin(a)+dz*cos(a)]
 function furniture(x,z,era){
  if((x-62)*(x-62)+(z+42)*(z+42)<5625&&forecourtBlock(x,z,era))return true
  if(x> -12&&x<183&&z> -116&&z<67&&plazaBlock(x,z,era===2))return true
+ if(inHospitalYard(x,z)&&hospitalBlock(x,z,era))return true
  if(parkBlocked(x,z)||era===0&&fairBlocked(x,z))return true
  if(Math.abs(x+79)<75&&Math.abs(z+498)<65){
    const [u,v]=local(x+79,z+498,.072)
@@ -156,7 +158,7 @@ export function segments(p,fn,closed=false){
 // Select an unobstructed approach to each closed outline. Mark the actual
 // edge used by the game, including additional entrances on custom facades.
 export const enclosed=b=>b.type!=='roof'&&b.id!==278811217
-export const fronts=new Map([[357266685,[152.55,-123.08,-.96756647]],[palace.id,frontDoor],[84141486,[392.61,-225.08,2.17]],[84141808,[-479.4,-82.73,-.944]],[84141949,[713.11,548.55,-.981]],[209878496,[625.6,-212.93,-.314]],[11578989,[-1016.27,361.25,4.04]],[783440881,[684.87,-77.55,-H]]])
+export const fronts=new Map([[357266685,[152.55,-123.08,-.96756647]],[palace.id,frontDoor],[84141486,[392.61,-225.08,2.17]],[84141808,[-479.4,-82.73,-.944]],[84141949,[713.11,548.55,-.981]],[209878496,[625.6,-212.93,-.314]],[11578989,[-1016.27,361.25,4.04]],[783440881,[684.85,-77.50,-H]],[776890387,[690.20,-108.50,-H]]])
 function entrance(b){
  let score=-Infinity,door
  function consider(x,z,a,len){
@@ -198,7 +200,7 @@ for(const [key,b] of blocks.entries()){
  if(b.id===357266685||b.id===palace.id)b.entry.out.yaw=-b.entry.a
 }
 export const houses=blocks.filter(enclosed)
-life=layout({houses:houses.filter(b=>b.id!==hotel.id),roads,free:(x,z)=>!cityBlocked(null,x,z)&&!cityBlocked(null,x,z,2)&&!inPark(x,z)&&!places.some(q=>Math.abs(q.x-x)+Math.abs(q.z-z)<30&&[0,2,4,6].some(j=>Math.hypot(q.x+j*sin(q.yaw)-x,q.z-j*cos(q.yaw)-z)<2.2))&&Math.hypot(x-60,z+30)>95})
+life=layout({houses:houses.filter(b=>b.id!==hotel.id&&b.id!==hospital.id&&b.id!==reception.id),roads,free:(x,z)=>!cityBlocked(null,x,z)&&!cityBlocked(null,x,z,2)&&!inPark(x,z)&&!places.some(q=>Math.abs(q.x-x)+Math.abs(q.z-z)<30&&[0,2,4,6].some(j=>Math.hypot(q.x+j*sin(q.yaw)-x,q.z-j*cos(q.yaw)-z)<2.2))&&Math.hypot(x-60,z+30)>95})
 let tracks=null
 /** Worn lawns of the inhabited town. */
 export const trails=()=>tracks??=beaten({items:life.items,houses,roads,free:(x,z)=>!cityBlocked(null,x,z)&&!inPark(x,z)&&Math.hypot(x-60,z+30)>42})
@@ -295,7 +297,7 @@ export function* cityInParts(era){
  const banners={357266685:91,9198635:92,84141486:81,84141808:80,209878496:77,84141435:83,84141949:90,4122139:79,11578989:84,279251230:88,3864267:86,2815251:86}
  const paint=[0xd1c8b5,0xbebcb2,0xb2a79a,0xd4d0c0,0xbbaf99,0xaaa093]
  for(const {id,type,n,p,l,r,t,b:bottom,entry} of blocks){
-   if(id===hotel.id||id===palace.id)continue
+   if(id===hotel.id||id===palace.id||id===hospital.id||id===reception.id)continue
    if([769145670,769145671,776372948,776615158].includes(id)||type==='grandstand')continue // custom park and stadium
    const E=n*3.05+.58
    const glass=[9198635,357266685,84141486,84141808,209878496,84141949,4122139].includes(id)
@@ -348,7 +350,7 @@ export function* cityInParts(era){
 
  b.small=new Batch();b.small.flora=b.flora
  for(const bld of houses){
-   if(bld.id===hotel.id||bld.id===palace.id)continue
+   if(bld.id===hotel.id||bld.id===palace.id||bld.id===hospital.id||bld.id===reception.id)continue
    const {x,z,a}=bld.entry
    const w=Math.min(1.65,Math.max(.74,Math.min(bld.r-bld.l,bld.b-bld.t)*.66))
    const gap=fronts.has(bld.id)?1.06:.39
@@ -402,16 +404,16 @@ export function* cityInParts(era){
  yield
  palaceExterior(b,late)
  hotelExterior(b,late)
+ hospitalExterior(b,late)
  if(!late)fairground(b.small);yield;furnishStreets(b.small,life,late);palaceWalls(b,b.small,late)
  yield
- dressTown(b.small,{houses,roads,segments,inside,blocked:(x,z)=>cityBlocked(null,x,z,era),paved:(x,z)=>grounds.some(a=>x>a.l-1&&x<a.r+1&&z>a.t-1&&z<a.b+1&&inside(a,x,z))||inPark(x,z),glass:[9198635,357266685,84141486,84141808,209878496,84141949,4122139],fronts,special:[hotel.id,palace.id,769145670,769145671,776372948,776615158]},late)
+ dressTown(b.small,{houses,roads,segments,inside,blocked:(x,z)=>cityBlocked(null,x,z,era),paved:(x,z)=>grounds.some(a=>x>a.l-1&&x<a.r+1&&z>a.t-1&&z<a.b+1&&inside(a,x,z))||inPark(x,z),glass:[9198635,357266685,84141486,84141808,209878496,84141949,4122139],fronts,special:[hotel.id,palace.id,hospital.id,reception.id,769145670,769145671,776372948,776615158]},late)
  square(b,late)
  yield
  const mid=[hotel.x+cos(hotel.a)*34+sin(hotel.a)*128.88,hotel.z-sin(hotel.a)*34+cos(hotel.a)*128.88]
  layPavement(b.small,{paving,fields:[[[[-1,-1],[1,-1],[1,1],[-1,1]].flatMap(([i,j])=>[mid[0]+cos(hotel.a)*i*38+sin(hotel.a)*j*67,mid[1]-sin(hotel.a)*i*38+cos(hotel.a)*j*67]),.022,.72,(x,z,r)=>[[0,0],[r,r],[-r,r],[r,-r],[-r,-r]].every(([i,j])=>!cityBlocked(null,x+i,z+j,era))&&!inPark(x,z)]],paved:(x,z)=>grounds.some(a=>x>a.l&&x<a.r&&z>a.t&&z<a.b&&inside(a,x,z)),free:(x,z,r)=>!cityBlocked(null,x,z,era)&&!inPark(x,z)&&!life.near(x,z,r)&&!onRoad(x,z,r)},late)
  frontage(392.61,-225.08,2.17,37.86,9.8,81,red,3.17)
  frontage(625.6,-212.93,-.314,15.18,6.58,77,blue,2.56)
- frontage(684.87,-77.55,-H,34.14,4.17,101,cream,1.34)
  frontage(-1016.27,361.25,4.04,27.57,12.84,84,concrete,3.26)
  frontage(713.11,548.55,-.981,30.3,6.61,90,blue,2.25)
  b.group(713.11,0,548.55,rot(-.981),()=>{
@@ -536,6 +538,7 @@ export function* cityInParts(era){
    const [u,v]=local(x-hotel.x,z-hotel.z,hotel.a)
    if(u>-18&&u<28&&v>6&&v<112)return true
    if(cityBlocked(null,x,z,era)||life.near(x,z,1.6))return true
+   if(x>638&&x<692&&z>-118&&z<-56)return true
    if(late)return false
    return cityGround(x,z)>0||x> -168&&x<14&&z> -561&&z< -438||x> -503&&x< -473&&z> -94&&z< -61||
      x>645&&x<690&&z> -87&&z< -71||x> -126&&x<198&&z> -327&&z<92

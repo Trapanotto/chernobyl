@@ -1,6 +1,7 @@
 // Local room studies derived from the public ground rings. Width and depth
 // use the orientation of the longest wall. Interior partitions are estimates.
 import {palace,palacePlan} from './energetik.js'
+import {hospital,reception,hospitalPlan,receptionPlan} from './hospital.js'
 import {houses,blocks,inside,segments} from './prypjat.js'
 import {addresses} from './city-data.js'
 import {sin,cos,PI,clamp} from './math.js'
@@ -9,7 +10,7 @@ const book=new Map(addresses)
 const labels={
  357266685:'Hotel Polissja',9198635:'Kulturpalast Energetik',84141486:'Kino Prometej',84141808:'Schwimmbad Lasurnyj',
  84141949:'Busbahnhof',209878496:'Café Prypjat',84141435:'Postamt',11578989:'Werk Jupiter',84141252:'Stadtverwaltung',
- 783440881:'Krankenhaus Nr. 126 · Empfang',776890387:'Poliklinik Nr. 126',84141285:'Entbindungsstation',
+ 783440881:'Krankenhaus Nr. 126 · Empfang',776890387:'Krankenhaus Nr. 126',84141285:'Entbindungsstation',
  84141463:'Kinderklinik',279251230:'Stadtapotheke',84141651:'Kaufhaus',769145670:'Kassenhaus',769145671:'Kasse · Autoscooter',84141584:'Café Olympia',
  84141824:'Sportkomplex Awanhard',84141514:'Feuerwache',84141779:'Gesundheitsamt',84141647:'Wohnblock · Budivelnykiv 15'
 }
@@ -34,10 +35,11 @@ for(const b of houses){
  b.title=labels[b.id]||title+' · '+String(b.key+1).padStart(3,'0')
  b.address=book.get(b.id)||''
 }
-export const featured=[84141808,9198635,357266685,84141647,84141486,209878496,776890387,3864267,84141949,84141435,11578989,84141651]
+export const featured=[84141808,9198635,357266685,84141647,84141486,209878496,776890387,3864267,84141949,84141435,11578989,84141651,783440881]
 export const named=id=>houses.find(b=>b.id===id)
 export const roomNames={tickets:'Kasse',court:'Sporthalle',stand:'Sporttribüne',dance:'Tanzsaal',plunge:'Kleinschwimmbecken',boxing:'Boxraum',props:'Requisite',studio:'Atelier',projection:'Vorführraum',rehearsal:'Probensaal',terrace:'Dachterrasse',study:'Schreibplatz',linen:'Wäschekammer',host:'Etagenzimmer',aisle:'Flur',stair:'Treppenhaus',foyer:'Foyer',flat:'Wohnzimmer',bed:'Schlafzimmer',bath:'Bad',kitchen:'Küche',hall:'Diele',
  class:'Klassenraum',nursery:'Gruppenraum',gym:'Turnhalle',ward:'Krankenzimmer',clinic:'Sprechzimmer',office:'Büro',cafe:'Speisesaal',hotel:'Gästezimmer',
+ triage:'Aufnahme',sluice:'Sanitärschleuse',surgery:'Eingriffsraum',xray:'Röntgenraum',duty:'Schwesternstützpunkt',pharmacy:'Labor & Apotheke',
  shop:'Verkaufsraum',post:'Schalterhalle',station:'Wartehalle',cinema:'Zuschauersaal',pool:'Schwimmhalle',learner:'Lehrschwimmbecken',showers:'Duschen',work:'Werkstatt',store:'Lager',garden:'Pflanzenhaus',
  reading:'Lesesaal',locker:'Umkleide',gallery:'Galerie',lounge:'Aufenthaltsraum',music:'Musikzimmer'}
 export const levelName=i=>i===0?'EG':i+'. OG'
@@ -124,20 +126,23 @@ function edge(a,b){
  const x=side?Math.max(a.l,b.l):(lo+hi)/2,z=side?(lo+hi)/2:Math.max(a.t,b.t)
  return {x,z,lo,hi,a:side?H:0,y:0,u:a.i,v:b.i,span:hi-lo}
 }
-const main=c=>['aisle','foyer','hall','stair','gallery'].includes(c.k)
+const main=c=>['aisle','foyer','hall','stair','gallery','triage'].includes(c.k)
 export const projected=new Map()
 export function study(b,f=0){
  const lobby=b.id===357266685&&f===0
  const culture=b.id===palace.id
- const key=culture?'palace-'+f:b.id===357266685?'polissja-'+f:b.kind==='pool'?'azure-'+f:b.key
+ const isHospital=b.id===hospital.id
+ const isReception=b.id===reception.id
+ const key=culture?'palace-'+f:b.id===357266685?'polissja-'+f:isHospital?'hospital-'+f:isReception?'reception-0':b.kind==='pool'?'azure-'+f:b.key
  if(projected.has(key))return projected.get(key)
  const E=envelope(b),parts=culture?palace.wings.map(part=>box(...part)):wings(b,E),wing=parts[0]
- const h=culture?palace.h:b.kind==='flat'?2.8:b.kind==='hotel'?3.05:['work','store','garden'].includes(b.kind)?3.8:3.45
+ const h=culture?palace.h:isHospital||isReception?hospital.h:b.kind==='flat'?2.8:b.kind==='hotel'?3.05:['work','store','garden'].includes(b.kind)?3.8:3.45
  const rooms=[]
  function add(l,t,r,m,k,unit=0){
    if(r-l<.68||m-t<.68)return
    rooms.push({...box(l,t,r,m),k,i:rooms.length,unit})
  }
+ add.last=()=>rooms.at(-1)
  let unit=0
  function apartment(l,t,r,m,top){
    const w=r-l,d=m-t,U=++unit
@@ -152,6 +157,8 @@ export function study(b,f=0){
    add(left+(right-left)*.361,a,right,q,'kitchen',U)
  }
  if(culture)palacePlan(add,f)
+ else if(isReception)receptionPlan(add)
+ else if(isHospital)hospitalPlan(add,f)
  else for(const [index,p] of parts.entries()){
   const {l,r,t,b:m,w,d,x,z}=p,kind=b.kind
   const small=Math.min(w,d)<3.6||w*d<25
@@ -334,7 +341,7 @@ export const storey=(b,f)=>b.id===357266685&&f===7?'Dach':levelName(f)
 export const floorTitle=(b,f)=>b.title+' · '+storey(b,f)
 export function where(p){
  const plan=study(blocks[p.house],p.floor),room=roomAt(plan,p)
- return floorTitle(plan.b,p.floor)+(room?' · '+roomNames[roomType(plan,room,p.floor)]+(room.guest?' '+(p.floor*100+room.guest):''):'')
+ return floorTitle(plan.b,p.floor)+(room?' · '+roomNames[roomType(plan,room,p.floor)]+(room.guest?' '+(p.floor*100+room.guest):room.ward?' '+(p.floor*100+room.ward):''):'')
 }
 export function visitHome(b,f=0,c=null){
  const p=study(b,f)

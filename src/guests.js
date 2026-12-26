@@ -19,13 +19,13 @@ function pupil(seed){
  return p
 }
 // Share of the seats taken, and who sits there.
-const seated={class:[.93,pupil],reading:[.5],cafe:[.62],lounge:[.4],cinema:[.34],hall:[.3],shop:[.5],post:[.4],station:[.35],office:[.75,'staff'],clinic:[.45],nursery:[.5,pupil],flat:[.45],kitchen:[.6],hotel:[.3],music:[.4],foyer:[.4],dining:[.62],restaurant:[.62]}
+const seated={class:[.93,pupil],reading:[.5],cafe:[.62],lounge:[.4],cinema:[.34],hall:[.3],shop:[.5],post:[.4],station:[.35],office:[.75,'staff'],clinic:[.45],nursery:[.5,pupil],flat:[.45],kitchen:[.6],hotel:[.3],music:[.4],foyer:[.4],dining:[.62],restaurant:[.62],triage:[.5],duty:[.6,'white'],pharmacy:[.4,'white']}
 // What hands do at a table.
-const meal=['eat','eat','drink','beside','beside','clasp'],tables={class:['write','write','write','rest','chin','read'],reading:['read','read','read','write','chin'],cafe:meal,restaurant:meal,dining:meal,kitchen:meal,office:['write','read','rest','drink'],nursery:['write','rest','eat'],post:['write'],clinic:['write','rest']}
+const meal=['eat','eat','drink','beside','beside','clasp'],tables={class:['write','write','write','rest','chin','read'],reading:['read','read','read','write','chin'],cafe:meal,restaurant:meal,dining:meal,kitchen:meal,office:['write','read','rest','drink'],nursery:['write','rest','eat'],post:['write'],clinic:['write','rest'],triage:['rest','clasp'],duty:['write','read'],pharmacy:['write','rest']}
 // In the night of the accident only homes, the hotel and the hospital are occupied.
-const awake=new Set(['flat','kitchen','bed','hotel','ward','clinic'])
+const awake=new Set(['flat','kitchen','bed','hotel','ward','clinic','triage','sluice','surgery','xray','duty','pharmacy'])
 // Who stands about: number per room and dress.
-const standing={class:[2,'pupil'],reading:[2],cafe:[2],kitchen:[1],lounge:[1],shop:[5],post:[3],station:[4],office:[1],clinic:[2,'white'],ward:[1,'white'],nursery:[5,'pupil'],foyer:[4],gallery:[4],tickets:[2],work:[2,'blue'],store:[1,'blue'],gym:[3],court:[5],dance:[8],boxing:[2],garden:[2,'blue'],pool:[4],learner:[2],music:[1],aisle:[1],flat:[2],bed:[1],bath:[0],hotel:[1],restaurant:[3],dining:[3],bar:[2],plunge:[1]}
+const standing={class:[2,'pupil'],reading:[2],cafe:[2],kitchen:[1],lounge:[1],shop:[5],post:[3],station:[4],office:[1],clinic:[2,'white'],ward:[1,'white'],triage:[3,'white'],sluice:[2,'white'],surgery:[3,'white'],xray:[1,'white'],duty:[2,'white'],pharmacy:[1,'white'],nursery:[5,'pupil'],foyer:[4],gallery:[4],tickets:[2],work:[2,'blue'],store:[1,'blue'],gym:[3],court:[5],dance:[8],boxing:[2],garden:[2,'blue'],pool:[4],learner:[2],music:[1],aisle:[1],flat:[2],bed:[1],bath:[0],hotel:[1],restaurant:[3],dining:[3],bar:[2],plunge:[1]}
 
 /** @param seats places collected while the furniture was built @param rooms rooms of the storey @param free says where one can stand */
 export function guests({seats=[],rooms,seed,height=0,floor=0,night=false},free){

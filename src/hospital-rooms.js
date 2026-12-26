@@ -1,0 +1,407 @@
+// Period interiors for Hospital No. 126 (МСЧ-126). Room layouts, medical equipment
+// and the state of the decontamination sluice are illustrative model interpretations.
+import {surface as s,lit} from './geometry.js'
+import {rng,rot,PI,sin,cos} from './math.js'
+import {ironBed,stackingChair,canteenTable,housePlant} from './furniture.js'
+import {poster} from './murals.js'
+import {hospital,reception} from './hospital.js'
+const H=PI/2
+
+const steel=s(0xa2a9a7,2,.32,.72,.4),dark=s(0x252829,2,.55,.25,.45)
+const rust=s(0x834e30,22,.78,.32,.4),enamel=s(0xe2e4dc,31,.28,.08,.35)
+const cream=s(0xe4dfd0,3,.56,.06,.4),mint=s(0x8db2ab,31,.34,.08,.3)
+const wood=s(0x6d472e,27,.48,.1,.5),oak=s(0xa67044,27,.42,.12,.45)
+const red=s(0xb13326,3,.42,.08,.3),blue=s(0x366480,3,.45,.08,.35)
+const paper=s(0xe6dfc8,3,.78,.02,.7),glass=s(0x8aa8ad,33,.14,.32,.42)
+const blanket=[0x4c6878,0x7d4c43,0x5a735e,0x8a7254].map(c=>s(c,28,.85,.02,.6))
+const coat=s(0x3b3e3c,28,.9,.02,.7),helmet=s(0x3e4b3d,3,.36,.18,.35)
+
+function digits({B,S},n,y){
+ const t=String(n)
+ B(0,y,.109,.38,.18,.029,blue)
+ for(let i=0;i<t.length;i++)S((i-(t.length-1)/2)*.095,y,.134,.147,.153,64+Number(t[i]))
+}
+
+function addObs(obstacles,x,z,w,d){
+ obstacles.push([x-w/2,z-d/2,x+w/2,z+d/2])
+}
+
+function doorNumbers(spec,c){
+ const {b,m,f}=spec
+ for(const e of m.doors){
+  const a=m.rooms[e.u],d=m.rooms[e.v]
+  const ward=a.ward?a:d.ward?d:null
+  if(!ward||ward===c)continue
+  if(e.u!==c.i&&e.v!==c.i)continue
+  const out=(c.z<e.z?1:-1)
+  b.group(e.x,0,e.z,rot(out>0?PI:0),()=>digits(spec,f*100+ward.ward,2.34))
+ }
+}
+
+// Wheeled hospital stretcher (Каталка), length along x.
+function stretcher(b,late,era){
+ const B=b.box.bind(b),C=b.cyl.bind(b),m=late?rust:steel
+ for(const sx of [-.72,.72])for(const sz of [-.26,.26]){
+  C(sx,.07,sz,.07,.04,dark,rot(0,H))
+  C(sx,.44,sz,.024,.66,m)
+ }
+ B(0,.78,0,1.88,.04,.64,m)
+ B(0,.79,0,1.76,.02,.56,late?s(0x70695d,4,.75,.1,.5):enamel)
+ if(!late)B(0,.845,0,1.78,.09,.58,era===1?s(0xd8d3c4,28,.86,.02,.6):s(0x9caea9,28,.72,.02,.5))
+ if(era===1)B(.1,.91,0,1.25,.05,.62,blanket[1])
+ for(const sx of [-.92,.92])B(sx,.84,0,.04,.1,.58,m)
+}
+
+// IV drip stand beside a bed or stretcher.
+function ivStand(b,x,z,late,era){
+ const B=b.box.bind(b),C=b.cyl.bind(b),m=late?rust:steel
+ C(x,.03,z,.19,.04,m)
+ C(x,.92,z,.016,1.78,m)
+ B(x,1.79,z,.32,.022,.022,m)
+ if(!late)for(const k of era===1?[-.13,.13]:[.13]){
+  C(x+k,1.67,z,.042,.15,glass)
+  C(x+k,1.63,z,.036,.07,era===1?s(0xd9e6ea,3,.14,.1,.2):s(0xcad4d6,3,.2,.05,.2))
+ }
+}
+
+// DP-5-style radiation survey meter box with probe (illustrative, shown on 26/27 April).
+function dosimeter(b,x,y,z){
+ const B=b.box.bind(b),C=b.cyl.bind(b)
+ B(x,y+.08,z,.36,.16,.24,s(0x4b5642,3,.5,.15,.4))
+ B(x,y+.165,z,.2,.02,.13,s(0x262d28,3,.4,.1,.4))
+ B(x-.04,y+.178,z,.1,.008,.07,s(0xdfd9be,3,.5,0,.5))
+ b.link([x+.18,y+.12,z],[x+.48,y+.08,z+.14],.014,dark)
+ C(x+.52,y+.08,z+.16,.022,.16,steel,rot(0,0,H))
+}
+
+// Bench along local x axis.
+function waitBench(b,len,late){
+ const B=b.box.bind(b),m=late?rust:steel,seat=late?s(0x7c6852,4,.75,.05,.5):oak
+ for(const k of [-len/2+.22,len/2-.22])B(k,.21,0,.07,.42,.42,m)
+ B(0,.44,0,len,.05,.44,seat)
+ B(0,.78,.19,len,.28,.05,seat)
+ for(const z of [-.08,.08])b.seat(-len*.25,0,0)
+ b.seat(len*.25,0,0)
+}
+
+// Connecting double door between reception (783440881) and main block (776890387).
+function linkDoor(b,x,z,a,late){
+ const B=b.box.bind(b),S=b.sign.bind(b),leaf=late?rust:s(0x3a6e6a,3,.48,.18,.3)
+ b.group(x,0,z,rot(a),()=>{
+  B(0,1.16,.08,1.92,2.32,.14,dark)
+  for(const k of [-1,1]){
+   B(k*.44,1.12,.14,.84,2.22,.08,leaf)
+   B(k*.44,1.42,.19,.56,.88,.025,glass)
+   B(k*.11,1.04,.22,.04,.34,.06,steel)
+  }
+  S(0,2.54,.12,1.18,.28,100,undefined,late?0:.35)
+ })
+}
+
+function medicineCabinet(b,late){
+ const B=b.box.bind(b),m=late?rust:enamel
+ B(0,.98,0,1.18,1.96,.42,m)
+ B(0,.98,.215,1.08,1.82,.02,late?s(0x2d3230,3,.6,.1,.4):glass)
+ for(let j=0;j<4;j++){
+  const y=.36+j*.38
+  B(0,y,.02,1.08,.03,.34,steel)
+  if(!late)for(let i=-3;i<=3;i++)b.cyl(i*.13,y+.085,.08,.028,.12,[blue,red,paper,enamel][(i+j+4)%4])
+ }
+ B(.42,1.02,.24,.03,.18,.04,steel)
+}
+
+function cardWall(b,len,late,R){
+ const B=b.box.bind(b),m=late?s(0x766c5c,4,.75,.05,.5):wood
+ const count=Math.max(2,Math.floor(len/1.3))
+ for(let k=0;k<count;k++){
+  const u=(k-(count-1)/2)*(len/count)
+  B(u,1.05,0,len/count-.06,2.1,.38,m)
+  for(let j=0;j<5;j++){
+   const y=.28+j*.36
+   B(u,y,.04,len/count-.12,.03,.34,oak)
+   for(let i=0;i<7;i++){
+    if(late&&R()<.35)continue
+    B(u-.42+i*.135,y+.14,.11,.09,.24,.22,[paper,s(0xc7b897,3,.8,0,.6),s(0x9fb0aa,3,.7,0,.5),s(0xc09b88,3,.7,0,.5)][(i+j+k)%4])
+   }
+  }
+ }
+}
+
+function papersScatter(b,c,R,n){
+ const B=b.box.bind(b)
+ for(let i=0;i<n;i++){
+  const u=c.l+.5+R()*(c.w-1),v=c.t+.5+R()*(c.d-1)
+  B(u,.007+i*.0006,v,.16+.08*R(),.002,.22+.08*R(),i%3?paper:s(0xb5a88b,3,.9,0,.6),rot(R()*PI))
+ }
+}
+
+export function hospitalRoom(spec,c,k){
+ const {b,B,C,S,R,m,f,era,late,obstacles,lamps}=spec
+ const isMain=m.b.id===hospital.id,isRec=m.b.id===reception.id
+ if(!isMain&&!isRec)return false
+
+ // Corridor handrails and ward door numbers.
+ if(k==='aisle'||k==='hall'||k==='stair'){
+  if(isMain&&f===0&&k==='hall'){
+   linkDoor(b,.65,c.t+.04,0,late)
+  }
+  if(k==='aisle'){
+   doorNumbers(spec,c)
+   for(const [z,a] of [[c.t+.12,0],[c.b-.12,PI]]){
+    b.group(c.x,0,z,rot(a),()=>{
+     if(c.w>4)B(0,.96,.04,c.w-1.2,.045,.045,late?rust:oak)
+     if(c.w>8)for(let i=-1;i<=1;i+=2)b.shape('sheet',i*c.w*.22,1.66,.02,1.4,.9,.001,poster(i<0?'hands':'eyes'))
+    })
+   }
+   if(late)papersScatter(b,c,R,14)
+  }
+  if(isMain&&k==='stair'){
+   // Lift doors along the north wall of the stair landing.
+   b.group(c.l+2.2,0,c.t+.13,rot(),()=>{
+    B(0,1.15,0,1.64,2.3,.12,late?rust:steel)
+    for(const q of [-1,1])B(q*.36,1.08,.075,.7,2.14,.04,late?rust:mint)
+    S(0,2.48,.09,.78,.28,43)
+    S(.95,2.48,.09,.24,.22,64+f)
+   })
+   if(f===0)b.group(c.r-1.8,0,c.b-.13,rot(PI),()=>{S(0,1.7,.04,.95,.62,107)})
+  }
+  return true
+ }
+
+ // 1) Reception / Triage hall (783440881)
+ if(k==='triage'){
+  // Door east to the main building.
+  linkDoor(b,0,c.t+.04,0,late)
+  // Glazed registration counter in the north-east quadrant (clear of door u=0 and gate v=+2.60).
+  const rx=c.r-1.85,rz=c.t+1.35
+  b.group(rx,0,rz,rot(),()=>{
+   B(0,.52,0,2.7,1.04,.64,late?rust:mint)
+   B(0,1.06,0,2.82,.05,.76,enamel)
+   B(0,1.62,-.18,2.6,.98,.04,late?s(0x3a4042,3,.5,.1,.3):glass)
+   B(0,2.12,-.18,2.68,.06,.08,steel)
+   S(0,2.36,-.14,1.95,.36,111,undefined,late?0:.35)
+   if(!late)B(-.65,1.14,0,.22,.1,.18,dark)
+   if(era===1)dosimeter(b,.55,1.085,0)
+  })
+  addObs(obstacles,rx,rz,2.82,.82)
+  // Waiting benches along west-side flanks (clear of entrance at x=0, z=+2.60).
+  for(const u of [c.l+1.4,c.r-1.5]){
+   b.group(u,0,c.b-.75,rot(PI),()=>waitBench(b,1.9,late))
+   addObs(obstacles,u,c.b-.75,1.95,.55)
+  }
+  // Stretcher parked on the west-north side.
+  const sx=c.l+1.55,sz=c.t+1.1
+  b.group(sx,0,sz,rot(),()=>stretcher(b,late,era))
+  addObs(obstacles,sx,sz,1.95,.72)
+  if(era===1)ivStand(b,sx+1.12,sz,false,era)
+  // Clock, phone and hygiene poster.
+  b.group(c.l+.14,0,c.z,rot(H),()=>{
+   S(0,2.1,.02,.6,.6,7)
+   S(0,1.45,.02,.52,.32,48)
+   b.shape('sheet',0,1.7,.9,.58,.78,.001,poster('hands'))
+  })
+  if(late)papersScatter(b,c,R,28)
+  return true
+ }
+
+ // 2) Decontamination / Sanitary sluice (Санпропускник) in 783440881
+ if(k==='sluice'){
+  // Tiled dado & steel wash trough along the north wall (v = c.t).
+  b.group(c.x,0,c.t+.42,rot(),()=>{
+   B(0,.82,0,2.8,.12,.56,enamel)
+   B(0,.41,0,2.6,.72,.44,steel)
+   for(const i of [-.9,0,.9]){C(i,.98,-.18,.025,.28,steel);C(i,1.08,-.1,.025,.18,steel,rot(0,H))}
+   S(0,2.1,-.32,1.6,.34,101,undefined,late?0:.25)
+  })
+  addObs(obstacles,c.x,c.t+.42,2.85,.66)
+  // Slatted bench & hooks along the east side of the room (clear of doors at c.l/c.r middle).
+  const bx=c.r-1.15,bz=c.b-.75
+  b.group(bx,0,bz,rot(PI),()=>{
+   waitBench(b,1.7,late)
+   // On 26/27 April: discarded turnout gear from the first-night responders.
+   if(era===1){
+    B(-.42,.56,0,.58,.14,.42,coat,rot(.2))
+    B(.38,.55,0,.44,.12,.38,s(0x4f4438,28,.9,.02,.7),rot(-.3))
+    C(-.18,.69,-.04,.14,.16,helmet)
+    C(.24,.69,.05,.14,.16,s(0x883526,3,.4,.15,.4))
+    for(const q of [-.52,-.36,.32,.48])C(q,.18,-.4,.075,.34,dark)
+   }
+  })
+  addObs(obstacles,bx,bz,1.78,.58)
+  // Sealed hatch toward the basement with radiation warning sign in 2019.
+  const hx=c.l+1.45,hz=c.b-.82
+  B(hx,.04,hz,1.2,.08,1.0,late?rust:steel)
+  B(hx,.085,hz,1.06,.02,.86,dark)
+  B(hx,.11,hz,.08,.04,.24,steel)
+  if(era===1)dosimeter(b,c.x+1.1,.88,c.t+.42)
+  if(era===2)S(hx,1.45,c.b-.12,.72,.72,2,rot(PI))
+  return true
+ }
+
+ // 3) Polyclinic Foyer (776890387, f = 0)
+ if(k==='foyer'){
+  // Patient card index wall east of the central clinic door (31.65, 1.3).
+  const fx=c.r-2.1,fz=c.b-.35,fw=3.6
+  b.group(fx,0,fz,rot(PI),()=>{
+   cardWall(b,fw,late,R)
+  })
+  addObs(obstacles,fx,fz,fw,.52)
+  // Reception desk tucked near the south-west corner (clear of gate at c.x and aisle door at z=0).
+  const dx=c.l+.95,dz=c.t+2.1
+  b.group(dx,0,dz,rot(H),()=>{
+   B(0,.52,0,2.2,1.04,.64,late?rust:mint)
+   B(0,1.06,0,2.3,.05,.72,enamel)
+   S(0,2.1,-.15,1.8,.36,111,undefined,late?0:.35)
+  })
+  addObs(obstacles,dx,dz,.82,2.32)
+  // Waiting bench along the north-west flank beside the card wall.
+  b.group(c.l+2.1,0,c.b-.75,rot(PI),()=>waitBench(b,1.9,late))
+  addObs(obstacles,c.l+2.1,c.b-.75,1.96,.55)
+  if(!late)housePlant(b,c.r-1.0,c.t+1.0,1.45,false)
+  if(late)papersScatter(b,c,R,38)
+  b.group(c.x,0,c.t+.12,rot(),()=>b.shape('sheet',2.9,1.72,.02,.65,.86,.001,poster('hands')))
+  return true
+ }
+
+ // 4) Operating / Procedure room (surgery)
+ if(k==='surgery'){
+  // Central surgical table (kept offset slightly off (c.x,c.z) so spawn at room centre is free!).
+  const tx=c.x+2.1,tz=c.z
+  b.group(tx,0,tz,rot(),()=>{
+   C(0,.34,0,.28,.64,steel)
+   C(0,.04,0,.44,.08,dark)
+   B(0,.72,0,2.05,.12,.68,late?rust:enamel)
+   if(!late)B(0,.81,0,1.98,.08,.62,s(0x3a6e6a,28,.65,.04,.5))
+   // Arm rest & head support.
+   B(-.72,.78,.48,.48,.05,.2,steel)
+   B(-1.08,.76,0,.28,.08,.4,steel)
+  })
+  addObs(obstacles,tx,tz,2.2,.86)
+  // Iconic Soviet multi-lamp shadowless ceiling light (Бестеневая лампа).
+  b.group(tx,3.26,tz,rot(late?.18:0,late?.12:0),()=>{
+   C(0,-.35,0,.04,.7,steel)
+   C(0,-.74,0,.58,.14,enamel)
+   for(let i=0;i<6;i++){
+    const a=i*PI/3
+    C(.34*cos(a),-.82,.34*sin(a),.11,.04,late?s(0x6d6a60,3,.4,.1,.4):lit(0xf8fbff,2.4))
+   }
+   C(0,-.82,0,.13,.04,late?dark:lit(0xf8fbff,2.6))
+  })
+  if(!late)lamps.push([tx,2.2,tz])
+  // Instrument trolley & anesthesia gas cylinders along east wall.
+  const ix=c.x-2.4,iz=c.b-.85
+  b.group(ix,0,iz,rot(),()=>{
+   B(0,.78,0,.98,.04,.56,steel)
+   B(0,.34,0,.94,.03,.52,steel)
+   for(const sx of [-.44,.44])for(const sz of [-.23,.23])C(sx,.4,sz,.02,.76,steel)
+   if(!late){B(-.2,.83,0,.26,.06,.18,enamel);B(.2,.82,0,.2,.04,.16,steel)}
+  })
+  addObs(obstacles,ix,iz,1.06,.64)
+  // Two gas cylinders in rack.
+  const gx=c.r-.7,gz=c.t+.9
+  for(const [off,col] of [[-.18,blue],[.18,s(0x6d7572,3,.4,.2,.4)]]){
+   C(gx+off,.62,gz,.11,1.24,late?rust:col)
+   C(gx+off,1.28,gz,.03,.1,steel)
+  }
+  addObs(obstacles,gx,gz,.65,.42)
+  // Medicine cabinet.
+  b.group(c.r-1.8,0,c.b-.32,rot(PI),()=>medicineCabinet(b,late))
+  addObs(obstacles,c.r-1.8,c.b-.32,1.24,.5)
+  ivStand(b,tx-1.3,tz-.72,late,era)
+  return true
+ }
+
+ // 5) X-Ray room (xray)
+ if(k==='xray'){
+  const tx=c.x+1.6,tz=c.t+1.45
+  b.group(tx,0,tz,rot(),()=>{
+   B(0,.42,0,1.7,.74,.62,late?rust:steel)
+   B(0,.82,0,2.1,.08,.76,dark)
+   // Vertical column & X-ray tube head over the table.
+   B(-.85,1.22,-.42,.22,2.2,.22,steel)
+   B(-.42,1.88,-.12,.92,.14,.14,steel)
+   C(0,1.68,0,.18,.26,dark)
+   C(0,1.5,0,.09,.12,steel)
+  })
+  addObs(obstacles,tx,tz,2.16,.96)
+  // Lead-glass shield screen & operator console near west edge.
+  const sx=c.l+1.45,sz=c.b-.95
+  b.group(sx,0,sz,rot(H),()=>{
+   B(0,.98,0,1.35,1.96,.12,late?rust:mint)
+   B(0,1.42,0,.78,.58,.14,s(0x27363a,3,.14,.4,.3))
+   B(0,.44,.42,.9,.88,.52,dark)
+   B(0,.92,.42,.82,.08,.44,steel)
+  })
+  addObs(obstacles,sx,sz,.9,1.42)
+  // Negatoscope (X-ray lightbox) on south wall.
+  b.group(c.x-2.1,0,c.t+.12,rot(),()=>{
+   B(0,1.68,0,1.04,.58,.1,steel)
+   B(0,1.68,.06,.94,.48,.02,late?s(0x5d615e,3,.3,.1,.3):lit(0xd6eef4,1.6))
+   if(!late)for(const q of [-.24,.24])B(q,1.68,.075,.34,.4,.01,s(0x24343b,3,.2,.1,.3))
+  })
+  return true
+ }
+
+ // 6) Nurse station (duty) & Laboratory / Pharmacy (pharmacy)
+ if(k==='duty'||k==='pharmacy'){
+  const outerSouth=isRec?false:c.t>=0
+  const dx=c.x+(c.w>8?2.4:0),dz=outerSouth?c.b-1.1:c.t+1.1
+  b.group(dx,0,dz,rot(outerSouth?PI:0),()=>{
+   B(0,.39,0,1.8,.78,.72,late?rust:oak)
+   B(0,.81,0,1.9,.05,.78,enamel)
+   B(-.4,.86,.1,.28,.02,.21,paper)
+   B(.45,.89,.1,.22,.1,.17,dark)
+   if(k==='pharmacy'&&!late){
+    for(let i=-3;i<=3;i++)C(i*.08,.93,-.12,.015,.14,glass)
+    C(.62,.94,-.14,.06,.22,steel)
+   }
+  })
+  addObs(obstacles,dx,dz,1.96,.86)
+  // Medicine cabinet against side wall near the outer corner (clear of doors at z=0 in reception).
+  const cz=isRec?c.t+1.15:c.z
+  b.group(c.r-.32,0,cz,rot(-H),()=>medicineCabinet(b,late))
+  addObs(obstacles,c.r-.32,cz,.5,1.24)
+  if(k==='duty')b.group(c.l+.14,0,isRec?c.t+1.15:c.z,rot(H),()=>b.shape('sheet',0,1.7,.02,.62,.82,.001,poster('hands')))
+  if(late)papersScatter(b,c,R,16)
+  return true
+ }
+
+ // 7) Hospital Wards (numbered 101..409 + EG 1)
+ if(k==='ward'){
+  const east=c.t>=0
+  const bedZ=east?c.b-1.1:c.t+1.1
+  const tableZ=east?c.b-.42:c.t+.42
+  const wallZ=east?c.t+.45:c.b-.45
+  const beds=c.w>12?3:2
+  for(let i=0;i<beds;i++){
+   const bx=c.l+2.2+i*3.4
+   if(bx>c.r-1.8)continue
+   // Keep room centre spawn clear.
+   if(Math.hypot(bx-c.x,bedZ-c.z)<1.25)continue
+   b.group(bx,0,bedZ,rot(east?-H:H),()=>ironBed(b,blanket[(i+f+(c.ward||0))%blanket.length],late))
+   addObs(obstacles,bx,bedZ,1.02,2.1)
+   const nx=bx+.78
+   if(nx<c.r-.6){
+    B(nx,.34,tableZ,.48,.68,.44,late?rust:enamel)
+    B(nx,.69,tableZ,.52,.04,.48,cream)
+    addObs(obstacles,nx,tableZ,.56,.52)
+   }
+   if(i===0&&(era===1||!late))ivStand(b,bx-.72,bedZ+(east?.45:-.45),late,era)
+  }
+  // Wardrobe / locker near corridor corner away from the central door.
+  const lx=c.r-.85
+  if(c.w>6&&Math.hypot(lx-c.x,wallZ-c.z)>1.8){
+   B(lx,.95,wallZ,1.15,1.9,.5,late?rust:mint)
+   addObs(obstacles,lx,wallZ,1.22,.58)
+  }
+  if(c.w>8)b.group(c.l+1.3,0,east?c.t+.52:c.b-.52,rot(east?0:PI),()=>{
+   canteenTable(b,1.2,.72,enamel,late)
+   stackingChair(b,oak,late)
+  })
+  if(c.w>8)addObs(obstacles,c.l+1.3,east?c.t+.52:c.b-.52,1.28,.8)
+  if(late)papersScatter(b,c,R,12)
+  return true
+ }
+
+ return false
+}

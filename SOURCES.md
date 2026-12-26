@@ -70,6 +70,7 @@ Für den gesamten Ausschnitt liegen dem Projekt keine vollständigen, bemaßten 
 | Café Prypjat | Das [ukrainische Mosaikarchiv](https://sovietmosaicsinukraine.org/en/mosaic/820) und [Innenaufnahmen auf Wikimedia Commons](https://commons.wikimedia.org/wiki/Category:Stained-glass_window_in_Cafe_Pripyat) dokumentieren die Farbverglasung. Die beiden grafischen Motive des Modells sind eigene Entwürfe. |
 | Wohnblöcke | Die [Grundrisstypen der Serie 111-96](https://neagent.org.ua/planuvannia-kvartyr/seriia-96/) geben Anhaltspunkte zur Gliederung in Wohnräume, Küche, Diele und Bad. Es fehlt die Zuordnung eines konkreten Planblatts zu jeder Adresse. Auch die Beispielwohnung am Prospekt Budivelnykiv 15 ist eine freie Aufteilung. |
 | Hotel Polissja | Fotos zeigen das Fassadenraster. Die [Zahl der Zimmer und die Geschosshöhen](#hotel-polissja-im-detail) sind Näherungen. |
+| Krankenhaus Nr. 126 | [Hauptbau und Empfang](#krankenhaus-nr-126-мсч-126-im-detail) folgen heutigen OpenStreetMap-Umrissen. Raumaufteilung, Krankenwagen und medizinische Einrichtung sind Modellinterpretationen. |
 
 Die [Fototour](dist/Zeitvergleich-Wohnung.jpg) stellt gerenderte Modellansichten einander gegenüber. Testbild und Geräusch des Fernsehers sind synthetisch. Auch fehlende Polster, beschädigte Vorhänge und Verwitterung sind gestalterische Entscheidungen. Die Bilder liefern keinen Beleg für den tatsächlichen Zustand einer Wohnung.
 
@@ -234,3 +235,16 @@ Form und Farbe der Ruine folgen Fotografien aus dem Jahr 1986:
 - [Drei Aufnahmen bei Rare Historical Photos](https://rarehistoricalphotos.com/chernobyl-disaster-pictures-1986/): Blick vom Dach von Block 3 und zwei Luftbilder von Süden und Norden
 
 Belegt sind die nach Norden offene Halde, die stehen gebliebenen Wände, die offenen Geschosse und das beschädigte Dach der Maschinenhalle. Alle Maße und die Lage einzelner Trümmer, fehlender Platten, Rohre und Graphitblöcke sind aus den Bildern geschätzt oder frei verteilt. Die Aufnahmen entstanden Tage bis Monate nach dem Unfall. Zustand, Rauch und Glut der ersten Nacht sind eine Annäherung. Die begehbare Reaktorhalle zeigt nach dem Unfall noch einen Teil ihrer Wände und ist damit deutlich besser erhalten als die Außenansicht der Ruine. Schutt, Ruß und die genaue Lage der hochkant stehenden oberen Reaktorplatte sind dort frei gestaltet.
+
+## Krankenhaus Nr. 126 (МСЧ-126) im Detail
+
+Das Krankenhaus Nr. 126 (`Медико-санитарная часть № 126`) an der `вулиця Дружби Народів 16` nahm in der Nacht zum 26. April 1986 die ersten verletzten Feuerwehrleute und Kraftwerksmitarbeiter auf.
+
+| Bauteil | Grundlage und Umsetzung |
+| --- | --- |
+| Hauptbau (5 Etagen) | Folgt dem [OpenStreetMap-Umriss 776890387](https://www.openstreetmap.org/way/776890387) (im Modell ca. 103,1 × 14,3 m Hauptriegel plus Nordwest-Vorsprung, Geschosshöhe 3,45 m). Die fünf Fensterreihen, das Treppenhaus-Glasband und das Nordwest-Portal sind aus Vergleichsfotos abgeleitet. |
+| Empfang & Notaufnahme | Folgt dem [OpenStreetMap-Umriss 783440881](https://www.openstreetmap.org/way/783440881) (ca. 35,4 × 5,2 m, eingeschossig) direkt vor dem Hauptbau. Auskragendes Vordach, 3D-Schriftzug `МСЧ-126`, Rotes-Kreuz-Schild und die zwei Krankenwagen auf der Vorfahrt (1986) sind gestalterische Ergänzungen. |
+| Innenräume & Übergang | Der Empfang enthält Aufnahme, Sanitärschleuse (`Санпропускник`), Untersuchungsraum, Dienstzimmer und Verbandraum. Eine Verbindungstür führt direkt ins Erdgeschoss des Hauptbaus (Poliklinik-Foyer mit Karteiwand, OP-/Eingriffsraum, Röntgen, Labor). In den Etagen 1 bis 4 liegen jeweils neun nummerierte Krankenzimmer (`101` bis `409`), Schwesternstützpunkt und Arztzimmer. |
+| Zeitstände & Keller | Am 26./27. April 1986 stehen in Aufnahme und Schleuse Trage, Infusionsständer, Messkoffer und abgelegte Einsatzkleidung als Verweis auf die Erstversorgung. Der reale Keller ist heute behördlich versiegelt und im Modell nicht begehbar; eine geschlossene Luke mit Warnschild verweist darauf. Alle Raummaße und Schäden von 2019 sind interpretierte Annahmen. |
+
+Als visueller Abgleich dienten die Fotoreihe der [Chernobyl Gallery zum Krankenhaus](https://www.chernobylgallery.com/galleries/pripyat-hospital/), Aufnahmen auf [Wikimedia Commons](https://commons.wikimedia.org/wiki/Category:Pripyat_hospital) und die allgemeinen Angaben im [IAEA-Bericht INSAG-7](https://www.ilankelman.org/miscellany/chernobyl.pdf). [Automatische Krankenhaustests](hospital.test.js) prüfen die Achsen beider Gebäude, die Vorfahrt und Krankenwagen, die Verbindungstür, alle Etagen, Treppen und unveränderten Hindernisse über alle Zeitstände.

@@ -2,6 +2,7 @@ import {wheel,cabin,track,canopy,cars} from './park.js'
 // The section is plotted at the same horizontal and vertical scale as the mesh.
 import {palace,pitch} from './energetik.js'
 import {hotel} from './polissya.js'
+import {hospital,reception} from './hospital.js'
 import {grade,pool} from './azure.js'
 
 const swim='https://www.find-way.com.ua/oblast/chornobylska-zona/prypiat/basein-lazurnyi-pryp-iat'
@@ -52,8 +53,38 @@ const files=[
   known:'Die Eröffnung war für den 1. Mai 1986 vorgesehen. FindWay nennt rund 26 m Höhe und 16 Gondeln. Auf den Gesamtaufnahmen sind 20 Aufhängungen erkennbar. Die Umrisse der Fahrbahn und des Dachs stammen aus heutigen Kartendaten.',
   model:'Das Rad trägt 20 Gondeln. Farben von 1986, Dachdeckung, Wagenstandorte, Schäden und Bewuchs sind Annäherungen. Die Fahrgeschäfte stehen still. Mit E am Einstieg oder neben einem Wagen Platz nehmen, mit X die Jahre vergleichen.',
   links:[['Gesamtansicht','https://commons.wikimedia.org/wiki/File:Amusement_Park_-_Pripyat.jpg'],['Gondel','https://commons.wikimedia.org/wiki/File:Park_in_Prypyat_3_-_Wikiexpedition_2013.JPG'],['Wagen','https://commons.wikimedia.org/wiki/Category:Bumper_cars_in_Prypiat'],['Fahrbahn','https://www.openstreetmap.org/way/278811221'],['Dach','https://www.openstreetmap.org/way/776374098'],['FindWay','https://www.find-way.com.ua/uk/oblast/chornobylska-zona/prypiat/park-rozvah-prypiat'],['Radio Svoboda','https://www.radiosvoboda.org/a/ekskursija-przpjattu/30415305.html']]
+ },
+ {
+  title:'Krankenhaus Nr. 126 (МСЧ-126)',tab:'МСЧ-126',
+  places:[['krankenhaus','Zufahrt'],['notaufnahme','Unfallnacht'],['empfang','Aufnahme'],['schleuse','Schleuse'],['klinikfoyer','Foyer'],['behandlung','Eingriffsraum'],['roentgen','Röntgen'],['klinik','Station']],
+  known:'In der Nacht zum 26. April 1986 brachte die Feuerwehr die ersten Verletzten in das Krankenhaus Nr. 126 (МСЧ-126) an der vul. Druzhby Narodiv 16. Der fünfgeschossige Hauptbau und der vorgelagerte flache Empfangsbau folgen heutigen OpenStreetMap-Umrissen (ca. 103 × 14 m und 35 × 5 m).',
+  model:'Vordach, Krankenwagen, Raumfolge, OP-/Röntgeneinrichtung und die begehbare Sanitärschleuse mit abgelegter Einsatzkleidung am 26./27. April sind Modellinterpretationen. Der reale Keller ist heute behördlich versiegelt und im Modell nicht begehbar.',
+  links:[['Hauptbau (OSM)','https://www.openstreetmap.org/way/776890387'],['Empfang (OSM)','https://www.openstreetmap.org/way/783440881'],['INSAG-7','https://www.ilankelman.org/miscellany/chernobyl.pdf'],['Fotoreihe · Chernobyl Gallery','https://www.chernobylgallery.com/galleries/pripyat-hospital/'],['Wikimedia Commons','https://commons.wikimedia.org/wiki/Category:Pripyat_hospital']]
  }
 ]
+function hospitalDrawing(){
+ return `<svg viewBox="0 0 760 205" role="img" aria-label="Grundriss von Hauptbau und Empfang des Krankenhauses Nr. 126">
+  <defs><pattern id="hospGrid" width="26" height="26" patternUnits="userSpaceOnUse"><path d="M0 26V0H26" stroke="#8bcccc" opacity=".2" fill="none"/></pattern></defs>
+  <rect width="760" height="205" fill="url(#hospGrid)"/>
+  <g transform="translate(380 112)" fill="none" stroke-width="1.6">
+   <rect x="-270" y="6" width="540" height="62" fill="#2b4549" stroke="#90c9c7"/>
+   <rect x="-270" y="-4" width="32" height="10" fill="#2b4549" stroke="#90c9c7"/>
+   <rect x="-92" y="-17" width="184" height="23" fill="#3a5e5c" stroke="#ffd094"/>
+   <rect x="-28" y="-58" width="56" height="41" fill="#4f6c66" stroke="#ffd094" stroke-dasharray="4 3"/>
+   <path d="M0 -17V6" stroke="#74d7b8" stroke-width="4"/>
+   <path d="M-196 6V-4" stroke="#74d7b8" stroke-width="4"/>
+   <rect x="-64" y="-50" width="22" height="10" rx="2" fill="#b52b22" stroke="#f2f0e6"/>
+   <rect x="44" y="-48" width="22" height="10" rx="2" fill="#b52b22" stroke="#f2f0e6"/>
+  </g>
+  <g fill="#ddeee8" font-size="14" text-anchor="middle">
+   <text x="380" y="28" fill="#ffd094">Vorfahrt &amp; Vordach (МСЧ-126) · 1986 mit Krankenwagen</text>
+   <text x="380" y="109" fill="#ffe2a8">Empfang / Schleuse · ≈ 35,4 × 5,2 m</text>
+   <text x="380" y="156">Hauptbau (5 Etagen) · ≈ 103,1 × 14,3 m</text>
+   <text x="184" y="96" font-size="12" fill="#92d8cd">Poliklinik-Eingang</text>
+   <text x="735" y="193" text-anchor="end" fill="#efc987" font-size="11" letter-spacing="2">MODELL</text>
+  </g>
+ </svg>`
+}
 function parkDrawing(){
  const m=n=>n.toFixed(2).replace('.',',')
  const outer=Array.from({length:wheel.count},(_,i)=>cabin(i))
@@ -136,6 +167,7 @@ export function recordAt(player,plan){
  }
  if(plan.b.id===9198635)return 3
  if(plan.b.id===209878496)return 4
+ if(plan.b.id===hospital.id||plan.b.id===reception.id)return 7
  return 0
 }
 export function fieldbook(root,go){
@@ -145,7 +177,7 @@ export function fieldbook(root,go){
     <nav>${files.map((f,i)=>`<button data-file="${i}" aria-pressed="${i===index}">${f.tab}</button>`).join('')}</nav>
     <article>
       <h2>${file.title}</h2>
-      ${index===0?section():index===3?palaceDrawing():index===5?elevation():index===6?parkDrawing():''}
+      ${index===0?section():index===3?palaceDrawing():index===5?elevation():index===6?parkDrawing():index===7?hospitalDrawing():''}
       <div class="provenance">
        <div><b>ÖFFENTLICHE QUELLEN</b>${file.known}</div>
        <div><b>ANNAHMEN IM MODELL</b>${file.model}</div>
