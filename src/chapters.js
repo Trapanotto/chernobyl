@@ -17,9 +17,19 @@ export const chapters=[
   slug:'pumpensaal',era:0,day:true
  },
  {
+  id:'leitwarte-1986',group:'Kraftwerk Block 4',title:'Leitwarte 4 · Unfallnacht',eraLabel:'26. April 1986 · Nacht',
+  summary:'Instrumentenwand mit offener АЗ-5-Klappe, abgerollten Schreiberstreifen und Warnleuchten.',
+  slug:'leitwarte-1986',era:1,day:false
+ },
+ {
   id:'unfallnacht',group:'Kraftwerk Block 4',title:'Unfallnacht an Block 4',eraLabel:'26. April 1986 · Nacht',
-  summary:'Nordseite der aufgerissenen Ruine mit Schutthalde, Glut und Rauchfahne.',
+  summary:'Nordseite der aufgerissenen Ruine mit Schutthalde, Scheinwerfermasten und Rauchfahne.',
   slug:'unfallnacht',era:1,day:false
+ },
+ {
+  id:'roter-wald',group:'Kraftwerk Block 4',title:'Westseite & Roter Wald',eraLabel:'26. April 1986 · Tag',
+  summary:'Blick nach Westen auf den verfärbten Kiefernwald (Рудий ліс) und Warnschilder am Kraftwerksrand.',
+  slug:'roter-wald',era:1,day:true
  },
  {
   id:'zentrum',group:'Prypjat & Unfallfolgen',title:'Zentralplatz, Polissja & Energetik',eraLabel:'25. April 1986',
@@ -75,6 +85,16 @@ export const chapters=[
   id:'evakuierung',group:'Prypjat & Unfallfolgen',title:'Evakuierung am 27. April 1986',eraLabel:'27. April 1986 · Tag',
   summary:'Buskolonnen und Gepäck auf den Straßen rund um den Zentralplatz.',
   slug:'evakuierung',era:1,day:true
+ },
+ {
+  id:'bahnhof',group:'Prypjat & Unfallfolgen',title:'Bahnhof Janow & Zug ДР1А',eraLabel:'25. April 1986',
+  summary:'Südlicher Bahnsteig mit zweiteiligem sowjetischem Dieseltriebzug auf dem Nebengleis.',
+  slug:'bahnhof',era:0,day:true
+ },
+ {
+  id:'kindergarten',group:'Prypjat & Unfallfolgen',title:'Kindergarten „Goldenes Schlüsselchen“',eraLabel:'25. April 1986',
+  summary:'Gruppenraum mit niedrigen Pastelltischen, Bauklötzen und Spielzeug.',
+  slug:'kindergarten',era:0,day:true
  },
  {
   id:'schutzhuelle',group:'33 Jahre später',title:'Neue Schutzhülle (NSC 2019)',eraLabel:'2019',

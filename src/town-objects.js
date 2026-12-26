@@ -295,7 +295,7 @@ export function furnish(ctx,c,kind){
  let boardWidth=2.54,drip=false
  const layouts={
    flat:[couch,tv,dresser,desk],bed:[bed,dresser,desk],bath:[basin],kitchen:[kitchen,basin],foyer:[reception,bench,desk],
-   hotel:[bed,desk,dresser,tv],class:[school,desk,dresser],nursery:[dresser,bed,school],ward:[bed,bed,basin],
+   hotel:[bed,desk,dresser,tv],class:[school,desk,dresser],nursery:[dresser,bed,bench],ward:[bed,bed,basin],
    clinic:[desk,bed,locker,basin],office:[desk,dresser,desk],cafe:[reception,kitchen,bench],post:[reception,desk,shelves],
    lounge:[couch,tv,dresser],station:[reception,bench],shop:[reception,shelves],locker:[locker,bench],
    reading:[dresser,desk],music:[desk,couch,tv],gym:[bench,locker],work:[shelves,desk],store:[shelves],garden:[bench]
@@ -407,12 +407,12 @@ export function furnish(ctx,c,kind){
  const nx=Math.min(10,Math.floor((w-2.91)/2.16)),nz=Math.min(12,Math.floor((d-2.71)/1.97))
  for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){
    const u=l+1.46+(w-2.92)*(i+.5)/nx,v=t+1.36+(d-2.72)*(j+.5)/nz
-   if(Math.abs(u-x)<1.17||Math.abs(v-z)<1.03)continue
+   if(Math.abs(u-x)<1.17||((kind!=='nursery'||nz>1)&&Math.abs(v-z)<1.03))continue
    if(m.stairs?.room===c&&Math.abs(u-x)<4.3&&Math.abs(v-z)<2.517)continue
    obstacles.push([u-.667,v-.684,u+.667,v+.687])
    b.group(u,0,v,rot(),()=>{
     if(kind==='station'){b.group(0,0,-.49,rot(),bench);return}
-    if(['work','store','shop','garden'].includes(kind)){
+    if(['work','store','shop','garden','nursery'].includes(kind)){
       if(kind==='work'){
        C(0,.57,0,.498,1.137,blue)
        for(let a of [.143,.989])C(0,a,0,.52,.073,iron)

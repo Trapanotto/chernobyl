@@ -4,7 +4,7 @@ import {dimensions,west,east,front,back,deck,northEntrance,annexes,roads,waters}
 import {banks} from './shoreline.js'
 import {buildMachines,sets,wells} from './machines.js'
 import {buildRuin} from './ruin.js'
-import {plantSite} from './woodland.js'
+import {plantSite,redForestPlume} from './woodland.js'
 import {dressWorks} from './works.js'
 import {transformer} from './transformers.js'
 import {bus,lorry,sedan} from './palace-exterior.js'
@@ -276,6 +276,17 @@ export function buildSite(era){
    for(const v of [-104,-62,-20])for(const k of [-1,1]){C(x-len/2-4,8,v,.13,16,steel,undefined,rod);B(x-len/2-4,15.9,v+k*.55,.35,.12,.8,dark)}
    // Separate, raised corner of the historical Shelter visible from below.
    B(0,58,0,82,14,37,dark)
+   // 2019 NSC visitor observation pavilion & dark granite memorial stele near stops[1].
+   G(-181,0,-103,rot(Math.atan2(5+181,-96)),()=>{
+    B(0,.12,0,3.6,.24,2.2,base)
+    B(0,1.25,-.9,3.2,2.1,.18,dark)
+    B(0,2.35,0,3.8,.16,2.4,steel)
+    for(const px of [-1.6,1.6])C(px,1.2,.9,.07,2.25,steel)
+    S(0,1.45,-.78,2.2,.9,17)
+    B(1.15,.95,.45,.62,1.65,.24,black)
+    S(1.15,1.32,.59,.38,.38,2)
+   })
+   obstacle(-181,-103,3.6,2.2)
  }
 
 
@@ -519,6 +530,33 @@ export function buildSite(era){
    const n=46,at=i=>{const t=i/n,w=Math.sin(t*PI),a=Math.atan2(v-z,u-x)+H,o=w*(1.5*Math.sin(t*9+k)+.7*Math.sin(t*21+k*2.3));return [x+(u-x)*t+Math.cos(a)*o,.06+(i===0?.6:i===1?.2:0),z+(v-z)*t+Math.sin(a)*o]}
    for(let i=0;i<n;i++){L(at(i),at(i+1),.085,canvas);if(i%18===9)L(at(i),at(i).map((q,j)=>q+(at(i+1)[j]-q)*.3),.12,coupling)}
   }
+  // Two mobile floodlight generator trailers illuminating the Unit 4 North ruin.
+  const flood=lit(0xffe8be,16)
+  for(const [mx,mz] of [[-136,-78],[-88,-78]]){
+   G(mx,0,mz,rot(Math.atan2(-mx,-20-mz)),()=>{
+    B(0,.78,0,2.2,1.0,1.4,s(0x4b5642,3,.58,.18,.4))
+    for(const wx of [-.65,.65])C(wx,.28,.75,.28,.16,black,rot(0,H))
+    C(0,4.2,-.2,.08,7.5,steel,undefined,rod)
+    B(0,7.95,-.2,1.8,.14,.14,dark)
+    for(const lx of [-.66,-.22,.22,.66]){
+     B(lx,8.05,-.08,.3,.24,.18,dark)
+     B(lx,8.05,.04,.24,.18,.04,flood)
+    }
+   })
+   obstacle(mx,mz,2.6,1.8)
+  }
+  // Staged pallet of boron/sand drop-bags & radiation warning stakes along Red Forest margin.
+  G(-244,0,-8,rot(),()=>{
+   B(0,.08,0,1.8,.16,1.4,s(0x7c6244,27,.75,.04,.4))
+   for(const [sx,sy,sz] of [[-.42,.28,-.25],[.42,.28,-.25],[-.42,.28,.25],[.42,.28,.25],[0,.48,0]]){
+    b.shape('pillow',sx,sy,sz,.72,.26,.54,s(0xb2a58a,28,.9,.02,.5))
+   }
+  })
+  obstacle(-244,-8,1.9,1.5)
+  for(const sz of [-14,18,42]){
+   C(-244,.65,sz,.035,1.3,steel,undefined,rod)
+   S(-243.94,1.18,sz,.48,.48,2,right)
+  }
  }
  for(let z of [-96,134,301,482]){
    for(let x=-180;x<874;x+=36){
@@ -592,8 +630,10 @@ export function buildSite(era){
  }
  // Peripheral woodland, birches along the canals and occasional clusters on the hardstand.
  function tree(x,z,h){
-   const q=rnd(),autumn=late?.1+.75*rnd():0
-   b.tree(h<5.6?'young':q<.38?'pine':q<.8?'birch':'poplar',x,-.1,z,h,{seed:q*91,autumn,...(late||q<.38&&h>=5.6?{full:.8+.2*rnd()}:{full:.18+.4*rnd(),tint:[.86,1.12,.8]})})
+   const q=rnd(),p=era===1?redForestPlume(x,z):0
+   const autumn=p>.08?Math.max(.85,p):late?.1+.75*rnd():0
+   const opts=p>.08?{full:.85,tint:[1+.68*p,1-.46*p,1-.72*p]}:(late||q<.38&&h>=5.6?{full:.8+.2*rnd()}:{full:.18+.4*rnd(),tint:[.86,1.12,.8]})
+   b.tree(h<5.6?'young':q<.38?'pine':q<.8?'birch':'poplar',x,-.1,z,h,{seed:q*91,autumn,...opts})
  }
  for(let i=0;i<520;i++){
   const x=range(-406,2370)
@@ -620,7 +660,7 @@ export function buildSite(era){
  }
  for(let i=0;i<120;i++)tree(range(1040,1490),range(-242,59),range(5,18))
  dressWorks(b,{era,shells,plots,obstacle,obstacles})
- plantSite(b,late,waters)
+ plantSite(b,late,waters,era)
  if(ruined){b.wreck=new Batch();buildRuin(b.wreck,obstacle)}
  b.inner=hall.batch
  return {batch:b,barriers:{blocked},plots}

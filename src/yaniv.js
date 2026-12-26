@@ -12,7 +12,7 @@ export const trainPos={x:306.0,z:1297.2,a:.1044}
 export const inYanivArea=(x,z)=>Math.hypot(x-292,z-1306)<68
 
 export const yanivViews={
- bahnhof:{site:true,city:true,x:272,z:1290,y:0,yaw:Math.atan2(294-272,1290-1305),pitch:.07}
+ bahnhof:{site:true,city:true,x:258,z:1278,y:0,yaw:Math.atan2(292-258,1278-1305),pitch:.075}
 }
 
 const tCos=cos(trainPos.a),tSin=sin(trainPos.a)
@@ -42,6 +42,10 @@ function dieselTrain(b,late){
  const win=late?dark:s(0x354d58,9,.16,.52,.4)
  const roof=late?rust:s(0x8e928f,3,.58,.2,.35)
  const lamp=late?dark:lit(0xffe8b0,2.8)
+ // Ballast bed, sleepers and rails directly beneath the 2-car train.
+ B(0,.06,0,48.5,.14,3.9,plinth)
+ for(let u=-23;u<=23;u+=.9)B(u,.14,0,.22,.08,2.5,dark)
+ for(const wz of [-.76,.76])B(0,.22,wz,48.5,.1,.11,late?rust:steel)
  // Rubber gangway bellows linking the two cars at u = 0.
  B(0,1.95,0,1.2,2.7,1.8,dark)
  for(const dir of [-1,1]){

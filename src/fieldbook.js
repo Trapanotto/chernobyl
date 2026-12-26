@@ -50,8 +50,8 @@ const files=[
  {
   title:'Hotel Polissja',tab:'Polissja',
   places:[['hotelplatz','Platzansicht'],['polissja','Rezeption'],['restaurant','Speisesaal'],['hotelflur','Etagenflur'],['hotelzimmer','Zimmer 414'],['dachterrasse','Dachterrasse']],
-  known:'Aufnahmen vom Platz zeigen fünf Reihen großer Fenster und einen teilweise offenen Dachaufbau. FindWay nennt rund 80 Gästezimmer. Die Angabe von 108 Plätzen bezieht sich auf einen Typenentwurf. Die Quellen unterscheiden sich bei der Geschosszählung.',
-  model:'Sieben geschlossene Ebenen und eine Dachterrasse. Die 80 Zimmer verteilen sich hier auf fünf Etagen. Grundrisse, Zimmernummern, Möbel und Höhen sind geschätzt. Der Umriss aus heutigen Kartendaten misst im Modell rund 51,2 × 13,6 m.',
+  known:'Aufnahmen vom Platz zeigen fünf Reihen großer Fenster und einen teilweise offenen Dachaufbau. FindWay nennt rund 80 Gästezimmer. Die Angabe von 108 Plätzen bezieht sich auf einen Typenentwurf. Die Quellen unterscheiden sich bei der Geschosszählung. Um den Zentralplatz standen neun- und sechzehngeschossige Wohntürme mit Dachaufschriften („ХАЙ БУДЕ АТОМ РОБІТНИКОМ, А НЕ СОЛДАТОМ“) und sowjetischen Dachwappen.',
+  model:'Sieben geschlossene Ebenen und eine Dachterrasse. Die 80 Zimmer verteilen sich hier auf fünf Etagen. Grundrisse, Zimmernummern, Möbel und Höhen sind geschätzt. Die Stahlbuchstaben auf den Dächern (OSM 175495067, 84141610) sowie die 14 Dachwappen auf den sieben 16-Geschossern sind Modellrekonstruktionen.',
   links:[['Fassadenfotos','https://commons.wikimedia.org/wiki/Category:Polissya_hotel_(Pripyat)'],['Innenaufnahmen','https://commons.wikimedia.org/wiki/Category:Interiors_of_Polissya_hotel_(Pripyat)'],['FindWay','https://find-way.com.ua/en/oblast/chornobylska-zona/prypiat/hotel-polissia-prypiat'],['DomoPhoto','https://domophoto.ru/building/298499/'],['Typenkatalog','https://tipdoc.ru/catalog/14107/1623817/']]
  },
  {
@@ -70,9 +70,9 @@ const files=[
  },
  {
   title:'Block 4 · Reaktorhalle & Ruine',tab:'Block 4',
-  places:[['galerie','Reaktorhalle'],['unfallnacht','Ruine 26. April'],['schutzhuelle','Schutzhülle 2019'],['pumpensaal','Pumpensaal +12,5 m'],['block-4','Grundrisse (O)']],
-  known:'NRC NUREG-1250 nennt rund 24 × 80 × 35 m lichte Größe der Reaktorhalle und ca. 160 × 72 m für den Doppelblock. IAEA INSAG-7 (Abb. 6) belegt Hallenboden +35,50 m, Dach +71,50 m, Maschinenebene +12,00 m und Schornstein +150 m. Die Neue Schutzhülle (2019) misst 257 m Spannweite, 162 m Länge und 108 m Höhe.',
-  model:'Lage von Besuchergalerie, Treppe, Einbauten, gekippter Reaktorplatte und Dachbruch folgen Vergleichsfotos als Annäherung. Der 9-Ebenen-Rundgang (P) und die 18-Ebenen-Planstudie (O) sind nur punktuell verknüpft. In der Hallenansicht von 2019 überspannt das angedeutete Bogentragwerk der Schutzhülle das offene Dach.',
+  places:[['galerie','Reaktorhalle'],['unfallnacht','Ruine 26. April'],['roter-wald','Roter Wald'],['schutzhuelle','Schutzhülle 2019'],['pumpensaal','Pumpensaal +12,5 m'],['block-4','Grundrisse (O)']],
+  known:'NRC NUREG-1250 nennt rund 24 × 80 × 35 m lichte Größe der Reaktorhalle und ca. 160 × 72 m für den Doppelblock. IAEA INSAG-7 (Abb. 6) belegt Hallenboden +35,50 m, Dach +71,50 m, Maschinenebene +12,00 m und Schornstein +150 m. Westlich des Werks erstreckte sich der vom Fallout verfärbte Rote Wald (Рудий ліс). Die Neue Schutzhülle (2019) misst 257 m Spannweite, 162 m Länge und 108 m Höhe.',
+  model:'Lage von Besuchergalerie, Treppe, Einbauten, gekippter Reaktorplatte und Dachbruch folgen Vergleichsfotos als Annäherung. Im Stand April 1986 färbt die westliche Fallout-Fahne Kiefern und Birken rostrot; Scheinwerfermasten und Sandsackpaletten sind Modellergänzungen.',
   links:[['NRC NUREG-1250','https://www.govinfo.gov/content/pkg/GOVPUB-Y3_N88-PURL-gpo80236/pdf/GOVPUB-Y3_N88-PURL-gpo80236.pdf#page=28'],['IAEA INSAG-7','https://www.ilankelman.org/miscellany/chernobyl.pdf#page=95'],['CHNPP · Schutzhülle','https://chnpp.gov.ua/en/activity/shelter-object-transformation/project-nsc-construction'],['EBRD Übergabe 2019','https://www.ebrd.com/home/news-and-events/news/2021/chernobyl-the-next-phase.html'],['Luftbilder 1986','https://rarehistoricalphotos.com/chernobyl-disaster-pictures-1986/']]
  },
  {
@@ -111,11 +111,11 @@ const files=[
   links:[['Werk Jupiter (OSM)','https://www.openstreetmap.org/way/11578989'],['Stadtverwaltung (OSM)','https://www.openstreetmap.org/way/84141252'],['Sportkomplex Awanhard (OSM)','https://www.openstreetmap.org/way/84141824']]
  },
  {
-  title:'Bahnhof Janow, Kindergärten & Kliniken',tab:'Janow & Alltag',
-  places:[['bahnhof','Bahnhof Janow'],['bahnhof-2019','Zugfriedhof 2019'],['kindergarten','Kindergarten'],['gewaechshaus-2019','Gewächshaus 2019'],['entbindung','Entbindungsstation'],['kinderklinik','Kinderklinik']],
-  known:'Bahnhof Janow (OSM 84141636) liegt südlich der Stadt an der Bahnstrecke. Die 17 Kindergärten (u. a. OSM 84141641), fünf Gewächshäuser (OSM 84141661), die Entbindungsstation (OSM 84141285) und die Kinderklinik (OSM 84141463) folgen heutigen Umrissen.',
-  model:'Der zweiteilige Dieseltriebzug im Stil ДР1А (1986 im Betrieb, 2019 verrostetes Abstellgleis), Gitterbettchen, Spieltische, Pflanztische, Säuglingsbetten und das Kinderklinik-Inventar sind rekonstruierte Modellergänzungen.',
-  links:[['Bahnhof Janow (OSM)','https://www.openstreetmap.org/way/84141636'],['Kindergarten (OSM)','https://www.openstreetmap.org/way/84141641'],['Entbindungsstation (OSM)','https://www.openstreetmap.org/way/84141285'],['Kinderklinik (OSM)','https://www.openstreetmap.org/way/84141463']]
+  title:'Bahnhof Janow, Bootshaus, Kindergärten & Kliniken',tab:'Janow & Alltag',
+  places:[['bahnhof','Bahnhof Janow'],['bahnhof-2019','Zugfriedhof 2019'],['bootshaus','Bootshaus'],['bootshaus-2019','Bootshaus 2019'],['kindergarten','Kindergarten'],['gewaechshaus-2019','Gewächshaus 2019'],['entbindung','Entbindungsstation'],['kinderklinik','Kinderklinik']],
+  known:'Bahnhof Janow (OSM 84141636) liegt südlich der Stadt an der Bahnstrecke. Das Bootshaus am Fluss (OSM 279285777), 17 Kindergärten (u. a. OSM 84141641), fünf Gewächshäuser (OSM 84141661), Entbindungsstation (OSM 84141285) und Kinderklinik (OSM 84141463) folgen heutigen Umrissen.',
+  model:'Der zweiteilige Dieseltriebzug im Stil ДР1А auf Schotterbett, Slipp-Anlage und Motorboote am Bootshaus, kindgerechte Pastelltische mit Bauklötzen und Plüschbären, Pflanztische, Säuglingsbetten und das Kinderklinik-Inventar sind rekonstruierte Modellergänzungen.',
+  links:[['Bahnhof Janow (OSM)','https://www.openstreetmap.org/way/84141636'],['Bootshaus (OSM)','https://www.openstreetmap.org/way/279285777'],['Kindergarten (OSM)','https://www.openstreetmap.org/way/84141641'],['Entbindungsstation (OSM)','https://www.openstreetmap.org/way/84141285'],['Kinderklinik (OSM)','https://www.openstreetmap.org/way/84141463']]
  }
 ]
 export {files}

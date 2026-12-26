@@ -140,17 +140,28 @@ export function hospitalRoom(spec,c,k){
  const isMain=m.b.id===hospital.id,isRec=m.b.id===reception.id
  const isMaternity=m.b.id===84141285,isChildren=m.b.id===84141463
  if(isMaternity&&k==='ward'&&c.w>4.2&&c.d>4.2&&m.stairs?.room!==c){
-  // Maternity ward: wheeled tubular newborn bassinet cribs tucked away from doors & center.
-  const frame=late?rust:steel,bedZ=c.t+1.35
+  // Maternity ward: wheeled open-top newborn bassinet carts along the outer wall.
+  const frame=late?rust:steel,south=c.t>=0,bedZ=south?c.b-1.35:c.t+1.35
+  const sideMat=late?s(0x6b6a60,4,.75,.1,.3):glass
   const xs=[c.l+1.4,c.r-1.4].filter(ux=>!m.doors.some(e=>Math.hypot(e.x-ux,e.z-bedZ)<1.9)&&Math.hypot(ux-c.x,bedZ-c.z)>1.35)
   for(const ux of xs){
    b.group(ux,0,bedZ,rot(),()=>{
-    for(const cx of [-.34,.34])for(const cz of [-.2, .2]){C(cx,.38,cz,.014,.72,frame);C(cx,.04,cz,.03,.03,dark,rot(0,0,H))}
-    B(0,.68,0,.74,.26,.46,late?s(0x6b6a60,4,.75,.1,.3):glass)
-    B(0,.56,0,.72,.04,.44,frame)
+    for(const cx of [-.34,.34])for(const cz of [-.2,.2]){C(cx,.38,cz,.014,.72,frame);C(cx,.04,cz,.032,.03,dark,rot(0,0,H))}
+    B(0,.24,0,.68,.025,.4,frame)
+    B(0,.57,0,.72,.03,.44,frame)
+    // Open-top tubular rim rails and low acrylic/glass side panels.
+    B(0,.78,-.23,.76,.025,.025,frame)
+    B(0,.78,.23,.76,.025,.025,frame)
+    B(-.38,.78,0,.025,.025,.46,frame)
+    B(.38,.78,0,.025,.025,.46,frame)
+    B(0,.66,-.22,.72,.18,.018,sideMat)
+    B(0,.66,.22,.72,.18,.018,sideMat)
+    B(-.36,.66,0,.018,.18,.44,sideMat)
+    B(.36,.66,0,.018,.18,.44,sideMat)
     if(!late){
-     B(0,.63,0,.64,.1,.38,cream)
-     b.shape('pillow',-.16,.69,0,.22,.08,.24,s(0xefeee6,28,.9,0,.5))
+     B(0,.61,0,.66,.07,.39,cream)
+     B(.08,.655,0,.42,.035,.35,s(0x9fc2c6,28,.85,0,.5))
+     b.shape('pillow',-.19,.665,0,.2,.07,.24,s(0xf4f2ea,28,.9,0,.5))
     }
    })
    addObs(obstacles,ux,bedZ,.88,.62)

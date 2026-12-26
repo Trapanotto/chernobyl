@@ -144,8 +144,15 @@ export function plantCity(b,late,{blocks,water,woods,paving,roads,verges,places,
   gz+=11.5+row*.0105
  }
 }
+/** Red Forest (Рудий ліс) fallout plume intensity west of Unit 4 in April 1986. */
+export function redForestPlume(x,z){
+ if(x>=-230)return 0
+ const dz=Math.abs(z+12),halfWidth=220+(-230-x)*.42
+ if(dz>=halfWidth)return 0
+ return Math.min(1,(1-dz/halfWidth)*1.6)*Math.min(1,(-230-x)/45)
+}
 /** Woods around the power station. Pines to the west, mixed forest beyond the canals. */
-export function plantSite(b,late,waters){
+export function plantSite(b,late,waters,era=late?2:0){
  const R=rng(5519),wet=(x,z)=>waters.some(([u,v,w,d])=>Math.abs(x-u)<w/2+9&&Math.abs(z-v)<d/2+9)
  for(let z=-2300;z<3300;){
   const row=Math.max(0,-420-z,z-745);let x=-2500
@@ -155,10 +162,12 @@ export function plantSite(b,late,waters){
    const open=drift(u/170,v/170,4)*.7+drift(u/47,v/47,6)*.3,near=1-Math.min(1,away/90)
    if(R()>(late?(open-.12)*2.7:(open-.26)*2.3)-near*.25)continue
    const h=9.5+R()*7+open*4-near*3,k=.88+.2*R(),west=u<-300?.34:0,tint=late?[k*.92,k*.82,k*.87]:[k,k,k]
-   if(R()<.3+west+.35*drift(u/210,v/210,8))b.tree('pine',u,-.1,v,h*1.1,{seed:R()*97,tint:[k*.95,k*.95,k*.92]})
-   else b.tree(R()<.8?'birch':'poplar',u,-.1,v,h,{seed:R()*97,autumn:late?.15+.75*R():0,full:late?1:.2+.35*R(),tint:late?tint:[tint[0]*.86,tint[1]*1.12,tint[2]*.8]})
+   const p=era===1?redForestPlume(u,v):0
+   const pTint=p>.08?[k*(1+.68*p),k*(1-.46*p),k*(1-.72*p)]:null
+   if(R()<.3+west+.35*drift(u/210,v/210,8))b.tree('pine',u,-.1,v,h*1.1,{seed:R()*97,...(pTint?{autumn:Math.max(.85,p),full:.85,tint:pTint}:{tint:[k*.95,k*.95,k*.92]})})
+   else b.tree(R()<.8?'birch':'poplar',u,-.1,v,h,{seed:R()*97,autumn:pTint?Math.max(.85,p):late?.15+.75*R():0,full:pTint?.85:late?1:.2+.35*R(),tint:pTint||(late?tint:[tint[0]*.86,tint[1]*1.12,tint[2]*.8])})
    // Scrub closes the forest edge, where bare trunks would show the sky behind.
-   if(near>.1&&R()<.75)b.tree('shrub',u+R()*6-3,-.1,v+R()*6-3,2+R()*2.6,{seed:R()*97,autumn:late?.4*R():0,tint:[k*.8,k*.82,k*.8]})
+   if(near>.1&&R()<.75)b.tree('shrub',u+R()*6-3,-.1,v+R()*6-3,2+R()*2.6,{seed:R()*97,autumn:pTint?Math.max(.85,p):late?.4*R():0,tint:pTint||[k*.8,k*.82,k*.8]})
   }
   z+=9.5+row*.0125
  }

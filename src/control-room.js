@@ -177,7 +177,7 @@ export function controlRoom(b,era,block){
   // Radiation trefoil warning plaques & portable inspection tripod floodlamp.
   S(dx+RD-.45,.72,cz+.05,.46,.46,2,rot(-H))
   S(4.04,1.52,31.2,.44,.44,2,rot(H))
-  G(8.4,0,34.5,rot(.4),()=>{
+  G(10.1,0,36.7,rot(-.55),()=>{
    for(let i=0;i<3;i++){
     const a=i*TAU/3
     L([0,1.15,0],[.38*sin(a),0,.38*cos(a)],.02,s(0xd4a42c,3,.42,.2,.35))
