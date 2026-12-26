@@ -4,6 +4,8 @@ import {palace,pitch} from './energetik.js'
 import {hotel} from './polissya.js'
 import {hospital,reception} from './hospital.js'
 import {cinema,musicSchool} from './cinema.js'
+import {firehouse} from './firehouse.js'
+import {school} from './school.js'
 import {grade,pool} from './azure.js'
 import {dimensions} from './survey.js'
 
@@ -83,6 +85,13 @@ const files=[
   known:'Kino Prometej (OSM 84141486, ca. 40 × 38 m) und die Musikschule an der vul. Kurchatova 4A (OSM 84141772, ca. 46 × 39 m) stehen am östlichen Rand des Zentrums. Die historische Prometheus-Statue vor dem Kino wurde später abgebaut und an den Haupteingang des Kernkraftwerks versetzt.',
   model:'Mosaikfries, Kassenhäuschen, zwei 35-mm-Filmprojektoren (КПТ), Konzertflügel und Übungsräume sind Modellrekonstruktionen. Im Jahr 2019 zeigt der Kinovorplatz den leeren Betonsockel, während die Statue am Werkseingang steht.',
   links:[['Kino Prometej (OSM)','https://www.openstreetmap.org/way/84141486'],['Musikschule (OSM)','https://www.openstreetmap.org/way/84141772'],['Wikimedia · Prometheus','https://commons.wikimedia.org/wiki/Category:Prometheus_monument_(Chornobyl)']]
+ },
+ {
+  title:'Feuerwache СВПЧ-6 & Mittelschule Nr. 3',tab:'Feuerwache & Schule',
+  places:[['feuerwache','Vorplatz 1986'],['feuerwache-2019','Zustand 2019'],['wachschicht','Alarm 26. April'],['fahrzeughalle','Fahrzeughalle'],['schule','Schulhof'],['aula','Aula'],['chemieraum','Chemieraum']],
+  known:'Die spezialisierte Feuerwache СВПЧ-6 (OSM 84141514, ca. 29,5 × 18,1 m) entsandte in der Unfallnacht die ersten Löschzüge zum Reaktorblock 4. Die viergeschossige Mittelschule Nr. 3 (OSM 3864267, ca. 72 × 55 m) liegt im fünften Wohnviertel.',
+  model:'Schlauchturm (Каланча), Löschfahrzeuge im Stil АЦ-40 / ЗИЛ-130, Leitstelle, Mannschaftsraum, Sportplatz, Chemieraum, Tafel mit Datum 25. April 1986 und Aula sind Modellrekonstruktionen.',
+  links:[['Feuerwache (OSM)','https://www.openstreetmap.org/way/84141514'],['Mittelschule Nr. 3 (OSM)','https://www.openstreetmap.org/way/3864267'],['Wikimedia · Schule Nr. 3','https://commons.wikimedia.org/wiki/Category:Secondary_school_no._3_(Pripyat)']]
  }
 ]
 export {files}
@@ -259,6 +268,7 @@ export function recordAt(player,plan){
  if(plan.b.id===209878496)return 4
  if(plan.b.id===hospital.id||plan.b.id===reception.id)return 7
  if(plan.b.id===cinema.id||plan.b.id===musicSchool.id)return 10
+ if(plan.b.id===firehouse.id||plan.b.id===school.id)return 11
  return 0
 }
 function cafeDrawing(){
@@ -310,8 +320,31 @@ function cinemaDrawing(){
   </g>
  </svg>`
 }
+function fireSchoolDrawing(){
+ return `<svg viewBox="0 0 760 198" role="img" aria-label="Schema der Feuerwache СВПЧ-6 und der Mittelschule Nr. 3">
+  <defs><pattern id="fsGrid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#8bcccc" opacity=".2"/></pattern></defs>
+  <rect width="760" height="198" fill="url(#fsGrid)"/>
+  <g stroke-width="1.6">
+   <rect x="64" y="64" width="176" height="92" fill="#5e2a23" stroke="#e89a87"/>
+   <rect x="52" y="34" width="30" height="30" fill="#7c3a2e" stroke="#ffd094"/>
+   ${[0,1,2,3].map(i=>`<rect x="${126+i*26}" y="148" width="20" height="10" fill="#c94b3b" stroke="#f0dfd8"/>`).join('')}
+   <rect x="380" y="38" width="290" height="120" fill="#2c454a" stroke="#90c9c7"/>
+   <rect x="360" y="64" width="20" height="68" fill="#3a595c" stroke="#90c9c7"/>
+   <rect x="670" y="64" width="20" height="68" fill="#3a595c" stroke="#90c9c7"/>
+   <line x1="380" y1="98" x2="670" y2="98" stroke="#ffd094" stroke-dasharray="5 3"/>
+  </g>
+  <g fill="#ddeee8" font-size="11.5" text-anchor="middle">
+   <text x="152" y="106">Feuerwache СВПЧ-6</text>
+   <text x="152" y="124" font-size="10" fill="#ffd094">4 Tore · АЦ-40 (Halle + Vorplatz)</text>
+   <text x="108" y="50" font-size="10" fill="#ffd094">Turm 16 m</text>
+   <text x="525" y="72">Mittelschule Nr. 3 · 4 Etagen</text>
+   <text x="525" y="118" font-size="10.5" fill="#92d8cd">Klassen · Chemieraum · Aula · Turnhalle</text>
+   <text x="735" y="188" text-anchor="end" fill="#efc987" font-size="10.5" letter-spacing="2">MODELL</text>
+  </g>
+ </svg>`
+}
 export function drawingFor(index){
- return index===0?section():index===3?palaceDrawing():index===4?cafeDrawing():index===5?elevation():index===6?parkDrawing():index===7?hospitalDrawing():index===8?reactorDrawing():index===9?controlDrawing():index===10?cinemaDrawing():''
+ return index===0?section():index===3?palaceDrawing():index===4?cafeDrawing():index===5?elevation():index===6?parkDrawing():index===7?hospitalDrawing():index===8?reactorDrawing():index===9?controlDrawing():index===10?cinemaDrawing():index===11?fireSchoolDrawing():''
 }
 export function fieldbook(root,go){
  const show=(index=0)=>{

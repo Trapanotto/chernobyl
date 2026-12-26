@@ -11,6 +11,8 @@ import {cafe,riverPort,cafeExterior} from './cafe.js'
 import {cafeRoom} from './cafe-rooms.js'
 import {cinema,musicSchool,cinemaExterior} from './cinema.js'
 import {cinemaRoom} from './cinema-rooms.js'
+import {firehouse,firehouseExterior,firehouseRoom} from './firehouse.js'
+import {school,schoolExterior,schoolRoom} from './school.js'
 import {Batch,surface as s,lit,tint} from './geometry.js'
 import {sin,cos,PI,rot,rng,norm,clamp} from './math.js'
 import {blocks,segments,cityBlocked,life} from './prypjat.js'
@@ -157,11 +159,19 @@ function district(b,m,f,late){
   if(m.b.id===cinema.id||m.b.id===musicSchool.id){
     cinemaExterior(b,late)
   }
+  if(m.b.id===firehouse.id){
+    firehouseExterior(b,late)
+  }
+  if(m.b.id===school.id){
+    schoolExterior(b,late)
+  }
   for(const other of blocks){
     if((m.b.id===hotel.id||m.b.id===palace.id)&&[205936235,776612520,palace.id].includes(other.id))continue
     if((m.b.id===hospital.id||m.b.id===reception.id)&&(other.id===hospital.id||other.id===reception.id))continue
     if((m.b.id===cafe.id||m.b.id===riverPort.id)&&(other.id===cafe.id||other.id===riverPort.id))continue
     if((m.b.id===cinema.id||m.b.id===musicSchool.id)&&(other.id===cinema.id||other.id===musicSchool.id))continue
+    if(m.b.id===firehouse.id&&other.id===firehouse.id)continue
+    if(m.b.id===school.id&&other.id===school.id)continue
     if(other===m.b||other.type==='roof'||Math.hypot((other.l+other.r)/2-x,(other.t+other.b)/2-z)>640)continue
     const h=other.n*3.05+.55,far=Math.hypot((other.l+other.r)/2-x,(other.t+other.b)/2-z)>300
     segments(other.p,(l,t,r,u,L,A)=>{
@@ -464,6 +474,8 @@ export function buildHome(key,f,era){
    if(clinic&&hospitalRoom(spec,c,k))continue
    if((m.b.id===cafe.id||m.b.id===riverPort.id)&&cafeRoom(spec,c,k))continue
    if((m.b.id===cinema.id||m.b.id===musicSchool.id)&&cinemaRoom(spec,c,k))continue
+   if(m.b.id===firehouse.id&&firehouseRoom(spec,c,k))continue
+   if(m.b.id===school.id&&schoolRoom(spec,c,k))continue
    if(k==='cinema')lamps.stage=[c.x,base,c.t+4.11,c.w*.345]
    if(k==='pool')bathhouse(spec,c,Y,base)
    else if(k==='learner')learnerPool(spec,c)

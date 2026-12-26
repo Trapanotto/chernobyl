@@ -4,6 +4,8 @@ import {palace,palacePlan} from './energetik.js'
 import {hospital,reception,hospitalPlan,receptionPlan} from './hospital.js'
 import {cafe,cafePlan} from './cafe.js'
 import {cinema,musicSchool,cinemaPlan,musicPlan} from './cinema.js'
+import {firehouse,firehousePlan} from './firehouse.js'
+import {school,schoolPlan} from './school.js'
 import {houses,blocks,inside,segments} from './prypjat.js'
 import {addresses} from './city-data.js'
 import {sin,cos,PI,clamp} from './math.js'
@@ -16,7 +18,7 @@ const labels={
  531017927:'Flusshafen · Wartehalle',
  84141772:'Musikschule',
  84141463:'Kinderklinik',279251230:'Stadtapotheke',84141651:'Kaufhaus',769145670:'Kassenhaus',769145671:'Kasse · Autoscooter',84141584:'Café Olympia',
- 84141824:'Sportkomplex Awanhard',84141514:'Feuerwache',84141779:'Gesundheitsamt',84141647:'Wohnblock · Budivelnykiv 15'
+ 84141824:'Sportkomplex Awanhard',84141514:'Feuerwache',84141779:'Gesundheitsamt',84141647:'Wohnblock · Budivelnykiv 15',3864267:'Mittelschule Nr. 3'
 }
 const kinds={
  apartments:['flat','Wohnblock'],residential:['flat','Wohnhaus'],dormitory:['hotel','Wohnheim'],hotel:['hotel','Hotel'],
@@ -39,7 +41,7 @@ for(const b of houses){
  b.title=labels[b.id]||title+' · '+String(b.key+1).padStart(3,'0')
  b.address=book.get(b.id)||''
 }
-export const featured=[84141808,9198635,357266685,84141647,84141486,209878496,776890387,3864267,84141949,84141435,11578989,84141651,783440881,531017927,84141772]
+export const featured=[84141808,9198635,357266685,84141647,84141486,209878496,776890387,3864267,84141949,84141435,11578989,84141651,783440881,531017927,84141772,84141514]
 export const named=id=>houses.find(b=>b.id===id)
 export const roomNames={tickets:'Kasse',court:'Sporthalle',stand:'Sporttribüne',dance:'Tanzsaal',plunge:'Kleinschwimmbecken',boxing:'Boxraum',props:'Requisite',studio:'Atelier',projection:'Vorführraum',rehearsal:'Probensaal',terrace:'Dachterrasse',study:'Schreibplatz',linen:'Wäschekammer',host:'Etagenzimmer',aisle:'Flur',stair:'Treppenhaus',foyer:'Foyer',flat:'Wohnzimmer',bed:'Schlafzimmer',bath:'Bad',kitchen:'Küche',hall:'Diele',
  class:'Klassenraum',nursery:'Gruppenraum',gym:'Turnhalle',ward:'Krankenzimmer',clinic:'Sprechzimmer',office:'Büro',cafe:'Speisesaal',hotel:'Gästezimmer',
@@ -140,10 +142,12 @@ export function study(b,f=0){
  const isCafe=b.id===cafe.id
  const isCinema=b.id===cinema.id
  const isMusic=b.id===musicSchool.id
- const key=culture?'palace-'+f:b.id===357266685?'polissja-'+f:isHospital?'hospital-'+f:isReception?'reception-0':isCafe?'cafe-'+f:isCinema?'cinema-'+f:isMusic?'music-'+f:b.kind==='pool'?'azure-'+f:b.key
+ const isFire=b.id===firehouse.id
+ const isSchool=b.id===school.id
+ const key=culture?'palace-'+f:b.id===357266685?'polissja-'+f:isHospital?'hospital-'+f:isReception?'reception-0':isCafe?'cafe-'+f:isCinema?'cinema-'+f:isMusic?'music-'+f:isFire?'fire-0':isSchool?'school-'+f:b.kind==='pool'?'azure-'+f:b.key
  if(projected.has(key))return projected.get(key)
  const E=envelope(b),parts=culture?palace.wings.map(part=>box(...part)):wings(b,E),wing=parts[0]
- const h=culture?palace.h:isHospital||isReception?hospital.h:isCafe?cafe.h:isCinema?cinema.h:isMusic?musicSchool.h:b.kind==='flat'?2.8:b.kind==='hotel'?3.05:['work','store','garden'].includes(b.kind)?3.8:3.45
+ const h=culture?palace.h:isHospital||isReception?hospital.h:isCafe?cafe.h:isCinema?cinema.h:isMusic?musicSchool.h:isFire?firehouse.h:isSchool?school.h:b.kind==='flat'?2.8:b.kind==='hotel'?3.05:['work','store','garden'].includes(b.kind)?3.8:3.45
  const rooms=[]
  function add(l,t,r,m,k,unit=0){
    if(r-l<.68||m-t<.68)return
@@ -169,6 +173,8 @@ export function study(b,f=0){
  else if(isCafe)cafePlan(add,f)
  else if(isCinema)cinemaPlan(add,f)
  else if(isMusic)musicPlan(add,f)
+ else if(isFire)firehousePlan(add)
+ else if(isSchool)schoolPlan(add,f)
  else for(const [index,p] of parts.entries()){
   const {l,r,t,b:m,w,d,x,z}=p,kind=b.kind
   const small=Math.min(w,d)<3.6||w*d<25
