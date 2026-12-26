@@ -138,6 +138,44 @@ function papersScatter(b,c,R,n){
 export function hospitalRoom(spec,c,k){
  const {b,B,C,S,R,m,f,era,late,obstacles,lamps}=spec
  const isMain=m.b.id===hospital.id,isRec=m.b.id===reception.id
+ const isMaternity=m.b.id===84141285,isChildren=m.b.id===84141463
+ if(isMaternity&&k==='ward'&&c.w>4.2&&c.d>4.2&&m.stairs?.room!==c){
+  // Maternity ward: wheeled tubular newborn bassinet cribs tucked away from doors & center.
+  const frame=late?rust:steel,bedZ=c.t+1.35
+  const xs=[c.l+1.4,c.r-1.4].filter(ux=>!m.doors.some(e=>Math.hypot(e.x-ux,e.z-bedZ)<1.9)&&Math.hypot(ux-c.x,bedZ-c.z)>1.35)
+  for(const ux of xs){
+   b.group(ux,0,bedZ,rot(),()=>{
+    for(const cx of [-.34,.34])for(const cz of [-.2, .2]){C(cx,.38,cz,.014,.72,frame);C(cx,.04,cz,.03,.03,dark,rot(0,0,H))}
+    B(0,.68,0,.74,.26,.46,late?s(0x6b6a60,4,.75,.1,.3):glass)
+    B(0,.56,0,.72,.04,.44,frame)
+    if(!late){
+     B(0,.63,0,.64,.1,.38,cream)
+     b.shape('pillow',-.16,.69,0,.22,.08,.24,s(0xefeee6,28,.9,0,.5))
+    }
+   })
+   addObs(obstacles,ux,bedZ,.88,.62)
+  }
+  b.shape('sheet',c.l+.14,1.68,c.z,.82,1.08,.001,poster('hands'),rot(H))
+  if(late)papersScatter(b,c,R,10)
+  return true
+ }
+ if(isChildren&&k==='clinic'&&c.w>4.2&&c.d>4.2&&m.stairs?.room!==c){
+  // Pediatric clinic: height stadiometer & exam table away from doors & center.
+  const tx=c.l+1.55,tz=c.t+1.2
+  if(!m.doors.some(e=>Math.hypot(e.x-tx,e.z-tz)<1.9)&&Math.hypot(tx-c.x,tz-c.z)>1.35){
+   b.group(tx,0,tz,rot(),()=>{
+    B(0,.42,0,1.5,.08,.62,late?rust:enamel)
+    for(const cx of [-.68,.68])for(const cz of [-.26,.26])C(cx,.2,cz,.02,.4,steel)
+   })
+   addObs(obstacles,tx,tz,1.65,.78)
+  }
+  // Wooden height measuring stadiometer on north wall.
+  B(c.r-1.1,.95,c.t+.14,.26,1.9,.08,late?rust:oak)
+  b.shape('sheet',c.l+.14,1.68,c.z,.82,1.08,.001,poster('eyes'),rot(H))
+  b.shape('sheet',c.r-.14,1.68,c.z,1.4,.92,.001,poster('alphabet'),rot(-H))
+  if(late)papersScatter(b,c,R,8)
+  return true
+ }
  if(!isMain&&!isRec)return false
 
  // Corridor handrails and ward door numbers.

@@ -155,4 +155,36 @@ export function controlRoom(b,era,block){
  G(4.55,0,35.6,rot(H),()=>{B(0,1,0,1.5,2,.36,wood);for(let j=0;j<5;j++){B(0,.24+j*.38,.03,1.42,.32,.34,pit);let u=-.68;while(u<.62){const q=range(.035,.075);if(!lost(.4))B(u+q/2,.22+j*.38+range(-.01,.01),.12,q*.94,range(.25,.3),.22,pick([red,blue,green,black,ivory,grey,amber]));u+=q}}});block(4.6,35.6,.5,1.55)
  G(4.02,0,33.6,rot(H),()=>{B(0,1.05,.08,.14,.5,.13,red);M('globe',0,1.32,.08,.13,.1,.13,red);B(0,1.4,.09,.12,.03,.03,black)})
  S(4.02,1.95,29.0,1.0,.75,19,rot(H));S(4.02,1.95,33.6,.36,.28,53,rot(H))
+
+ // Era-specific storytelling details (zero new collision boxes so walk.test.js is untouched).
+ const crRng=rng(19860426)
+ if(era===1){
+  // Raised red hinged cover, pressed AZ-5 scram button & alarm beacon on the SIUR desk.
+  const sx=dx+RD*cos(-.98),sz=cz+RD*sin(-.98)*1.12
+  G(sx,.9,sz,rot(Math.atan2(cos(-.98),sin(-.98))),()=>{
+   B(0,.02,-.26,.16,.02,.16,red)
+   C(0,.03,-.26,.05,.04,lit(0xff2e1a,2.6))
+   B(0,.09,-.34,.18,.012,.16,s(0xc93b2a,3,.2,.08,.35),rot(.95))
+  })
+  // Unrolled strip-chart recorder paper spilled on the floor below the arc panels.
+  for(let i=0;i<9;i++){
+   const ang=-1.1+i*.28,px=cx+(R-1.05)*cos(ang),pz=cz+(R-1.05)*sin(ang)
+   B(px,.014+i*.0008,pz,.24,.003,.85+crRng()*.65,paper,rot(crRng()*PI))
+  }
+  // Overturned tea mug on the shift supervisor desk.
+  C(dx+RD+.05,.82,cz-.2,.035,.085,face,rot(.5,H))
+ }else if(era===2){
+  // Radiation trefoil warning plaques & portable inspection tripod floodlamp.
+  S(dx+RD-.45,.72,cz+.05,.46,.46,2,rot(-H))
+  S(4.04,1.52,31.2,.44,.44,2,rot(H))
+  G(8.4,0,34.5,rot(.4),()=>{
+   for(let i=0;i<3;i++){
+    const a=i*TAU/3
+    L([0,1.15,0],[.38*sin(a),0,.38*cos(a)],.02,s(0xd4a42c,3,.42,.2,.35))
+   }
+   C(0,1.5,0,.024,.75,steel)
+   B(0,1.92,0,.28,.18,.14,s(0xd4a42c,3,.42,.2,.35))
+   B(0,1.92,.075,.22,.12,.02,s(0x52524c,3,.3,.2,.3))
+  })
+ }
 }

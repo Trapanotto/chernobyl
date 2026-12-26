@@ -85,6 +85,27 @@ export function furnish(ctx,c,kind){
     }
     return
    }
+   if(kind==='nursery'){
+    // Two child-sized metal nap-time cribs side by side inside the existing bed footprint.
+    const rail=late?s(0x7c4e36,22,.78,.3,.4):s(0xd6d8d2,3,.36,.2,.35)
+    const pastel=[s(0x6d9bb8,28,.82,.02,.5),s(0xc48682,28,.82,.02,.5),s(0xcfa85c,28,.82,.02,.5)]
+    for(const [idx,ox] of [-.52,.52].entries()){
+     b.group(ox,0,.61,rot(),()=>{
+      for(const cx of [-.42,.42])for(const cz of [-.32,.32])C(cx,.3,cz,.018,.6,rail)
+      for(const cz of [-.32,.32])B(0,.58,cz,.86,.03,.03,rail)
+      for(const cx of [-.42,.42])B(cx,.58,0,.03,.03,.66,rail)
+      for(let sgn=-3;sgn<=3;sgn++)B(sgn*.11,.42,-.32,.018,.32,.018,rail)
+      B(0,.22,0,.84,.08,.62,late?s(0x7d7a6e,28,.9,0,.5):white)
+      if(!late){
+       B(.08,.28,0,.62,.05,.56,pastel[(idx+c.i)%3])
+       b.shape('pillow',-.28,.29,0,.22,.08,.36,white)
+      }else{
+       B(.04,.27,.03,.76,.05,.54,s(0x6d695e,28,.9,0,.5),rot(.12))
+      }
+     })
+    }
+    return
+   }
    legs(0,.3,.611,1.88,.866,wood)
    B(0,.31,.611,1.947,.1,.9,wood)
    B(-.994,.585,.611,.088,.661,.952,timber)
@@ -397,7 +418,40 @@ export function furnish(ctx,c,kind){
        for(let a of [.143,.989])C(0,a,0,.52,.073,iron)
       }else if(kind==='garden'){
        B(0,.756,0,1.419,.133,1.166,wood);legs(0,.707,0,1.303,1.066)
-       S(0,1.154,0,1.282,.781,29)
+       const terra=s(0xa8603c,3,.78,.04,.35),soil=s(0x473828,0,.95,0,.6)
+       if(!late){
+        for(let px=-.45;px<=.45;px+=.45)for(let pz=-.32;pz<=.32;pz+=.64){
+         C(px,.91,pz,.12,.18,terra);C(px,1.0,pz,.1,.02,soil)
+         const k=Math.abs(Math.round(px*10+pz*7+i+j))%3
+         b.shape('bedLeaves'+k,px,1.14,pz,.28,.26,.28,s(0x4c7c48,28,.82,.02,.4))
+         if((i+j+Math.round(px*5))%2===0)b.shape('bedBlooms'+k,px,1.22,pz,.24,.18,.24,s(k===0?0xc95542:k===1?0xe0b63e:0x8c68b8,28,.75,.02,.4))
+        }
+        // Watering can tucked below bench.
+        if((i+j)%3===0){C(.22,.16,.1,.1,.26,blue);B(.36,.2,.1,.18,.04,.04,blue,rot(0,0,.5))}
+       }else{
+        C(-.38,.88,-.24,.11,.17,terra,rot(.4,H))
+        C(.34,.91,.28,.12,.18,terra)
+        b.tree('shrub',0,.78,0,1.05+.6*rnd(),{seed:c.i*17+i*7+j,autumn:.35,full:.75})
+       }
+      }else if(kind==='nursery'){
+       // Low child-scale pastel play table, little chairs, wooden blocks & plush toy.
+       const tbl=late?s(0x7c7b6f,4,.72,.08,.35):choice([s(0xd8b970,3,.48,.06,.35),s(0x88b4b8,3,.48,.06,.35),s(0xd8a8a0,3,.48,.06,.35)])
+       B(0,.5,0,1.15,.045,.68,tbl);legs(0,.48,0,1.02,.56,oak)
+       for(const sx of [-.34,.34]){
+        b.group(sx,0,.44,rot(late?(rnd()-.5)*.9:PI),()=>{
+         B(0,.26,0,.28,.035,.28,tbl);legs(0,.25,0,.24,.24,oak);B(0,.39,.13,.28,.24,.03,tbl)
+        })
+       }
+       // Wooden toy blocks.
+       for(const [bx,bz,col,ang] of [[-.28,-.12,red,.2],[-.08,-.16,blue,-.35],[.05,-.02,cream,.5]]){
+        B(bx,.57,bz,.09,.09,.09,late?stone:col,rot(late?ang+.6:ang))
+       }
+       // Small plush bear/doll seated on the table (skipped or toppled when late).
+       b.group(.32,.52,-.08,rot(late?1.1:.3,late?.5:0),()=>{
+        b.shape('pillow',0,.09,0,.14,.16,.12,late?s(0x7a6856,28,.9,0,.5):s(0xb57c48,28,.85,.02,.5))
+        b.shape('globe',0,.21,0,.11,.11,.11,late?s(0x7a6856,28,.9,0,.5):s(0xb57c48,28,.85,.02,.5))
+        for(const ex of [-.04,.04])b.shape('globe',ex,.26,0,.04,.04,.04,late?stone:s(0x8e5c32,28,.85,.02,.5))
+       })
       }else b.group(0,0,-.447,rot(),shelves)
       return
     }

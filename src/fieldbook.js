@@ -8,6 +8,7 @@ import {firehouse} from './firehouse.js'
 import {school} from './school.js'
 import {busStation,postOffice,departmentStore,gastronom,pharmacy,olympia} from './commerce.js'
 import {jupiter,council,avanhard} from './civic.js'
+import {yaniv} from './yaniv.js'
 import {grade,pool} from './azure.js'
 import {dimensions} from './survey.js'
 
@@ -76,7 +77,7 @@ const files=[
  },
  {
   title:'Leitwarte 4 & Maschinenhalle',tab:'Leitwarte & Turbinen',
-  places:[['leitwarte','Leitwarte 4'],['gelaende','Geländeplan'],['galerie','Zur Galerie']],
+  places:[['leitwarte','Leitwarte 4'],['leitwarte-1986','Unfallnacht 26. April'],['leitwarte-2019','Zustand 2019'],['gelaende','Geländeplan'],['galerie','Zur Galerie']],
   known:'GRS-121 zeigt die ca. 750 m lange, gemeinsame Maschinenhalle (51 m breit) für acht Turbogeneratoren K-500-65/3000. Filmtranskript und EBRD-Bericht belegen den Goldenen Korridor auf +10 m Höhe als Verbindung zwischen den Blöcken. Fotos aus Vergleichsblöcken zeigen den Bogen aus Instrumententafeln und drei Bedienpulten.',
   model:'Reihenfolge und Anzeigen der Einzelinstrumente in Leitwarte 4, genaue Aufstellung der Abscheider-Überhitzer (СПП-500) sowie Nebenräume auf +5 bis +30 m sind rekonstruierte Ergänzungen. Die Leitwarte 3 und der Schulungs-/Messraum sind schematische Vergleichsräume.',
   links:[['GRS-121 Lageplan','https://www.grs.de/sites/default/files/2024-03/GRS_121_eng_0.pdf#page=20'],['CHNPP · Maschinenhalle','https://chnpp.gov.ua/panorama/180/turbine.html'],['Carl Willis · Fotos','https://carlwillis.wordpress.com/tag/chernobyl/'],['EBRD · Korridor','https://www.ebrd.com/content/dam/ebrd_dxp/assets/pdfs/nuclear-safety/chernobyl-book.pdf#page=38']]
@@ -108,6 +109,13 @@ const files=[
   known:'Werk Jupiter (OSM 11578989), die Stadtverwaltung / Горисполком an der vul. Kurchatova 6 (OSM 84141252) und der Sportkomplex Awanhard (OSM 84141824) folgen heutigen OpenStreetMap-Umrissen.',
   model:'Drehmaschinen, Brückenkran, Testroboter, radiochemisches Labor, Kulman-Zeichentische, U-Tisch des Krisenstabs sowie Basketballhalle und Kraftraum sind rekonstruierte Modellergänzungen.',
   links:[['Werk Jupiter (OSM)','https://www.openstreetmap.org/way/11578989'],['Stadtverwaltung (OSM)','https://www.openstreetmap.org/way/84141252'],['Sportkomplex Awanhard (OSM)','https://www.openstreetmap.org/way/84141824']]
+ },
+ {
+  title:'Bahnhof Janow, Kindergärten & Kliniken',tab:'Janow & Alltag',
+  places:[['bahnhof','Bahnhof Janow'],['bahnhof-2019','Zugfriedhof 2019'],['kindergarten','Kindergarten'],['gewaechshaus-2019','Gewächshaus 2019'],['entbindung','Entbindungsstation'],['kinderklinik','Kinderklinik']],
+  known:'Bahnhof Janow (OSM 84141636) liegt südlich der Stadt an der Bahnstrecke. Die 17 Kindergärten (u. a. OSM 84141641), fünf Gewächshäuser (OSM 84141661), die Entbindungsstation (OSM 84141285) und die Kinderklinik (OSM 84141463) folgen heutigen Umrissen.',
+  model:'Der zweiteilige Dieseltriebzug im Stil ДР1А (1986 im Betrieb, 2019 verrostetes Abstellgleis), Gitterbettchen, Spieltische, Pflanztische, Säuglingsbetten und das Kinderklinik-Inventar sind rekonstruierte Modellergänzungen.',
+  links:[['Bahnhof Janow (OSM)','https://www.openstreetmap.org/way/84141636'],['Kindergarten (OSM)','https://www.openstreetmap.org/way/84141641'],['Entbindungsstation (OSM)','https://www.openstreetmap.org/way/84141285'],['Kinderklinik (OSM)','https://www.openstreetmap.org/way/84141463']]
  }
 ]
 export {files}
@@ -287,6 +295,7 @@ export function recordAt(player,plan){
  if(plan.b.id===firehouse.id||plan.b.id===school.id)return 11
  if([busStation.id,postOffice.id,departmentStore.id,gastronom.id,pharmacy.id,olympia.id].includes(plan.b.id))return 12
  if(plan.b.id===jupiter.id||plan.b.id===council.id||plan.b.id===avanhard.id)return 13
+ if([yaniv.id,84141641,84141661,84141285,84141463].includes(plan.b.id))return 14
  return 0
 }
 function cafeDrawing(){
@@ -402,8 +411,27 @@ function civicDrawing(){
   </g>
  </svg>`
 }
+function yanivDrawing(){
+ return `<svg viewBox="0 0 760 198" role="img" aria-label="Schema von Bahnhof Janow, Dieseltriebzug ДР1А, Kindergarten und Gewächshaus">
+  <defs><pattern id="yanGrid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#8bcccc" opacity=".2"/></pattern></defs>
+  <rect width="760" height="198" fill="url(#yanGrid)"/>
+  <line x1="20" y1="62" x2="740" y2="62" stroke="#999b96" stroke-width="4" stroke-dasharray="10 4"/>
+  <rect x="210" y="42" width="160" height="28" rx="4" fill="#26587a" stroke="#e4dfd0" stroke-width="1.5"/>
+  <rect x="378" y="42" width="160" height="28" rx="4" fill="#26587a" stroke="#e4dfd0" stroke-width="1.5"/>
+  <rect x="130" y="96" width="180" height="58" fill="#2b4549" stroke="#90c9c7" stroke-width="1.6"/>
+  <rect x="360" y="102" width="170" height="52" fill="#2b4549" stroke="#ffd094" stroke-width="1.5"/>
+  <rect x="560" y="102" width="140" height="52" fill="#24423b" stroke="#88c996" stroke-width="1.5"/>
+  <g fill="#ddeee8" font-size="11.5" text-anchor="middle">
+   <text x="374" y="34" fill="#ffd094">Zweiteiliger Dieseltriebzug (ДР1А)</text>
+   <text x="220" y="129">Bahnhof Janow</text>
+   <text x="445" y="131">Kindergärten (17)</text>
+   <text x="630" y="131">Gewächshäuser (5)</text>
+   <text x="735" y="188" text-anchor="end" fill="#efc987" font-size="10.5" letter-spacing="2">MODELL</text>
+  </g>
+ </svg>`
+}
 export function drawingFor(index){
- return index===0?section():index===3?palaceDrawing():index===4?cafeDrawing():index===5?elevation():index===6?parkDrawing():index===7?hospitalDrawing():index===8?reactorDrawing():index===9?controlDrawing():index===10?cinemaDrawing():index===11?fireSchoolDrawing():index===12?commerceDrawing():index===13?civicDrawing():''
+ return index===0?section():index===3?palaceDrawing():index===4?cafeDrawing():index===5?elevation():index===6?parkDrawing():index===7?hospitalDrawing():index===8?reactorDrawing():index===9?controlDrawing():index===10?cinemaDrawing():index===11?fireSchoolDrawing():index===12?commerceDrawing():index===13?civicDrawing():index===14?yanivDrawing():''
 }
 export function fieldbook(root,go){
  const show=(index=0)=>{

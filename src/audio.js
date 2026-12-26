@@ -1,4 +1,19 @@
 
+// Pure radiation proxy for the 26/27 April 1986 dosimeter click layer (0 outside era 1).
+export function radiationLevel(p,era,homeId=0,roomKind=''){
+ if(era!==1)return 0
+ if(p.house!=null){
+  if(homeId===783440881&&roomKind==='sluice')return .65
+  if(homeId===783440881)return .45
+  if(homeId===11578989&&roomKind==='pharmacy')return .4
+  return 0
+ }
+ if(p.city)return .06
+ if(p.plan!=null)return .35
+ if(p.site)return Math.max(.08,Math.min(1,42/Math.max(18,Math.hypot(p.x-8,p.z+2))))
+ return p.z<24?.9:.25
+}
+
 // Synthesized mechanical sources. All distances are relative to the listener in metres.
 export class Soundscape {
  constructor(){this.muted=false;this.era=0}
@@ -101,7 +116,7 @@ export class Soundscape {
    const road=c.createBufferSource(),tyre=c.createBiquadFilter(),t=c.createGain();road.buffer=this.noise;road.loop=true;tyre.type='bandpass';tyre.frequency.value=760;tyre.Q.value=.6;t.gain.value=0;road.connect(tyre).connect(t).connect(at);road.start(0,Math.random()*3)
    return {at,g,osc,t}
   })
-  return this.people={voices,engines,next:0,bird:0,bar:0,note:0,clink:0}
+  return this.people={voices,engines,next:0,bird:0,bar:0,note:0,clink:0,geiger:0,wave:0}
  }
  /** Syllables without words. */
  speak(v,child,woman){
@@ -133,9 +148,20 @@ export class Soundscape {
   p.bar=Math.max(p.bar,c.currentTime)+3*beat;p.note++;if(p.note%32===0)p.bar+=7
  }
  /** Life around the listener. near: result of heard(); options say which sounds belong to the place. */
- life(near,eye,{birds=0,music=null,clink=false}={}){
+ life(near,eye,{birds=0,music=null,clink=false,radiation=0,water=false}={}){
   const c=this.ctx;if(!c||c.state!=='running')return
   const p=this.people??this.crowdSources(),t=c.currentTime
+  if(radiation>0&&t>p.geiger){
+   this.burst(2750+Math.random()*450,.009,.022+.02*radiation)
+   p.geiger=t+(-Math.log(Math.max(1e-3,Math.random())))/(1.2+12*radiation)
+  }
+  if(water&&t>p.wave){
+   const src=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain(),o=this.spatial([eye[0],-.9,eye[2]])
+   src.buffer=this.noise;f.type='bandpass';f.frequency.value=240+Math.random()*180;f.Q.value=.9
+   g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.028,t+.32);g.gain.exponentialRampToValueAtTime(.0001,t+.92)
+   src.connect(f).connect(g).connect(o).connect(this.bus);src.start(t,Math.random()*2);src.stop(t+.96)
+   p.wave=t+1.7+Math.random()*1.8
+  }
   for(const [i,e] of p.engines.entries()){const q=near?.cars[i];if(!q){e.g.gain.setTargetAtTime(0,t,.2);e.t.gain.setTargetAtTime(0,t,.2);continue}
    e.at.positionX.setTargetAtTime(q.x,t,.05);e.at.positionY.setTargetAtTime(.7,t,.05);e.at.positionZ.setTargetAtTime(q.z,t,.05);const rev=(q.big?21:31)+q.v*(q.big?2.1:3.6);e.osc[0].frequency.setTargetAtTime(rev,t,.12);e.osc[1].frequency.setTargetAtTime(rev*1.51,t,.12);e.g.gain.setTargetAtTime(q.big?.6:.34,t,.2);e.t.gain.setTargetAtTime(Math.min(.22,q.v*.017),t,.2)}
   if(t<p.next)return

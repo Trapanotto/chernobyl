@@ -6,6 +6,7 @@ import {homeSpawn,homeBlocked,buildHome,crossFlight} from './src/homes.js'
 import {cityBlocked,nearbyHouse,places} from './src/prypjat.js'
 import {recordAt,files,drawingFor} from './src/fieldbook.js'
 import {buildSite} from './src/site.js'
+import {buildWorld} from './src/world.js'
 import {Batch,meshes} from './src/geometry.js'
 import {buildCity} from './src/prypjat.js'
 
@@ -114,6 +115,7 @@ test('All meshes emitted by site, city and custom landmark interiors exist in ge
   }
  }
  for(const era of [0,1,2]){
+  verify('world-'+era,buildWorld(era).batch)
   verify('site-'+era,buildSite(era).batch)
   verify('city-'+era,buildCity(era).batch)
  }
