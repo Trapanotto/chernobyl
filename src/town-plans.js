@@ -7,6 +7,7 @@ import {cinema,musicSchool,cinemaPlan,musicPlan} from './cinema.js'
 import {firehouse,firehousePlan} from './firehouse.js'
 import {school,schoolPlan} from './school.js'
 import {busStation,postOffice,departmentStore,stationPlan,postPlan,shopPlan} from './commerce.js'
+import {jupiter,council,avanhard,jupiterPlan,councilPlan,avanhardPlan} from './civic.js'
 import {houses,blocks,inside,segments} from './prypjat.js'
 import {addresses} from './city-data.js'
 import {sin,cos,PI,clamp} from './math.js'
@@ -42,7 +43,7 @@ for(const b of houses){
  b.title=labels[b.id]||title+' · '+String(b.key+1).padStart(3,'0')
  b.address=book.get(b.id)||''
 }
-export const featured=[84141808,9198635,357266685,84141647,84141486,209878496,776890387,3864267,84141949,84141435,11578989,84141651,783440881,531017927,84141772,84141514]
+export const featured=[84141808,9198635,357266685,84141647,84141486,209878496,776890387,3864267,84141949,84141435,11578989,84141651,783440881,531017927,84141772,84141514,84141252,84141824]
 export const named=id=>houses.find(b=>b.id===id)
 export const roomNames={tickets:'Kasse',court:'Sporthalle',stand:'Sporttribüne',dance:'Tanzsaal',plunge:'Kleinschwimmbecken',boxing:'Boxraum',props:'Requisite',studio:'Atelier',projection:'Vorführraum',rehearsal:'Probensaal',terrace:'Dachterrasse',study:'Schreibplatz',linen:'Wäschekammer',host:'Etagenzimmer',aisle:'Flur',stair:'Treppenhaus',foyer:'Foyer',flat:'Wohnzimmer',bed:'Schlafzimmer',bath:'Bad',kitchen:'Küche',hall:'Diele',
  class:'Klassenraum',nursery:'Gruppenraum',gym:'Turnhalle',ward:'Krankenzimmer',clinic:'Sprechzimmer',office:'Büro',cafe:'Speisesaal',hotel:'Gästezimmer',
@@ -148,10 +149,13 @@ export function study(b,f=0){
  const isStation=b.id===busStation.id
  const isPost=b.id===postOffice.id
  const isShop=b.id===departmentStore.id
- const key=culture?'palace-'+f:b.id===357266685?'polissja-'+f:isHospital?'hospital-'+f:isReception?'reception-0':isCafe?'cafe-'+f:isCinema?'cinema-'+f:isMusic?'music-'+f:isFire?'fire-0':isSchool?'school-'+f:isStation?'station-'+f:isPost?'post-'+f:isShop?'shop-0':b.kind==='pool'?'azure-'+f:b.key
+ const isJupiter=b.id===jupiter.id
+ const isCouncil=b.id===council.id
+ const isAvanhard=b.id===avanhard.id
+ const key=culture?'palace-'+f:b.id===357266685?'polissja-'+f:isHospital?'hospital-'+f:isReception?'reception-0':isCafe?'cafe-'+f:isCinema?'cinema-'+f:isMusic?'music-'+f:isFire?'fire-0':isSchool?'school-'+f:isStation?'station-'+f:isPost?'post-'+f:isShop?'shop-0':isJupiter?'jupiter-'+f:isCouncil?'council-'+f:isAvanhard?'avanhard-'+f:b.kind==='pool'?'azure-'+f:b.key
  if(projected.has(key))return projected.get(key)
  const E=envelope(b),parts=culture?palace.wings.map(part=>box(...part)):wings(b,E),wing=parts[0]
- const h=culture?palace.h:isHospital||isReception?hospital.h:isCafe?cafe.h:isCinema?cinema.h:isMusic?musicSchool.h:isFire?firehouse.h:isSchool?school.h:isStation?busStation.h:isPost?postOffice.h:isShop?departmentStore.h:b.kind==='flat'?2.8:b.kind==='hotel'?3.05:['work','store','garden'].includes(b.kind)?3.8:3.45
+ const h=culture?palace.h:isHospital||isReception?hospital.h:isCafe?cafe.h:isCinema?cinema.h:isMusic?musicSchool.h:isFire?firehouse.h:isSchool?school.h:isStation?busStation.h:isPost?postOffice.h:isShop?departmentStore.h:isJupiter?jupiter.h:isCouncil?council.h:isAvanhard?avanhard.h:b.kind==='flat'?2.8:b.kind==='hotel'?3.05:['work','store','garden'].includes(b.kind)?3.8:3.45
  const rooms=[]
  function add(l,t,r,m,k,unit=0){
    if(r-l<.68||m-t<.68)return
@@ -182,6 +186,9 @@ export function study(b,f=0){
  else if(isStation)stationPlan(add,f)
  else if(isPost)postPlan(add,f)
  else if(isShop)shopPlan(add)
+ else if(isJupiter)jupiterPlan(add,f)
+ else if(isCouncil)councilPlan(add,f)
+ else if(isAvanhard)avanhardPlan(add,f)
  else for(const [index,p] of parts.entries()){
   const {l,r,t,b:m,w,d,x,z}=p,kind=b.kind
   const small=Math.min(w,d)<3.6||w*d<25

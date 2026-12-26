@@ -7,6 +7,7 @@ import {cinema,musicSchool} from './cinema.js'
 import {firehouse} from './firehouse.js'
 import {school} from './school.js'
 import {busStation,postOffice,departmentStore} from './commerce.js'
+import {jupiter,council,avanhard} from './civic.js'
 import {grade,pool} from './azure.js'
 import {dimensions} from './survey.js'
 
@@ -100,6 +101,13 @@ const files=[
   known:'Busbahnhof (OSM 84141949), Postamt mit Fernmeldezentrale an der vul. Serzhanta Lazareva 4 (OSM 84141435) und Kaufhaus „Uniwermag“ (OSM 84141651) folgen heutigen OpenStreetMap-Umrissen.',
   model:'Bahnsteigdach, Wartebänke, Fahrpläne, Postschalter, Fernsprechzellen, АТС-Relaisgestelle im 1. OG, Verkaufstheken und Kassen sind rekonstruierte Modellergänzungen.',
   links:[['Busbahnhof (OSM)','https://www.openstreetmap.org/way/84141949'],['Postamt (OSM)','https://www.openstreetmap.org/way/84141435'],['Kaufhaus (OSM)','https://www.openstreetmap.org/way/84141651']]
+ },
+ {
+  title:'Werk Jupiter, Stadtverwaltung & Awanhard',tab:'Industrie & Stadt',
+  places:[['jupiter','Werk Jupiter'],['werkhalle','Werkhalle'],['dosimetrie','Dosimetrie'],['rathaus','Stadtverwaltung'],['krisenstab','Krisenstab 26. April'],['awanhard','Sporthalle']],
+  known:'Werk Jupiter (OSM 11578989), die Stadtverwaltung / Горисполком an der vul. Kurchatova 6 (OSM 84141252) und der Sportkomplex Awanhard (OSM 84141824) folgen heutigen OpenStreetMap-Umrissen.',
+  model:'Drehmaschinen, Brückenkran, Testroboter, radiochemisches Labor, Kulman-Zeichentische, U-Tisch des Krisenstabs sowie Basketballhalle und Kraftraum sind rekonstruierte Modellergänzungen.',
+  links:[['Werk Jupiter (OSM)','https://www.openstreetmap.org/way/11578989'],['Stadtverwaltung (OSM)','https://www.openstreetmap.org/way/84141252'],['Sportkomplex Awanhard (OSM)','https://www.openstreetmap.org/way/84141824']]
  }
 ]
 export {files}
@@ -278,6 +286,7 @@ export function recordAt(player,plan){
  if(plan.b.id===cinema.id||plan.b.id===musicSchool.id)return 10
  if(plan.b.id===firehouse.id||plan.b.id===school.id)return 11
  if(plan.b.id===busStation.id||plan.b.id===postOffice.id||plan.b.id===departmentStore.id)return 12
+ if(plan.b.id===jupiter.id||plan.b.id===council.id||plan.b.id===avanhard.id)return 13
  return 0
 }
 function cafeDrawing(){
@@ -373,8 +382,28 @@ function commerceDrawing(){
   </g>
  </svg>`
 }
+function civicDrawing(){
+ return `<svg viewBox="0 0 760 198" role="img" aria-label="Schema von Werk Jupiter, Stadtverwaltung und Sportkomplex Awanhard">
+  <defs><pattern id="civGrid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#8bcccc" opacity=".2"/></pattern></defs>
+  <rect width="760" height="198" fill="url(#civGrid)"/>
+  <g stroke="#90c9c7" stroke-width="1.6" fill="#2b4549">
+   <rect x="44" y="34" width="218" height="130"/>
+   <rect x="308" y="64" width="180" height="62"/>
+   <rect x="530" y="54" width="186" height="90"/>
+  </g>
+  <g fill="#ddeee8" font-size="11.5" text-anchor="middle">
+   <text x="153" y="96">Werk Jupiter (4 Etagen)</text>
+   <text x="153" y="114" font-size="9.5" fill="#92d8cd">Halle · Elektronik · Dosimetrie · KB</text>
+   <text x="398" y="92">Stadtverwaltung</text>
+   <text x="398" y="109" font-size="9.5" fill="#ffd094">4 Etagen · Krisenstab (2. OG)</text>
+   <text x="623" y="96">Sportkomplex Awanhard</text>
+   <text x="623" y="114" font-size="9.5" fill="#92d8cd">2 Etagen · Halle · Kraft · Turnen</text>
+   <text x="735" y="188" text-anchor="end" fill="#efc987" font-size="10.5" letter-spacing="2">MODELL</text>
+  </g>
+ </svg>`
+}
 export function drawingFor(index){
- return index===0?section():index===3?palaceDrawing():index===4?cafeDrawing():index===5?elevation():index===6?parkDrawing():index===7?hospitalDrawing():index===8?reactorDrawing():index===9?controlDrawing():index===10?cinemaDrawing():index===11?fireSchoolDrawing():index===12?commerceDrawing():''
+ return index===0?section():index===3?palaceDrawing():index===4?cafeDrawing():index===5?elevation():index===6?parkDrawing():index===7?hospitalDrawing():index===8?reactorDrawing():index===9?controlDrawing():index===10?cinemaDrawing():index===11?fireSchoolDrawing():index===12?commerceDrawing():index===13?civicDrawing():''
 }
 export function fieldbook(root,go){
  const show=(index=0)=>{
