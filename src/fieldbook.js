@@ -4,6 +4,7 @@ import {palace,pitch} from './energetik.js'
 import {hotel} from './polissya.js'
 import {hospital,reception} from './hospital.js'
 import {grade,pool} from './azure.js'
+import {dimensions} from './survey.js'
 
 const swim='https://www.find-way.com.ua/oblast/chornobylska-zona/prypiat/basein-lazurnyi-pryp-iat'
 const photo='https://commons.wikimedia.org/wiki/File:Azure_Swimming_Pool_in_Pripyat,_Ukraine.jpg'
@@ -35,10 +36,10 @@ const files=[
   links:[['Platzfoto','https://cs7.pikabu.ru/post_img/big/2017/12/30/8/15146380551861679.jpg'],['Innenaufnahmen','https://www.chernobylgallery.com/galleries/palace-of-culture/'],['Kartenumriss','https://www.openstreetmap.org/way/9198635'],['Gebäudeverzeichnis','https://xn--d1aqfbaa1ao.xn--p1ai/building/80424/'],['Typenkatalog','https://photobuildings.com/projects/2736/']]
  },
  {
-  title:'Die Glasbilder im Café',tab:'Café Prypjat',places:[['cafe','Ins Café']],
-  known:'Das ukrainische Mosaikarchiv dokumentiert die farbige Verglasung des Cafés. Auch die späteren Fotos zeigen noch Fragmente der Glasbilder.',
-  model:'Die beiden farbigen Motive im Rundgang sind eigene Entwürfe. Ein Wechsel mit X zeigt, wie die Fensterelemente im Modell das Licht verändern.',
-  links:[['Mosaikarchiv','https://sovietmosaicsinukraine.org/en/mosaic/820'],['Fotoreihe · Wikimedia Commons','https://commons.wikimedia.org/wiki/Category:Stained-glass_window_in_Cafe_Pripyat']]
+  title:'Die Glasbilder im Café',tab:'Café Prypjat',places:[['cafe','Gastraum'],['cafegalerie','Obergeschoss'],['uferpromenade','Uferterrasse'],['anleger','Schiffsanleger'],['flusshafen','Wartehalle']],
+  known:'Das ukrainische Mosaikarchiv dokumentiert die farbige Verglasung des Cafés. Auch die späteren Fotos zeigen noch Fragmente der Glasbilder. Café Prypjat (ca. 26,3 × 19,6 m) und die Wartehalle am Flusshafen folgen den heutigen OpenStreetMap-Umrissen.',
+  model:'Die beiden farbigen Motive, Terrasse mit Sonnenschirmen, der 28 m lange Schiffsanleger über dem Wasser, das Tragflächenboot (1986) sowie die Raumaufteilung sind eigene Rekonstruktionen. Ein Wechsel mit X zeigt, wie die Fensterelemente im Modell das Licht verändern.',
+  links:[['Mosaikarchiv','https://sovietmosaicsinukraine.org/en/mosaic/820'],['Fotoreihe · Wikimedia Commons','https://commons.wikimedia.org/wiki/Category:Stained-glass_window_in_Cafe_Pripyat'],['Café Prypjat (OSM)','https://www.openstreetmap.org/way/209878496'],['Flusshafen (OSM)','https://www.openstreetmap.org/way/531017927']]
  },
  {
   title:'Hotel Polissja',tab:'Polissja',
@@ -60,8 +61,89 @@ const files=[
   known:'In der Nacht zum 26. April 1986 brachte die Feuerwehr die ersten Verletzten in das Krankenhaus Nr. 126 (МСЧ-126) an der vul. Druzhby Narodiv 16. Der fünfgeschossige Hauptbau und der vorgelagerte flache Empfangsbau folgen heutigen OpenStreetMap-Umrissen (ca. 103 × 14 m und 35 × 5 m).',
   model:'Vordach, Krankenwagen, Raumfolge, OP-/Röntgeneinrichtung und die begehbare Sanitärschleuse mit abgelegter Einsatzkleidung am 26./27. April sind Modellinterpretationen. Der reale Keller ist heute behördlich versiegelt und im Modell nicht begehbar.',
   links:[['Hauptbau (OSM)','https://www.openstreetmap.org/way/776890387'],['Empfang (OSM)','https://www.openstreetmap.org/way/783440881'],['INSAG-7','https://www.ilankelman.org/miscellany/chernobyl.pdf'],['Fotoreihe · Chernobyl Gallery','https://www.chernobylgallery.com/galleries/pripyat-hospital/'],['Wikimedia Commons','https://commons.wikimedia.org/wiki/Category:Pripyat_hospital']]
+ },
+ {
+  title:'Block 4 · Reaktorhalle & Ruine',tab:'Block 4',
+  places:[['galerie','Reaktorhalle'],['unfallnacht','Ruine 26. April'],['schutzhuelle','Schutzhülle 2019'],['pumpensaal','Pumpensaal +12,5 m'],['block-4','Grundrisse (O)']],
+  known:'NRC NUREG-1250 nennt rund 24 × 80 × 35 m lichte Größe der Reaktorhalle und ca. 160 × 72 m für den Doppelblock. IAEA INSAG-7 (Abb. 6) belegt Hallenboden +35,50 m, Dach +71,50 m, Maschinenebene +12,00 m und Schornstein +150 m. Die Neue Schutzhülle (2019) misst 257 m Spannweite, 162 m Länge und 108 m Höhe.',
+  model:'Lage von Besuchergalerie, Treppe, Einbauten, gekippter Reaktorplatte und Dachbruch folgen Vergleichsfotos als Annäherung. Der 9-Ebenen-Rundgang (P) und die 18-Ebenen-Planstudie (O) sind nur punktuell verknüpft. In der Hallenansicht von 2019 überspannt das angedeutete Bogentragwerk der Schutzhülle das offene Dach.',
+  links:[['NRC NUREG-1250','https://www.govinfo.gov/content/pkg/GOVPUB-Y3_N88-PURL-gpo80236/pdf/GOVPUB-Y3_N88-PURL-gpo80236.pdf#page=28'],['IAEA INSAG-7','https://www.ilankelman.org/miscellany/chernobyl.pdf#page=95'],['CHNPP · Schutzhülle','https://chnpp.gov.ua/en/activity/shelter-object-transformation/project-nsc-construction'],['EBRD Übergabe 2019','https://www.ebrd.com/home/news-and-events/news/2021/chernobyl-the-next-phase.html'],['Luftbilder 1986','https://rarehistoricalphotos.com/chernobyl-disaster-pictures-1986/']]
+ },
+ {
+  title:'Leitwarte 4 & Maschinenhalle',tab:'Leitwarte & Turbinen',
+  places:[['leitwarte','Leitwarte 4'],['gelaende','Geländeplan'],['galerie','Zur Galerie']],
+  known:'GRS-121 zeigt die ca. 750 m lange, gemeinsame Maschinenhalle (51 m breit) für acht Turbogeneratoren K-500-65/3000. Filmtranskript und EBRD-Bericht belegen den Goldenen Korridor auf +10 m Höhe als Verbindung zwischen den Blöcken. Fotos aus Vergleichsblöcken zeigen den Bogen aus Instrumententafeln und drei Bedienpulten.',
+  model:'Reihenfolge und Anzeigen der Einzelinstrumente in Leitwarte 4, genaue Aufstellung der Abscheider-Überhitzer (СПП-500) sowie Nebenräume auf +5 bis +30 m sind rekonstruierte Ergänzungen. Die Leitwarte 3 und der Schulungs-/Messraum sind schematische Vergleichsräume.',
+  links:[['GRS-121 Lageplan','https://www.grs.de/sites/default/files/2024-03/GRS_121_eng_0.pdf#page=20'],['CHNPP · Maschinenhalle','https://chnpp.gov.ua/panorama/180/turbine.html'],['Carl Willis · Fotos','https://carlwillis.wordpress.com/tag/chernobyl/'],['EBRD · Korridor','https://www.ebrd.com/content/dam/ebrd_dxp/assets/pdfs/nuclear-safety/chernobyl-book.pdf#page=38']]
  }
 ]
+export {files}
+function reactorDrawing(){
+ const {centralHall:h,machines:m,arch:a,stack:st}=dimensions
+ // Vertical datum ±0 m at y = 178, scale 1.32 px per metre.
+ const y=v=>178-v*1.32
+ return `<svg viewBox="0 0 760 215" role="img" aria-label="Querschnitt durch Block 4, Maschinenhalle, Schornstein und Neue Schutzhülle">
+  <defs><pattern id="unit4Grid" width="26.4" height="26.4" x="40" y="12" patternUnits="userSpaceOnUse"><path d="M26.4 0H0V26.4" fill="none" stroke="#8bcccc" opacity=".2" fill-opacity="0"/></pattern></defs>
+  <rect width="760" height="215" fill="url(#unit4Grid)"/>
+  <path d="M24 ${y(0)}H736" stroke="#7ea29e" stroke-width="1.3"/>
+  <path d="M180 ${y(0)}Q380 ${y(a.height*1.92)} 580 ${y(0)}" fill="#52707428" stroke="#ffd094" stroke-width="2" stroke-dasharray="6 4"/>
+  <rect x="255" y="${y(-5)}" width="125" height="${y(-5)-y(0)}" fill="none" stroke="#6aa6a3" stroke-dasharray="3 2"/>
+  <rect x="330" y="${y(h.floor)}" width="92" height="${y(0)-y(h.floor)}" fill="#264044" stroke="#90c9c7" stroke-width="1.5"/>
+  <rect x="330" y="${y(h.floor+h.clear)}" width="92" height="${y(h.floor)-y(h.floor+h.clear)}" fill="#315358" stroke="#90c9c7" stroke-width="1.6"/>
+  <rect x="355" y="${y(h.floor+1.4)}" width="42" height="4" fill="#efbe6c"/>
+  <rect x="422" y="${y(m.roof)}" width="102" height="${y(0)-y(m.roof)}" fill="#2b474b" stroke="#90c9c7" stroke-width="1.4"/>
+  <path d="M422 ${y(m.deck)}H524" stroke="#ffd094" stroke-width="1.6"/>
+  <path d="M316 ${y(10)}H422" stroke="#e2b45a" stroke-width="3"/>
+  <path d="M294 ${y(0)}V${y(st.old*.96)}M304 ${y(0)}V${y(st.old*.96)}" stroke="#cf7f69" stroke-width="2"/>
+  <g fill="#ddeee8" font-size="11.5" text-anchor="middle">
+   <text x="380" y="${y(a.height)-4}" fill="#ffd094">Schutzhülle 2019 · ${a.span} m Spannweite / ${a.height} m Höhe</text>
+   <text x="376" y="${y(h.floor+h.clear/2)+3}">Halle ${h.width} × ${h.length} m</text>
+   <text x="473" y="${y(m.roof)-5}">Maschinenhalle (${m.width} m)</text>
+   <text x="473" y="${y(m.deck)+13}" fill="#ffd094">+${m.deck} m</text>
+   <text x="278" y="${y(98)}" fill="#e59e8a">Schlot ${st.old} m</text>
+   <text x="260" y="${y(10)+4}" fill="#e2b45a">Korridor +10 m</text>
+   <text x="150" y="${y(h.floor)+4}" text-anchor="end">Hallenboden +${h.floor.toFixed(1).replace('.',',')} m</text>
+   <text x="150" y="${y(0)-4}" text-anchor="end">±0,0 m</text>
+   <text x="240" y="${y(-5)+12}">Rohrstollen −5 m</text>
+   <text x="735" y="206" text-anchor="end" fill="#efc987" font-size="10.5" letter-spacing="2">MODELL</text>
+  </g>
+ </svg>`
+}
+function controlDrawing(){
+ const cx=168,cy=108,R=64,rDesk=31
+ let boards=''
+ for(let i=0;i<16;i++){
+  if(i===4||i===8)continue
+  const t=-Math.PI/2+(i+.5)*(Math.PI/16)
+  const x=cx+Math.cos(t)*R,y=cy+Math.sin(t)*R
+  boards+=`<rect x="${(x-4).toFixed(1)}" y="${(y-4).toFixed(1)}" width="8" height="8" fill="${i===3||i===7?'#ffd094':'#74c7c0'}" transform="rotate(${(t*180/Math.PI).toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)})"/>`
+ }
+ let desks=''
+ for(const m of [-.95,0,.95]){
+  const x=cx+Math.cos(m)*rDesk,y=cy+Math.sin(m)*rDesk
+  desks+=`<rect x="${(x-5).toFixed(1)}" y="${(y-10).toFixed(1)}" width="10" height="20" rx="2" fill="#e4a957" transform="rotate(${(m*180/Math.PI).toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)})"/>`
+ }
+ const tgs=Array.from({length:8},(_,i)=>`<rect x="${366+i*44}" y="76" width="32" height="22" rx="2" fill="${i>5?'#e2a452':'#4f8c91'}" stroke="#9bd3cf"/><text x="${382+i*44}" y="91" fill="#f3f5ee" font-size="9.5" text-anchor="middle">ТГ-${8-i}</text>`).join('')
+ return `<svg viewBox="0 0 760 205" role="img" aria-label="Grundriss von Leitwarte 4 und schematischer Überblick der Maschinenhalle">
+  <defs><pattern id="ctrlGrid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#8bcccc" opacity=".2"/></pattern></defs>
+  <rect width="760" height="205" fill="url(#ctrlGrid)"/>
+  <g fill="none" stroke="#90c9c7" stroke-width="1.4">
+   <rect x="78" y="34" width="166" height="148" fill="#233a3d"/>
+   <path d="M${cx-52} ${cy-R}H${cx}A${R} ${R} 0 0 1 ${cx} ${cy+R}H${cx-52}" stroke="#9bd3cf"/>
+   ${boards}${desks}
+   <rect x="352" y="60" width="368" height="72" fill="#233a3d" stroke="#90c9c7"/>
+   ${tgs}
+   <path d="M352 150H720" stroke="#e2b45a" stroke-width="4"/>
+  </g>
+  <g fill="#ddeee8" font-size="12" text-anchor="middle">
+   <text x="161" y="23" fill="#ffd094">Leitwarte 4 · Bogen R ≈ 6,95 m</text>
+   <text x="161" y="196">2 runde Kernfelder · 3 Bedienpulte</text>
+   <text x="536" y="47" fill="#ffd094">Maschinenhalle · ≈ 750 × 51 m (8 Turbinen)</text>
+   <text x="536" y="168" fill="#e2b45a">Goldener Korridor (+10 m)</text>
+   <text x="735" y="196" text-anchor="end" fill="#efc987" font-size="10.5" letter-spacing="2">MODELL</text>
+  </g>
+ </svg>`
+}
 function hospitalDrawing(){
  return `<svg viewBox="0 0 760 205" role="img" aria-label="Grundriss von Hauptbau und Empfang des Krankenhauses Nr. 126">
   <defs><pattern id="hospGrid" width="26" height="26" patternUnits="userSpaceOnUse"><path d="M0 26V0H26" stroke="#8bcccc" opacity=".2" fill="none"/></pattern></defs>
@@ -170,14 +252,45 @@ export function recordAt(player,plan){
  if(plan.b.id===hospital.id||plan.b.id===reception.id)return 7
  return 0
 }
+function cafeDrawing(){
+ return `<svg viewBox="0 0 760 205" role="img" aria-label="Lageplan von Café Prypjat, Uferterrasse, Flusshafen und Schiffsanleger">
+  <defs><pattern id="cafeGrid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#8bcccc" opacity=".2"/></pattern></defs>
+  <rect width="760" height="205" fill="url(#cafeGrid)"/>
+  <path d="M0 78Q280 56 760 40V0H0Z" fill="#1e4957" opacity=".82"/>
+  <path d="M0 78Q280 56 760 40" fill="none" stroke="#75c7cf" stroke-width="2"/>
+  <g stroke-width="1.6" fill="none">
+   <rect x="332" y="10" width="26" height="84" fill="#6b6354" stroke="#ffd094"/>
+   <rect x="366" y="16" width="16" height="58" rx="4" fill="#2c6f91" stroke="#eef0e6"/>
+   <rect x="130" y="92" width="110" height="54" fill="#2f4d50" stroke="#90c9c7"/>
+   <rect x="440" y="98" width="136" height="82" fill="#2b4549" stroke="#90c9c7"/>
+   <path d="M440 98H576" stroke="#f0a856" stroke-width="4.5"/>
+   <rect x="442" y="66" width="132" height="32" fill="#3a524c88" stroke="#90c9c7" stroke-dasharray="4 3"/>
+  </g>
+  <g fill="#ddeee8" font-size="12" text-anchor="middle">
+   <text x="640" y="25" fill="#9bd8e0">Prypjat · Flussarm</text>
+   <text x="185" y="123">Flusshafen</text>
+   <text x="185" y="162" font-size="11" fill="#92d8cd">Wartehalle (≈ 21,5 × 12 m)</text>
+   <text x="345" y="114" fill="#ffd094">Anleger</text>
+   <text x="415" y="45" font-size="10.5" fill="#eef0e6">Boot (1986)</text>
+   <text x="508" y="86" font-size="11">Uferterrasse</text>
+   <text x="508" y="143">Café Prypjat (2 Etagen)</text>
+   <text x="508" y="196" font-size="11" fill="#f0a856">Farbglaswand (≈ 20 m)</text>
+   <text x="735" y="194" text-anchor="end" fill="#efc987" font-size="10.5" letter-spacing="2">MODELL</text>
+  </g>
+ </svg>`
+}
+export function drawingFor(index){
+ return index===0?section():index===3?palaceDrawing():index===4?cafeDrawing():index===5?elevation():index===6?parkDrawing():index===7?hospitalDrawing():index===8?reactorDrawing():index===9?controlDrawing():''
+}
 export function fieldbook(root,go){
  const show=(index=0)=>{
    const file=files[index]
-   root.innerHTML=`<div class="title"><b>PRYPJAT &nbsp; / &nbsp; QUELLEN</b><button aria-label="Schließen" id="closeNotes">×</button></div>
+   const area=index>=8?'KRAFTWERK':'PRYPJAT'
+   root.innerHTML=`<div class="title"><b>${area} &nbsp; / &nbsp; QUELLEN</b><button aria-label="Schließen" id="closeNotes">×</button></div>
     <nav>${files.map((f,i)=>`<button data-file="${i}" aria-pressed="${i===index}">${f.tab}</button>`).join('')}</nav>
     <article>
       <h2>${file.title}</h2>
-      ${index===0?section():index===3?palaceDrawing():index===5?elevation():index===6?parkDrawing():index===7?hospitalDrawing():''}
+      ${drawingFor(index)}
       <div class="provenance">
        <div><b>ÖFFENTLICHE QUELLEN</b>${file.known}</div>
        <div><b>ANNAHMEN IM MODELL</b>${file.model}</div>

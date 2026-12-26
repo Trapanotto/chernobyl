@@ -289,15 +289,31 @@ export function buildWorld(epoch){
   girder(f*10.23,24.42,-18,80,.87,1.02,iron,H)
  }
  // Roof blocks and 6 m deep steel trusses.
+ const wreckRng=rng(260486)
  for(let j=0;j<20;j++){
    const z=-56+j*4
+   const blastZone=broken&&z>-38&&z<15
    for(let k=0;k<6;k++){
     const x=-10+k*4
-    if(broken&&x*x+(z-1)**2<rand(90,180))continue
+    if(broken&&(x*x+(z-1)**2<rand(90,180)||(blastZone&&Math.abs(x)<10&&wreckRng()<.82)))continue
     B(x,clear+.22,z,3.98,.44,3.97,shifted(dark,rnd()))
     for(let t of [-1,1])B(x+t*1.66,34.73,z,.18,.55,3.98,conc)
    }
-   if(broken&&Math.abs(z-1)<10)continue
+   if(broken&&z>-34&&z<14){
+    // Broken truss stubs hanging along the walls at the edge of the open roof.
+    for(const f of [-1,1])if(wreckRng()<.72){
+     const len=2.4+wreckRng()*4.8,tilt=(wreckRng()*.5+.28)*f
+     G(f*(12-len*.45),30.6-wreckRng()*2.2,z,rot(0,wreckRng()*.12-.06,tilt),()=>{
+      girder(0,0,0,len,.42,.48,late?rust:iron)
+      for(let s0=-len*.35;s0<len*.35;s0+=1.4)B(s0,-1.1,0,.12,2.2,.12,late?rust:metal,rot(0,0,.4*f))
+     })
+    }
+    if(wreckRng()<.42){
+     const side=wreckRng()<.5?-1:1
+     B(side*(9.4+wreckRng()*1.2),33.2,z,3.6,.34,3.4,shifted(dark,wreckRng()),rot(wreckRng()*.15,0,side*(.35+wreckRng()*.55)))
+    }
+    continue
+   }
    for(let y of [29.22,34.73])girder(0,y,z,24,.39,.47,iron)
    for(let k=-12;k<12;k+=3){
     L([k,k%6?29.2:34.73,z],[k+3,k%6?34.73:29.2,z],.18,metal,.21)
@@ -307,7 +323,30 @@ export function buildWorld(epoch){
  }
  for(const f of [-1,1]){
    girder(10*f,15.48,-18,80,.51,.89,metal,H)
-   for(let x of [5,9,11])C(x*f,30.34,-18,.15,80,iron,up)
+   for(let x of [5,9,11]){
+    if(!broken)C(x*f,30.34,-18,.15,80,iron,up)
+    else{
+     // Pipes stop cleanly at the open blast gap with short bent ends.
+     C(x*f,30.34,-47,.15,22,late?rust:iron,up)
+     C(x*f,30.34,18.5,.15,7,late?rust:iron,up)
+     L([x*f,30.34,-36],[x*f+(wreckRng()-.5)*.9,28.6-wreckRng()*1.8,-34.2],.3,late?rust:iron)
+     L([x*f,30.34,15],[x*f+(wreckRng()-.5)*.9,29.1-wreckRng()*1.4,13.6],.3,late?rust:iron)
+    }
+   }
+ }
+ // New Safe Confinement inner arch & lattice ribs visible overhead in 2019.
+ if(late){
+  const shellCol=s(0x889396,2,.48,.48,.34),ribCol=s(0x4b5559,2,.46,.62,.42)
+  const segs=12,spanX=22,crownY=61,springY=36
+  for(let i=0;i<segs;i++){
+   const t0=(i/segs-.5)*PI*.58,t1=((i+1)/segs-.5)*PI*.58
+   const x0=sin(t0)*spanX,y0=springY+cos(t0)*(crownY-springY)
+   const x1=sin(t1)*spanX,y1=springY+cos(t1)*(crownY-springY)
+   const midX=(x0+x1)/2,midY=(y0+y1)/2,segLen=Math.hypot(x1-x0,y1-y0),ang=Math.atan2(y1-y0,x1-x0)
+   B(midX,midY,-12,segLen+.4,.35,96,shellCol,rot(0,0,ang))
+   for(let rz=-48;rz<=24;rz+=12)L([x0,y0-1.1,rz],[x1,y1-1.1,rz],.65,ribCol,.75)
+  }
+  for(let rz=-48;rz<=24;rz+=12)for(const rx of [-11,0,11])L([rx,52,rz],[rx,52,rz+12],.28,ribCol,.28)
  }
  // Main overhead travelling crane
  function crane(z,y,col){

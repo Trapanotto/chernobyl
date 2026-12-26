@@ -14,6 +14,12 @@ Mit **0** öffnest du jederzeit die **Stationen und Zeitstände** mit zehn kurat
 
 Das Krankenhaus verbindet den eingeschossigen Empfangsbau mit dem fünfgeschossigen Hauptbau über eine begehbare Verbindungstür (**E**). In der Ansicht vom 26. April 1986 stehen zwei Krankenwagen unter dem beleuchteten Vordach `МСЧ-126`; in Aufnahme und Sanitärschleuse liegen Trage, Messkoffer und Einsatzkleidung bereit. **Q** öffnet die [Quellennotizen und Grundriss-Skizze](SOURCES.md#krankenhaus-nr-126-мсч-126-im-detail). Der reale Keller ist im Modell nicht begehbar.
 
+## Café Prypjat & Flusshafen
+
+[Gastraum](https://trapanotto.github.io/chernobyl/#cafe) · [Obergeschoss](https://trapanotto.github.io/chernobyl/#cafegalerie) · [Uferterrasse](https://trapanotto.github.io/chernobyl/#uferpromenade) · [Schiffsanleger](https://trapanotto.github.io/chernobyl/#anleger) · [Flusshafen](https://trapanotto.github.io/chernobyl/#flusshafen)
+
+Am Ufer verbinden Terrasse und ein 28 Meter langer, begehbarer Landungssteg Café Prypjat mit dem Flusshafen. 1986 liegt dort ein weiß-blaues Tragflächenboot (*Raketa*) vor Anker; 2019 ist der Steg verwittert und leer. Im Inneren führen die farbigen Glasfenster durch den zweigeschossigen Gastraum mit Theke und Saftspendern.
+
 ## Freizeitpark Prypjat
 
 [Parkweg](https://trapanotto.github.io/chernobyl/#parkweg-2019) · [Riesenrad](https://trapanotto.github.io/chernobyl/#riesenrad-2019) · [Gondel](https://trapanotto.github.io/chernobyl/#gondel) · [Karussell](https://trapanotto.github.io/chernobyl/#karussell-2019) · [Bootsschaukeln](https://trapanotto.github.io/chernobyl/#schaukeln-2019) · [Autoscooter](https://trapanotto.github.io/chernobyl/#autoscooter-2019) · [Lenkrad](https://trapanotto.github.io/chernobyl/#lenkrad)
@@ -239,6 +245,7 @@ Die eigene WebGL2-Engine verwendet instanzierte Geometrie, Materialien mit Norma
 - `src/energetik.js` beschreibt die Gebäudeachsen und Geschosse des Kulturpalasts. `src/palace-exterior.js` gestaltet den Platz, `src/palace-rooms.js` die Innenräume.
 - `src/polissya.js` erzeugt die Hotelfassade, den Vorplatz und den Dachaufbau. `src/hotel-rooms.js` enthält die Einrichtung der Hoteletagen.
 - `src/hospital.js` beschreibt Hauptbau, Empfang, Vorfahrt und Krankenwagen von Krankenhaus Nr. 126 (`МСЧ-126`). `src/hospital-rooms.js` richtet Aufnahme, Schleuse, OP, Röntgen und die Stationen über alle Zeitstände ein.
+- `src/cafe.js` erzeugt Café Prypjat, Uferterrasse, Flusshafen, begehbaren Schiffsanleger und Tragflächenboot (1986). `src/cafe-rooms.js` stattet Gastraum, Bar, Küche und Wartehalle aus.
 - `src/chapters.js` enthält die zehn kuratierten Stationen (**0**) und die einmaligen Hinweise während der Erkundung.
 - `src/azure.js` erzeugt die beiden Becken, den Turm, die Glasfassaden, die Galerie und die Duschen. `src/fieldbook.js` zeigt Schnitt und öffentliche Belege.
 - `src/optics.js` verwaltet die Regler, Standardwerte und gespeicherten Kameraeinstellungen.
