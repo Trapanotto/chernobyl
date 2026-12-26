@@ -10,6 +10,7 @@ import {cafe,riverPort,cafeExterior,cafeBlock,cafePier,inCafePier,onCafePierDeck
 import {cinema,musicSchool,cinemaExterior,cinemaBlock,inCinemaArea} from './cinema.js'
 import {firehouse,firehouseExterior,firehouseBlock} from './firehouse.js'
 import {school,schoolExterior,schoolBlock} from './school.js'
+import {busStation,postOffice,departmentStore,commerceExterior} from './commerce.js'
 import {layPavement} from './pavement.js'
 import {buildings,roads,rail,fields,paving,water,woods} from './city-data.js'
 import {Batch,surface as s,lit,tint} from './geometry.js'
@@ -307,7 +308,7 @@ export function* cityInParts(era){
  const banners={357266685:91,9198635:92,84141486:81,84141808:80,209878496:77,84141435:83,84141949:90,4122139:79,11578989:84,279251230:88,3864267:86,2815251:86}
  const paint=[0xd1c8b5,0xbebcb2,0xb2a79a,0xd4d0c0,0xbbaf99,0xaaa093]
  for(const {id,type,n,p,l,r,t,b:bottom,entry} of blocks){
-   if(id===hotel.id||id===palace.id||id===hospital.id||id===reception.id||id===cafe.id||id===riverPort.id||id===cinema.id||id===musicSchool.id||id===firehouse.id||id===school.id)continue
+   if(id===hotel.id||id===palace.id||id===hospital.id||id===reception.id||id===cafe.id||id===riverPort.id||id===cinema.id||id===musicSchool.id||id===firehouse.id||id===school.id||id===busStation.id||id===postOffice.id||id===departmentStore.id)continue
    if([769145670,769145671,776372948,776615158].includes(id)||type==='grandstand')continue // custom park and stadium
    const E=n*3.05+.58
    const glass=[9198635,357266685,84141486,84141808,209878496,84141949,4122139].includes(id)
@@ -360,7 +361,7 @@ export function* cityInParts(era){
 
  b.small=new Batch();b.small.flora=b.flora
  for(const bld of houses){
-   if(bld.id===hotel.id||bld.id===palace.id||bld.id===hospital.id||bld.id===reception.id||bld.id===cafe.id||bld.id===riverPort.id||bld.id===cinema.id||bld.id===musicSchool.id||bld.id===firehouse.id||bld.id===school.id)continue
+   if(bld.id===hotel.id||bld.id===palace.id||bld.id===hospital.id||bld.id===reception.id||bld.id===cafe.id||bld.id===riverPort.id||bld.id===cinema.id||bld.id===musicSchool.id||bld.id===firehouse.id||bld.id===school.id||bld.id===busStation.id||bld.id===postOffice.id||bld.id===departmentStore.id)continue
    const {x,z,a}=bld.entry
    const w=Math.min(1.65,Math.max(.74,Math.min(bld.r-bld.l,bld.b-bld.t)*.66))
    const gap=fronts.has(bld.id)?1.06:.39
@@ -419,15 +420,15 @@ export function* cityInParts(era){
  cinemaExterior(b,late)
  firehouseExterior(b,late)
  schoolExterior(b,late)
+ commerceExterior(b,late)
  if(!late)fairground(b.small);yield;furnishStreets(b.small,life,late);palaceWalls(b,b.small,late)
  yield
- dressTown(b.small,{houses,roads,segments,inside,blocked:(x,z)=>cityBlocked(null,x,z,era),paved:(x,z)=>grounds.some(a=>x>a.l-1&&x<a.r+1&&z>a.t-1&&z<a.b+1&&inside(a,x,z))||inPark(x,z),glass:[9198635,357266685,84141486,84141808,209878496,84141949,4122139],fronts,special:[hotel.id,palace.id,hospital.id,reception.id,cafe.id,riverPort.id,cinema.id,musicSchool.id,firehouse.id,school.id,769145670,769145671,776372948,776615158]},late)
+ dressTown(b.small,{houses,roads,segments,inside,blocked:(x,z)=>cityBlocked(null,x,z,era),paved:(x,z)=>grounds.some(a=>x>a.l-1&&x<a.r+1&&z>a.t-1&&z<a.b+1&&inside(a,x,z))||inPark(x,z),glass:[9198635,357266685,84141486,84141808,209878496,84141949,4122139],fronts,special:[hotel.id,palace.id,hospital.id,reception.id,cafe.id,riverPort.id,cinema.id,musicSchool.id,firehouse.id,school.id,busStation.id,postOffice.id,departmentStore.id,769145670,769145671,776372948,776615158]},late)
  square(b,late)
  yield
  const mid=[hotel.x+cos(hotel.a)*34+sin(hotel.a)*128.88,hotel.z-sin(hotel.a)*34+cos(hotel.a)*128.88]
  layPavement(b.small,{paving,fields:[[[[-1,-1],[1,-1],[1,1],[-1,1]].flatMap(([i,j])=>[mid[0]+cos(hotel.a)*i*38+sin(hotel.a)*j*67,mid[1]-sin(hotel.a)*i*38+cos(hotel.a)*j*67]),.022,.72,(x,z,r)=>[[0,0],[r,r],[-r,r],[r,-r],[-r,-r]].every(([i,j])=>!cityBlocked(null,x+i,z+j,era))&&!inPark(x,z)]],paved:(x,z)=>grounds.some(a=>x>a.l&&x<a.r&&z>a.t&&z<a.b&&inside(a,x,z)),free:(x,z,r)=>!cityBlocked(null,x,z,era)&&!inPark(x,z)&&!life.near(x,z,r)&&!onRoad(x,z,r)},late)
  frontage(-1016.27,361.25,4.04,27.57,12.84,84,concrete,3.26)
- frontage(713.11,548.55,-.981,30.3,6.61,90,blue,2.25)
  b.group(713.11,0,548.55,rot(-.981),()=>{
    B(0,-.06,20,72,.226,41,asphalt)
    B(0,.077,4,41,.189,7.65,pavers)

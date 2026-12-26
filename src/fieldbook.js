@@ -6,6 +6,7 @@ import {hospital,reception} from './hospital.js'
 import {cinema,musicSchool} from './cinema.js'
 import {firehouse} from './firehouse.js'
 import {school} from './school.js'
+import {busStation,postOffice,departmentStore} from './commerce.js'
 import {grade,pool} from './azure.js'
 import {dimensions} from './survey.js'
 
@@ -92,6 +93,13 @@ const files=[
   known:'Die spezialisierte Feuerwache СВПЧ-6 (OSM 84141514, ca. 29,5 × 18,1 m) entsandte in der Unfallnacht die ersten Löschzüge zum Reaktorblock 4. Die viergeschossige Mittelschule Nr. 3 (OSM 3864267, ca. 72 × 55 m) liegt im fünften Wohnviertel.',
   model:'Schlauchturm (Каланча), Löschfahrzeuge im Stil АЦ-40 / ЗИЛ-130, Leitstelle, Mannschaftsraum, Sportplatz, Chemieraum, Tafel mit Datum 25. April 1986 und Aula sind Modellrekonstruktionen.',
   links:[['Feuerwache (OSM)','https://www.openstreetmap.org/way/84141514'],['Mittelschule Nr. 3 (OSM)','https://www.openstreetmap.org/way/3864267'],['Wikimedia · Schule Nr. 3','https://commons.wikimedia.org/wiki/Category:Secondary_school_no._3_(Pripyat)']]
+ },
+ {
+  title:'Busbahnhof, Postamt & Kaufhaus',tab:'Handel & Verkehr',
+  places:[['busbahnhof','Busbahnhof'],['wartehalle','Wartehalle'],['postamt','Postamt'],['schalterhalle','Schalterhalle'],['vermittlung','Vermittlung (АТС)'],['kaufhaus','Kaufhaus'],['verkaufshalle','Verkaufshalle']],
+  known:'Busbahnhof (OSM 84141949), Postamt mit Fernmeldezentrale an der vul. Serzhanta Lazareva 4 (OSM 84141435) und Kaufhaus „Uniwermag“ (OSM 84141651) folgen heutigen OpenStreetMap-Umrissen.',
+  model:'Bahnsteigdach, Wartebänke, Fahrpläne, Postschalter, Fernsprechzellen, АТС-Relaisgestelle im 1. OG, Verkaufstheken und Kassen sind rekonstruierte Modellergänzungen.',
+  links:[['Busbahnhof (OSM)','https://www.openstreetmap.org/way/84141949'],['Postamt (OSM)','https://www.openstreetmap.org/way/84141435'],['Kaufhaus (OSM)','https://www.openstreetmap.org/way/84141651']]
  }
 ]
 export {files}
@@ -269,6 +277,7 @@ export function recordAt(player,plan){
  if(plan.b.id===hospital.id||plan.b.id===reception.id)return 7
  if(plan.b.id===cinema.id||plan.b.id===musicSchool.id)return 10
  if(plan.b.id===firehouse.id||plan.b.id===school.id)return 11
+ if(plan.b.id===busStation.id||plan.b.id===postOffice.id||plan.b.id===departmentStore.id)return 12
  return 0
 }
 function cafeDrawing(){
@@ -343,8 +352,29 @@ function fireSchoolDrawing(){
   </g>
  </svg>`
 }
+function commerceDrawing(){
+ return `<svg viewBox="0 0 760 198" role="img" aria-label="Grundrisse von Busbahnhof, Postamt und Kaufhaus">
+  <defs><pattern id="comGrid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#8bcccc" opacity=".2"/></pattern></defs>
+  <rect width="760" height="198" fill="url(#comGrid)"/>
+  <g stroke="#90c9c7" stroke-width="1.6" fill="#2b4549">
+   <rect x="44" y="64" width="160" height="72"/>
+   <rect x="24" y="96" width="20" height="40" fill="#3a595c"/>
+   <path d="M270 36h48v92h136v38H270Z"/>
+   <rect x="518" y="48" width="194" height="106"/>
+  </g>
+  <g fill="#ddeee8" font-size="11.5" text-anchor="middle">
+   <text x="124" y="102">Busbahnhof</text>
+   <text x="124" y="119" font-size="9.5" fill="#92d8cd">2 Etagen · Bahnsteig</text>
+   <text x="362" y="148">Postamt (3 Etagen · АТС)</text>
+   <text x="362" y="102" font-size="9.5" fill="#ffd094">L-Grundriss</text>
+   <text x="615" y="102">Kaufhaus „Uniwermag“</text>
+   <text x="615" y="119" font-size="9.5" fill="#92d8cd">Schalter · Verkaufshalle</text>
+   <text x="735" y="188" text-anchor="end" fill="#efc987" font-size="10.5" letter-spacing="2">MODELL</text>
+  </g>
+ </svg>`
+}
 export function drawingFor(index){
- return index===0?section():index===3?palaceDrawing():index===4?cafeDrawing():index===5?elevation():index===6?parkDrawing():index===7?hospitalDrawing():index===8?reactorDrawing():index===9?controlDrawing():index===10?cinemaDrawing():index===11?fireSchoolDrawing():''
+ return index===0?section():index===3?palaceDrawing():index===4?cafeDrawing():index===5?elevation():index===6?parkDrawing():index===7?hospitalDrawing():index===8?reactorDrawing():index===9?controlDrawing():index===10?cinemaDrawing():index===11?fireSchoolDrawing():index===12?commerceDrawing():''
 }
 export function fieldbook(root,go){
  const show=(index=0)=>{

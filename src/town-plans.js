@@ -6,6 +6,7 @@ import {cafe,cafePlan} from './cafe.js'
 import {cinema,musicSchool,cinemaPlan,musicPlan} from './cinema.js'
 import {firehouse,firehousePlan} from './firehouse.js'
 import {school,schoolPlan} from './school.js'
+import {busStation,postOffice,departmentStore,stationPlan,postPlan,shopPlan} from './commerce.js'
 import {houses,blocks,inside,segments} from './prypjat.js'
 import {addresses} from './city-data.js'
 import {sin,cos,PI,clamp} from './math.js'
@@ -144,10 +145,13 @@ export function study(b,f=0){
  const isMusic=b.id===musicSchool.id
  const isFire=b.id===firehouse.id
  const isSchool=b.id===school.id
- const key=culture?'palace-'+f:b.id===357266685?'polissja-'+f:isHospital?'hospital-'+f:isReception?'reception-0':isCafe?'cafe-'+f:isCinema?'cinema-'+f:isMusic?'music-'+f:isFire?'fire-0':isSchool?'school-'+f:b.kind==='pool'?'azure-'+f:b.key
+ const isStation=b.id===busStation.id
+ const isPost=b.id===postOffice.id
+ const isShop=b.id===departmentStore.id
+ const key=culture?'palace-'+f:b.id===357266685?'polissja-'+f:isHospital?'hospital-'+f:isReception?'reception-0':isCafe?'cafe-'+f:isCinema?'cinema-'+f:isMusic?'music-'+f:isFire?'fire-0':isSchool?'school-'+f:isStation?'station-'+f:isPost?'post-'+f:isShop?'shop-0':b.kind==='pool'?'azure-'+f:b.key
  if(projected.has(key))return projected.get(key)
  const E=envelope(b),parts=culture?palace.wings.map(part=>box(...part)):wings(b,E),wing=parts[0]
- const h=culture?palace.h:isHospital||isReception?hospital.h:isCafe?cafe.h:isCinema?cinema.h:isMusic?musicSchool.h:isFire?firehouse.h:isSchool?school.h:b.kind==='flat'?2.8:b.kind==='hotel'?3.05:['work','store','garden'].includes(b.kind)?3.8:3.45
+ const h=culture?palace.h:isHospital||isReception?hospital.h:isCafe?cafe.h:isCinema?cinema.h:isMusic?musicSchool.h:isFire?firehouse.h:isSchool?school.h:isStation?busStation.h:isPost?postOffice.h:isShop?departmentStore.h:b.kind==='flat'?2.8:b.kind==='hotel'?3.05:['work','store','garden'].includes(b.kind)?3.8:3.45
  const rooms=[]
  function add(l,t,r,m,k,unit=0){
    if(r-l<.68||m-t<.68)return
@@ -175,6 +179,9 @@ export function study(b,f=0){
  else if(isMusic)musicPlan(add,f)
  else if(isFire)firehousePlan(add)
  else if(isSchool)schoolPlan(add,f)
+ else if(isStation)stationPlan(add,f)
+ else if(isPost)postPlan(add,f)
+ else if(isShop)shopPlan(add)
  else for(const [index,p] of parts.entries()){
   const {l,r,t,b:m,w,d,x,z}=p,kind=b.kind
   const small=Math.min(w,d)<3.6||w*d<25
