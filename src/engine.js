@@ -218,8 +218,9 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  let inHall=false,shut=false,inView=null
  /** Limit drawing to some rooms of a storey. Null draws everything. */
  function limit(rooms){
-  const a=rooms&&[...rooms].sort().join(),b=inView&&[...inView].sort().join()
-  if(a!==b)bake=true
+  if(rooms===inView)return
+  if(rooms?.size!==inView?.size)bake=true
+  else for(const room of rooms)if(!inView.has(room)){bake=true;break}
   inView=rooms
  }
  let standing=[0,0,0]

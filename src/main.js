@@ -28,7 +28,7 @@ import {levels,roomAt,visit} from './blueprints.js'
 import {onDuty,nightCrew} from './staff.js'
 import {guests} from './guests.js'
 import {cast} from './cast.js'
-import {buildBlock,leaves,roomsInView} from './block.js'
+import {buildBlock,leaves,createRoomVisibility} from './block.js'
 import {buildCity,cityInParts,places,blocks,nearbyHouse,inhabitants,setEvacuation} from './prypjat.js'
 import {live,heard,shining} from './crowd.js'
 import {setupOptics} from './optics.js'
@@ -1006,6 +1006,7 @@ async function start(){
  })
  // Development hook (?lab): fixed viewpoints and time steps for image checks.
  const lab=new URLSearchParams(location.search).has('lab')?globalThis.lab={renderer,sound,duty:()=>duty,folk:()=>inhabitants(),look,arrival,jump,change,player:()=>player,view:null,step:0,walk:null,times:[]}:null
+ const roomsInView=createRoomVisibility()
  let lastMapFrame=-Infinity
  function tick(now){
   if(failure.open)return

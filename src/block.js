@@ -1610,15 +1610,34 @@ export function buildBlock(index,era){
  return {batch:b,barriers}
 }
 
+const transparentDoor=(e,angle)=>e.free||Math.abs(angle||0)>=.004
 /** Rooms that can be seen from room `index`: through free passages and doors that are at least ajar. */
 export function roomsInView(f,index,open){
  const seen=new Set([index]),todo=[index]
  for(const at of todo)f.openings.forEach((e,i)=>{
-  if(!e.free&&Math.abs(open[i]||0)<.004)return
+  if(!transparentDoor(e,open[i]))return
   const next=e.u===at?e.v:e.v===at?e.u:null
   if(next!=null&&!seen.has(next)){seen.add(next);todo.push(next)}
  })
  return seen
+}
+/** Openings are bidirectional. Every room in a connected group shares the
+ * same read-only visibility set until a door crosses the visibility threshold. */
+export function createRoomVisibility(){
+ let floor,seen,states
+ return (f,index,open)=>{
+  if(floor!==f){
+   floor=f
+   states=new Uint8Array(f.openings.length)
+   seen=null
+  }
+  for(let i=0;i<states.length;i++){
+   const state=transparentDoor(f.openings[i],open[i])?1:0
+   if(states[i]!==state){states[i]=state;seen=null}
+  }
+  if(!seen?.has(index))seen=roomsInView(f,index,open)
+  return seen
+ }
 }
 export function blockWall(data,x,z,open,hop=0){
  for(const [l,t,r,b] of data.walls)

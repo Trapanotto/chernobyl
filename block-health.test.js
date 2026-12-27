@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {levels,visit,accessible} from './src/blueprints.js'
-import {buildBlock,blockWall} from './src/block.js'
+import {buildBlock,blockWall,createRoomVisibility,roomsInView} from './src/block.js'
 import {featured,named,study} from './src/town-plans.js'
 import {buildHome,homeBlocked} from './src/homes.js'
 import {cityBlocked} from './src/prypjat.js'
@@ -83,4 +83,32 @@ test('NPP annex roof superstructures keep valid meshes and zero ground errors',(
  assert.equal(files.length,17)
  assert.equal(files[16].tab,'Gesundheit & Wohnheime')
  assert.ok(chapters.length>=30)
+})
+
+test('Block visibility follows door thresholds in either direction and reuses connected rooms',()=>{
+ const visible=createRoomVisibility(),floor={openings:[{u:0,v:1,free:true},{u:1,v:2}]}
+ const angles=[0,0],closed=visible(floor,0,angles)
+ assert.deepEqual(closed,new Set([0,1]))
+ angles[1]=.003
+ assert.equal(visible(floor,1,angles),closed)
+ angles[1]=-.004
+ const opened=visible(floor,1,angles)
+ assert.deepEqual(opened,new Set([0,1,2]))
+ angles[1]=-1
+ assert.equal(visible(floor,2,angles),opened)
+ angles[1]=0
+ assert.deepEqual(visible(floor,2,angles),new Set([2]))
+ assert.deepEqual(visible(floor,0,angles),closed)
+ assert.deepEqual(visible({openings:[]},0,angles),new Set([0]))
+})
+
+test('Cached visibility matches fresh traversal throughout Block 4',()=>{
+ const visible=createRoomVisibility()
+ for(const f of levels){
+  const rooms=new Set(f.openings.flatMap(e=>[e.u,e.v]))
+  for(const mode of [0,1,2]){
+   const angles=f.openings.map((_,i)=>mode===2?i%2:mode)
+   for(const i of rooms)assert.deepEqual(visible(f,i,angles),roomsInView(f,i,angles))
+  }
+ }
 })
