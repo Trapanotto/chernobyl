@@ -1,3 +1,4 @@
+import {searchIndex} from './search.js'
 import {rideOutlines,promenade} from './park.js'
 import {levels,accessible,visit,title,count,roomAt} from './blueprints.js'
 import {places,blocks,houses,cityBlocked} from './prypjat.js'
@@ -27,28 +28,60 @@ function focus(list,item){
 }
 export function viewing(root,svg,go,initial){
  const initialBox=initial.split(' ').map(Number)
- let [x,z,w,d]=initialBox,drag,shifted=false
+ const pins=svg.querySelectorAll('[data-town]'),contacts=new Map()
+ let [x,z,w,d]=initialBox,drag,shifted=false,hidePins=false
  const draw=()=>{
    svg.setAttribute('viewBox',[x,z,w,d].join(' '))
-   for(const el of svg.querySelectorAll('[data-town]'))el.style.display=w/initialBox[2]<.37?'none':''
+   const hide=w/initialBox[2]<.37
+   if(hide!==hidePins){
+     hidePins=hide
+     for(const el of pins)el.style.display=hide?'none':''
+   }
  }
- const point=e=>new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse())
- function zoom(n,u=x+w/2,v=z+d/2){
-  const a=Math.max(initialBox[2]/40,Math.min(initialBox[2],w*n))/w
-  if(w*a>=initialBox[2]){[x,z,w,d]=initialBox;draw();return}
-  x=u+(x-u)*a;z=v+(z-v)*a;w*=a;d*=a;draw()
+ const point=(e,matrix=svg.getScreenCTM().inverse())=>new DOMPoint(e.clientX,e.clientY).matrixTransform(matrix)
+ function zoom(n,u=x+w/2,v=z+d/2,dx=0,dy=0){
+  const width=Math.max(initialBox[2]/40,Math.min(initialBox[2],w*n))
+  if(width===initialBox[2]){[x,z,w,d]=initialBox;draw();return}
+  const a=width/w
+  x=u+(x-u-dx)*a;z=v+(z-v-dy)*a;w=width;d*=a;draw()
  }
  svg.onwheel=e=>{e.preventDefault();const p=point(e);zoom(e.deltaY>0?1.33:.75,p.x,p.y)}
- svg.onpointerdown=e=>{shifted=false;drag=[e.clientX,e.clientY,x,z]}
- svg.onpointermove=e=>{
-  if(!drag||!e.buttons)return
-  const dx=e.clientX-drag[0],dy=e.clientY-drag[1]
-  if(!shifted&&Math.hypot(dx,dy)<5)return
-  shifted=true;svg.setPointerCapture(e.pointerId)
-  const scale=svg.getScreenCTM().a
-  x=drag[2]-dx/scale;z=drag[3]-dy/scale;draw()
+ function pair(){
+   const [a,b]=contacts.values()
+   return {clientX:(a.clientX+b.clientX)/2,clientY:(a.clientY+b.clientY)/2,
+     distance:Math.max(1,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY))}
  }
- svg.onpointerup=svg.onpointercancel=()=>drag=null
+ function startPan(e){drag=[e.clientX,e.clientY,x,z]}
+ svg.onpointerdown=e=>{
+   if(e.button!==0||contacts.size>=2)return
+   contacts.set(e.pointerId,e)
+   if(contacts.size===1){shifted=false;startPan(e);return}
+   shifted=true
+   for(const id of contacts.keys())svg.setPointerCapture(id)
+ }
+ svg.onpointermove=e=>{
+   if(!contacts.has(e.pointerId)||!e.buttons)return
+   if(contacts.size===2){
+     // Keep the same map point under the midpoint, even as both fingers pan.
+     const matrix=svg.getScreenCTM().inverse()
+     const before=pair(),anchor=point(before,matrix)
+     contacts.set(e.pointerId,e)
+     const after=pair(),next=point(after,matrix)
+     zoom(before.distance/after.distance,anchor.x,anchor.y,next.x-anchor.x,next.y-anchor.y)
+     return
+   }
+   contacts.set(e.pointerId,e)
+   const dx=e.clientX-drag[0],dy=e.clientY-drag[1]
+   if(!shifted&&Math.hypot(dx,dy)<5)return
+   shifted=true;svg.setPointerCapture(e.pointerId)
+   const scale=svg.getScreenCTM().a
+   x=drag[2]-dx/scale;z=drag[3]-dy/scale;draw()
+ }
+ svg.onpointerleave=e=>{if(!svg.hasPointerCapture(e.pointerId))contacts.delete(e.pointerId)}
+ svg.onpointerup=svg.onpointercancel=e=>{
+   if(!contacts.delete(e.pointerId))return
+   if(contacts.size)startPan(contacts.values().next().value)
+ }
  svg.onclick=e=>{if(!shifted)go(e.target,point(e))}
  const tools=document.createElement('div')
  tools.className='zoom'
@@ -56,6 +89,11 @@ export function viewing(root,svg,go,initial){
  svg.parentElement.append(tools)
  ;[.63,1.57,100].forEach((s,i)=>tools.children[i].onclick=()=>zoom(s))
 }
+const indexedRooms=levels.flatMap((floor,plan)=>floor.cells.filter(accessible).map(cell=>({plan,cell})))
+export const searchBlock=searchIndex(indexedRooms,({plan,cell})=>{
+ const floor=levels[plan]
+ return [title(cell),levelText(floor.h),floor.h].join(' ')
+})
 export function drawBlock(root,p,era,travel,select,index,ride=false){
  const floor=levels[index]
  const current=p.plan===index?roomAt(p):null
@@ -81,19 +119,49 @@ export function drawBlock(root,p,era,travel,select,index,ride=false){
  <g class="axes">${axes}<text x="${x+4}" y="-32">N</text><path d="M${x+4} -31l-1.12 4 1.12-.75 1.12.75z" fill="#ffbe61"/>
  <path stroke="#e6e3cc" stroke-width=".31" fill="none" d="M${x+9} 42v1h12v-1"/><text x="${x+15}" y="45">12 m</text></g>
  ${path}<g pointer-events="none">${doors}${hall?'<path stroke="#ffcb70" stroke-width=".65" d="M-18 -4.5v1.9"/>':''}</g>${marker}</svg></div>
- <div class="unitList"><b>${floor.label}</b><small>Blatt ${floor.source} · ${floor.cells.filter(accessible).length} begehbare Bereiche</small><div class="scrollList">
+ <div class="unitList"><b id="blockCount" aria-live="polite">${floor.label}</b><small id="sheetInfo">Blatt ${floor.source} · ${floor.cells.filter(accessible).length} begehbare Bereiche</small>
+ <input id="blockSearch" type="search" placeholder="Raum-Nr. oder Name" aria-label="Räume auf allen Ebenen suchen">
+ <div class="scrollList" id="blockResults" hidden></div>
+ <div class="scrollList" id="floorRooms">
  ${floor.cells.filter(c=>c.kind!=='q').map(c=>`<button class="${c===current?'here':''}" data-cell="${c.idx}"><strong>${c.id||'–'}</strong>${c.name}</button>`).join('')}</div>
  <button class="primary" id="arrive">${ride?'Zur Etage fahren':'Am Aufzug starten'} →</button></div></div>
  <div class="detail"><strong id="hoverRoom">${current?title(current):'Raum wählen oder Grundriss anklicken'}</strong><span>Schraffiert · Luftraum &nbsp; / &nbsp; Gold · Tür</span></div>
  <div class="atlas-foot">Planstudie · ${count} begehbare Bereiche einschließlich Gängen. Wandverlauf, Raumlesungen, Zugänge und Einrichtung angenähert. <a href="https://imgur.com/a/chernobyl-series-2-blocks-b-v-1981-zkPIzIk" target="_blank" rel="noopener">Planserie ↗</a></div>`
- const enter=i=>{
-  const c=floor.cells[i]
+ const enter=(i,plan=index)=>{
+  const c=levels[plan].cells[i]
   if(!c||c.kind==='q')return
-  travel(visit(index,i),title(c)+' · '+levelText(floor.h))
+  travel(visit(plan,i),title(c)+' · '+levelText(levels[plan].h))
  }
  root.querySelectorAll('[data-deck]').forEach(el=>el.onclick=()=>select(+el.dataset.deck,ride))
  root.querySelector('#arrive').onclick=()=>enter(0)
- const list=root.querySelector('.unitList .scrollList')
+ const list=root.querySelector('#floorRooms')
+ const query=root.querySelector('#blockSearch'),results=root.querySelector('#blockResults')
+ const heading=root.querySelector('#blockCount')
+ let matches=[]
+ query.oninput=()=>{
+   const text=query.value.trim()
+   results.hidden=!text
+   list.hidden=root.querySelector('#arrive').hidden=root.querySelector('#sheetInfo').hidden=!!text
+   if(!text){heading.textContent=floor.label;return}
+   matches=searchBlock(text)
+   heading.textContent=matches.length+' TREFFER AUF ALLEN EBENEN'
+   results.innerHTML=matches.map(({plan,cell},i)=>
+     `<button data-match="${i}"><strong>${cell.id||'–'}</strong><span>${cell.name}<small>${levelText(levels[plan].h)}</small></span></button>`
+   ).join('')||'<small>Keine Treffer</small>'
+   results.scrollTop=0
+ }
+ results.onclick=e=>{
+   const button=e.target.closest('[data-match]')
+   if(!button)return
+   const {plan,cell}=matches[button.dataset.match]
+   enter(cell.idx,plan)
+ }
+ query.onkeydown=e=>{
+   if(e.key==='Enter'&&!e.isComposing&&!results.hidden){
+     e.stopPropagation()
+     results.querySelector('button')?.click()
+   }
+ }
  root.querySelectorAll('[data-cell]').forEach(el=>{
   const i=+el.dataset.cell,c=floor.cells[i]
   if(el.tagName==='BUTTON')el.onclick=()=>enter(i)

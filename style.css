@@ -222,10 +222,10 @@ p{font-size:13px;margin:11px 0 0}
 #plan #interiors:hover,#street:hover{background:#f2c17320}
 #plan .town [data-house]{cursor:pointer}
 #plan .town [data-house]:hover{fill:#ffce79}
-#houseSearch,#roomSearch{background:#15252a;border:1px solid #496361;padding:10px;color:#f9f1e6;border-radius:3px;margin-top:6px;min-width:0}
-#houseSearch::placeholder,#roomSearch::placeholder{color:#a2b4b6}
+#houseSearch,#roomSearch,#blockSearch{background:#15252a;border:1px solid #496361;padding:10px;color:#f9f1e6;border-radius:3px;margin-top:6px;min-width:0}
+#houseSearch::placeholder,#roomSearch::placeholder,#blockSearch::placeholder{color:#a2b4b6}
 #catalogue strong,#roomResults strong,#roomList strong{min-width:28px}
-#catalogue small,#roomResults small{display:block;margin-top:3px;color:#9cb1b4;line-height:1.3;font-size:11px}
+#catalogue small,#roomResults small,#blockResults small{display:block;margin-top:3px;color:#9cb1b4;line-height:1.3;font-size:11px}
 #street{margin-top:7px}
 .houseLevels{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px}
 #plan .houseLevels button{font-size:12px;background:#233338;border-radius:3px;padding:6px 8px}
@@ -360,3 +360,6 @@ p.touch{display:none}
 .handheld .playing header{right:84px}
 .handheld #credit{right:auto;left:max(10px,env(safe-area-inset-left));bottom:4px;font-size:10px}
 .handheld #buttons{bottom:34px}
+
+@media(max-width:940px){#plan #blockResults small{display:block}#blockSearch{padding:8px 5px;font-size:12px}}
+@media(pointer:coarse){.drawing .zoom button{width:40px;height:40px}}
