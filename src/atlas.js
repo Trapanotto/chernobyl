@@ -109,10 +109,26 @@ export function drawBlock(root,p,era,travel,select,index,ride=false){
 const lines=(list,cls)=>'<path class="'+cls+'" d="'+list.map(p=>'M'+p.join(' ')+'Z').join('')+'"/>'
 const format=p=>p.map(Math.round).join(' ')
 const offset=(p,a,b)=>p.map((n,i)=>n+(i%2?b:a))
-const miniRoads=roads.map(([width,q])=>{
+function miniShape(q,width=0){
  const xs=q.filter((_,i)=>!(i%2)),zs=q.filter((_,i)=>i%2)
  return {width,q,l:Math.min(...xs),r:Math.max(...xs),t:Math.min(...zs),b:Math.max(...zs)}
-})
+}
+const miniRoads=roads.map(([width,q])=>miniShape(q,width))
+const miniWater=water.map(q=>miniShape(q))
+// Keep a margin around the radar. Reuse candidates during turns and short
+// movements, then apply the original per-frame bounds in drawing order.
+const nearby=(a,p,r)=>a.l<p.x+r&&a.r>p.x-r&&a.t<p.z+r&&a.b>p.z-r
+const margin=64
+let vicinity
+function miniLayers(p){
+ if(!vicinity||Math.abs(p.x-vicinity.x)>margin||Math.abs(p.z-vicinity.z)>margin){
+   vicinity={x:p.x,z:p.z,
+     water:miniWater.filter(a=>nearby(a,p,156+margin)),
+     roads:miniRoads.filter(a=>nearby(a,p,156+margin)),
+     blocks:blocks.filter(a=>nearby(a,p,215+margin))}
+ }
+ return vicinity
+}
 export function cityMini(g,p){
  const draw=(q,fill,line,w=1)=>{
    g.beginPath();g.moveTo(q[0],q[1]);for(let i=2;i<q.length;i+=2)g.lineTo(q[i],q[i+1])
@@ -121,9 +137,10 @@ export function cityMini(g,p){
  }
  draw(promenade,'#314342')
  for(const ring of rideOutlines)draw(ring,'#a57646','#f6c588',1.4)
- for(const q of water)draw(q,'#265062')
- for(const {width,q,l,r,t,b} of miniRoads)if(l<p.x+156&&r>p.x-156&&t<p.z+156&&b>p.z-156)draw(q,null,'#6e817e',Math.max(width,2))
- for(const a of blocks)if(a.l<p.x+215&&a.r>p.x-215&&a.t<p.z+215&&a.b>p.z-215){
+ const layers=miniLayers(p)
+ for(const a of layers.water)if(nearby(a,p,156))draw(a.q,'#265062')
+ for(const a of layers.roads)if(nearby(a,p,156))draw(a.q,null,'#6e817e',Math.max(a.width,2))
+ for(const a of layers.blocks)if(nearby(a,p,215)){
    draw(a.p,'#879893','#afbfb5')
    if(a.entry){
      const {x,z}=a.entry
@@ -131,7 +148,10 @@ export function cityMini(g,p){
    }
  }
 }
-export function drawCity(root,p,era,travel,inspect){
+export function drawCity(root,p,era,travel,inspect,mark){
+ const canMark=p.city&&p.house==null&&mark
+ const goal=canMark&&p.waypoint
+ let marking=false
  if(p.house!=null)p=blocks[p.house].entry.out
  const initial='-2220 -1570 4390 3630'
  const roadsLayer=roads.map(([w,q])=>`<path d="M${q.join(' ')}" stroke-width="${Math.max(2.5,w)}"/>`).join('')
@@ -141,17 +161,31 @@ export function drawCity(root,p,era,travel,inspect){
  root.innerHTML=header('PRYPJAT &nbsp; / &nbsp; '+(era===2?'2019':'1986')+' &nbsp; / &nbsp; STADTPLAN')+
  `<div class="townAtlas"><div class="drawing"><svg class="town" viewBox="${initial}" aria-label="Prypjat mit Straßen, Stadtvierteln und Gebäuden">
  ${shapes}${pins}${p.city?pin(p.x,p.z,p.yaw,23):''}
- <g class="labels"><path d="M-1460 1300v28h500v-28" stroke="#ddd" stroke-width="6" fill="none"/><text x="-1210" y="1380">500 m</text><text x="1620" y="-1105">N</text><path d="M1620 -1082l-23 84 23-17 23 17z"/></g></svg></div>
+ ${goal?`<g pointer-events="none"><line x1="${p.x}" y1="${p.z}" x2="${goal.x}" y2="${goal.z}" stroke="#78ffe7" stroke-width="6" stroke-dasharray="15 12"/><circle cx="${goal.x}" cy="${goal.z}" r="48" stroke="#78ffe7" stroke-width="10" fill="none"/></g>`:''}
+ <g class="labels"><path d="M-1460 1300v28h500v-28" stroke="#ddd" stroke-width="6" fill="none"/><text x="-1210" y="1380">500 m</text><text x="1620" y="-1105">N</text><path d="M1620 -1082l-23 84 23-17 23 17z"/></g></svg>
+ ${canMark?`<div class="waypointTools"><button id="markGoal" aria-pressed="false">Ziel markieren</button>${goal?'<button id="clearGoal">Ziel löschen</button>':''}</div>`:''}</div>
  <div class="townList"><button class="primary" id="interiors"><kbd>U</kbd> Gebäude &amp; Räume</button><b>STANDORT WÄHLEN</b><div class="scrollList">${places.map((a,i)=>`<button data-town="${i}"><strong>${i+1}</strong>${a.name}</button>`).join('')}</div>
  <div id="cityHint">Auf ein Haus klicken oder das Mausrad zum Zoomen nutzen. Auf freien Flächen startest du draußen.</div></div></div>
  <div class="atlas-foot">${blocks.length} Gebäudeumrisse · ${roads.length} Wege und Straßenzüge · heutige Kartengrundlage, historische Ansicht angenähert &nbsp; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap-Mitwirkende · ODbL ↗</a></div>`
  root.querySelector('#interiors').onclick=()=>inspect(houses.find(v=>v.id===84141808))
  const hint=root.querySelector('#cityHint')
+ const initialHint=goal?'Ziel · '+goal.name:hint.textContent
+ hint.textContent=initialHint
+ if(canMark){
+   const toggle=root.querySelector('#markGoal')
+   toggle.onclick=()=>{
+     marking=!marking
+     toggle.setAttribute('aria-pressed',String(marking))
+     toggle.textContent=marking?'Abbrechen':'Ziel markieren'
+     hint.textContent=marking?'Ort, Gebäude oder freie Fläche als Ziel wählen. Du bleibst am Standort.':initialHint
+   }
+   if(goal)root.querySelector('#clearGoal').onclick=()=>mark(null)
+ }
  for(const el of root.querySelectorAll('[data-house]'))el.onmouseenter=()=>{
    const b=blocks[el.dataset.house]
-   hint.textContent=b.title+' · '+b.n+' '+(b.n===1?'Etage':'Etagen')+' · Grundriss öffnen'
+   hint.textContent=b.title+' · '+b.n+' '+(b.n===1?'Etage':'Etagen')+(marking?' · Eingang markieren':' · Grundriss öffnen')
  }
- function go(i){travel(places[i],places[i].name)}
+ function go(i){const a=places[i];if(marking)mark(a);else travel(a,a.name)}
  const list=root.querySelector('.townList .scrollList')
  root.querySelectorAll('[data-town]').forEach(el=>{
   const i=+el.dataset.town
@@ -160,14 +194,18 @@ export function drawCity(root,p,era,travel,inspect){
     root.querySelectorAll('.marked').forEach(e=>e.classList.remove('marked'))
     root.querySelectorAll('[data-town="'+i+'"]').forEach(e=>e.classList.add('marked'))
     if(el.tagName!=='BUTTON')focus(list,list.querySelector('.marked'))
-    root.querySelector('#cityHint').textContent=places[i].name+' · Zum Erkunden anklicken'
+    root.querySelector('#cityHint').textContent=places[i].name+(marking?' · Ziel markieren':' · Zum Erkunden anklicken')
   }
  })
  viewing(root,root.querySelector('svg'),(el,{x,y:z})=>{
    const stop=el.closest('[data-town]')
    if(stop)return go(+stop.dataset.town)
-   if(el.dataset.house!=null)return inspect(blocks[el.dataset.house])
+   if(el.dataset.house!=null){
+     const b=blocks[el.dataset.house]
+     return marking?mark({...b.entry.out,name:b.title}):inspect(b)
+   }
    if(cityBlocked(null,x,z,era)){root.querySelector('#cityHint').textContent='Bitte eine freie Fläche oder eine Straße wählen.';return}
+   if(marking)return mark({x,z,name:'Markierung'})
    travel({x,z,y:0,yaw:0,pitch:.043,site:true,city:true},'Prypjat')
  },initial)
 }

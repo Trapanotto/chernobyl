@@ -36,7 +36,7 @@ import {createMinimap} from './minimap.js'
 import {createRenderer} from './engine.js'
 import {buildWorld,doorLeaves,doors} from './world.js'
 import {Soundscape,radiationLevel} from './audio.js'
-import {blocked,advance,spawn,camera,nearest,locationName,atDoor,height} from './walk.js'
+import {flightModes,takeOff,land,blocked,advance,spawn,camera,nearest,locationName,atDoor,height} from './walk.js'
 import {buildSite} from './site.js'
 import {controlY,transfer} from './levels.js'
 import {drawLevels} from './directory.js'
@@ -83,6 +83,45 @@ async function start(){
   progress.set('world',.8)
  })
  progress.set('setup',1);progress.say('Gebäude und Gelände');await progress.breathe()
+ const instruments=$('#instruments'),destination=$('#destination')
+ function markGoal(goal){
+   player.waypoint=goal&&{x:goal.x,z:goal.z,name:goal.name}
+   map.hidden=true
+   if(goal)mini.hidden=false
+   note(goal?'Ziel · '+goal.name:'Ziel gelöscht')
+ }
+ function showGoal(){
+   const goal=player.city&&player.waypoint
+   if(goal){
+     const distance=Math.hypot(player.x-goal.x,player.z-goal.z)
+     if(distance<8){
+       player.waypoint=null
+       note('Ziel erreicht · '+goal.name)
+     }else if(map.hidden&&guide.hidden&&panel.hidden&&!mini.hidden){
+       const label=Math.round(distance)+' m · '+goal.name
+       if(destination.textContent!==label)destination.textContent=label
+       if(destination.hidden)destination.hidden=false
+       return
+     }
+   }
+   if(!destination.hidden)destination.hidden=true
+ }
+ let lastReading=-Infinity
+ function showFlight(now){
+   const visible=!!player.fly&&map.hidden&&guide.hidden&&panel.hidden
+   if(touch)touch.flying=!!player.fly
+   if(instruments.hidden===visible)instruments.hidden=!visible
+   if(!visible||now-lastReading<100)return
+   lastReading=now
+   const heading=(Math.round(player.yaw*180/Math.PI)%360+360)%360
+   const speed=Math.hypot(player.vx,player.vy,player.vz)
+   const reading=flightModes[player.speedMode??1]+' · '+String(heading).padStart(3,'0')+'° · '+speed.toFixed(1).replace('.',',')+' m/s'
+   if(instruments.textContent!==reading)instruments.textContent=reading
+ }
+ instruments.onclick=()=>{
+   player.speedMode=((player.speedMode??1)+1)%flightModes.length
+   lastReading=-Infinity
+ }
  const map=$('#plan'),mini=$('#mini'),updateMini=createMinimap($('#radar'))
  const sound=new Soundscape(),keys=new Set(),aim=steadyAim()
  let turned=0
@@ -266,6 +305,7 @@ async function start(){
   return Math.hypot(u,v)<NEAR
  }
  function interaction(){
+   if(player.fly)return ''
    if(atPassage())return gate.goal?'closeGate':'openGate'
    if(indoors()){
      const set=receiverInView(player,barriers.receivers)
@@ -391,7 +431,7 @@ async function start(){
   if(page==='route')return directory()
   if(page==='homes'){
     showHomes(map,player,travel,(b,f)=>showAtlas('homes',{b,f}),index)
-  }else if(page==='city')drawCity(map,player,era,travel,b=>showAtlas('homes',{b,f:0}))
+  }else if(page==='city')drawCity(map,player,era,travel,b=>showAtlas('homes',{b,f:0}),markGoal)
   else if(page==='block'){
     drawBlock(map,player,era,travel,(i,r)=>showAtlas('block',i,r),index??player.plan??9,ride)
   }else{
@@ -698,6 +738,21 @@ async function start(){
  }
  arrival()
  window.addEventListener('hashchange',()=>arrival())
+ function toggleFlight(){
+   if(player.seated)stand()
+   if(!player.fly){
+     closePassage()
+     takeOff(player)
+     sound.burst(520,.08,.12)
+     note(touch?.active?'Tempo antippen zum Wechseln':'Flugmodus · 4 / 5 / 6 für das Tempo')
+   }else{
+     if(!land(player,barriers,open,era))return note('Landung blockiert · Freie Fläche suchen')
+     sound.burst(340,.08,.12)
+     note('Flugmodus aus')
+   }
+   lastReading=-Infinity
+   if(touch)touch.flying=player.fly
+ }
  function beginTouch(){
   touch??=touchControls(canvas,hud,keys,{
    look(dx,dy){
@@ -705,7 +760,8 @@ async function start(){
     const k=.0052/zoom;turned=performance.now();player.yaw+=dx*k;player.pitch=clamp(player.pitch-dy*k,-1.5,1.5)
    },
    move(){if(player.seated&&keys.stick)stand()},
-   jump(){if(!player.seated)player.wish=.13},
+   fly:toggleFlight,
+   jump(){if(!player.seated&&!player.fly)player.wish=.13},
    use:()=>door(),torch(){torch=!torch;sound.burst(2500,.096,.14)},menu:leave
   })
   touch.active=true;hud.classList.add('playing');status()
@@ -727,6 +783,7 @@ async function start(){
    sound.burst(248,.24,.17)
  }
  function door(){
+   if(player.fly)return note('Zum Interagieren zuerst landen')
    const action=interaction()
    if(action==='closeGate'||action==='openGate'){
      const d=gate.here?gate.to:gate.from
@@ -802,7 +859,7 @@ async function start(){
  })
  document.addEventListener('keydown',e=>{
   if(chaptersDialog.open){
-    if(e.code==='Digit0'&&!e.repeat)chaptersDialog.close()
+    if(e.code==='Digit0'&&!e.repeat&&e.target.type!=='search')chaptersDialog.close()
     return
   }
   if(archive.open){
@@ -864,23 +921,12 @@ async function start(){
   if(e.code==='KeyR')jump(0)
   if(e.code==='KeyG')jump(1)
   if(e.code==='KeyL'&&(player.site||indoors())){day=!day;dateline();note(parting()?'27. April 1986 · Evakuierung':day?'Tageslicht · Ansicht':'Nacht · Ansicht')}
-  if(e.code==='KeyF'){
-    if(player.seated)stand()
-    player.fly=!player.fly
-    if(player.fly){
-      player.y+=(player.hop||0)
-      player.hop=player.rise=player.vx=player.vz=player.vy=player.bob=0
-      sound.burst(520,.08,.12)
-      note('Flugmodus an · Leertaste hoch · Umschalt runter')
-    }else{
-      const g=height(player,era)
-      if(player.y>g){player.hop=player.y-g;player.y=g;player.rise=0}
-      else{player.y=g;player.hop=player.rise=0}
-      player.vy=0
-      sound.burst(340,.08,.12)
-      note('Flugmodus aus')
-    }
+  if(player.fly&&/^Digit[456]$/.test(e.code)){
+    player.speedMode=Number(e.code.slice(-1))-4
+    lastReading=-Infinity
+    return
   }
+  if(e.code==='KeyF')return toggleFlight()
   if(e.key.toLowerCase()==='y'){torch=!torch;sound.burst(2500,.096,.14);note('Taschenlampe '+(torch?'an':'aus'))}
   if(e.code==='KeyK'){sound.muted=!sound.muted;sound.volume();note(sound.muted?'Ton aus':'Ton an')}
   if(e.code==='KeyV'){
@@ -956,12 +1002,14 @@ async function start(){
     }
   }
   if(!lab&&loading.hidden&&era===1&&!day&&(player.city||indoors()))hints.hint('evac-tip','26. April 1986 · Taste L zeigt die Evakuierung am 27. April')
-  const action=interaction(),i=player.site?-1:nearest(player)
+  const action=interaction(),i=player.site||player.fly?-1:nearest(player)
   const d=activeDoors[i]
   const facing=i>=0&&((d.x-player.x)*dir[0]+(d.z-player.z)*dir[2])>-.1
   $('#use').classList.toggle('ride',action==='stand'||action==='dodgem'||action==='gondola')
   $('#use').hidden=!(action||facing)||!guide.hidden||!map.hidden||!panel.hidden
   if(action||i>=0)$('#use span').textContent=action==='house'?nearbyHouse(player).title+' · Tür öffnen':action?actions[action]:target[i]?'Tür schließen':indoors()||player.plan!=null?'Tür öffnen':i===2?'Goldener Korridor':i===0?(player.z<22?'Zum Treppenhaus':'Zur Reaktorhalle'):'Tür öffnen'
+  showFlight(now)
+  showGoal()
   if(!mini.hidden&&map.hidden&&guide.hidden)updateMini(player,barriers,open,plots,era,now)
   if(map.hidden&&guide.hidden&&!lab?.hold)renderer.pace(gap,now-turned<250||keys.has('ArrowLeft')||keys.has('ArrowRight'))
   if(lab)Object.assign(renderer.stats,{near:0,mid:0,far:0,calls:0})

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {miniPoint,miniView} from './src/minimap.js'
+import {miniPoint,miniView,goalPoint,createMinimap} from './src/minimap.js'
 import {floors,landing} from './src/levels.js'
 import {spawn} from './src/walk.js'
 
@@ -24,4 +24,62 @@ test('Minimap selects the gallery, staircase levels, turbine hall and exterior s
  const hall=miniView({x:519,z:96,y:12,site:true})
  const yard=miniView({x:-169,z:-96,y:0,site:true})
  assert.ok(hall.machines&&!yard.machines&&yard.radius>hall.radius)
+})
+
+test('Prypjat radar preserves visible roads and buildings across cached pans and jumps',async()=>{
+ const {cityMini}=await import('./src/atlas.js')
+ const {blocks}=await import('./src/prypjat.js')
+ const {roads}=await import('./src/city-data.js')
+ const paths=[]
+ const g={
+  beginPath(){},moveTo(x,z){this.point=[x,z]},lineTo(){},fill(){},fillRect(){},
+  stroke(){if(this.strokeStyle==='#6e817e'||this.strokeStyle==='#afbfb5')paths.push(this.point)}
+ }
+ for(const [x,z] of [[0,0],[64,-64],[65,-65],[1,-1],[-900,-300],[1433,1969],[0,0]]){
+   paths.length=0
+   cityMini(g,{x,z})
+   const expected=[]
+   for(const [,q] of roads){
+     const xs=q.filter((_,i)=>!(i%2)),zs=q.filter((_,i)=>i%2)
+     if(Math.min(...xs)<x+156&&Math.max(...xs)>x-156&&Math.min(...zs)<z+156&&Math.max(...zs)>z-156)expected.push(q.slice(0,2))
+   }
+   for(const a of blocks)if(a.l<x+215&&a.r>x-215&&a.t<z+215&&a.b>z-215)expected.push(a.p.slice(0,2))
+   assert.deepEqual(paths,expected)
+ }
+})
+
+test('Waypoints rotate with the viewer and stay inside the radar at any distance',()=>{
+ const p={x:15,z:-20,yaw:0,waypoint:{x:15,z:-1020}}
+ assert.deepEqual(goalPoint(p,1),[0,-74])
+ p.yaw=Math.PI/2
+ const [u,v]=goalPoint(p,1)
+ assert.ok(Math.abs(u+74)<1e-8&&Math.abs(v)<1e-8)
+ p.yaw=0
+ p.waypoint={x:21,z:-12}
+ assert.deepEqual(goalPoint(p,2),[12,16])
+ p.waypoint={x:p.x,z:p.z}
+ assert.deepEqual(goalPoint(p,1),[0,0])
+})
+
+test('Stationary radar skips vertical flight but refreshes for goals and changed doors',()=>{
+ let frames=0
+ const context=new Proxy({
+   clearRect(){frames++},
+   createRadialGradient(){return {addColorStop(){}}}
+ },{get:(g,k)=>g[k]??(()=>{})})
+ const update=createMinimap({width:200,height:200,getContext:()=>context})
+ const p={...spawn(),city:true,site:true},barriers={},open=[0]
+ let now=0
+ const draw=()=>update(p,barriers,open,[],0,now+=50)
+ draw()
+ p.y+=25
+ draw()
+ assert.equal(frames,1)
+ p.waypoint={x:250,z:100}
+ draw()
+ p.waypoint=null
+ draw()
+ open[0]=1
+ draw()
+ assert.equal(frames,4)
 })

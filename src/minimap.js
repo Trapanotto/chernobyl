@@ -13,7 +13,7 @@ export function miniView(p){
  if(p.plan!=null)return {radius:17}
  const machines=p.site&&p.x>=west&&p.x<=east&&p.z>=front&&p.z<=back
  const tower=!p.site&&isTower(p.x,p.z)
- const h=!p.site&&p.x>777&&p.z>=49.9?10:closestFloor(p.y).h
+ const h=p.site?undefined:p.x>777&&p.z>=49.9?10:closestFloor(p.y).h
  const radius=p.site?(machines?88:260):tower?13:h===10&&p.z>46?39:h===0?39:h===35.5?24:19
  return {h,tower,machines,radius}
 }
@@ -23,9 +23,15 @@ export function miniPoint(p,x,z,scale){
  const c=Math.cos(p.yaw),s=Math.sin(p.yaw)
  return [scale*((x-p.x)*c+(z-p.z)*s),scale*((z-p.z)*c-(x-p.x)*s)]
 }
+// Clamp distant goals to the radar rim while keeping their true bearing.
+export function goalPoint(p,scale){
+ const [u,v]=miniPoint(p,p.waypoint.x,p.waypoint.z,scale)
+ const d=Math.hypot(u,v),k=74/Math.max(74,d)
+ return [u*k,v*k]
+}
 export function createMinimap(canvas){
  const g=canvas.getContext('2d')
- let previous='',last=-Infinity
+ let previous,last=-Infinity
  function circle(x,y,r,color,line,w=1){
    g.beginPath();g.arc(x,y,r,0,full)
    if(color){g.fillStyle=color;g.fill()}
@@ -44,10 +50,16 @@ export function createMinimap(canvas){
  }
  return function update(p,barriers,open,plots,era,now){
    if(now-last<32)return
-   const key=[p.x,p.z,p.y,p.yaw,!!p.site,p.plan,p.city,p.house,p.floor,era,...open].join('|')
-   if(key===previous)return
-   last=now;previous=key
+   // Only changes of floor affect the map during vertical motion. Compare the
+   // last rendered values directly instead of serialising every door each frame.
    const {h,machines,radius}=miniView(p)
+   const xGoal=p.waypoint?.x,zGoal=p.waypoint?.z
+   if(previous&&previous.x===p.x&&previous.z===p.z&&previous.yaw===p.yaw&&
+      previous.h===h&&previous.radius===radius&&previous.era===era&&
+      previous.barriers===barriers&&previous.xGoal===xGoal&&previous.zGoal===zGoal&&
+      previous.open.length===open.length&&open.every((v,i)=>v===previous.open[i]))return
+   last=now
+   previous={x:p.x,z:p.z,yaw:p.yaw,h,radius,era,barriers,xGoal,zGoal,open:open.slice()}
    const scale=88/radius,px=1/scale,tags=[]
    function mark(x,z,label,color=mint){
     const [u,v]=miniPoint(p,x,z,scale),d=Math.hypot(u,v)
@@ -179,6 +191,12 @@ export function createMinimap(canvas){
    g.beginPath();g.moveTo(0,0);g.arc(0,0,81,-2.29,-.852);g.closePath();g.fillStyle=beam;g.fill()
    for(const [x,y,label,c] of tags){
      circle(x,y,8.6,'#122126ec',c,1.15);text(label,x,y-.25,c,12.7)
+   }
+   if(p.city&&p.waypoint){
+     const [u,v]=goalPoint(p,scale)
+     segment(0,0,u,v,'#87ffeaab',1.8)
+     circle(u,v,7,'#0b171b','#87ffea',2)
+     circle(u,v,3,'#87ffea')
    }
    g.beginPath();g.moveTo(0,-11);g.lineTo(8.2,8.2);g.lineTo(0,5.25);g.lineTo(-8.2,8.2);g.closePath()
    g.lineJoin='round';g.lineWidth=4;g.strokeStyle='#101c1d';g.stroke();g.fillStyle=gold;g.fill()

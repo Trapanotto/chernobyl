@@ -62,6 +62,7 @@
   <link rel="modulepreload" href="src/streetlife.js">
   <link rel="modulepreload" href="src/murals.js">
   <link rel="modulepreload" href="src/furniture.js">
+  <link rel="modulepreload" href="src/search.js">
   <link rel="modulepreload" href="src/health-dorm.js">
   <link rel="modulepreload" href="src/towers-garages.js">
   <link rel="modulepreload" href="src/stadium-shops.js">
@@ -134,6 +135,8 @@
 <div id="loading" role="progressbar" aria-label="Ladevorgang" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><b>BLOCK 04</b><output id="percent">0 %</output><div><i></i></div><small id="step">Programm</small></div>
 <div id="hud" hidden>
   <button id="mini" aria-label="Karte öffnen" title="Karte (M) · Minimap ein- oder ausblenden (N)"><canvas id="radar" width="440" height="440"></canvas></button>
+  <button id="instruments" title="Flugtempo wechseln" hidden></button>
+  <div id="destination" hidden></div>
   <a id="credit" hidden href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap-Mitwirkende · ODbL</a>
   <header>
     <div class="site">
@@ -161,6 +164,9 @@
     <div class="title"><b>STEUERUNG</b><button id="close" aria-label="Schließen">×</button></div>
     <p class="touch">Gehen <kbd>Links ziehen</kbd></p>
     <p class="touch">Schneller gehen <kbd>Weit ziehen</kbd></p>
+    <p class="touch">Fliegen oder landen <kbd>Pfeil antippen</kbd></p>
+    <p class="touch">Steigen / sinken <kbd>Hoch / runter halten</kbd></p>
+    <p class="touch">Flugtempo wechseln <kbd>Tempo antippen</kbd></p>
     <p class="touch">Umsehen <kbd>Rechts ziehen</kbd></p>
     <p class="touch">Tür, Aufzug oder Fernseher <kbd>Rechts tippen</kbd></p>
     <p class="touch">Karte <kbd>Minimap antippen</kbd></p>
@@ -185,6 +191,7 @@
     <p>Hüpfen (auch über Geländer) <kbd>Leertaste</kbd></p>
     <p>Flugmodus (zusammenhängende Map) <kbd>F</kbd></p>
     <p>Im Flugmodus: hoch / runter <span><kbd>Leertaste</kbd> / <kbd>Umschalt</kbd></span></p>
+    <p>Flugtempo · präzise / normal / schnell <span><kbd>4</kbd><kbd>5</kbd><kbd>6</kbd></span></p>
     <p>Tür, Aufzug oder Fernseher <kbd>E</kbd></p>
     <p>Taschenlampe <kbd>Y</kbd></p>
     <p>Zeit wechseln <span><kbd>T</kbd> oder <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd></span></p>

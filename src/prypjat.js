@@ -98,15 +98,17 @@ export function cityGround(x,z){
  return inPark(x,z)?parkGround(x,z):0
 }
 export function cityBlocked(player,x,z,era=0){
+ // A landing must be clear even where walking allows escape from a moved object.
+ const landing=player?.landing
  if(x< -2260||x>2260||z< -2200||z>2220)return true
  if(onCafePierDeck(x,z))return false
- if(leaving&&evac&&player&&evac.blocked(x,z)&&!evac.blocked(player.x,player.z))return true
+ if(leaving&&evac&&player&&evac.blocked(x,z)&&(landing||!evac.blocked(player.x,player.z)))return true
  const here=bins.get(tile(x,z))
  if(here)for(const a of here)if(inside(a,x,z))return true
- if(life&&(!player||!life.blocked(player.x,player.z))&&life.blocked(x,z,era))return true
+ if(life&&(!player||landing||!life.blocked(player.x,player.z))&&life.blocked(x,z,era))return true
  const h=player?.hop||0
  // A vehicle might appear around the viewer after an epoch change.
- return furniture(x,z,era,h)&&(!player||!furniture(player.x,player.z,era,h))
+ return furniture(x,z,era,h)&&(!player||landing||!furniture(player.x,player.z,era,h))
 }
 let town=null,evac=null,leaving=false
 const standAt=(x,z)=>cityGround(x,z)+(Math.hypot(x-50,z+71)<36||inPark(x,z)?.01:.055)

@@ -1,3 +1,4 @@
+import {searchIndex} from './search.js'
 // Curated starting points across the plant, Prypjat and the three eras, plus
 // one-time discovery hints so visitors find comparisons, sources and interactions.
 export const chapters=[
@@ -323,6 +324,7 @@ export const chapters=[
  }
 ]
 
+export const searchChapters=searchIndex(chapters,c=>[c.title,c.summary,c.eraLabel,c.id,c.slug].join(' '))
 const groups=['Kraftwerk Block 4','Prypjat & Unfallfolgen','33 Jahre später']
 
 export function chapterMenu(dialog,onSelect,onTour){
@@ -341,28 +343,35 @@ export function chapterMenu(dialog,onSelect,onTour){
    </footer>`
   const body=dialog.querySelector('.chapterBody')
   const render=()=>{
-   const q=query.trim().toLocaleLowerCase()
+   const matches=searchChapters(query).filter(c=>eraFilter==='all'||String(c.era)===eraFilter)
    const sections=groups.map(group=>{
-    const items=chapters.filter(c=>c.group===group&&(eraFilter==='all'||String(c.era)===eraFilter)&&(!q||(c.title+' '+c.summary+' '+c.eraLabel+' '+c.id).toLocaleLowerCase().includes(q)))
+    const items=matches.filter(c=>c.group===group)
     if(!items.length)return ''
     return `<section class="chapterGroup"><h3>${group} (${items.length})</h3><div class="chapterGrid">${items.map(c=>
      `<button data-chapter="${c.id}" aria-current="${c.id===activeId}"><span>${c.eraLabel}</span><strong>${c.title}</strong><small>${c.summary}</small></button>`
     ).join('')}</div></section>`
    }).join('')
    body.innerHTML=sections||'<p class="chapterEmpty">Keine passenden Stationen gefunden.</p>'
-   for(const btn of body.querySelectorAll('[data-chapter]')){
-    btn.onclick=()=>{
-     const chapter=chapters.find(c=>c.id===btn.dataset.chapter)
-     dialog.close()
-     if(chapter)onSelect(chapter)
-    }
-   }
+  }
+  body.onclick=e=>{
+    const btn=e.target.closest('[data-chapter]')
+    if(!btn)return
+    const chapter=chapters.find(c=>c.id===btn.dataset.chapter)
+    dialog.close()
+    onSelect(chapter)
   }
   render()
   if(!dialog.open)dialog.showModal()
   dialog.querySelector('#closeChapters').onclick=()=>dialog.close()
   dialog.querySelector('#startTour').onclick=()=>{dialog.close();onTour()}
-  dialog.querySelector('#chapterSearch').oninput=e=>{query=e.target.value;render()}
+  const search=dialog.querySelector('#chapterSearch')
+  search.oninput=e=>{query=e.target.value;render()}
+  search.onkeydown=e=>{
+   if(e.key==='Enter'&&!e.isComposing&&search.value.trim()){
+     e.stopPropagation()
+     body.querySelector('[data-chapter]')?.click()
+   }
+  }
   for(const btn of dialog.querySelectorAll('[data-era]')){
    btn.onclick=()=>{
     eraFilter=btn.dataset.era

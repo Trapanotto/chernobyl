@@ -72,7 +72,7 @@ export function seamlessTransition(p,era=0){
    return {
     player:{
      site:true,city:false,house:null,floor:0,plan:null,
-     x:sx,y:sy,z:sz,yaw:p.yaw+PI/2,
+     x:sx,y:sy,z:sz,yaw:p.yaw-PI/2,
      vx:p.vz||0,vz:-(p.vx||0),fly:true
     },
     label:'Außengelände · Block 4'
@@ -83,11 +83,12 @@ export function seamlessTransition(p,era=0){
 
  // E) Prypjat City -> ChNPP Outdoor Site (fly southeast past town entrance)
  if(p.city){
-  if(p.x>1475||p.z>2015){
+  // Leave only through the south-east approach. Buildings extend east of x=1475.
+  if(p.x>1320&&p.z>1830&&(p.x>1475||p.z>2015)){
    return {
     player:{
      site:true,city:false,house:null,floor:0,plan:null,
-     x:-250,y:Math.max(4,p.y),z:3,yaw:PI/2,fly:true
+     x:-250,y:Math.max(4,p.y),z:3,yaw:PI/2,vx:0,vz:0,fly:true
     },
     label:'Kraftwerk Tschernobyl · Block 4'
    }
@@ -101,7 +102,7 @@ export function seamlessTransition(p,era=0){
    return {
     player:{
      site:true,city:true,house:null,floor:0,plan:null,
-     x:1415,y:Math.max(4,p.y),z:1935,yaw:-.65,fly:true
+     x:1415,y:Math.max(4,p.y),z:1935,yaw:-.65,vx:0,vz:0,fly:true
     },
     label:'Prypjat · Stadtgebiet'
    }

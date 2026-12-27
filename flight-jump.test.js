@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {spawn,advance,blocked,height} from './src/walk.js'
+import {spawn,advance,blocked,height,takeOff,land,flightSpeed} from './src/walk.js'
 import {buildWorld,doors} from './src/world.js'
 import {parkBlocked,toPark,wheel,track} from './src/park.js'
 import {cafeBlock,fromPier,cafePier} from './src/cafe.js'
@@ -26,9 +26,11 @@ test('Flight mode (fly=true) moves freely in 3D, ignores walls and falls cleanly
  for(let i=0;i<30;i++)advance(p,new Set(['ShiftLeft']),1/60,barriers,open,0,()=>{})
  assert.ok(p.y<yAfterUp-1.5,'ShiftLeft in flight mode did not descend')
  // Turn off flight mode above ground: player should fall smoothly back onto the surface.
- p.x=0;p.z=14.2;p.y=10.4;p.fly=false
+ p.x=0;p.z=14.2;p.y=10.4
  const g=height(p,0)
- p.hop=p.y-g;p.y=g;p.rise=0
+ assert.ok(land(p,barriers,open,0))
+ assert.equal(p.hop+p.y,10.4)
+ assert.equal(Math.hypot(p.vx,p.vy,p.vz),0)
  for(let i=0;i<180;i++)advance(p,new Set(),1/60,barriers,open,0,()=>{})
  assert.equal(p.hop,0,'Player did not land after leaving flight mode')
  assert.ok(Math.abs(p.y-g)<.05,'Player did not settle on ground after flight')
@@ -127,4 +129,51 @@ test('Seamless flight connects Reactor Hall, Blueprints, Prypjat buildings, ChNP
  assert.ok(toCity&&toCity.player.city&&toCity.player.site,'ChNPP->Prypjat failed')
  const toPlant=seamlessTransition({site:true,city:true,house:null,plan:null,fly:true,x:1490,y:18,z:1940,yaw:0})
  assert.ok(toPlant&&toPlant.player.site&&!toPlant.player.city,'Prypjat->ChNPP failed')
+})
+
+test('Flight speed presets cap combined controls and preserve partial stick input',()=>{
+ for(const site of [false,true])for(const speedMode of [0,1,2]){
+  const p={...spawn(),site,speedMode,pitch:.75,hop:.7,wish:.16,flight:1}
+  takeOff(p)
+  assert.equal(p.y,6.4+.7)
+  assert.equal(p.flight+p.wish+p.hop,0)
+  const speed=(site?[6,22,60]:[2,7.5,15])[speedMode]
+  assert.equal(flightSpeed(p),speed)
+  const keys=new Set(['KeyW','KeyD','Space'])
+  for(let i=0;i<120;i++)advance(p,keys,1/60)
+  assert.ok(Math.abs(Math.hypot(p.vx,p.vy,p.vz)-speed)<1e-6)
+  keys.clear();keys.stick=[.4,0]
+  for(let i=0;i<120;i++)advance(p,keys,1/60)
+  assert.ok(Math.abs(Math.hypot(p.vx,p.vy,p.vz)-.4*speed)<1e-6)
+ }
+})
+
+test('Plan exit keeps forward velocity aligned with the camera',()=>{
+ for(const yaw of [0,.4,-1.2,Math.PI]){
+  const {player:p}=seamlessTransition({...spawn(),fly:true,plan:9,x:-60,y:1,z:0,yaw,vx:Math.sin(yaw),vz:-Math.cos(yaw)})
+  assert.ok(Math.hypot(p.vx-Math.sin(p.yaw),p.vz+Math.cos(p.yaw))<1e-8)
+ }
+})
+
+test('City flights remain in town over every mapped building and leave at the southeast approach',()=>{
+ const p={...spawn(),site:true,city:true,fly:true,y:50,vx:60}
+ for(const b of blocks)assert.equal(seamlessTransition({...p,x:b.r,z:b.b}),null,b.id)
+ for(const [x,z] of [[1490,1940],[1433,2020]]){
+  const next=seamlessTransition({...p,x,z}).player
+  assert.equal(next.city,false)
+  assert.equal(next.vx,0)
+  assert.equal(seamlessTransition(next),null)
+ }
+})
+
+test('A rejected landing keeps flight state intact, even inside an obstacle allowing walking escape',()=>{
+ const p={...spawn(),fly:true,x:0,z:0,y:8,vx:7}
+ const obstacle=[[-1,-1,1,1,0]]
+ assert.equal(blocked({...p,y:0,fly:false},0,0,obstacle,[]),false)
+ const before={...p}
+ assert.equal(land(p,obstacle,[],0),false)
+ assert.deepEqual(p,before)
+ assert.equal(land({...p,plan:9,x:-150},null,[],0),false)
+ const home=named(featured[0]),plan=study(home,0)
+ assert.equal(land({...p,house:home.key,floor:0,x:plan.E.w},{plan},[],0),false)
 })

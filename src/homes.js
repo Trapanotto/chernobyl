@@ -59,7 +59,7 @@ const inBox=(x,z,[l,t,r,b],m)=>x>Math.min(l,r)-m&&x<Math.max(l,r)+m&&z>Math.min(
 export function homeBlocked(data,x,z,open,p){
  for(const line of data.walls)if(inBox(x,z,line,.217))return true
  for(const item of data.obstacles){
-   if(item[4]&&p&&((p.hop||0)>=.35||inBox(p.x,p.z,item,.146)))continue
+   if(item[4]&&p&&((p.hop||0)>=.35||!p.landing&&inBox(p.x,p.z,item,.146)))continue
    if(inBox(x,z,item,.146))return true
  }
  for(const [i,d] of data.plan.doors.entries())if(!d.free&&Math.abs(open[i]||0)<.81){

@@ -39,7 +39,7 @@ export function buildSite(era){
   }
   for(const [l,t,r,s] of obstacles){
    if(x<l||x>r||z<t||z>s)continue
-   if(p.x<l||p.x>r||p.z<t||p.z>s)return true
+   if(p.landing||p.x<l||p.x>r||p.z<t||p.z>s)return true
   }
   return false
  }

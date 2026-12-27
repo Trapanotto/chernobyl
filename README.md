@@ -8,6 +8,8 @@
 
 Mit **0** öffnest du jederzeit die **Stationen und Zeitstände** mit **64 kuratierten Einstiegen** (104 gestaltete Gebäude, inkl. Live-Suche & Zeitstand-Filter) vom 25. April 1986 über die Unfallnacht und Evakuierung bis 2019.
 
+In der Stationssuche (**0**) und der Gebäudesuche (**U**) kannst du Begriffe kombinieren, etwa `2019 moebelhaus` oder `312 Mebli`. Die Reihenfolge ist egal. **Enter** öffnet bei einer Suche den ersten Treffer.
+
 [Analyse von Grafik, Bedienung und Leistung](ANALYSE.md)
 
 ## Krankenhaus Nr. 126 (МСЧ-126)
@@ -134,7 +136,11 @@ Unter der Galerie führt die mit „КОРИДОР“ beschriftete Tür neben de
 
 Beim Laden zeigt ein Balken den Fortschritt in Prozent. **WASD** bewegt dich, **Umschalt** lässt dich rennen, die **Leertaste** hüpfen (auch über Geländer) und **F** schaltet den Flugmodus um (**Leertaste** hoch, **Umschalt** runter). Im Flugmodus sind Reaktorhalle, Block-4-Grundrisse, das Kraftwerksgelände und Prypjat inkl. aller 702 Gebäude nahtlos miteinander verbunden: Fliegst du aus einem Gebäude oder über den Roten Wald hinaus, lädt automatisch der angrenzende Außenbereich. **M** öffnet die Karte der aktiven Szene. Türen öffnest du mit **E** und gehst hindurch in den nächsten Bereich. Zwischen Kraftwerk und Stadt sowie am Aufzug bleibt es bei einem Szenenwechsel.
 
-**Auf dem Handy** · Links bewegt ein Stick die Figur, rechts drehst du den Blick mit dem Finger. Ein Tippen rechts öffnet Türen. Schaltflächen für Hüpfen, Taschenlampe und Menü stehen am Rand. `node serve.mjs --lan` gibt den Server im eigenen WLAN frei und nennt die Adresse fürs Handy. Ohne `--lan` ist er nur auf diesem Rechner erreichbar. `?mobile` und `?desktop` erzwingen die jeweilige Fassung.
+**Flugtempo und Landung** · Wähle im Flug mit **4** präzise Bewegungen, mit **5** das normale Tempo oder mit **6** einen schnellen Überflug. Unter der Minikarte siehst du die Stufe, die Blickrichtung in Grad und die Geschwindigkeit. **F** leitet die Landung ein. Ist die Fläche blockiert, bleibst du in der Luft und kannst einen anderen Platz suchen. Für Türen und andere Aktionen mit **E** landest du zuerst.
+
+**Ein Ziel in Prypjat markieren** · Öffne draußen in der Stadt mit **J** oder über die Minikarte den Stadtplan. Wähle **Ziel markieren** und dann einen Listeneintrag, ein Gebäude oder eine freie Fläche. Bei Gebäuden führt die Markierung zum Eingang. Die Minikarte zeigt die Richtung und die Entfernung in der Luftlinie, auch beim Fliegen. Innerhalb von acht Metern in der Kartenansicht verschwindet das Ziel automatisch. Mit **Ziel löschen** kannst du es vorher entfernen. Ohne Markiermodus funktionieren die bisherigen Direkteinstiege weiter.
+
+**Auf dem Handy** · Links bewegt ein Stick die Figur, rechts drehst du den Blick mit dem Finger. Ein Tippen rechts öffnet Türen. Mit dem Pfeil rechts startest und landest du. Halte im Flug die Tasten für Hoch oder Runter gedrückt und tippe auf die Tempoanzeige, um die Stufe zu wechseln. `node serve.mjs --lan` gibt den Server im eigenen WLAN frei und nennt die Adresse fürs Handy. Ohne `--lan` ist er nur auf diesem Rechner erreichbar. `?mobile` und `?desktop` erzwingen die jeweilige Fassung.
 
 Du startest auf der Galerie. **I** öffnet [Kamera und Licht](dist/Kamera.jpg). Hier kannst du Renderauflösung, Bildwinkel, Schrittbewegung, Korn, Belichtung, Seitenlicht, Lichtstrahlen, indirektes Licht, Lichtschein und Bewegungsunschärfe einstellen. Wenn dein System weniger Bewegung verlangt, starten Schrittbewegung und Bewegungsunschärfe bei 0 %. Der Browser speichert die Einstellungen lokal, sofern lokaler Speicher verfügbar ist. „Zurücksetzen“ stellt die Ausgangswerte wieder her.
 
@@ -171,7 +177,8 @@ Die Minimap oben links dreht sich mit dem Blick. Der gelbe Pfeil zeigt deinen St
 | G | Zur Nordseite von Block 4 |
 | L | In Prypjat und auf dem Kraftwerksgelände zwischen Tag und Nacht wechseln. In Prypjat zeigt der Tag im zweiten Zeitstand die Evakuierung am 27. April 1986 |
 | Leertaste | Hüpfen (auch über Geländer) / im Flugmodus hoch |
-| F | Flugmodus ein / aus |
+| F | Flugmodus starten / landen |
+| 4 / 5 / 6 | Im Flug präzise / normal / schnell |
 | Y | Taschenlampe umschalten |
 | W A S D | Gehen |
 | Maus oder Pfeiltasten | Umsehen |

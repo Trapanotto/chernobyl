@@ -1,6 +1,6 @@
 import {hallHeap} from './ruin.js'
 import {homeBlocked,homeDoor,homeHeight} from './homes.js'
-import {where} from './town-plans.js'
+import {where,roomAt as homeRoom} from './town-plans.js'
 import {blockWall,passage} from './block.js'
 import {roomAt,title,levels} from './blueprints.js'
 import {cityName,cityGround} from './prypjat.js'
@@ -66,7 +66,7 @@ export function blocked(p,x,z,barriers,open){
  for(const [l,t,r,b,y] of barriers)if(Math.abs(p.y-y)<1.4&&box(x,z,l-.23,t-.23,r+.23,b+.23)){
    // An era change can put a moved machine at the viewer's coordinates.
    // Let the viewer step out without snapping the camera to another room.
-   if(!box(p.x,p.z,l-.23,t-.23,r+.23,b+.23))return true
+   if(p.landing||!box(p.x,p.z,l-.23,t-.23,r+.23,b+.23))return true
  }
  return false
 }
@@ -95,15 +95,40 @@ export function hop(p,dt){
  p.hop=p.rise=0;p.dip=.028
  return true
 }
+export const flightModes=['Präzise','Normal','Schnell']
+export function flightSpeed(p){
+ const outside=p.city||p.site
+ return p.speedMode===0?(outside?6:2):p.speedMode===2?(outside?60:15):(outside?22:7.5)
+}
+export function takeOff(p){
+ p.y+=p.hop||0
+ p.fly=true
+ p.flight=p.wish=p.hop=p.rise=p.vx=p.vz=p.vy=p.bob=p.dip=0
+}
+export function land(p,barriers,open,era){
+ // Probe as a grounded walker. A failed attempt leaves flight and momentum intact.
+ const probe={...p,fly:false,landing:true,hop:0}
+ if(p.plan!=null&&!roomAt(probe))return false
+ if(p.house!=null&&!homeRoom(barriers.plan,probe))return false
+ probe.y=height(probe,era)
+ if(blocked(probe,p.x,p.z,barriers,open))return false
+ p.fly=false
+ p.hop=Math.max(0,p.y-probe.y)
+ p.y=probe.y
+ p.wish=p.rise=p.vx=p.vz=p.vy=0
+ return true
+}
 export function advance(p,keys,dt,barriers,open,era,footstep){
  const [sx,sy]=keys.stick||[0,0],ax=+keys.has('KeyD')-keys.has('KeyA')+sx,az=+keys.has('KeyW')-keys.has('KeyS')+sy
  if(p.fly){
-  const ay=+keys.has('Space')-(keys.has('ShiftLeft')||keys.has('ShiftRight'))
-  const flySpeed=(p.city||p.site)?22:7.5
+  const ay=+(keys.has('Space')||keys.has('TouchUp'))-(keys.has('ShiftLeft')||keys.has('ShiftRight')||keys.has('TouchDown'))
+  // Bound combined strafe, climb and forward input, including pitched flight.
+  const vertical=az*sin(p.pitch)+ay,forward=az*cos(p.pitch)
+  const flySpeed=flightSpeed(p)/Math.max(1,Math.hypot(ax,forward,vertical))
   const k=1-Math.exp(-dt*12)
-  const tx=(ax*cos(p.yaw)+az*sin(p.yaw)*cos(p.pitch))*flySpeed
-  const tz=(ax*sin(p.yaw)-az*cos(p.yaw)*cos(p.pitch))*flySpeed
-  const ty=(az*sin(p.pitch)+ay)*flySpeed
+  const tx=(ax*cos(p.yaw)+forward*sin(p.yaw))*flySpeed
+  const tz=(ax*sin(p.yaw)-forward*cos(p.yaw))*flySpeed
+  const ty=vertical*flySpeed
   p.vx=mix(p.vx||0,tx,k);p.vy=mix(p.vy||0,ty,k);p.vz=mix(p.vz||0,tz,k)
   p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt
   p.y=clamp(p.y,-45,260)

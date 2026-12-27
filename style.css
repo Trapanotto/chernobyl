@@ -126,6 +126,13 @@ p{font-size:13px;margin:11px 0 0}
 
 #hud{--diameter:clamp(130px,19.4vh,202px);--inset:clamp(14px,2.1vw,36px)}
 #mini{position:absolute;left:var(--inset);top:clamp(13px,2.7vh,32px);border-radius:50%;filter:drop-shadow(0 3px 8px #0007);width:var(--diameter);height:var(--diameter)}
+#instruments,#destination{position:absolute;left:var(--inset);top:calc(clamp(13px,2.7vh,32px) + var(--diameter) + 9px);padding:6px 10px;border-radius:5px;background:#0b1519db;color:#ffe0a3;font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#destination{max-width:min(290px,50vw);overflow:hidden;text-overflow:ellipsis;color:#87ffea}
+#instruments:not([hidden])+#destination{margin-top:31px}
+.handheld #instruments:not([hidden])+#destination{margin-top:44px}
+.waypointTools{position:absolute;top:9px;left:9px;display:flex;gap:5px}
+.waypointTools button{background:#091417ee;border:1px solid #aec9ce59;border-radius:4px;padding:9px;font-size:13px;color:#87ffea}
+.waypointTools button[aria-pressed=true]{background:#87ffea;color:#102326;text-shadow:none}
 #radar{width:100%;height:100%;display:block}
 #mini:not([hidden])~header{left:calc(var(--inset) + var(--diameter) + 17px)}
 #hud:has(#plan:not([hidden])) #mini,#hud:has(#guide:not([hidden])) #mini{display:none}
@@ -334,12 +341,17 @@ p{font-size:13px;margin:11px 0 0}
 #touch [data-do=menu]{right:max(16px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top))}
 #touch .pads{position:absolute;right:max(20px,env(safe-area-inset-right));bottom:max(24px,env(safe-area-inset-bottom));width:120px;height:120px}
 #touch [data-do=jump]{right:0;bottom:0;width:62px;height:62px}
-#touch [data-do=torch]{left:0;top:18px}
+#touch [data-do=torch]{left:0;top:0}
+#touch [data-do=fly]{right:5px;top:0}
+#touch [data-do=fly][aria-pressed=true]{background:#996319cf;border-color:#ffdc8c}
+#touch [data-do=down]{left:0;bottom:5px}
+#touch [data-do=down],#touch [data-do=jump]{touch-action:none}
+.handheld #instruments{min-height:40px;border:1px solid #ffdc8c66}
 #stick{position:absolute;width:104px;height:104px;margin:-52px;border-radius:50%;border:1px solid #ffffff59;background:#0b101338;opacity:0;transition:opacity .15s}
 #stick.on{opacity:1}
 #stick.run{border-color:#dfb65e}
 #stick i{position:absolute;left:30px;top:30px;width:44px;height:44px;border-radius:50%;background:#ffffff70}
-.playing #touch button,.playing #mini{pointer-events:auto}
+.handheld .playing #instruments,.playing #touch button,.playing #mini{pointer-events:auto}
 @media(hover:none) and (pointer:coarse){#view{touch-action:none}#use,#notice{pointer-events:none}#use kbd,#buttons kbd{display:none}#hud{--diameter:clamp(84px,24vh,130px)}#buttons{max-width:96vw;overflow-x:auto}#buttons button{white-space:nowrap}}
 p.touch{display:none}
 .handheld #guide p{display:none}

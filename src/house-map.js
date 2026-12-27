@@ -1,3 +1,4 @@
+import {searchIndex} from './search.js'
 import {header,viewing} from './atlas.js'
 import {blocks,houses,nearbyHouse} from './prypjat.js'
 import {study,roomNames,roomType,storey,floorTitle,featured,named} from './town-plans.js'
@@ -6,6 +7,7 @@ import {homeSpawn} from './homes.js'
 const sorted=[...featured.map(named),...houses.filter(b=>!featured.includes(b.id)).sort((a,b)=>a.title.localeCompare(b.title,'de'))]
 const escapeText=t=>t.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const numbers=b=>String(b.key+1).padStart(3,'0')
+export const searchHouses=searchIndex(sorted,a=>[numbers(a),a.title,a.address].join(' '))
 const label=(m,c,f)=>c.guest?roomNames[c.k]+' '+(100*f+c.guest):c.ward?roomNames[c.k]+' '+(100*f+c.ward):c.unit?'Whg. '+(f*Math.max(...m.rooms.map(q=>q.unit))+c.unit)+' · '+roomNames[c.k]:
  f&&['pool','cinema'].includes(c.k)?'Galerie · '+roomNames[c.k]:roomNames[roomType(m,c,f)]
 function palaceDetails(c){
@@ -242,7 +244,7 @@ export function showHomes(root,p,travel,open,state){
  const g=m.gate,t=m.stairs
  root.innerHTML=header('PRYPJAT &nbsp; / &nbsp; '+floorTitle(b,f))+
  `<div class="floorAtlas indoor">
-  <div class="deckList"><b>${houses.length} GEBÄUDE</b>
+  <div class="deckList"><b id="houseCount" aria-live="polite"></b>
    <input type="search" placeholder="Name, Nr. oder Adresse" id="houseSearch" aria-label="Gebäude suchen">
    <div class="scrollList" id="catalogue"></div>
    <button id="street">↗ Draußen vor dem Eingang</button></div>
@@ -259,15 +261,23 @@ export function showHomes(root,p,travel,open,state){
   <div class="detail"><strong id="houseLabel">${escapeText(b.address)||b.title}</strong><span>Türkis · Eingang &nbsp; / &nbsp; Gold · Tür oder Treppe</span></div>
   <div class="atlas-foot">Die Aufteilung und Einrichtung sind angenähert. Nummern gelten im Modell. Umrisse und Adressen © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap-Mitwirkende</a>.</div>`
  const query=root.querySelector('#houseSearch'),list=root.querySelector('#catalogue')
+ const count=root.querySelector('#houseCount')
  function entries(){
-   const text=query.value.trim().toLocaleLowerCase()
-   list.innerHTML=sorted.filter(a=>(numbers(a)+' '+a.title+' '+a.address).toLocaleLowerCase().includes(text)).map(a=>
-    `<button data-entry="${a.key}" class="${a===b?'chosen':''}"><strong>${numbers(a)}</strong><span>${a.title}<small>${escapeText(a.address)||a.n+(a.n===1?' Etage':' Etagen')}</small></span></button>`).join('')||'<small>Keine Treffer</small>'
+   const matches=searchHouses(query.value)
+   count.textContent=matches.length===houses.length?houses.length+' GEBÄUDE':matches.length+' VON '+houses.length+' GEBÄUDEN'
+   list.innerHTML=matches.map(a=>
+    `<button data-entry="${a.key}" class="${a===b?'chosen':''}"><strong>${numbers(a)}</strong><span>${escapeText(a.title)}<small>${escapeText(a.address)||a.n+(a.n===1?' Etage':' Etagen')}</small></span></button>`).join('')||'<small>Keine Treffer</small>'
  }
  query.value=filter
  entries()
  if(old)list.scrollTop=scroll
- query.oninput=entries
+ query.oninput=()=>{entries();list.scrollTop=0}
+ query.onkeydown=e=>{
+   if(e.key==='Enter'&&!e.isComposing&&query.value.trim()){
+     e.stopPropagation()
+     list.querySelector('[data-entry]')?.click()
+   }
+ }
  list.onclick=e=>{
    const el=e.target.closest('[data-entry]')
    if(!el)return
