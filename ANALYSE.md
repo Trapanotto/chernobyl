@@ -197,3 +197,9 @@ Die Wechselzeiten messen das Setzen des Szenenlinks bis zum nächsten Browser-Bi
 Beim Schwenk am Riesenrad 2019 sank die durchschnittlich eingereichte Vertexzahl der instanzierten Geometrie von 11,64 Millionen auf etwa 2,57 bis 2,63 Millionen pro Bild. Dafür stieg die Zahl der betreffenden Zeichenaufrufe von sieben auf rund 185. Auf Geräten mit schwacher CPU kann das anders ausfallen. Die Stadt im Grafikspeicher zu behalten hilft vor allem bei wiederholten Besuchen.
 
 Der Start bleibt ein Engpass. Shader können parallel zu Texturen vorbereitet werden, sofern der Browser die Erweiterung unterstützt. Eine Beschleunigung des ersten Starts lässt sich in diesen Messungen nicht bestätigen. Beim lokalen Laden wurden rund 40,6 MB übertragen. Der stufenweise Aufbau wurde inzwischen umgesetzt. Ein Vergleich mit integrierter Grafik steht aus.
+
+### Kollisionen in Prypjat
+
+Beim ersten Gehen oder Landen teilt das Modell jede besuchte Etage in 4 × 4 m große Felder ein. Für die Kollisionsprüfung zählen dann nur noch Wände, Möbel und Türen im jeweiligen Feld. Der Öffnungswinkel der Türen bleibt dynamisch.
+
+Im lokalen Node-Test mit je 100.000 Abfragen (4.000 Positionen in Räumen, 25 Wiederholungen, geschlossene Türen, Zeitstand 1986, nach Aufwärmlauf) sank die Laufzeit im Hotel Polissja auf Etage 4 von 262 auf 13 ms und im Erdgeschoss des Kulturpalasts von 132 auf 5 ms. Der Test misst nur die Kollisionsabfragen. In einem separaten Vergleich mit dem bisherigen Verfahren stimmten alle 202.000 Einzelentscheidungen in 101 Gebäuden überein, auch bei Sprüngen, Landungen und unterschiedlichen Türstellungen.

@@ -42,6 +42,7 @@ import {Batch,surface as s,lit,tint} from './geometry.js'
 import {sin,cos,PI,rot,rng,norm,clamp} from './math.js'
 import {blocks,segments,cityBlocked,life} from './prypjat.js'
 import {furnishStreets} from './streetlife.js'
+import {tile as cellKey,indexBounds} from './spatial.js'
 import {roads} from './city-data.js'
 import {study,roomType,roomAt,visitHome} from './town-plans.js'
 import {bathhouse,learnerPool,showers} from './azure.js'
@@ -56,14 +57,34 @@ const enamel=s(0xe5dec6,3,.54,.14,.48),paper=s(0xdfd7bb,3,.7,.09,.65)
 const rug=s(0xcdb28b,26,.37,.14,.237),tile=s(0xbab599,8,.386,.08,.191)
 const cold=s(0x7ea3a5,17,.346,.117,.26)
 const inBox=(x,z,[l,t,r,b],m)=>x>Math.min(l,r)-m&&x<Math.max(l,r)+m&&z>Math.min(t,b)-m&&z<Math.max(t,b)+m
-export function homeBlocked(data,x,z,open,p){
- for(const line of data.walls)if(inBox(x,z,line,.217))return true
- for(const item of data.obstacles){
-   if(item[4]&&p&&((p.hop||0)>=.35||!p.landing&&inBox(p.x,p.z,item,.146)))continue
-   if(inBox(x,z,item,.146))return true
+// The floor geometry is fixed for the lifetime of a barriers object. Build
+// cells only when walking or landing, and read door angles live on every probe.
+const indoorCells=new WeakMap(),cellSize=4,emptyCell=[]
+function collisionCells(data){
+ const grid=new Map()
+ function add(box,pad,low=false){
+   const [l,t,r,b]=box
+   indexBounds(grid,{box,pad,low},Math.min(l,r)-pad,Math.min(t,b)-pad,Math.max(l,r)+pad,Math.max(t,b)+pad,cellSize)
  }
- for(const [i,d] of data.plan.doors.entries())if(!d.free&&Math.abs(open[i]||0)<.81){
-    if(Math.abs(x-d.x)<(d.a?.17:d.half)&&Math.abs(z-d.z)<(d.a?d.half:.17))return true
+ for(const wall of data.walls)add(wall,.217)
+ for(const item of data.obstacles)add(item,.146,!!item[4])
+ for(const [i,d] of data.plan.doors.entries()){
+   if(d.free)continue
+   const w=d.a?.17:d.half,h=d.a?d.half:.17
+   indexBounds(grid,{i,d,w,h},d.x-w,d.z-h,d.x+w,d.z+h,cellSize)
+ }
+ indoorCells.set(data,grid)
+ return grid
+}
+export function homeBlocked(data,x,z,open,p){
+ const grid=indoorCells.get(data)||collisionCells(data)
+ for(const hit of grid.get(cellKey(x,z,cellSize))||emptyCell){
+   if(hit.d){
+     if(Math.abs(open[hit.i]||0)<.81&&Math.abs(x-hit.d.x)<hit.w&&Math.abs(z-hit.d.z)<hit.h)return true
+   }else if(inBox(x,z,hit.box,hit.pad)){
+     if(hit.low&&p&&((p.hop||0)>=.35||!p.landing&&inBox(p.x,p.z,hit.box,hit.pad)))continue
+     return true
+   }
  }
  const u=data.plan.stairs
  if(u&&x>u.l&&x<u.r&&Math.abs(z-u.z)<u.d*.5+.01&&p&&!p.flight){

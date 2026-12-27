@@ -159,3 +159,25 @@ test('Every indoor route crosses adjoining doors to the exit or floor selector',
    }
  }
 })
+
+test('Indoor cells preserve padded edges, low obstacles and moving doors across cell boundaries',()=>{
+ const data={walls:[[-4,4,-8,4]],obstacles:[[4,0,3,-1,1]],plan:{doors:[
+   {x:0,z:4,a:1,half:.8},{x:8,z:-4,a:0,half:.6},{x:8,z:8,a:1,half:.8,free:true}
+ ]}}
+ const open=[0,.81,0]
+ const blocked=(x,z,p)=>homeBlocked(data,x,z,open,p)
+ assert.ok(blocked(-3.8,3.8))
+ assert.ok(!blocked(-3.78,3.8))
+ assert.ok(blocked(4.14,.14))
+ assert.ok(!blocked(4.15,.14))
+ assert.ok(!blocked(4.14,.14,{x:3.9,z:0}))
+ assert.ok(blocked(4.14,.14,{x:3.9,z:0,landing:true}))
+ assert.ok(!blocked(4.14,.14,{x:5,z:0,hop:.35}))
+ assert.ok(blocked(-.16,3.21))
+ assert.ok(!blocked(8.59,-3.84))
+ assert.ok(!blocked(8,8))
+ open[0]=-.81
+ open[1]=.80
+ assert.ok(!blocked(-.16,3.21))
+ assert.ok(blocked(8.59,-3.84))
+})
