@@ -2,6 +2,7 @@
 // away, house by house and under the eyes of the militia; they were told to pack for three days.
 // Documented are the day, the hour and more than a thousand buses. Where each bus stands, every person
 // and every piece of luggage here is invented; nobody real is portrayed.
+import {tile,indexBounds} from './spatial.js'
 import {surface as s} from './geometry.js'
 import {PI,rng,rot,sin,cos} from './math.js'
 import {person} from './people.js'
@@ -19,7 +20,35 @@ function leaving(R,kind){const p=person(R(),kind);if(!p.child&&R()<.8)p.bag=R()<
 export function planEvacuation({houses,roads,free,items,groundAt}){
  const R=rng(270486),near=(x,z)=>Math.hypot(x-heart[0],z-heart[1]),parked=[],luggage=[],walkers=[],still=[],cars=[]
  const gap=(x,z,line)=>{let best=1e9;for(let i=2;i<line.length;i+=2){const a=line[i-2],c=line[i-1],u=line[i]-a,v=line[i+1]-c,t=Math.max(0,Math.min(1,((x-a)*u+(z-c)*v)/(u*u+v*v||1)));best=Math.min(best,Math.hypot(x-a-u*t,z-c-v*t))}return best}
- const inBus=(x,z,m=0)=>parked.some(q=>{const u=x-q.x,v=z-q.z;if(Math.abs(u)>8||Math.abs(v)>8)return false;const a=u*cos(q.a)-v*sin(q.a),b=u*sin(q.a)+v*cos(q.a);return Math.abs(a)<q.l+m&&Math.abs(b)<1.32+m})
+ const vehicles=new Map()
+ function park(q){
+   parked.push(q)
+   indexBounds(vehicles,q,q.x-8,q.z-8,q.x+8,q.z+8)
+ }
+ function inBus(x,z,m=0){
+   const nearby=vehicles.get(tile(x,z))
+   if(!nearby)return false
+   for(const q of nearby){
+     const u=x-q.x,v=z-q.z
+     if(Math.abs(u)>8||Math.abs(v)>8)continue
+     const a=u*cos(q.a)-v*sin(q.a),b=u*sin(q.a)+v*cos(q.a)
+     if(Math.abs(a)<q.l+m&&Math.abs(b)<1.32+m)return true
+   }
+   return false
+ }
+ // Include both end probes (5.5 m from the centre) in the road bounds.
+ const junctions=new Map()
+ for(const road of roads){
+   const [width,line]=road
+   if(width<=4.5)continue
+   const pad=width/2+2.2+5.5
+   let l=Infinity,t=Infinity,r=-Infinity,b=-Infinity
+   for(let i=0;i<line.length;i+=2){
+     l=Math.min(l,line[i]);r=Math.max(r,line[i])
+     t=Math.min(t,line[i+1]);b=Math.max(b,line[i+1])
+   }
+   indexBounds(junctions,road,l-pad,t-pad,r+pad,b+pad)
+ }
  const at=(q,u,v)=>[q.x+u*cos(q.a)+v*sin(q.a),q.z-u*sin(q.a)+v*cos(q.a)]
  // The columns stand at the kerb, facing the road to Kyiv, and leave the junctions open.
  const wide=roads.filter(([w])=>w>=7.4),far=p=>p.some((_,i)=>i%2===0&&near(p[i],p[i+1])<760)
@@ -32,8 +61,8 @@ export function planEvacuation({houses,roads,free,items,groundAt}){
     carry=0;if(d<7)continue
     const X=x+dx*d-hz*off,Z=z+dz*d+hx*off
     if(near(X,Z)>760||parked.length>=170||!free(X,Z)||!free(X+hx*5,Z+hz*5)||!free(X-hx*5,Z-hz*5)||inBus(X,Z,3))continue
-    if(roads.some(([m,g])=>g!==f&&m>4.5&&[-5.5,0,5.5].some(e=>gap(X+hx*e,Z+hz*e,g)<m/2+2.2)))continue
-    const q={x:X,z:Z,a,l:5.7,kind:R()<.93?'bus':'lorry',which:R()};if(q.kind==='lorry')q.l=4.3;parked.push(q)
+    if(junctions.get(tile(X,Z))?.some(([m,g])=>g!==f&&[-5.5,0,5.5].some(e=>gap(X+hx*e,Z+hz*e,g)<m/2+2.2)))continue
+    const q={x:X,z:Z,a,l:5.7,kind:R()<.93?'bus':'lorry',which:R()};if(q.kind==='lorry')q.l=4.3;park(q)
    }
   }
  }
@@ -42,6 +71,8 @@ export function planEvacuation({houses,roads,free,items,groundAt}){
  const lead=(x,z,yaw,extra={})=>place(x,z)&&still.push({p:officer(R()),x,z,yaw,mode:'stand',act:['back','fold','hip'][Math.floor(R()*3)],talk:R()*6,...extra})
  // In front of every door: families with their things, neighbours, sometimes somebody of the militia.
  const doors=houses.filter(b=>b.entry&&near(b.entry.out.x,b.entry.out.z)<760).map(b=>b.entry),stops=parked.filter(q=>q.kind==='bus')
+ const boarding=new Map()
+ for(const q of stops)indexBounds(boarding,q,q.x-85,q.z-85,q.x+85,q.z+85)
  for(const e of doors){
   const ox=e.out.x,oz=e.out.z
   for(let g=0,n=2+Math.floor(R()*3);g<n;g++){
@@ -51,7 +82,7 @@ export function planEvacuation({houses,roads,free,items,groundAt}){
   }
   if(R()<.45)lead(ox+sin(e.a+1.2)*1.6,oz+cos(e.a+1.2)*1.6,e.a+(R()-.5))
   // On the way to a bus. Whoever has boarded makes room for the next at the door.
-  const line=stops.map(q=>[Math.hypot(q.x-ox,q.z-oz),q]).filter(([d])=>d<85&&d>6).sort((a,b)=>a[0]-b[0]).slice(0,5)
+  const line=(boarding.get(tile(ox,oz))||[]).map(q=>[Math.hypot(q.x-ox,q.z-oz),q]).filter(([d])=>d<85&&d>6).sort((a,b)=>a[0]-b[0]).slice(0,5)
   let ways=0;for(const [d,q] of line){if(ways>1)break;const [x,z]=at(q,-4.2,-1.85),r=stretches([[ox,oz],[x,z]],place,Math.hypot(x-ox,z-oz)-.6,.7)[0];if(!r)continue;ways++
    for(let i=0,n=2+Math.floor(d/14);i<n;i++){const p=leaving(R),w={p,route:r,s:R()*r.len,dir:1,side:(R()-.5)*.3,v:0,want:p.pace*.85,phase:R()*6,yaw:null,pram:-1,pause:0,look:0,once:true};walkers.push(w);if(R()<.55)walkers.push({...w,p:leaving(R,R()<.55?R()<.5?'girl':'boy':undefined),mate:w,phase:R()*6})}}
  }
@@ -66,7 +97,7 @@ export function planEvacuation({houses,roads,free,items,groundAt}){
  for(const o of items)if(o.kind==='bench'&&near(o.x,o.z)<700&&R()<.5){const u=(R()-.5)*.8;still.push({p:leaving(R,R()<.6?'gran':undefined),x:o.x+cos(o.a)*u,z:o.z-sin(o.a)*u,yaw:o.a,mode:'sit',height:.478});put(o.x+sin(o.a)*.95,o.z+cos(o.a)*.95,2)}
  // The square is nearly empty. Patrol cars with loudspeakers.
  const patrol=[[72,-4,.4],[128,-30,1.9],[20,24,-.6],[166,20,2.4]].filter(([x,z])=>[[0,0],[2,0],[-2,0],[0,2],[0,-2]].every(([u,v])=>place(x+u,z+v))).map(([x,z,a])=>({x,z,a,l:2.3,kind:'patrol',which:R()}))
- for(const q of patrol){parked.push(q);for(const [u,v] of [[-1.2,-1.7],[.5,1.8]]){const [x,z]=at(q,u,v);lead(x,z,q.a+R()*6)}}
+ for(const q of patrol){park(q);for(const [u,v] of [[-1.2,-1.7],[.5,1.8]]){const [x,z]=at(q,u,v);lead(x,z,q.a+R()*6)}}
  const flocks=[];for(const [x,z] of [[69,-33],[92,-48],[58,-58],[110,-30],[84,-12]]){const birds=[];for(let i=0;i<19;i++){const a=R()*6.28,r=3.1*Math.sqrt(R());birds.push({dx:sin(a)*r,dz:cos(a)*r,a:R()*6.28,t:R()*9,q:R()})}flocks.push({x,z,birds,fly:0,away:0})}
  return {parked,luggage,blocked:(x,z)=>inBus(x,z,.2),town:{walkers,still,cars,flocks,groundAt,bins:null,idling:stops}}
 }

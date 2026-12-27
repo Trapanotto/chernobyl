@@ -1,3 +1,4 @@
+import {tile,indexBounds} from './spatial.js'
 import {lanterns} from './crowd.js'
 import {dressTown} from './town-details.js'
 import {amusementPark} from './park-rides.js'
@@ -54,17 +55,7 @@ export function inside({l,r,t,b,p},x,z){
 }
 export const blocks=buildings.map(([id,type,n,p])=>({...bounds(p),id,type,n:id===357266685?n+1:n}))
 const barriers=[...blocks.filter(a=>a.type!=='roof'&&a.id!==278811217),...water.map(bounds)]
-const tileCoord=v=>Math.floor(v/64)
-const tileKey=(i,j)=>i*65536+j
-const tile=(x,z)=>tileKey(tileCoord(x),tileCoord(z)),bins=new Map()
-function indexBounds(index,item,l,t,r,b){
- const right=tileCoord(r),bottom=tileCoord(b)
- for(let i=tileCoord(l);i<=right;i++)for(let j=tileCoord(t);j<=bottom;j++){
-   const key=tileKey(i,j)
-   if(!index.has(key))index.set(key,[])
-   index.get(key).push(item)
- }
-}
+const bins=new Map()
 for(const poly of barriers)indexBounds(bins,poly,poly.l,poly.t,poly.r,poly.b)
 const coaches=[[-17.04,15.3,red],[-9.61,16.5,blue],[12.68,15.6,red],[20.11,17.1,blue]]
 export let life=null

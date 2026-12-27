@@ -130,3 +130,19 @@ test('Nearby engines keep stable ties, strict range and evacuation priority',()=
  town.dark=true
  assert.deepEqual(pick(),[])
 })
+
+test('Indexed evacuation obstacles agree with a full scan near every parked vehicle',()=>{
+ const {parked,blocked}=evacuation()
+ function reference(x,z){
+   return parked.some(q=>{
+     const u=x-q.x,v=z-q.z,c=Math.cos(q.a),s=Math.sin(q.a)
+     return Math.abs(u*c-v*s)<q.l+.2&&Math.abs(u*s+v*c)<1.52
+   })
+ }
+ for(const q of parked){
+   for(let i=-9;i<=9;i+=1.5)for(let j=-9;j<=9;j+=1.5){
+     const x=q.x+i,z=q.z+j
+     assert.equal(blocked(x,z),reference(x,z))
+   }
+ }
+})
