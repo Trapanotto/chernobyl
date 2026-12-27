@@ -1,3 +1,4 @@
+import {outlineLookup} from './spatial.js'
 import {Batch,surface as s,lit,tint} from './geometry.js'
 import {PI,rot,rng,sin,cos} from './math.js'
 import {fitter} from './fittings.js'
@@ -1639,24 +1640,52 @@ export function createRoomVisibility(){
   return seen
  }
 }
-export function blockWall(data,x,z,open,hop=0){
- for(const [l,t,r,b] of data.walls)
-  if(x>=Math.min(l,r)-.31&&x<=Math.max(l,r)+.31&&z>=Math.min(t,b)-.31&&z<=Math.max(t,b)+.31)return true
- for(const o of data.obstacles){
-  if(o[4]&&hop>=.35)continue
-  if(x>o[0]-.19&&x<o[2]+.19&&z>o[1]-.19&&z<o[3]+.19)return true
+// Only index a floor after its first walk or landing. Door positions are
+// shared across eras, but their opening fractions must stay live.
+const floorCells=new WeakMap(),doorCells=new WeakMap(),cellSize=4,reach=2.4
+function floorLookup(data){
+ let lookup=floorCells.get(data)
+ if(!lookup){
+   const boxes=[]
+   for(const [x,z,u,v] of data.walls){
+     boxes.push({wall:true,l:Math.min(x,u)-.31,t:Math.min(z,v)-.31,r:Math.max(x,u)+.31,b:Math.max(z,v)+.31})
+   }
+   for(const [l,t,r,b,low] of data.obstacles)boxes.push({low,l:l-.19,t:t-.19,r:r+.19,b:b+.19})
+   lookup=outlineLookup(boxes,0,cellSize)
+   floorCells.set(data,lookup)
  }
- for(const [i,e] of data.openings.entries()){
-   if(e.free||Math.abs(open[i]||0)>.84)continue
+ return lookup
+}
+function doorLookup(openings){
+ let lookup=doorCells.get(openings)
+ if(!lookup){
+   const doors=[]
+   for(const [i,{x,z,free}] of openings.entries()){
+     if(!free)doors.push({i,l:x,t:z,r:x,b:z})
+   }
+   lookup=outlineLookup(doors,reach,cellSize)
+   doorCells.set(openings,lookup)
+ }
+ return lookup
+}
+export function blockWall(data,x,z,open,hop=0){
+ for(const q of floorLookup(data)(x,z)){
+   if(q.wall){
+     if(x>=q.l&&x<=q.r&&z>=q.t&&z<=q.b)return true
+   }else if(!(q.low&&hop>=.35)&&x>q.l&&x<q.r&&z>q.t&&z<q.b)return true
+ }
+ for(const {i} of doorLookup(data.openings)(x,z)){
+   if(Math.abs(open[i]||0)>.84)continue
+   const e=data.openings[i]
    if(Math.abs(x-e.x)<(e.a?.22:.94)&&Math.abs(z-e.z)<(e.a?.94:.22))return true
  }
  return false
 }
 export function passage(data,p){
- let index=-1,best=2.4
- data.openings.forEach((e,i)=>{
-  const d=Math.hypot(p.x-e.x,p.z-e.z)
-  if(!e.free&&d<best){index=i;best=d}
- })
+ let index=-1,best=reach
+ for(const {i} of doorLookup(data.openings)(p.x,p.z)){
+   const e=data.openings[i],d=Math.hypot(p.x-e.x,p.z-e.z)
+   if(d<best){index=i;best=d}
+ }
  return index
 }

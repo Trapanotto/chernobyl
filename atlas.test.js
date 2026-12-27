@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {levels,visit,accessible,roomAt,count} from './src/blueprints.js'
-import {buildBlock,blockWall,leaves} from './src/block.js'
+import {buildBlock,blockWall,leaves,passage} from './src/block.js'
 import {buildCity,cityBlocked,places,triangulate,cityGround} from './src/prypjat.js'
 import {advance,spawn,nearest} from './src/walk.js'
 import {water,buildings} from './src/city-data.js'
@@ -91,4 +91,27 @@ test('HDR panorama decodes with physical highlight range',()=>{
  assert.equal(w,2*h)
  assert.ok(pixels.every(Number.isFinite))
  assert.ok(pixels.some(v=>v>8))
+})
+
+test('Block 4 cells preserve wall, jump and sliding door thresholds on either side of a grid line',()=>{
+ const data={walls:[[4,-4,-4,-4]],obstacles:[[-5,3,-4,4,1]],openings:[
+   {x:0,z:0,free:true},{x:-1,z:0,a:0},{x:1,z:0,a:1}
+ ]}
+ const open=[0,.84,-.85]
+ assert.ok(blockWall(data,-4.31,-4.31,open))
+ assert.ok(!blockWall(data,-4.311,-4.31,open))
+ assert.ok(blockWall(data,-3.82,4.18,open,.349))
+ assert.ok(!blockWall(data,-3.82,4.18,open,.35))
+ assert.ok(!blockWall(data,-3.81,4.18,open))
+ assert.ok(blockWall(data,-1.93,-.21,open))
+ assert.ok(!blockWall(data,1.21,.93,open))
+ open[1]=.85
+ open[2]=-.84
+ assert.ok(!blockWall(data,-1.93,-.21,open))
+ assert.ok(blockWall(data,1.21,.93,open))
+ assert.ok(!blockWall(data,0,0,open))
+ assert.equal(passage(data,{x:0,z:0}),1)
+ assert.equal(passage(data,{x:.01,z:0}),2)
+ assert.equal(passage(data,{x:1,z:2.4}),-1)
+ assert.equal(passage(data,{x:1,z:2.399}),2)
 })

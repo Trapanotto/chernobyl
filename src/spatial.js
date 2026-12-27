@@ -13,10 +13,10 @@ export function indexBounds(index,item,l,t,r,b,size=64){
 
 /** Candidate outlines for a point query. Include the widest probe in the
  * margin, then apply the exact per-query shape test to the returned list. */
-export function outlineLookup(outlines,margin){
+export function outlineLookup(outlines,margin,size=64){
  const grid=new Map(),empty=[]
  for(const item of outlines){
-   indexBounds(grid,item,item.l-margin,item.t-margin,item.r+margin,item.b+margin)
+   indexBounds(grid,item,item.l-margin,item.t-margin,item.r+margin,item.b+margin,size)
  }
- return (x,z)=>grid.get(tile(x,z))??empty
+ return (x,z)=>grid.get(tile(x,z,size))??empty
 }

@@ -209,3 +209,9 @@ Auch die Auswahl der nächsten bedienbaren Tür nutzt ein Raster. Die zusätzlic
 ### Shader bei Direktlinks
 
 Der Start nutzt dieselben 47 festen Positionen in den Blockplänen wie die spätere Navigation. Damit erhält die Grafik für diese Räume die numerische Zone 1. Zuvor legte sie mit dem Wahrheitswert `true` einen zweiten Satz Programme an. Beim Offline-Start über `#unterreaktor` in Edge sank die Zahl der ungenutzten Programme mit dem Präfix `material0true` von zehn auf null. Das Kraftwerksgelände und die Hotelterrasse erhalten ebenfalls direkt die passenden Außenraumprogramme. Die Stadtgeometrie wird nur für Stadtansichten und die Terrasse vorab aufgebaut.
+
+### Kollisionen und Türen in Block 4
+
+Auch die 18 Blockpläne verwenden jetzt 4 × 4 m große Felder für Wände, Hindernisse und Schiebetüren. Die Türsuche und die Kollisionsprüfung verwenden denselben Index für die Öffnungen. Bei 90.000 Positionen auf allen Ebenen stimmten beide Ergebnisse mit der vollständigen Suche überein. Dabei wurden Sprunghöhe und Türstellungen variiert.
+
+Für 100.000 kombinierte Abfragen nach einem Aufwärmlauf (5.000 Positionen je Ebene, 20 Wiederholungen) sank die Laufzeit im lokalen Node-Test auf +9,00 m von 337 auf 12 ms und auf +35,50 m von 155 auf 10 ms. Die Messung umfasst keine Grafikberechnung.
