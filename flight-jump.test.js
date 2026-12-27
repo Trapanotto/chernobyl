@@ -224,3 +224,19 @@ test('High-rise flight visits each floor once, then exits above the roof in city
  assert.deepEqual([p.x,p.z],E.world(0,0))
  assert.ok(p.y+eyeHeight(false)>b.n*h)
 })
+
+test('An extended touch stick runs on foot without triggering descent in flight',()=>{
+ const {barriers}=buildWorld(0),open=doors.map(()=>0)
+ const keys=new Set(['TouchRun'])
+ keys.stick=[0,1]
+ const p={...spawn(),pitch:0,yaw:0}
+ for(let i=0;i<12;i++)advance(p,keys,1/60,barriers,open,0,()=>{})
+ assert.ok(-p.vz>4.5)
+ takeOff(p)
+ const y=p.y
+ for(let i=0;i<30;i++)advance(p,keys,1/60,barriers,open,0,()=>{})
+ assert.equal(p.y,y)
+ keys.add('ShiftLeft')
+ advance(p,keys,1/60,barriers,open,0,()=>{})
+ assert.ok(p.y<y)
+})

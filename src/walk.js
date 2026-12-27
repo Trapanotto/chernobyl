@@ -138,7 +138,7 @@ export function advance(p,keys,dt,barriers,open,era,footstep){
   p.hop=p.rise=p.bob=p.dip=0
   return
  }
- const speed=(keys.has('ShiftLeft')||keys.has('ShiftRight')?(p.city?8:4.9):2.83)/Math.max(1,Math.hypot(ax,az))
+ const speed=(keys.has('TouchRun')||keys.has('ShiftLeft')||keys.has('ShiftRight')?(p.city?8:4.9):2.83)/Math.max(1,Math.hypot(ax,az))
  if(hop(p,dt))footstep(false)
  // In the air the step keeps its direction.
  const k=1-Math.exp(-dt*(p.hop?2.5:17))

@@ -27,14 +27,22 @@ export function touchControls(canvas,hud,keys,act){
    button.onlostpointercapture=()=>keys.delete(key)
  }
  function resetVertical(){keys.delete('TouchUp');keys.delete('TouchDown')}
- function rest(){walk=null;keys.stick=null;keys.delete('ShiftLeft');stick.classList.remove('on')}
+ function updateRun(){
+   const run=!!walk?.extended&&!flying
+   if(run)keys.add('TouchRun');else keys.delete('TouchRun')
+   stick.classList.toggle('run',run)
+ }
+ function rest(){walk=null;keys.stick=null;updateRun();stick.classList.remove('on')}
  canvas.addEventListener('pointerdown',e=>{
   if(!active||e.pointerType==='mouse')return
-  e.preventDefault();canvas.setPointerCapture(e.pointerId)
-  if(e.clientX<innerWidth*.45&&!walk){
+  const left=e.clientX<innerWidth*.45
+  e.preventDefault()
+  if(left?walk:view)return
+  canvas.setPointerCapture(e.pointerId)
+  if(left){
    walk={id:e.pointerId,x:e.clientX,y:e.clientY}
    stick.style.left=e.clientX+'px';stick.style.top=e.clientY+'px';knob.style.transform='';stick.classList.add('on')
-  }else if(!view)view={id:e.pointerId,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,at:e.timeStamp}
+  }else view={id:e.pointerId,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,at:e.timeStamp}
  })
  canvas.addEventListener('pointermove',e=>{
   if(e.pointerId===walk?.id){
@@ -42,8 +50,8 @@ export function touchControls(canvas,hud,keys,act){
    x*=k;y*=k;knob.style.transform='translate('+x*REACH+'px,'+y*REACH+'px)'
    keys.stick=far<.12?null:[x,-y]
    // Pushed clearly past the rim, the visitor runs.
-   if(!flying&&far>1.35)keys.add('ShiftLeft');else keys.delete('ShiftLeft')
-   stick.classList.toggle('run',!flying&&far>1.35);act.move()
+   walk.extended=far>1.35
+   updateRun();act.move()
   }else if(e.pointerId===view?.id){
    // Returning to the start of a swipe must not activate the nearest door.
    if(Math.hypot(e.clientX-view.sx,e.clientY-view.sy)>=9)view.moved=true
@@ -68,7 +76,7 @@ export function touchControls(canvas,hud,keys,act){
      if(flying===on)return
      flying=on
      resetVertical()
-     if(walk){keys.delete('ShiftLeft');stick.classList.remove('run')}
+     updateRun()
      fly.setAttribute('aria-pressed',String(on))
      down.hidden=!on
      up.setAttribute('aria-label',on?'Steigen':'Hüpfen')
