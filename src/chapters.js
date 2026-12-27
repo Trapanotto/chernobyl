@@ -32,6 +32,11 @@ export const chapters=[
   slug:'unfallnacht',era:1,day:false
  },
  {
+  id:'maschinenhalle-1986',group:'Kraftwerk Block 4',title:'Maschinenhalle · Dachbrand an ТГ-7',eraLabel:'26. April 1986 · Nacht',
+  summary:'Blick über den Löschangriff, offene Dachstellen und Turbogenerator ТГ-7 auf +12,00 m.',
+  slug:'maschinenhalle-1986',era:1,day:false
+ },
+ {
   id:'roter-wald',group:'Kraftwerk Block 4',title:'Westseite & Roter Wald',eraLabel:'26. April 1986 · Tag',
   summary:'Blick nach Westen auf den verfärbten Kiefernwald (Рудий ліс) und Warnschilder am Kraftwerksrand.',
   slug:'roter-wald',era:1,day:true
@@ -150,6 +155,11 @@ export const chapters=[
   id:'prypjat-2019',group:'33 Jahre später',title:'Waldstadt Prypjat & Riesenrad',eraLabel:'2019',
   summary:'Wald in Straßen und Höfen rund um das verlassene Riesenrad.',
   slug:'prypjat-2019',era:2,day:true
+ },
+ {
+  id:'moebelhaus-2019',group:'33 Jahre später',title:'Möbelhaus „Mebli“ & Konzertflügel',eraLabel:'2019',
+  summary:'Gealterte Wohnzimmer-Inseln, Klaviere und der geöffnete Konzertflügel im Ausstellungsraum.',
+  slug:'moebelhaus-2019',era:2,day:true
  }
 ]
 

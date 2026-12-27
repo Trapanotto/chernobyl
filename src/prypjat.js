@@ -17,6 +17,7 @@ import {skylineExterior,boathouseBlock,inBoathouseArea} from './skyline.js'
 import {districtsExterior,districtsBlock} from './districts.js'
 import {mosaicsExterior} from './mosaics.js'
 import {healthDormExterior} from './health-dorm.js'
+import {civicSchoolsExterior,civicSchoolsBlock} from './civic-schools.js'
 import {layPavement} from './pavement.js'
 import {buildings,roads,rail,fields,paving,water,woods} from './city-data.js'
 import {Batch,surface as s,lit,tint} from './geometry.js'
@@ -75,6 +76,7 @@ function furniture(x,z,era){
  if(yanivBlock(x,z))return true
  if(boathouseBlock(x,z))return true
  if(districtsBlock(x,z,era))return true
+ if(civicSchoolsBlock(x,z))return true
  if(parkBlocked(x,z)||era===0&&fairBlocked(x,z))return true
  if(Math.abs(x+79)<75&&Math.abs(z+498)<65){
    const [u,v]=local(x+79,z+498,.072)
@@ -446,6 +448,7 @@ export function* cityInParts(era){
  districtsExterior(b,late)
  mosaicsExterior(b,late,{houses,inside,segments})
  healthDormExterior(b,late)
+ civicSchoolsExterior(b,late)
  if(!late)fairground(b.small);yield;furnishStreets(b.small,life,late);palaceWalls(b,b.small,late)
  yield
  dressTown(b.small,{houses,roads,segments,inside,blocked:(x,z)=>cityBlocked(null,x,z,era),paved:(x,z)=>grounds.some(a=>x>a.l-1&&x<a.r+1&&z>a.t-1&&z<a.b+1&&inside(a,x,z))||inPark(x,z),glass:[9198635,357266685,84141486,84141808,209878496,84141949,4122139],fronts,special:[hotel.id,palace.id,hospital.id,reception.id,cafe.id,riverPort.id,cinema.id,musicSchool.id,firehouse.id,school.id,busStation.id,postOffice.id,departmentStore.id,jupiter.id,council.id,avanhard.id,yaniv.id,769145670,769145671,776372948,776615158]},late)

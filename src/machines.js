@@ -498,6 +498,36 @@ export function buildMachines(era){
   })
  }
  if(late){
+  // 2019 Sarcophagus / Unit 3–4 radiation separation bulkhead at x=62.5 (deck +12 m to roof +32 m)
+  // with an open 4.8 m inspection portal spanning the z=92.5 south aisle.
+  const wallCore=s(0x88867d,12,.82,.04,.3),rib=s(0x6e7375,2,.45,.6,.35),haz=s(0xc99c26,3,.5,.12,.4)
+  // North wing: z = 53.6 .. 90.1 (len 36.5, cz 71.85)
+  B(62.5,22.0,71.85,1.3,20.0,36.5,wallCore)
+  for(let z=56;z<=88;z+=4.5)B(62.5,22.0,z,1.52,20.0,.28,rib)
+  for(const y of [16.5,21.5,26.5])B(62.5,y,71.85,1.44,.32,36.5,rib)
+  block(62.5,71.85,1.4,36.5)
+  // South wing: z = 94.9 .. 103.4 (len 8.5, cz 99.15)
+  B(62.5,22.0,99.15,1.3,20.0,8.5,wallCore)
+  for(const z of [96.2,100.5])B(62.5,22.0,z,1.52,20.0,.28,rib)
+  for(const y of [16.5,21.5,26.5])B(62.5,y,99.15,1.44,.32,8.5,rib)
+  block(62.5,99.15,1.4,8.5)
+  // Overhead lintel above open z=90.1..94.9 portal (clear headroom 4.2 m).
+  B(62.5,24.1,92.5,1.3,15.8,4.8,wallCore)
+  for(const y of [16.3,21.5,26.5])B(62.5,y,92.5,1.48,.34,4.9,rib)
+  // Yellow/black portal jambs & radiation trefoil placards on both faces.
+  for(const pz of [90.15,94.85]){
+   B(62.5,deck+2.1,pz,1.46,4.2,.24,haz)
+   for(let j=0;j<6;j++)B(62.5,deck+.35+j*.68,pz,1.5,.28,.26,black)
+  }
+  for(const side of [-1,1]){
+   B(62.5+side*.72,deck+5.2,92.5,.08,1.1,1.1,haz)
+   S(62.5+side*.78,deck+5.2,92.5,.88,.88,2,side>0?rot(H):rot(-H))
+  }
+  // Dosimetry monitoring cabinet tucked cleanly against north wing (z<90.1) & portal lamp.
+  B(63.45,deck+.95,89.1,.52,1.9,.95,cabinet)
+  S(63.73,deck+1.45,89.1,.34,.34,2,rot(H))
+  B(62.5,deck+4.12,92.5,.42,.12,.42,black)
+  M('globe',62.5,deck+4.0,92.5,.16,.14,.16,lit(0xfff0c8,18))
   // Red portal crane for dismantling, from the 2018 panorama.
   G(251,deck,mid,rot(),()=>{
    const wine=s(0x7a1f2c,3,.45,.2,.4)

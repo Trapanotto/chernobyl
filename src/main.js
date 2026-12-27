@@ -15,6 +15,7 @@ import {yanivViews,inYanivArea} from './yaniv.js'
 import {skylineViews,inBoathouseArea} from './skyline.js'
 import {districtsViews,inDistrictsArea} from './districts.js'
 import {mosaicsViews,inMosaicsArea} from './mosaics.js'
+import {civicSchoolsViews,inCivicSchoolsArea} from './civic-schools.js'
 import {chapters,chapterMenu,createHints} from './chapters.js'
 import {fieldbook,recordAt} from './fieldbook.js'
 import {createComparison} from './comparison.js'
@@ -49,12 +50,12 @@ const canvas=$('#view'),hud=$('#hud'),guide=$('#guide'),loading=$('#loading')
 const dates=[['25. APR 1986','Vor dem Unfall'],['26. APR 1986','Nach dem Unfall'],['2019','Neue Schutzhülle']]
 
 // Rooms with an address of their own: building, storey, kind of room.
-const homes={schwimmbad:[0,0,'pool'],sprungturm:[0,0,'pool'],fensterfront:[0,0,'pool'],badegalerie:[0,1,'pool'],lehrbecken:[0,0,'learner'],turnhalle:[0,0,'gym'],duschen:[0,0,'showers'],energetik:[1,0,'cinema'],palastfoyer:[1,0,'foyer'],kasse:[1,0,'tickets'],tanzsaal:[1,1,'dance'],sporthalle:[1,1,'court'],tribuene:[1,2,'stand'],kleinbecken:[1,0,'plunge'],boxen:[1,0,'boxing'],bibliothek:[1,0,'reading'],polissja:[2,0,'foyer'],hotelzimmer:[2,4,'hotel'],hotelflur:[2,4,'stair'],dachterrasse:[2,7,'stair'],restaurant:[2,0,'cafe'],wohnung:[3,3,'flat'],fernseher:[3,3,'flat'],kino:[4,0,'cinema'],vorfuehrraum:[4,1,'projection'],cafe:[5,0,'cafe'],cafegalerie:[5,1,'cafe'],klinik:[6,1,'ward'],station:[6,1,'ward'],klinikfoyer:[6,0,'foyer'],behandlung:[6,0,'surgery'],roentgen:[6,0,'xray'],empfang:[12,0,'triage'],schleuse:[12,0,'sluice'],konzertsaal:[14,1,'rehearsal'],fahrzeughalle:[15,0,'work'],schule:[7,1,'class'],aula:[7,1,'rehearsal'],chemieraum:[7,1,'class'],wartehalle:[8,0,'station'],schalterhalle:[9,0,'post'],vermittlung:[9,1,'work'],verkaufshalle:[11,0,'shop'],werkhalle:[10,0,'work'],dosimetrie:[10,2,'pharmacy'],krisenstab:[16,2,'rehearsal'],awanhard:[17,0,'gym'],gastronom:[18,0,'shop'],apotheke:[19,0,'shop'],olympia:[20,0,'cafe'],bahnhofshalle:[21,0,'station'],kindergarten:[22,0,'nursery'],gewaechshaus:[23,0,'garden'],entbindung:[24,1,'ward'],kinderklinik:[25,1,'clinic'],bootshaushalle:[26,0,'work'],zivilschutz:[27,0,'class'],physikraum:[27,0,'class'],labor:[28,0,'class'],radugahalle:[29,0,'shop'],buchhandlung:[31,0,'shop'],baeckerei:[32,0,'shop'],kinderwelthalle:[33,0,'shop'],gesundheitsamt:[34,0,'ward'],infektion:[35,0,'ward'],wohnheimkueche:[36,0,'hotel'],wohnheim:[36,0,'hotel']}
+const homes={schwimmbad:[0,0,'pool'],sprungturm:[0,0,'pool'],fensterfront:[0,0,'pool'],badegalerie:[0,1,'pool'],lehrbecken:[0,0,'learner'],turnhalle:[0,0,'gym'],duschen:[0,0,'showers'],energetik:[1,0,'cinema'],palastfoyer:[1,0,'foyer'],kasse:[1,0,'tickets'],tanzsaal:[1,1,'dance'],sporthalle:[1,1,'court'],tribuene:[1,2,'stand'],kleinbecken:[1,0,'plunge'],boxen:[1,0,'boxing'],bibliothek:[1,0,'reading'],polissja:[2,0,'foyer'],hotelzimmer:[2,4,'hotel'],hotelflur:[2,4,'stair'],dachterrasse:[2,7,'stair'],restaurant:[2,0,'cafe'],wohnung:[3,3,'flat'],fernseher:[3,3,'flat'],kino:[4,0,'cinema'],vorfuehrraum:[4,1,'projection'],cafe:[5,0,'cafe'],cafegalerie:[5,1,'cafe'],klinik:[6,1,'ward'],station:[6,1,'ward'],klinikfoyer:[6,0,'foyer'],behandlung:[6,0,'surgery'],roentgen:[6,0,'xray'],empfang:[12,0,'triage'],schleuse:[12,0,'sluice'],konzertsaal:[14,1,'rehearsal'],fahrzeughalle:[15,0,'work'],schule:[7,1,'class'],aula:[7,1,'rehearsal'],chemieraum:[7,1,'class'],wartehalle:[8,0,'station'],schalterhalle:[9,0,'post'],vermittlung:[9,1,'work'],verkaufshalle:[11,0,'shop'],werkhalle:[10,0,'work'],dosimetrie:[10,2,'pharmacy'],krisenstab:[16,2,'rehearsal'],awanhard:[17,0,'gym'],gastronom:[18,0,'shop'],apotheke:[19,0,'shop'],olympia:[20,0,'cafe'],bahnhofshalle:[21,0,'station'],kindergarten:[22,0,'nursery'],gewaechshaus:[23,0,'garden'],entbindung:[24,1,'ward'],kinderklinik:[25,1,'clinic'],bootshaushalle:[26,0,'work'],zivilschutz:[27,0,'class'],physikraum:[27,0,'class'],labor:[28,0,'class'],radugahalle:[29,0,'shop'],buchhandlung:[31,0,'shop'],baeckerei:[32,0,'shop'],kinderwelthalle:[33,0,'shop'],gesundheitsamt:[34,0,'ward'],infektion:[35,0,'ward'],wohnheimkueche:[36,0,'hotel'],wohnheim:[36,0,'hotel'],miliz:[37,0,'office'],moebelhaus:[38,0,'shop'],schulbibliothek:[39,0,'class'],werkunterricht:[40,0,'class']}
 /** The kind of area the address leads to, so its shader can be prepared first. */
 function openingArea(slug=location.hash.slice(1).replace(/-2019$/,'')){
- if(!slug||slug==='pumpensaal'||slug==='barboter'||slug==='barboter-1986'||slug==='unterreaktor'||slug==='korium'||slug.startsWith('leitwarte')||slug==='unfallnacht'||slug==='ruine'||slug==='schutzhuelle'||slug==='roter-wald'||slug==='korridor'||slug==='kuehlturm')return [false,+!!slug&&(slug==='pumpensaal'||slug.startsWith('barboter')||slug==='unterreaktor'||slug==='korium')]
+ if(!slug||slug==='pumpensaal'||slug==='barboter'||slug==='barboter-1986'||slug==='unterreaktor'||slug==='korium'||slug.startsWith('leitwarte')||slug.startsWith('maschinenhalle')||slug==='unfallnacht'||slug==='ruine'||slug==='schutzhuelle'||slug==='roter-wald'||slug==='korridor'||slug==='kuehlturm')return [false,+!!slug&&(slug==='pumpensaal'||slug.startsWith('barboter')||slug==='unterreaktor'||slug==='korium')]
  if(Object.hasOwn(homes,slug))return [false,3]
- const town=Object.hasOwn(parkViews,slug)||Object.hasOwn(outsideViews,slug)||Object.hasOwn(hospitalViews,slug)||Object.hasOwn(cafeViews,slug)||Object.hasOwn(cinemaViews,slug)||Object.hasOwn(fireViews,slug)||Object.hasOwn(schoolViews,slug)||Object.hasOwn(commerceViews,slug)||Object.hasOwn(civicViews,slug)||Object.hasOwn(yanivViews,slug)||Object.hasOwn(skylineViews,slug)||Object.hasOwn(districtsViews,slug)||Object.hasOwn(mosaicsViews,slug)||/^(hotelplatz|kolonnade|zentrum|busbahnhof|stadion|ortseinfahrt|evakuierung|wachschicht)$/.test(slug)
+ const town=Object.hasOwn(parkViews,slug)||Object.hasOwn(outsideViews,slug)||Object.hasOwn(hospitalViews,slug)||Object.hasOwn(cafeViews,slug)||Object.hasOwn(cinemaViews,slug)||Object.hasOwn(fireViews,slug)||Object.hasOwn(schoolViews,slug)||Object.hasOwn(commerceViews,slug)||Object.hasOwn(civicViews,slug)||Object.hasOwn(yanivViews,slug)||Object.hasOwn(skylineViews,slug)||Object.hasOwn(districtsViews,slug)||Object.hasOwn(mosaicsViews,slug)||Object.hasOwn(civicSchoolsViews,slug)||/^(hotelplatz|kolonnade|zentrum|busbahnhof|stadion|ortseinfahrt|evakuierung|wachschicht)$/.test(slug)
  return town?[true,2]:[false,0]
 }
 async function start(){
@@ -162,7 +163,7 @@ async function start(){
      return showRecord(inControl||nearTurbines?9:8)
    }
    const [u,v]=toPalace(player.x,player.z)
-   showRecord(indoors()?recordAt(player,barriers.plan):player.city&&inPark(player.x,player.z)?6:player.city&&inHospitalYard(player.x,player.z)?7:player.city&&inCafeArea(player.x,player.z)?4:player.city&&inCinemaArea(player.x,player.z)?10:player.city&&(inFireArea(player.x,player.z)||inSchoolArea(player.x,player.z))?11:player.city&&(inCommerceArea(player.x,player.z)||inMosaicsArea(player.x,player.z))?12:player.city&&inCivicArea(player.x,player.z)?13:player.city&&(inYanivArea(player.x,player.z)||inBoathouseArea(player.x,player.z))?14:player.city&&inDistrictsArea(player.x,player.z)?15:player.city&&u> -32&&u<46&&v>24&&v<100?3:player.city&&Math.hypot(player.x-hotel.x,player.z-hotel.z)<130?5:0)
+   showRecord(indoors()?recordAt(player,barriers.plan):player.city&&inPark(player.x,player.z)?6:player.city&&inHospitalYard(player.x,player.z)?7:player.city&&inCafeArea(player.x,player.z)?4:player.city&&inCinemaArea(player.x,player.z)?10:player.city&&(inFireArea(player.x,player.z)||inSchoolArea(player.x,player.z))?11:player.city&&(inCommerceArea(player.x,player.z)||inMosaicsArea(player.x,player.z))?12:player.city&&inCivicArea(player.x,player.z)?13:player.city&&(inYanivArea(player.x,player.z)||inBoathouseArea(player.x,player.z))?14:player.city&&(inDistrictsArea(player.x,player.z)||inCivicSchoolsArea(player.x,player.z))?15:player.city&&u> -32&&u<46&&v>24&&v<100?3:player.city&&Math.hypot(player.x-hotel.x,player.z-hotel.z)<130?5:0)
  }
  $('#openNotes').onclick=notes
  function photograph(left,right){
@@ -299,7 +300,10 @@ async function start(){
    if(player.city&&nearbyHouse(player))return 'house'
    if(player.city)return Math.hypot(player.x-1433,player.z-1969)<39?'works':''
    if(player.site&&Math.hypot(player.x+239,player.z-3)<10)return 'town'
-   return transfer(player)
+   const tr=transfer(player)
+   if(tr)return tr
+   if(player.site&&!player.city&&player.y>11&&player.x>36&&player.x<78&&player.z>89&&player.z<96)return 'turbineHistory'
+   return ''
  }
  let touch=null
  const playing=()=>document.pointerLockElement===canvas||!!touch?.active
@@ -408,14 +412,14 @@ async function start(){
   const landmark={zentrum:0,busbahnhof:10,stadion:5,ortseinfahrt:17}
   const view=slug.replace(/-2019$/,'')
   zoom=view==='hotelplatz'?1.8:view==='kulturpalast'?1.59:1
-  const dest=Object.hasOwn(parkViews,view)?parkViews[view]:Object.hasOwn(outsideViews,view)?outsideViews[view]:Object.hasOwn(hospitalViews,view)?hospitalViews[view]:Object.hasOwn(cafeViews,view)?cafeViews[view]:Object.hasOwn(cinemaViews,view)?cinemaViews[view]:Object.hasOwn(fireViews,view)?fireViews[view]:Object.hasOwn(schoolViews,view)?schoolViews[view]:Object.hasOwn(commerceViews,view)?commerceViews[view]:Object.hasOwn(civicViews,view)?civicViews[view]:Object.hasOwn(yanivViews,view)?yanivViews[view]:Object.hasOwn(skylineViews,view)?skylineViews[view]:Object.hasOwn(districtsViews,view)?districtsViews[view]:Object.hasOwn(mosaicsViews,view)?mosaicsViews[view]:view==='wachschicht'?fireViews.feuerwache:view==='hotelplatz'?postcard(-.73,87.47,.004,.125):view==='kolonnade'?postcard(-10,68,.187,.082):
+  const dest=Object.hasOwn(parkViews,view)?parkViews[view]:Object.hasOwn(outsideViews,view)?outsideViews[view]:Object.hasOwn(hospitalViews,view)?hospitalViews[view]:Object.hasOwn(cafeViews,view)?cafeViews[view]:Object.hasOwn(cinemaViews,view)?cinemaViews[view]:Object.hasOwn(fireViews,view)?fireViews[view]:Object.hasOwn(schoolViews,view)?schoolViews[view]:Object.hasOwn(commerceViews,view)?commerceViews[view]:Object.hasOwn(civicViews,view)?civicViews[view]:Object.hasOwn(yanivViews,view)?yanivViews[view]:Object.hasOwn(skylineViews,view)?skylineViews[view]:Object.hasOwn(districtsViews,view)?districtsViews[view]:Object.hasOwn(mosaicsViews,view)?mosaicsViews[view]:Object.hasOwn(civicSchoolsViews,view)?civicSchoolsViews[view]:view==='wachschicht'?fireViews.feuerwache:view==='hotelplatz'?postcard(-.73,87.47,.004,.125):view==='kolonnade'?postcard(-10,68,.187,.082):
     Object.hasOwn(landmark,view)?places[landmark[view]]:view==='evakuierung'?places[0]:null
   player=spawn()
   const room=homes[view]
   if(Array.isArray(room)){
     const b=named(featured[room[0]])
     const list=study(b,room[1]).rooms.filter(c=>c.k===room[2])
-    const c=view==='hotelzimmer'?list.find(q=>q.guest===14):view==='werkhalle'?list.find(q=>q.w>30)||list[0]:view==='zivilschutz'?study(b,0).rooms[27]:view==='physikraum'?study(b,0).rooms[28]:view==='labor'?study(b,0).rooms[16]:view==='gesundheitsamt'||view==='infektion'?study(b,0).rooms[11]:view==='wohnheimkueche'?study(b,0).rooms[25]:view==='wohnheim'?study(b,0).rooms[27]:view==='chemieraum'||view==='verkaufshalle'?list[1]:room[2]==='flat'?list[1]:list[0]
+    const c=view==='hotelzimmer'?list.find(q=>q.guest===14):view==='werkhalle'?list.find(q=>q.w>30)||list[0]:view==='zivilschutz'?study(b,0).rooms[27]:view==='physikraum'?study(b,0).rooms[28]:view==='labor'?study(b,0).rooms[16]:view==='gesundheitsamt'||view==='infektion'||view==='miliz'?study(b,0).rooms[11]:view==='wohnheimkueche'?study(b,0).rooms[25]:view==='wohnheim'?study(b,0).rooms[27]:view==='schulbibliothek'?study(b,0).rooms[9]:view==='werkunterricht'?study(b,0).rooms[3]:view==='chemieraum'||view==='verkaufshalle'?list[1]:room[2]==='flat'?list[1]:list[0]
     Object.assign(player,homeSpawn(b,room[1],c))
     if(c?.k==='pool'&&slug.startsWith('sprungturm'))Object.assign(player,{x:c.r-1.37,z:c.z-4.88,yaw:-1.84,pitch:-.09})
     if(c?.k==='pool'&&slug.startsWith('fensterfront'))Object.assign(player,{x:c.l+1.57,z:c.z+3.45,yaw:1.313,pitch:-.084})
@@ -438,6 +442,10 @@ async function start(){
     if(view==='infektion')Object.assign(player,{x:-2.35,z:-4.1,yaw:-.18,pitch:-.09})
     if(view==='wohnheimkueche')Object.assign(player,{x:-1.95,z:-2.7,yaw:-.45,pitch:-.12})
     if(view==='wohnheim')Object.assign(player,{x:2.12,z:-2.75,yaw:-.12,pitch:-.1})
+    if(view==='miliz')Object.assign(player,{x:-3.3,z:20.6,yaw:-.45,pitch:-.09})
+    if(view==='moebelhaus')Object.assign(player,{x:-1.5,z:7.2,yaw:-2.35,pitch:-.11})
+    if(view==='schulbibliothek')Object.assign(player,{x:-11.83,z:-3.0,yaw:-.35,pitch:-.12})
+    if(view==='werkunterricht')Object.assign(player,{x:-17.96,z:14.6,yaw:.12,pitch:-.1})
     if(slug==='fernseher')Object.assign(player,{yaw:-2.045,pitch:-.4})
     else if(c?.k==='flat')Object.assign(player,{x:c.l+.72,z:c.t+.72,yaw:2.17,pitch:-.208})
   }else if(dest)Object.assign(player,dest)
@@ -462,12 +470,21 @@ async function start(){
   else if(view==='korium'){
    Object.assign(player,{plan:2,site:false,x:-3.0,y:0,z:-12.2,yaw:0,pitch:-.12})
   }
+  else if(slug==='maschinenhalle-2019'){
+   Object.assign(player,{site:true,x:76,z:92.5,y:12,yaw:-1.48,pitch:.06})
+  }
+  else if(slug==='maschinenhalle-1986'){
+   Object.assign(player,{site:true,x:54,z:93.2,y:12,yaw:-1.18,pitch:.04})
+  }
+  else if(view==='maschinenhalle'){
+   Object.assign(player,{site:true,x:54,z:93.2,y:12,yaw:-1.22,pitch:.05})
+  }
   keys.clear()
   map.hidden=guide.hidden=panel.hidden=true
-  const nextEra=slug.endsWith('-2019')||view==='schutzhuelle'?2:(view==='unfallnacht'||view==='ruine'||view==='notaufnahme'||view==='evakuierung'||view==='wachschicht'||view==='krisenstab'||slug==='leitwarte-1986'||slug==='barboter-1986'||view==='roter-wald')?1:0
+  const nextEra=slug.endsWith('-2019')||view==='schutzhuelle'?2:(view==='unfallnacht'||view==='ruine'||view==='notaufnahme'||view==='evakuierung'||view==='wachschicht'||view==='krisenstab'||slug==='leitwarte-1986'||slug==='barboter-1986'||slug==='maschinenhalle-1986'||view==='roter-wald')?1:0
   change(nextEra)
   if(view==='evakuierung'||view==='krisenstab'||view==='roter-wald'){day=true;dateline()}
-  if(view==='unfallnacht'||view==='ruine'||view==='notaufnahme'||view==='wachschicht'||slug==='leitwarte-1986'||slug==='barboter-1986'){day=false;dateline()}
+  if(view==='unfallnacht'||view==='ruine'||view==='notaufnahme'||view==='wachschicht'||slug==='leitwarte-1986'||slug==='barboter-1986'||slug==='maschinenhalle-1986'){day=false;dateline()}
   if(slug==='gebaeude')showAtlas('homes')
   if(slug==='block-4')showAtlas('block')
   if(slug==='stadtplan')showAtlas('city')
@@ -497,7 +514,7 @@ async function start(){
    try{await canvas.requestPointerLock({unadjustedMovement:true})}
    catch{try{await canvas.requestPointerLock()}catch{note('Erneut klicken, um die Maus zu aktivieren')}}
  }
- const actions={closeGate:'Tür schließen',openGate:'Tür öffnen',stand:'Aussteigen',gondola:'In die Gondel setzen',dodgem:'Am Lenkrad Platz nehmen',program:'Kasse · Räume und Geschichte',reception:'Rezeption · Zimmer und Geschichte',hotelLift:'Aufzug · Etage wählen',poolHistory:'Lasurnyj · Historische Angaben',hospitalHistory:'МСЧ-126 · Quellen und Räume',controlHistory:'Leitwarte 4 · Instrumente und Quellen',hallHistory:'Reaktorhalle · Maße und Quellen',toHospitalMain:'Zum Hauptbau · Poliklinik & Stationen',toHospitalReception:'Zur Notaufnahme · Empfang',tvOff:'Fernseher ausschalten',tvOn:'Fernseher einschalten',deadTV:'Fernseher · kein Strom',street:'Tür nach draußen öffnen',storeys:'Etage wählen',house:'Tür öffnen',toPlans:'Block 4 · Zum Transportgang',toHall:'Zur Reaktorhalle',archive:'Aufzug · Planebene wählen',works:'Zum Kraftwerk',town:'Nach Prypjat',main:'Zum Goldenen Korridor',forecourt:'Zum Vorplatz',gate:'Eingang · Block 3',outside:'Zum Gelände',machines:'Zur Maschinenhalle',turbine:'Zum Goldenen Korridor',lift:'Aufzug · Etage wählen'}
+ const actions={closeGate:'Tür schließen',openGate:'Tür öffnen',stand:'Aussteigen',gondola:'In die Gondel setzen',dodgem:'Am Lenkrad Platz nehmen',program:'Kasse · Räume und Geschichte',reception:'Rezeption · Zimmer und Geschichte',hotelLift:'Aufzug · Etage wählen',poolHistory:'Lasurnyj · Historische Angaben',hospitalHistory:'МСЧ-126 · Quellen und Räume',controlHistory:'Leitwarte 4 · Instrumente und Quellen',hallHistory:'Reaktorhalle · Maße und Quellen',turbineHistory:'Maschinenhalle · Turbinen und Quellen',toHospitalMain:'Zum Hauptbau · Poliklinik & Stationen',toHospitalReception:'Zur Notaufnahme · Empfang',tvOff:'Fernseher ausschalten',tvOn:'Fernseher einschalten',deadTV:'Fernseher · kein Strom',street:'Tür nach draußen öffnen',storeys:'Etage wählen',house:'Tür öffnen',toPlans:'Block 4 · Zum Transportgang',toHall:'Zur Reaktorhalle',archive:'Aufzug · Planebene wählen',works:'Zum Kraftwerk',town:'Nach Prypjat',main:'Zum Goldenen Korridor',forecourt:'Zum Vorplatz',gate:'Eingang · Block 3',outside:'Zum Gelände',machines:'Zur Maschinenhalle',turbine:'Zum Goldenen Korridor',lift:'Aufzug · Etage wählen'}
  function stand(){
    const {oldYaw,oldPitch}=player.seated
    Object.assign(player,{yaw:oldYaw,pitch:oldPitch,seated:null})
@@ -527,7 +544,7 @@ async function start(){
      if(action==='reception')return notes()
      return showAtlas('homes')
    }
-   if(action==='poolHistory'||action==='program'||action==='hospitalHistory'||action==='controlHistory'||action==='hallHistory')return notes()
+   if(action==='poolHistory'||action==='program'||action==='hospitalHistory'||action==='controlHistory'||action==='hallHistory'||action==='turbineHistory')return notes()
    if(action==='deadTV')return note('Das Gerät hat keinen Strom.')
    if(action==='tvOn'||action==='tvOff'){
      const set=receiverInView(player,barriers.receivers)

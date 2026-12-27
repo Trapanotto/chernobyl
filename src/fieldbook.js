@@ -11,6 +11,7 @@ import {jupiter,council,avanhard} from './civic.js'
 import {yaniv} from './yaniv.js'
 import {school1,college,raduga,constructionBlock} from './districts.js'
 import {ses,infection,dorm} from './health-dorm.js'
+import {miliz,mebli,school5,school2} from './civic-schools.js'
 import {grade,pool} from './azure.js'
 import {dimensions} from './survey.js'
 
@@ -79,9 +80,9 @@ const files=[
  },
  {
   title:'Leitwarte 4 & Maschinenhalle',tab:'Leitwarte & Turbinen',
-  places:[['leitwarte','Leitwarte 4'],['leitwarte-1986','Unfallnacht 26. April'],['leitwarte-2019','Zustand 2019'],['korridor-2019','Trennwand & Denkmal 2019'],['gelaende','Geländeplan'],['galerie','Zur Galerie']],
+  places:[['leitwarte','Leitwarte 4'],['leitwarte-1986','Unfallnacht 26. April'],['leitwarte-2019','Zustand 2019'],['maschinenhalle-1986','Turbinenhalle 26. April'],['maschinenhalle-2019','Trennwand 2019'],['korridor-2019','Trennwand & Denkmal 2019'],['gelaende','Geländeplan'],['galerie','Zur Galerie']],
   known:'GRS-121 zeigt die ca. 750 m lange, gemeinsame Maschinenhalle (51 m breit) für acht Turbogeneratoren K-500-65/3000. Filmtranskript und EBRD-Bericht belegen den Goldenen Korridor auf +10 m Höhe als Verbindung zwischen den Blöcken. Fotos aus Vergleichsblöcken zeigen den Bogen aus Instrumententafeln und drei Bedienpulten.',
-  model:'Reihenfolge und Anzeigen der Einzelinstrumente in Leitwarte 4, genaue Aufstellung der Abscheider-Überhitzer (СПП-500) sowie Nebenräume auf +5 bis +30 m sind rekonstruierte Ergänzungen. Im Stand 2019 markiert ein Beton- und Bleiportal bei Block 3/4 die Sarkophag-Trennung neben der Gedenktafel für Walerij Chodemtschuk.',
+  model:'Reihenfolge und Anzeigen der Einzelinstrumente in Leitwarte 4, genaue Aufstellung der Abscheider-Überhitzer (СПП-500) sowie Nebenräume auf +5 bis +30 m sind rekonstruierte Ergänzungen. Im Stand 2019 trennt eine 20 m hohe Stahlbeton-Schutzwand mit Durchfahrtsportal (x = 62,5 m) die Maschinenhalle zwischen Block 3 und Block 4; im Goldenen Korridor steht daneben die Gedenktafel für Walerij Chodemtschuk.',
   links:[['GRS-121 Lageplan','https://www.grs.de/sites/default/files/2024-03/GRS_121_eng_0.pdf#page=20'],['CHNPP · Maschinenhalle','https://chnpp.gov.ua/panorama/180/turbine.html'],['Carl Willis · Fotos','https://carlwillis.wordpress.com/tag/chernobyl/'],['EBRD · Korridor','https://www.ebrd.com/content/dam/ebrd_dxp/assets/pdfs/nuclear-safety/chernobyl-book.pdf#page=38']]
  },
  {
@@ -99,18 +100,18 @@ const files=[
   links:[['Feuerwache (OSM)','https://www.openstreetmap.org/way/84141514'],['Mittelschule Nr. 3 (OSM)','https://www.openstreetmap.org/way/3864267'],['Wikimedia · Schule Nr. 3','https://commons.wikimedia.org/wiki/Category:Secondary_school_no._3_(Pripyat)']]
  },
  {
-  title:'Busbahnhof, Postamt, Kaufhaus & Prospekt Lenina',tab:'Handel & Verkehr',
-  places:[['busbahnhof','Busbahnhof'],['wartehalle','Wartehalle'],['postamt','Postamt'],['schalterhalle','Schalterhalle'],['vermittlung','Vermittlung (АТС)'],['kaufhaus','Kaufhaus'],['verkaufshalle','Verkaufshalle'],['gastronom','Gastronom'],['apotheke','Stadtapotheke'],['olympia','Café Olympia'],['mosaik','Lenina-Mosaike'],['buchhandlung','Buchhandlung'],['baeckerei','Bäckerei Kolosok'],['kinderwelthalle','Kinderwelt']],
-  known:'Busbahnhof (OSM 84141949), Postamt (OSM 84141435), Kaufhaus „Uniwermag“ (OSM 84141651), Handelszentrum & Gastronom (OSM 4122139), Stadtapotheke (OSM 279251230), Café Olympia (OSM 84141584), die sechs Pavillons am Prospekt Lenina (u. a. Buchhandlung 231386602, Bäckerei 231386601) und Kaufhaus „Kinderwelt“ (OSM 84141649) folgen heutigen OpenStreetMap-Umrissen.',
-  model:'Bahnsteigdach, Wartebänke, Postschalter, АТС-Relaisräume, Kühltheken, monumentale Keramikmosaike auf den Attiken am Prospekt Lenina, Bücherregale, Brotrutschen („Kolosok“) und Spielzeugpodeste („Kinderwelt“) sind rekonstruierte Modellergänzungen.',
-  links:[['Busbahnhof (OSM)','https://www.openstreetmap.org/way/84141949'],['Postamt (OSM)','https://www.openstreetmap.org/way/84141435'],['Kaufhaus (OSM)','https://www.openstreetmap.org/way/84141651'],['Soviet Mosaics in Ukraine','https://sovietmosaicsinukraine.org/']]
+  title:'Busbahnhof, Postamt, Kaufhaus, Möbelhaus & Prospekt Lenina',tab:'Handel & Verkehr',
+  places:[['busbahnhof','Busbahnhof'],['wartehalle','Wartehalle'],['postamt','Postamt'],['schalterhalle','Schalterhalle'],['vermittlung','Vermittlung (АТС)'],['kaufhaus','Kaufhaus'],['verkaufshalle','Verkaufshalle'],['moebelhaus','Möbelhaus Mebli'],['moebelhaus-2019','Mebli 2019'],['gastronom','Gastronom'],['apotheke','Stadtapotheke'],['olympia','Café Olympia'],['mosaik','Lenina-Mosaike'],['buchhandlung','Buchhandlung'],['baeckerei','Bäckerei Kolosok'],['kinderwelthalle','Kinderwelt']],
+  known:'Busbahnhof (OSM 84141949), Postamt (OSM 84141435), Kaufhaus „Uniwermag“ (OSM 84141651), Möbelhaus „Mebli“ (OSM 260103129), Handelszentrum & Gastronom (OSM 4122139), Stadtapotheke (OSM 279251230), Café Olympia (OSM 84141584), die sechs Pavillons am Prospekt Lenina (u. a. Buchhandlung 231386602, Bäckerei 231386601) und Kaufhaus „Kinderwelt“ (OSM 84141649) folgen heutigen OpenStreetMap-Umrissen.',
+  model:'Bahnsteigdach, Wartebänke, Postschalter, АТС-Relaisräume, Kühltheken, Möbel-Inseln mit Konzertflügel und Klavieren („Mebli“), monumentale Keramikmosaike auf den Attiken am Prospekt Lenina, Bücherregale, Brotrutschen („Kolosok“) und Spielzeugpodeste („Kinderwelt“) sind rekonstruierte Modellergänzungen.',
+  links:[['Busbahnhof (OSM)','https://www.openstreetmap.org/way/84141949'],['Postamt (OSM)','https://www.openstreetmap.org/way/84141435'],['Kaufhaus (OSM)','https://www.openstreetmap.org/way/84141651'],['Möbelhaus Mebli (OSM)','https://www.openstreetmap.org/way/260103129'],['Soviet Mosaics in Ukraine','https://sovietmosaicsinukraine.org/']]
  },
  {
-  title:'Werk Jupiter, Stadtverwaltung & Awanhard',tab:'Industrie & Stadt',
-  places:[['jupiter','Werk Jupiter'],['werkhalle','Werkhalle'],['dosimetrie','Dosimetrie'],['rathaus','Stadtverwaltung'],['krisenstab','Krisenstab 26. April'],['awanhard','Sporthalle']],
-  known:'Werk Jupiter (OSM 11578989), die Stadtverwaltung / Горисполком an der vul. Kurchatova 6 (OSM 84141252) und der Sportkomplex Awanhard (OSM 84141824) folgen heutigen OpenStreetMap-Umrissen.',
-  model:'Drehmaschinen, Brückenkran, Testroboter, radiochemisches Labor, Kulman-Zeichentische, U-Tisch des Krisenstabs sowie Basketballhalle und Kraftraum sind rekonstruierte Modellergänzungen.',
-  links:[['Werk Jupiter (OSM)','https://www.openstreetmap.org/way/11578989'],['Stadtverwaltung (OSM)','https://www.openstreetmap.org/way/84141252'],['Sportkomplex Awanhard (OSM)','https://www.openstreetmap.org/way/84141824']]
+  title:'Werk Jupiter, Stadtverwaltung, Miliz & Awanhard',tab:'Industrie & Stadt',
+  places:[['jupiter','Werk Jupiter'],['werkhalle','Werkhalle'],['dosimetrie','Dosimetrie'],['rathaus','Stadtverwaltung'],['krisenstab','Krisenstab 26. April'],['miliz','Miliz (МВС)'],['milizhof','Streifenwagen'],['awanhard','Sporthalle']],
+  known:'Werk Jupiter (OSM 11578989), die Stadtverwaltung / Горисполком an der vul. Kurchatova 6 (OSM 84141252), die Stadtabteilung der Miliz МВС an der vul. Lesi Ukrainky 5 (OSM 84141706) und der Sportkomplex Awanhard (OSM 84141824) folgen heutigen OpenStreetMap-Umrissen.',
+  model:'Drehmaschinen, Brückenkran, Testroboter, radiochemisches Labor, Kulman-Zeichentische, U-Tisch des Krisenstabs, Diensthabenden-Raum und Arrestzelle (КПЗ) mit Streifenwagen sowie Basketballhalle und Kraftraum sind rekonstruierte Modellergänzungen.',
+  links:[['Werk Jupiter (OSM)','https://www.openstreetmap.org/way/11578989'],['Stadtverwaltung (OSM)','https://www.openstreetmap.org/way/84141252'],['Miliz МВС (OSM)','https://www.openstreetmap.org/way/84141706'],['Sportkomplex Awanhard (OSM)','https://www.openstreetmap.org/way/84141824']]
  },
  {
   title:'Bahnhof Janow, Bootshaus, Kindergärten & Kliniken',tab:'Janow & Alltag',
@@ -120,11 +121,11 @@ const files=[
   links:[['Bahnhof Janow (OSM)','https://www.openstreetmap.org/way/84141636'],['Bootshaus (OSM)','https://www.openstreetmap.org/way/279285777'],['Kindergarten (OSM)','https://www.openstreetmap.org/way/84141641'],['Entbindungsstation (OSM)','https://www.openstreetmap.org/way/84141285'],['Kinderklinik (OSM)','https://www.openstreetmap.org/way/84141463']]
  },
  {
-  title:'Schule Nr. 1, Technikum СПТУ-25, Kaufhalle „Raduga“ & Neubaugebiet',tab:'Bildung & Neubau',
-  places:[['schule1','Schule Nr. 1'],['schule1-2019','Einsturz 2019'],['zivilschutz-2019','Zivilschutz 2019'],['technikum','Technikum СПТУ-25'],['labor','КВП-Labor'],['raduga','Kaufhalle Raduga'],['radugahalle','Verkaufshalle'],['neubau','Baukräne КБ-403'],['neubau-2019','Baukräne 2019']],
-  known:'Mittelschule Nr. 1 (OSM 291269234, bekannt durch Teileinsturz und Zivilschutzraum), Berufsfachschule СПТУ-25 (OSM 84141921), Kaufhalle „Raduga“ (OSM 84141360) und die unvollendeten Rohbauten im 6. Mikrodistrikt (OSM 84141709) folgen heutigen OpenStreetMap-Umrissen.',
-  model:'Die drei 38 m hohen Turmdrehkräne КБ-403, Fassadenplattenstapel, Gasmasken-Verteilung im Zivilschutzraum, das RBMK-Schulungspult (КВП і А) sowie Kronleuchter und „Україна“-Klaviere in der Kaufhalle „Raduga“ sind rekonstruierte Modellergänzungen.',
-  links:[['Mittelschule Nr. 1 (OSM)','https://www.openstreetmap.org/way/291269234'],['СПТУ-25 (OSM)','https://www.openstreetmap.org/way/84141921'],['Kaufhalle Raduga (OSM)','https://www.openstreetmap.org/way/84141360'],['Neubau 6. Mikrodistrikt (OSM)','https://www.openstreetmap.org/way/84141709']]
+  title:'Schulen Nr. 1, 2 & 5, СПТУ-25, Kaufhalle „Raduga“ & Neubaugebiet',tab:'Bildung & Neubau',
+  places:[['schule1','Schule Nr. 1'],['schule1-2019','Einsturz 2019'],['zivilschutz-2019','Zivilschutz 2019'],['schulbibliothek','Schulbibliothek (Nr. 5)'],['schulbibliothek-2019','Bibliothek 2019'],['werkunterricht','Werkraum (Nr. 2)'],['technikum','Technikum СПТУ-25'],['labor','КВП-Labor'],['raduga','Kaufhalle Raduga'],['radugahalle','Verkaufshalle'],['neubau','Baukräne КБ-403'],['neubau-2019','Baukräne 2019']],
+  known:'Mittelschule Nr. 1 (OSM 291269234), Mittelschule Nr. 2 (OSM 2815251), Mittelschule Nr. 5 (OSM 7618286), Berufsfachschule СПТУ-25 (OSM 84141921), Kaufhalle „Raduga“ (OSM 84141360) und die unvollendeten Rohbauten im 6. Mikrodistrikt (OSM 84141709) folgen heutigen OpenStreetMap-Umrissen.',
+  model:'Die drei 38 m hohen Turmdrehkräne КБ-403, Fassadenplattenstapel, Gasmasken-Verteilung im Zivilschutzraum, Schulbibliothek (2019 mit verstreuten Büchern), Pionierzimmer, Werkraum mit Holzdrehbänken СТД-120, das RBMK-Schulungspult (КВП і А) sowie Kronleuchter und „Україна“-Klaviere in der Kaufhalle „Raduga“ sind rekonstruierte Modellergänzungen.',
+  links:[['Mittelschule Nr. 1 (OSM)','https://www.openstreetmap.org/way/291269234'],['Mittelschule Nr. 5 (OSM)','https://www.openstreetmap.org/way/7618286'],['Mittelschule Nr. 2 (OSM)','https://www.openstreetmap.org/way/2815251'],['СПТУ-25 (OSM)','https://www.openstreetmap.org/way/84141921'],['Kaufhalle Raduga (OSM)','https://www.openstreetmap.org/way/84141360'],['Neubau 6. Mikrodistrikt (OSM)','https://www.openstreetmap.org/way/84141709']]
  },
  {
   title:'Gesundheitsamt (СЕС), Infektionsabteilung, Wohnheim & Lenina-Läden',tab:'Gesundheit & Wohnheime',
@@ -309,10 +310,10 @@ export function recordAt(player,plan){
  if(plan.b.id===hospital.id||plan.b.id===reception.id)return 7
  if(plan.b.id===cinema.id||plan.b.id===musicSchool.id)return 10
  if(plan.b.id===firehouse.id||plan.b.id===school.id)return 11
- if([busStation.id,postOffice.id,departmentStore.id,gastronom.id,pharmacy.id,olympia.id,231386602,231386601,84141649,84141367,443441969,443441970,231386600].includes(plan.b.id))return 12
- if(plan.b.id===jupiter.id||plan.b.id===council.id||plan.b.id===avanhard.id)return 13
+ if([busStation.id,postOffice.id,departmentStore.id,gastronom.id,pharmacy.id,olympia.id,mebli.id,260103187,231386602,231386601,84141649,84141367,443441969,443441970,231386600].includes(plan.b.id))return 12
+ if([jupiter.id,council.id,avanhard.id,miliz.id].includes(plan.b.id))return 13
  if([yaniv.id,84141641,84141661,84141285,84141463].includes(plan.b.id))return 14
- if([school1.id,college.id,raduga.id,constructionBlock.id].includes(plan.b.id))return 15
+ if([school1.id,school2.id,school5.id,college.id,raduga.id,constructionBlock.id].includes(plan.b.id))return 15
  if([ses.id,infection.id,dorm.id].includes(plan.b.id))return 16
  return 0
 }
