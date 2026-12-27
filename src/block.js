@@ -116,7 +116,7 @@ export function buildBlock(index,era){
     for(let a=-len/2+1.8;a<len/2-1;a+=3.7)B(0,Y-.09,a,breadth,.18,.24,plaster)
    })
   if(!primary&&!main&&k!=='b'&&k!=='h'&&k!=='s')b.group(x,0,z,rot(),()=>fit.floor(w,d,c.idx))
-  if(!primary&&!main&&!'bhqs'.includes(k)&&Math.min(w,d)>=8.5&&!/^Separatoren/.test(c.name)&&c.id!=='7001'&&c.id!=='404/4'&&c.id!=='404/3'&&c.id!=='5004'&&c.id!=='018/2'&&c.id!=='1004/2'&&c.id!=='1313/8'&&c.id!=='617/4'&&c.id!=='617/3'&&c.id!=='702/2'&&c.id!=='302/3'&&c.id!=='803/2'&&c.id!=='915/4'&&c.id!=='6001'&&c.id!=='504/4'&&c.id!=='504/3'&&c.id!=='706/4'&&c.id!=='706/3'&&c.id!=='5002'&&c.id!=='105/2'&&c.id!=='412'&&c.id!=='2016/2'&&c.id!=='805/4'&&c.id!=='805/3'&&c.id!=='220/2'&&c.id!=='1006/8'&&c.id!=='2001/4'&&c.id!=='2001/2'&&c.id!=='609/2'&&c.id!=='819/2'&&c.id!=='815/4'&&c.id!=='304/3'&&c.id!=='1007/4'&&c.id!=='915/3'&&c.id!=='5001'&&c.id!=='431'&&c.id!=='246/4'&&c.id!=='612/4'&&c.id!=='4003/2'){
+  if(!primary&&!main&&!'bhqs'.includes(k)&&Math.min(w,d)>=8.5&&!/^Separatoren/.test(c.name)&&c.id!=='7001'&&c.id!=='404/4'&&c.id!=='404/3'&&c.id!=='5004'&&c.id!=='018/2'&&c.id!=='1004/2'&&c.id!=='1313/8'&&c.id!=='617/4'&&c.id!=='617/3'&&c.id!=='702/2'&&c.id!=='302/3'&&c.id!=='803/2'&&c.id!=='915/4'&&c.id!=='6001'&&c.id!=='504/4'&&c.id!=='504/3'&&c.id!=='706/4'&&c.id!=='706/3'&&c.id!=='5002'&&c.id!=='105/2'&&c.id!=='412'&&c.id!=='2016/2'&&c.id!=='805/4'&&c.id!=='805/3'&&c.id!=='220/2'&&c.id!=='1006/8'&&c.id!=='2001/4'&&c.id!=='2001/2'&&c.id!=='609/2'&&c.id!=='819/2'&&c.id!=='815/4'&&c.id!=='304/3'&&c.id!=='1007/4'&&c.id!=='915/3'&&c.id!=='5001'&&c.id!=='431'&&c.id!=='246/4'&&c.id!=='612/4'&&c.id!=='4003/2'&&c.id!=='2002/4'&&c.id!=='4002/2'&&c.id!=='106/6'){
     const n=2*Math.floor((Math.max(w,d)/2-2.2)/4.55) // the centre stays free
     for(let j=0;j<n;j++){const u=(j<n/2?j-n/2+.5-.1:j-n/2+.6)*4.55;b.group(x+(long?0:u),0,z+(long?u:0),rot(long?H:0),()=>{const [a,e]=fit.island(k,3.7,Math.min(Y,3.6));const X=x+(long?0:u),Z=z+(long?u:0);obstacles.push(long?[X-e,Z-a,X+e,Z+a]:[X-a,Z-e,X+a,Z+e])})}
   }
@@ -1022,6 +1022,64 @@ export function buildBlock(index,era){
     lamps.push([51.5,2.3,-15.0])
    }
   }
+  if(c.id==='2002/4'){
+   // Upper Vent-Block High-Voltage Switchgear & Cable Test Room (КРУ-6 кВ, +43 m, Level 11).
+   const cabMat=era===2?board:s(0x4c6b70,3,.5,.26,.4)
+   const copperMat=era===2?board:s(0xb57644,2,.34,.62,.4)
+   for(const [rx,sgn] of [[21.2,1],[28.8,-1]]){
+    obstacles.push([rx-1.0,-24.2,rx+1.0,-18.8])
+    B(rx,1.15,-21.5,1.8,2.3,5.2,cabMat)
+    for(let i=0;i<4;i++){
+     const bz=-23.45+i*1.3
+     B(rx+sgn*.93,1.15,bz,.05,1.9,.96,era===2?board:metal)
+     C(rx+sgn*.97,1.62,bz,.08,.03,white,rot(0,H))
+     if(era<2)B(rx+sgn*.97,1.26,bz,.02,.08,.36,era===1?lit(0xff3e18,3.4):lit(0x5ae07c,2.0))
+    }
+    S(rx+sgn*.96,1.95,-21.5,.38,.38,11,rot(sgn>0?H:-H))
+   }
+   for(const bz of [-22.1,-21.5,-20.9])L([21.2,3.6,bz],[28.8,3.6,bz],.045,copperMat)
+   if(era===1)lamps.push([25.0,2.4,-21.5])
+  }
+  if(c.id==='4002/2'){
+   // Vent-Block Stack-Damper Drive & Exhaust Motor Room (+50.8 m, Level 14).
+   const motorMat=era===2?board:jade
+   const ductMat=era===2?s(0x7c7061,4,.62,.42,.4):steel
+   const frameMat=era===2?board:black
+   for(const mz of [-7.5,-2.5]){
+    obstacles.push([48.3,mz-1.7,50.5,mz+1.7])
+    B(49.4,.14,mz,2.0,.28,3.1,base)
+    C(49.4,1.05,mz,.52,2.4,motorMat,rot(0,H))
+    B(49.4,1.25,mz-1.05,1.4,1.55,.75,ductMat)
+    B(49.4,2.45,mz-1.05,.72,1.2,.68,ductMat)
+   }
+   L([49.4,3.1,-9.2],[49.4,3.1,-.8],.3,ductMat)
+   for(const ez of [-9.3,-.7])C(49.4,3.1,ez,.38,.16,frameMat,rot(0,H))
+   if(era===1){
+    M('globe',50.4,2.2,-5.0,.18,.18,.18,lit(0xff3e18,14))
+    lamps.push([51.5,2.2,-5.0])
+   }
+  }
+  if(c.id==='106/6'){
+   // Bubbler-Pool Water-Level & Pressure Instrumentation Gallery (+3.0 m, Level 1).
+   const cabMat=era===2?board:s(0x4c6b70,3,.5,.26,.4)
+   const copperMat=era===2?board:s(0xb57644,2,.34,.62,.4)
+   for(const rz of [-1.5,7.5]){
+    obstacles.push([-14.5,rz-3.5,-12.3,rz+3.5])
+    B(-13.4,1.12,rz,1.8,2.24,6.6,cabMat)
+    for(let i=-2;i<=2;i++){
+     const bz=rz+i*1.2
+     B(-14.33,1.12,bz,.05,1.86,.94,era===2?board:metal)
+     C(-14.37,1.56,bz,.09,.03,white,rot(0,H))
+     if(era<2)B(-14.37,1.22,bz,.02,.08,.36,era===1?lit(0xff3e18,3.6):lit(0x5ae07c,2.0))
+     L([-13.4,2.24,bz],[-13.4,2.78,bz],.028,copperMat)
+    }
+   }
+   S(-14.36,1.86,-1.5,.4,.4,2,rot(-H))
+   if(era===1){
+    M('globe',-14.38,2.15,3.0,.18,.18,.18,lit(0xff3e18,14))
+    lamps.push([-15.6,2.2,3.0])
+   }
+  }
   if(drums){
    // Central flat inspection catwalk runner & yellow floor lines between the two 30.4 m drums.
    B(x,.016,z,31.6,.03,1.5,black)
@@ -1072,7 +1130,7 @@ export function buildBlock(index,era){
     }
     if(!primary&&k!=='b'&&Y>4.2)fit.upper(-len/2,len/2,Y)
     function machinery(start,end,n,taken){
-     if(primary||drums||c.id==='7001'||c.id==='304/4'||c.id==='404/4'||c.id==='404/3'||c.id==='5004'||c.id==='018/2'||c.id==='1004/2'||c.id==='1313/8'||c.id==='617/4'||c.id==='617/3'||c.id==='702/2'||c.id==='302/3'||c.id==='803/2'||c.id==='915/4'||c.id==='6001'||c.id==='504/4'||c.id==='504/3'||c.id==='706/4'||c.id==='706/3'||c.id==='5002'||c.id==='105/2'||c.id==='412'||c.id==='2016/2'||c.id==='805/4'||c.id==='805/3'||c.id==='220/2'||c.id==='1006/8'||c.id==='2001/4'||c.id==='2001/2'||c.id==='609/2'||c.id==='819/2'||c.id==='815/4'||c.id==='304/3'||c.id==='1007/4'||c.id==='915/3'||c.id==='5001'||c.id==='431'||c.id==='246/4'||c.id==='612/4'||c.id==='4003/2'||main&&k!=='l'||!main&&Math.min(d,w)<3.5&&Math.max(d,w)<5)return
+     if(primary||drums||c.id==='7001'||c.id==='304/4'||c.id==='404/4'||c.id==='404/3'||c.id==='5004'||c.id==='018/2'||c.id==='1004/2'||c.id==='1313/8'||c.id==='617/4'||c.id==='617/3'||c.id==='702/2'||c.id==='302/3'||c.id==='803/2'||c.id==='915/4'||c.id==='6001'||c.id==='504/4'||c.id==='504/3'||c.id==='706/4'||c.id==='706/3'||c.id==='5002'||c.id==='105/2'||c.id==='412'||c.id==='2016/2'||c.id==='805/4'||c.id==='805/3'||c.id==='220/2'||c.id==='1006/8'||c.id==='2001/4'||c.id==='2001/2'||c.id==='609/2'||c.id==='819/2'||c.id==='815/4'||c.id==='304/3'||c.id==='1007/4'||c.id==='915/3'||c.id==='5001'||c.id==='431'||c.id==='246/4'||c.id==='612/4'||c.id==='4003/2'||c.id==='2002/4'||c.id==='4002/2'||c.id==='106/6'||main&&k!=='l'||!main&&Math.min(d,w)<3.5&&Math.max(d,w)<5)return
      const depth=A===0||A===PI?d:w
      if(depth<4.46||n<2.86)return
      const count=k==='l'?1:Math.min(9,Math.max(1,Math.floor((n-1)/('eik'.includes(k)?1.58:3.4))))
@@ -1346,7 +1404,7 @@ export function buildBlock(index,era){
   if(k==='l'&&!primary)lobby(c,index,f,obstacles)
   if('sgt'.includes(k)&&!primary&&Math.min(w,d)>=3)passageStores(c,index,f,obstacles)
   // The open floor between the rows: tables, spare machines, stores. Everything keeps a passage around it.
-  if(!primary&&!drums&&!'lsb'.includes(k)&&c.id!=='404/4'&&c.id!=='404/3'&&c.id!=='018/2'&&c.id!=='1004/2'&&c.id!=='1313/8'&&c.id!=='617/4'&&c.id!=='617/3'&&c.id!=='702/2'&&c.id!=='302/3'&&c.id!=='803/2'&&c.id!=='915/4'&&c.id!=='6001'&&c.id!=='504/4'&&c.id!=='504/3'&&c.id!=='706/4'&&c.id!=='706/3'&&c.id!=='5002'&&c.id!=='105/2'&&c.id!=='412'&&c.id!=='2016/2'&&c.id!=='805/4'&&c.id!=='805/3'&&c.id!=='220/2'&&c.id!=='1006/8'&&c.id!=='2001/4'&&c.id!=='2001/2'&&c.id!=='609/2'&&c.id!=='819/2'&&c.id!=='815/4'&&c.id!=='304/3'&&c.id!=='1007/4'&&c.id!=='915/3'&&c.id!=='5001'&&c.id!=='431'&&c.id!=='246/4'&&c.id!=='612/4'&&c.id!=='4003/2'&&Math.min(w,d)>=5.2){
+  if(!primary&&!drums&&!'lsb'.includes(k)&&c.id!=='404/4'&&c.id!=='404/3'&&c.id!=='018/2'&&c.id!=='1004/2'&&c.id!=='1313/8'&&c.id!=='617/4'&&c.id!=='617/3'&&c.id!=='702/2'&&c.id!=='302/3'&&c.id!=='803/2'&&c.id!=='915/4'&&c.id!=='6001'&&c.id!=='504/4'&&c.id!=='504/3'&&c.id!=='706/4'&&c.id!=='706/3'&&c.id!=='5002'&&c.id!=='105/2'&&c.id!=='412'&&c.id!=='2016/2'&&c.id!=='805/4'&&c.id!=='805/3'&&c.id!=='220/2'&&c.id!=='1006/8'&&c.id!=='2001/4'&&c.id!=='2001/2'&&c.id!=='609/2'&&c.id!=='819/2'&&c.id!=='815/4'&&c.id!=='304/3'&&c.id!=='1007/4'&&c.id!=='915/3'&&c.id!=='5001'&&c.id!=='431'&&c.id!=='246/4'&&c.id!=='612/4'&&c.id!=='4003/2'&&c.id!=='2002/4'&&c.id!=='4002/2'&&c.id!=='106/6'&&Math.min(w,d)>=5.2){
    const own=rng(6100+index*97+c.idx*13),gap=main||w*d>120?.95:.6,start=visit(index,c.idx),doors=f.openings.filter(e=>e.u===c.idx||e.v===c.idx),mine=obstacles.filter(o=>o[2]>l-.3&&o[0]<r+.3&&o[3]>t-.3&&o[1]<bot+.3)
    const list={h:['barrier','chest','drums','stand2','barrier','parts','bin','crates'],o:['table','stand2','chest','table'],i:['table','stand2','table','chest'],d:['table','stand2','bin'],e:['table','spool','chest','lathe','stand2'],w:['lathe','table','rack','chest','welder','parts','crates'],k:['spool','crates','spool','barrier'],g:['crates','spool','barrier','bin','chest'],t:['crates','rack','pallet','spool','barrier','drums','chest'],u:['crates','rack','table']}[k]||['pumps','tanks','crates','chest','stand2','drums','rack','spool','table','pallet','parts','tanks']
    const want=Math.min(26,Math.floor(w*d/(main?34:17)));let put=0
