@@ -133,7 +133,12 @@ p{font-size:13px;margin:11px 0 0}
 #hud{--diameter:clamp(130px,19.4vh,202px);--inset:clamp(14px,2.1vw,36px)}
 #mini{position:absolute;left:var(--inset);top:clamp(13px,2.7vh,32px);border-radius:50%;filter:drop-shadow(0 3px 8px #0007);width:var(--diameter);height:var(--diameter)}
 #instruments,#destination{position:absolute;left:var(--inset);top:calc(clamp(13px,2.7vh,32px) + var(--diameter) + 9px);padding:6px 10px;border-radius:5px;background:#0b1519db;color:#ffe0a3;font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
-#destination{max-width:min(290px,80vw);overflow:hidden;text-overflow:ellipsis;color:#87ffea}
+#destination{max-width:min(340px,90vw);color:#87ffea;line-height:1.35}
+#destination.directed{padding-left:35px}
+#destination.directed:before{content:"";position:absolute;left:10px;top:50%;width:16px;height:18px;background:currentColor;clip-path:polygon(50% 0,100% 100%,50% 76%,0 100%);transform:translateY(-50%) rotate(var(--bearing))}
+#destination span{display:block;white-space:normal;overflow-wrap:anywhere}
+#destination small:not([hidden]){display:block;color:#ffe0a3;font-size:12px;font-weight:600}
+@media(max-height:420px){#destination{max-width:min(310px,46vw);font-size:11px;padding-block:4px}}
 #instruments:not([hidden])+#destination{margin-top:31px}
 .handheld #instruments:not([hidden])+#destination{margin-top:44px}
 .waypointTools{position:absolute;top:9px;left:9px;display:flex;gap:5px}

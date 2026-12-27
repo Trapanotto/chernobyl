@@ -94,7 +94,8 @@ export function createGuidance(reveal,notify=()=>{}){
        const points=[...route.doors,route.end]
        let tail=0
        for(let i=1;i<points.length;i++)tail+=distance(points[i-1],points[i])
-       previous={plan,floor,room,name,points,tail}
+       const doorIndex=route.doors.length?(home?plan.doors:plan.openings).indexOf(points[0]):-1
+       previous={plan,floor,room,name,points,tail,doorIndex}
      }
      previous.x=p.x
      previous.z=p.z
@@ -106,4 +107,41 @@ export function createGuidance(reveal,notify=()=>{}){
      return previous
    }
  }
+}
+
+// Bearings use the same axes as the radar. Quantise to two degrees so that
+// small camera movements don't cause a style write on every frame.
+export function bearing(p,next){
+ if(!next||distance(p,next)<.15)return null
+ const delta=Math.atan2(next.x-p.x,p.z-next.z)-p.yaw
+ return (Math.round(delta*90/Math.PI)%180+180)%180*2
+}
+
+// Read the approach and departure legs, independent of where the user looks.
+// Skip artificial subdivision points along straight segments of the city path.
+export function turnAhead(p,points){
+ let start=p,metres=0
+ for(let i=0;i<points.length-1;i++){
+   const a=points[i],b=points[i+1]
+   const d=distance(start,a)
+   if(d<.15)continue
+   metres+=d
+   if(metres>40)break
+   const x=a.x-start.x,z=a.z-start.z,u=b.x-a.x,v=b.z-a.z
+   const angle=Math.atan2(x*v-z*u,x*u+z*v)
+   if(Math.abs(angle)>=Math.PI/6){
+     const action=Math.abs(angle)>2.65?'wenden':angle>0?'rechts':'links'
+     return (metres<1.5?'Jetzt':'In '+Math.round(metres)+' m')+' '+action
+   }
+   start=a
+ }
+ return ''
+}
+
+export function doorHint(p,route,open){
+ const i=route.doorIndex
+ if(!(i>=0))return ''
+ const d=distance(p,route.points[0])
+ const label=route.points[0].free?'Durchgang':open[i]>.7?'Offene Tür':'Tür'
+ return label+(d<1?' · unter 1 m':' in '+Math.round(d)+' m')
 }

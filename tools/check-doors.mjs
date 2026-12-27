@@ -89,7 +89,7 @@ try{
  await checkCenter('o')
  await page.waitForSelector('#mini')
  await page.waitForSelector('#destination')
- assert.match(await page.innerText('#destination'),/m · Aufzug$/)
+ assert.match(await page.innerText('#destination span'),/m · Aufzug$/)
  await page.keyboard.press('m')
  assert.equal(await page.getAttribute('#showExit','aria-pressed'),'true')
  await page.tap('#showExit')
@@ -109,7 +109,7 @@ try{
  await page.tap('#showExit')
  await page.keyboard.press('Escape')
  await page.waitForSelector('#destination')
- assert.match(await page.innerText('#destination'),/m · Treppe$/)
+ assert.match(await page.innerText('#destination span'),/m · Treppe$/)
  await page.keyboard.press('u')
  assert.equal(await page.getAttribute('#showExit','aria-pressed'),'true')
  const scroll=await page.evaluate(async()=>{

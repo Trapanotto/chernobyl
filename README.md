@@ -121,6 +121,8 @@ Das Stadtmodell enthält 702 geschlossene Gebäudeumrisse mit insgesamt 1.967 be
 
 ## Orientierung
 
+**Richtung und Abbiegehinweise** · Der türkise Pfeil unter der Minikarte zeigt relativ zu deiner Blickrichtung zum nächsten Wegpunkt. In Gebäuden siehst du zusätzlich die Entfernung zur nächsten Tür oder zum Durchgang. Draußen kündigt die Anzeige deutliche Kurven bis zu 40 Meter im Voraus an. Links und rechts beziehen sich auf den Verlauf des Fußwegs. Bei „Luftlinie“ weist der Pfeil direkt auf das Ziel.
+
 **Von Haus zu Haus** · Du kannst schon im Hotelzimmer mit **U** den Kulturpalast Energetik suchen und dort über **Raum als Ziel** den Lesesaal auswählen. Die Minikarte zeigt zuerst den Weg zur Treppe und im Erdgeschoss zum Ausgang. Sobald du auf die Straße trittst, übernimmt der Stadtplan die Wegführung. Betrittst du unterwegs ein anderes Gebäude, führt dich die Minikarte wieder zum Ausgang. Mit **Ziel löschen** im aktuellen Grundriss beendest du die gesamte Route.
 
 **Von der Straße bis ins Zimmer** · Öffne in Prypjat mit **U** das Gebäudeverzeichnis, wähle ein Haus und tippe auf **Raum als Ziel**. Suche zum Beispiel im Hotel Polissja nach `301`. Draußen zeigt die Minikarte den berechneten Fußweg zum Eingang. Du kannst auch mit **Draußen vor dem Eingang** direkt vor die Tür wechseln. Öffne sie mit **E** oder per Fingertipp und gehe hindurch. Im Gebäude führt die Karte automatisch zur richtigen Etage und dann zum Zimmer. Mit **Ziel löschen** im Stadtplan beendest du die Wegführung draußen.

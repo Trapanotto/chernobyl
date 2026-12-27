@@ -1,5 +1,5 @@
 import {createWalkingRoute} from './walking-route.js'
-import {createGuidance} from './guidance.js'
+import {createGuidance,bearing,turnAhead,doorHint} from './guidance.js'
 import {homes,arrivalView,cityView,blockView,openingArea} from './arrivals.js'
 import {handheld} from './device.js'
 import {createProgress} from './assets.js'
@@ -110,11 +110,25 @@ async function start(){
  }
  const guidance=createGuidance(()=>{mini.hidden=false},note)
  const walking=createWalkingRoute(cityDestinationBlocked)
- let pendingCityLine
+ const goalText=destination.querySelector('span'),instruction=destination.querySelector('small')
+ let lastAngle,pendingCityLine
+ function indicate(label,next,hint){
+   const angle=bearing(player,next)
+   if(angle!==lastAngle){
+     if((lastAngle==null)!==(angle==null))destination.classList.toggle('directed',angle!=null)
+     lastAngle=angle
+     if(angle!=null)destination.style.setProperty('--bearing',angle+'deg')
+   }
+   if(goalText.textContent!==label)goalText.textContent=label
+   if(instruction.textContent!==hint){
+     instruction.textContent=hint
+     instruction.hidden=!hint
+   }
+   if(destination.hidden)destination.hidden=false
+ }
  function showGoal(route,walk){
    if(route){
-     if(destination.textContent!==route.label)destination.textContent=route.label
-     if(destination.hidden)destination.hidden=false
+     indicate(route.label,route.points[0],doorHint(player,route,open))
      return
    }
    const goal=player.city&&player.waypoint
@@ -124,11 +138,12 @@ async function start(){
        player.waypoint=null
        note('Ziel erreicht · '+goal.name)
      }else if(map.hidden&&guide.hidden&&panel.hidden&&!mini.hidden){
-       const atEntry=goal.roomGoal&&distance<8&&nearbyHouse(player)?.key===goal.roomGoal.house
+       const house=goal.roomGoal&&distance<8&&nearbyHouse(player)
+       const atEntry=house&&house.key===goal.roomGoal.house
        const prefix=walk?'≈ '+Math.round(walk.metres)+' m':walking.searching?'Wegsuche …':'Luftlinie '+Math.round(distance)+' m'
        const label=atEntry?'Eingang · '+goal.roomGoal.name:prefix+' · '+goal.name
-       if(destination.textContent!==label)destination.textContent=label
-       if(destination.hidden)destination.hidden=false
+       const next=atEntry?house.entry:walking.searching?null:walk?.points[0]||goal
+       indicate(label,next,walk&&!atEntry?turnAhead(player,walk.points):'')
        return
      }
    }

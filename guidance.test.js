@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {createGuidance,roomWaypoint} from './src/guidance.js'
+import {createGuidance,roomWaypoint,bearing,turnAhead,doorHint} from './src/guidance.js'
 import {levels,visit} from './src/blueprints.js'
 import {houses} from './src/prypjat.js'
 import {study,named} from './src/town-plans.js'
@@ -181,4 +181,40 @@ test('A room in another building guides down to the street before switching to t
    assert.equal(arrival.waypoint,null)
    assert.equal(guide.target.room,room)
  }
+})
+
+test('HUD bearing follows the radar through full rotations and hides at the waypoint',()=>{
+ const p={x:0,z:0,yaw:0}
+ assert.equal(bearing(p,{x:0,z:-4}),0)
+ assert.equal(bearing(p,{x:4,z:0}),90)
+ assert.equal(bearing(p,{x:0,z:4}),180)
+ assert.equal(bearing(p,{x:-4,z:0}),270)
+ p.yaw=Math.PI*8+Math.PI/2
+ assert.equal(bearing(p,{x:4,z:0}),0)
+ assert.equal(bearing(p,{x:0,z:-4}),270)
+ assert.equal(bearing(p,p),null)
+ assert.equal(bearing(p,null),null)
+})
+
+test('Turn announcements measure along the path and ignore heading and straight subdivisions',()=>{
+ const p={x:0,z:0,yaw:Math.PI},a={x:0,z:-5},b={x:0,z:-11}
+ assert.equal(turnAhead(p,[a,b,{x:5,z:-11}]),'In 11 m rechts')
+ assert.equal(turnAhead(p,[a,b,{x:-5,z:-11}]),'In 11 m links')
+ assert.equal(turnAhead(p,[a,p]),'In 5 m wenden')
+ assert.equal(turnAhead(p,[{x:1,z:0},{x:1,z:8}]),'Jetzt rechts')
+ assert.equal(turnAhead(p,[{x:0,z:-41},{x:10,z:-41}]),'')
+ assert.equal(turnAhead(p,[a,b]),'')
+ assert.equal(turnAhead(p,[p]),'')
+})
+
+test('Door distance and state follow the next opening even when standing still',()=>{
+ const p={x:0,z:0},door={x:3,z:4}
+ const path={points:[door],doorIndex:1}
+ assert.equal(doorHint(p,path,[1,0]),'Tür in 5 m')
+ assert.equal(doorHint(p,path,[0,1]),'Offene Tür in 5 m')
+ door.free=true
+ assert.equal(doorHint(p,path,[0,1]),'Durchgang in 5 m')
+ assert.equal(doorHint(door,path,[0,1]),'Durchgang · unter 1 m')
+ path.doorIndex=-1
+ assert.equal(doorHint(p,path,[]),'')
 })
