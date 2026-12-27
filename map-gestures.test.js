@@ -47,3 +47,28 @@ test('Two-finger map zoom preserves the anchor and switches to pan without click
  svg.onpointerdown(tap);svg.onpointerup(tap);svg.onclick(tap)
  assert.equal(visits,1)
 })
+
+test('Map centering preserves close zoom and overview restores the full extent',t=>{
+ const original=globalThis.document
+ t.after(()=>{if(original)globalThis.document=original;else delete globalThis.document})
+ globalThis.document={createElement:()=>({children:[{},{},{},{}]})}
+ let box,tools
+ const svg={
+   querySelectorAll:()=>[],
+   setAttribute(_,value){box=value.split(' ').map(Number)},
+   parentElement:{append(el){tools=el}}
+ }
+ const position={x:-10,z:30,zoom:6}
+ viewing(null,svg,()=>assert.fail('Centering must not trigger travel'),'-300 -120 600 240',position)
+ tools.children[2].onclick()
+ assert.deepEqual(box,[-60,10,100,40])
+ tools.children[0].onclick()
+ const width=box[2]
+ position.x=70
+ tools.children[2].onclick()
+ assert.equal(box[2],width)
+ assert.equal(box[0]+box[2]/2,70)
+ assert.equal(box[1]+box[3]/2,30)
+ tools.children[3].onclick()
+ assert.deepEqual(box,[-300,-120,600,240])
+})

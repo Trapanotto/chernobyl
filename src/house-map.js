@@ -356,7 +356,7 @@ export function showHomes(root,p,travel,open,state,mark){
  viewing(root,root.querySelector('.sheet'),el=>{
    const a=el.closest('[data-room-key]')
    if(a)enter(room(a))
- },initial)
+ },initial,current?p:null)
  const chosen=list.querySelector('.chosen')
  if(chosen&&!old)requestAnimationFrame(()=>{if(chosen.isConnected&&chosen.offsetTop>list.clientHeight)list.scrollTop=chosen.offsetTop-80})
 }

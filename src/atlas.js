@@ -26,7 +26,7 @@ export function navigation(root,active,switchMap){
 function focus(list,item){
  if(item)list.scrollTop=Math.max(0,item.offsetTop-list.offsetTop-list.clientHeight*.44)
 }
-export function viewing(root,svg,go,initial){
+export function viewing(root,svg,go,initial,position=null){
  const initialBox=initial.split(' ').map(Number)
  const pins=svg.querySelectorAll('[data-town]'),contacts=new Map()
  let [x,z,w,d]=initialBox,drag,shifted=false,hidePins=false
@@ -83,11 +83,23 @@ export function viewing(root,svg,go,initial){
    if(contacts.size)startPan(contacts.values().next().value)
  }
  svg.onclick=e=>{if(!shifted)go(e.target,point(e))}
+ function centre(){
+   // Keep closer zoom levels. In the overview, show the surrounding rooms or streets.
+   const factor=Math.min(1,initialBox[2]/w/(position.zoom??2.5))
+   w*=factor;d*=factor
+   x=position.x-w/2;z=position.z-d/2
+   draw()
+ }
  const tools=document.createElement('div')
  tools.className='zoom'
- tools.innerHTML='<button aria-label="Vergrößern">+</button><button aria-label="Verkleinern">−</button><button aria-label="Übersicht">⌂</button>'
+ tools.innerHTML='<button aria-label="Vergrößern">+</button><button aria-label="Verkleinern">−</button>'+
+   (position?'<button aria-label="Standort zentrieren" title="Standort zentrieren">◎</button>':'')+
+   '<button aria-label="Übersicht" title="Übersicht">⌂</button>'
  svg.parentElement.append(tools)
- ;[.63,1.57,100].forEach((s,i)=>tools.children[i].onclick=()=>zoom(s))
+ tools.children[0].onclick=()=>zoom(.63)
+ tools.children[1].onclick=()=>zoom(1.57)
+ if(position)tools.children[2].onclick=centre
+ tools.children[position?3:2].onclick=()=>zoom(100)
 }
 const indexedRooms=levels.flatMap((floor,plan)=>floor.cells.filter(accessible).map(cell=>({plan,cell})))
 export const searchBlock=searchIndex(indexedRooms,({plan,cell})=>{
@@ -109,7 +121,8 @@ export function drawBlock(root,p,era,travel,select,index,ride=false){
  const offset=bridge?30:-30
  const axes=Array.from({length:bridge?7:10},(_,i)=>`<text x="${offset+i*6+6}" y="-38">${bridge?41-i:51-i}</text>`).join('')
  const initial=x+' -42 '+(bridge?48:74)+' 89'
- const marker=current?pin(p.x,p.z,p.yaw):hall&&!p.site&&p.plan==null&&p.y>=-.2&&p.z<22&&p.z>=-29?pin(1-p.z,p.x,p.yaw+Math.PI*.5):''
+ const position=current?p:hall&&!p.site&&p.house==null&&p.plan==null&&p.y>=-.2&&p.z<22&&p.z>=-29?{x:1-p.z,z:p.x,yaw:p.yaw+Math.PI*.5}:null
+ const marker=position?pin(position.x,position.z,position.yaw):''
  root.innerHTML=header((ride?'AUFZUG':'GRUNDRISSE')+' &nbsp; / &nbsp; '+(bridge?'ZWISCHENBAU 3 / 4':'BLOCK 4')+' &nbsp; / &nbsp; '+levelText(floor.h))+
  `<div class="floorAtlas">
  <div class="deckList"><b>${levels.length} EBENEN</b><div class="scrollList">${levels.map((f,i)=>`<button data-deck="${i}" class="${i===index?'chosen':''} ${p.plan===i?'here':''}"><strong>${levelText(f.h)}</strong><span>${f.label}</span></button>`).reverse().join('')}</div></div>
@@ -167,7 +180,7 @@ export function drawBlock(root,p,era,travel,select,index,ride=false){
   }
  })
  requestAnimationFrame(()=>{focus(root.querySelector('.deckList .scrollList'),root.querySelector('.chosen'));focus(list,list.querySelector('.here'))})
- viewing(root,root.querySelector('svg'),(el)=>{const h=el.closest('[data-cell]');if(h)enter(+h.dataset.cell)},initial)
+ viewing(root,root.querySelector('svg'),(el)=>{const h=el.closest('[data-cell]');if(h)enter(+h.dataset.cell)},initial,position)
 }
 const lines=(list,cls)=>'<path class="'+cls+'" d="'+list.map(p=>'M'+p.join(' ')+'Z').join('')+'"/>'
 const format=p=>p.map(Math.round).join(' ')
@@ -270,5 +283,5 @@ export function drawCity(root,p,era,travel,inspect,mark){
    if(cityBlocked(null,x,z,era)){root.querySelector('#cityHint').textContent='Bitte eine freie Fläche oder eine Straße wählen.';return}
    if(marking)return mark({x,z,name:'Markierung'})
    travel({x,z,y:0,yaw:0,pitch:.043,site:true,city:true},'Prypjat')
- },initial)
+ },initial,p.city?{x:p.x,z:p.z,zoom:6}:null)
 }
