@@ -17,6 +17,11 @@ export const chapters=[
   slug:'pumpensaal',era:0,day:true
  },
  {
+  id:'barboter-1986',group:'Kraftwerk Block 4',title:'Barboter-Becken unter Block 4 (012/6)',eraLabel:'26. April 1986 · Nacht',
+  summary:'Zweistöckige Druckabbau-Becken mit Fallrohren, Steg, Notablassventilen und Handlampe.',
+  slug:'barboter-1986',era:1,day:false
+ },
+ {
   id:'leitwarte-1986',group:'Kraftwerk Block 4',title:'Leitwarte 4 · Unfallnacht',eraLabel:'26. April 1986 · Nacht',
   summary:'Instrumentenwand mit offener АЗ-5-Klappe, abgerollten Schreiberstreifen und Warnleuchten.',
   slug:'leitwarte-1986',era:1,day:false
@@ -120,6 +125,11 @@ export const chapters=[
   id:'korridor-2019',group:'33 Jahre später',title:'Goldener Korridor · Trennwand & Denkmal',eraLabel:'2019',
   summary:'Beton- und Bleiportal zwischen Block 3 und 4 sowie das Walerij-Chodemtschuk-Denkmal.',
   slug:'korridor-2019',era:2,day:true
+ },
+ {
+  id:'korium-2019',group:'33 Jahre später',title:'Rohrgalerie +6,00 m · Korium („Elefantenfuß“)',eraLabel:'2019',
+  summary:'Erstarrte Koriummasse in Raum 210/7 mit Warnstativ und Arbeitsleuchte (schematische Verortung).',
+  slug:'korium-2019',era:2,day:true
  },
  {
   id:'schule1-2019',group:'33 Jahre später',title:'Mittelschule Nr. 1 · Teileinsturz',eraLabel:'2019',

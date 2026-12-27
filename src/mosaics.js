@@ -135,7 +135,7 @@ export function mosaicsRoom(spec,c,k){
   if(!late)B(.65,1.09,4.8,.36,.24,.3,dark)
   addObs(obstacles,.4,4.8,1.95,.88)
   b.shape('sheet',c.r-.14,2.0,-4.2,1.1,.85,.001,poster('books'),rot(-H))
-  b.shape('sheet',c.r-.14,2.0,4.2,1.4,.95,.001,poster('map'),rot(-H))
+  b.shape('sheet',c.l+.14,2.0,.8,1.4,.95,.001,poster('map'),rot(H))
   b.shape('sheet',c.l+.14,2.0,3.2,1.3,.9,.001,poster('alphabet'),rot(H))
   if(late){
    for(let i=0;i<26;i++){
@@ -166,11 +166,36 @@ export function mosaicsRoom(spec,c,k){
    })
    addObs(obstacles,ux,vz,.82,3.18)
   }
-  // Glazed pastry & бублики counter along south side.
+  // Glazed pastry & бублики display vitrine along south side.
   const cx=-3.2,cz=4.6
   B(cx,.44,cz,4.4,.88,.82,late?rust:teal)
   B(cx,.9,cz,4.5,.05,.9,cream)
-  B(cx,1.16,cz+.18,4.3,.46,.38,late?s(0x3a4042,3,.6,.1,.4):glass)
+  // Thin transparent vitrine panes framed by slim steel bars.
+  const vtFrame=steel(late)
+  const vtPane=late?s(0x3a4042,3,.45,.15,.4):glass
+  B(cx,1.15,cz+.36,4.28,.44,.02,vtPane)
+  B(cx,1.38,cz+.18,4.3,.02,.38,vtPane)
+  for(const sx of [-2.14,2.14]){
+   B(cx+sx,1.15,cz+.18,.02,.44,.38,vtPane)
+   B(cx+sx,1.15,cz+.36,.03,.46,.03,vtFrame)
+   B(cx+sx,1.15,cz,.03,.46,.03,vtFrame)
+  }
+  B(cx,1.38,cz+.36,4.32,.03,.03,vtFrame)
+  B(cx,1.38,cz,4.32,.03,.03,vtFrame)
+  // Internal metal pastry shelves stocked with бублики & пиріжки.
+  for(const sy of [.98,1.16]){
+   B(cx,sy,cz+.18,4.16,.02,.32,vtFrame)
+   if(!late){
+    for(let i=-5;i<=5;i++){
+     const px=cx+i*.34
+     if((i+Math.round(sy*10))%2===0){
+      b.shape('ring',px,sy+.03,cz+.18,.13,.035,.13,crust)
+     }else{
+      b.shape('pillow',px,sy+.04,cz+.18,.14,.06,.09,crustDark)
+     }
+    }
+   }
+  }
   if(!late){
    B(cx-1.3,1.02,cz-.15,.3,.22,.24,brass)
    B(cx+1.3,1.08,cz-.15,.38,.28,.32,dark)
@@ -194,12 +219,12 @@ export function mosaicsRoom(spec,c,k){
    C(px,.58,pz,1.0,.32,late?s(0x635547,4,.75,.05,.4):cream,undefined,'tube')
    if(!late){
     if(hasRocket){
-     // Miniature red/white Soviet toy rocket.
-     C(px,1.25,pz,.2,.85,cream)
-     b.shape('globe',px,1.76,pz,.36,.52,.36,red)
+     // Miniature red/white Soviet toy rocket lifted cleanly above cream podium.
+     C(px,1.31,pz,.2,.85,cream)
+     b.shape('globe',px,1.82,pz,.36,.52,.36,red)
      for(let i=0;i<3;i++){
       const a=i*TAU/3
-      B(px+.22*sin(a),.92,pz+.22*cos(a),.04,.34,.18,red,rot(a))
+      B(px+.24*sin(a),.99,pz+.24*cos(a),.04,.34,.18,red,rot(a))
      }
     }else{
      // Plush bear & colorful building blocks.
@@ -209,8 +234,8 @@ export function mosaicsRoom(spec,c,k){
       B(px+bx,.82,pz+bz,.18,.18,.18,col)
      }
     }
-    // Small child tricycle beside podium rim.
-    b.group(px+1.15,0,pz+.8,rot(.7),()=>{
+    // Small child tricycle parked cleanly outside the 1.6 m podium rim.
+    b.group(px+1.58,0,pz+1.38,rot(.7),()=>{
      b.shape('ring',0,.2,.24,.36,.04,.36,dark,rot(0,0,H))
      for(const sx of [-.2,.2])b.shape('ring',sx,.16,-.22,.28,.04,.28,dark,rot(0,0,H))
      L([0,.2,.24],[0,.42,-.2],.03,red)

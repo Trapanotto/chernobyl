@@ -64,6 +64,22 @@ function landmarkDetails(b,c,f){
   svg=`<circle cx="${-w*.36}" cy="-.6" r=".55" fill="#77b5d4"/><circle cx="${w*.36}" cy="0" r=".42" fill="#f0ead6"/>`
  }else if(b.id===84141921&&c.i===16){
   svg=`<rect x="${w*.38}" y="-2.4" width=".75" height="4.8" fill="#4f8c91"/><rect x="${-w*.32}" y="-2.6" width="1.6" height=".8" fill="#d9ac72"/><rect x="${-w*.32}" y="1.8" width="1.6" height=".8" fill="#d9ac72"/>`
+ }else if(b.id===231386602&&c.i===0){
+  svg=`<rect x="1.2" y="-4.8" width="1.4" height="2.4" fill="#d9ac72"/><rect x="1.2" y="2.0" width="1.4" height="2.4" fill="#d9ac72"/>`
+ }else if(b.id===231386601&&c.i===0){
+  svg=`<rect x="-3.4" y="2.4" width="4.4" height=".8" fill="#77b5d4"/><rect x="-5.1" y="-4.4" width=".8" height="8.8" fill="#d9ac72"/>`
+ }else if(b.id===84141649&&c.i===0){
+  svg=`<circle cx="-6.3" cy="-7.5" r="1.5" fill="#77b5d4"/><circle cx="6.3" cy="-7.5" r="1.5" fill="#d9ac72"/>`
+ }else if(b.id===84141779&&c.i===11){
+  svg=`<rect x="-2.4" y="-1.5" width=".7" height="2.6" fill="#90c9c7"/><rect x="1.7" y="-1.5" width=".7" height="2.6" fill="#d9ac72"/>`
+ }else if(b.id===84141762&&c.i===11){
+  svg=`<line x1="-2.7" y1="2.4" x2="-.9" y2="2.4" stroke="#77b5d4" stroke-width=".35"/><rect x="-2.3" y="-3.2" width="1.1" height="2.0" fill="#d9e3e0"/><rect x="1.2" y="-3.2" width="1.1" height="2.0" fill="#d9e3e0"/>`
+ }else if(b.id===84141762&&c.i===13){
+  svg=`<circle cx="-1.9" cy="-1.7" r=".6" fill="#90c9c7"/><circle cx="-1.9" cy="1.7" r=".6" fill="#90c9c7"/>`
+ }else if(b.id===84141224&&c.i===25){
+  svg=`<rect x="-1.9" y="-1.8" width=".7" height=".7" fill="#f0ead6"/><rect x="-1.9" y="-.6" width=".7" height=".7" fill="#f0ead6"/><rect x="-.9" y="-2.1" width=".7" height=".7" fill="#f0ead6"/>`
+ }else if(b.id===84141224&&c.i===27){
+  svg=`<rect x="-1.9" y="-1.3" width=".9" height="1.9" fill="#77b5d4"/><rect x="1.0" y="-1.3" width=".9" height="1.9" fill="#cf9077"/>`
  }
  return svg?`<g pointer-events="none" opacity=".55" transform="translate(${c.x} ${c.z})">${svg}</g>`:''
 }

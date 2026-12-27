@@ -52,7 +52,7 @@ for(const b of houses){
  b.title=labels[b.id]||title+' · '+String(b.key+1).padStart(3,'0')
  b.address=book.get(b.id)||''
 }
-export const featured=[84141808,9198635,357266685,84141647,84141486,209878496,776890387,3864267,84141949,84141435,11578989,84141651,783440881,531017927,84141772,84141514,84141252,84141824,4122139,279251230,84141584,84141636,84141641,84141661,84141285,84141463,279285777,291269234,84141921,84141360,84141709,231386602,231386601,84141649]
+export const featured=[84141808,9198635,357266685,84141647,84141486,209878496,776890387,3864267,84141949,84141435,11578989,84141651,783440881,531017927,84141772,84141514,84141252,84141824,4122139,279251230,84141584,84141636,84141641,84141661,84141285,84141463,279285777,291269234,84141921,84141360,84141709,231386602,231386601,84141649,84141779,84141762,84141224]
 export const named=id=>houses.find(b=>b.id===id)
 export const roomNames={tickets:'Kasse',court:'Sporthalle',stand:'Sporttribüne',dance:'Tanzsaal',plunge:'Kleinschwimmbecken',boxing:'Boxraum',props:'Requisite',studio:'Atelier',projection:'Vorführraum',rehearsal:'Probensaal',terrace:'Dachterrasse',study:'Schreibplatz',linen:'Wäschekammer',host:'Etagenzimmer',aisle:'Flur',stair:'Treppenhaus',foyer:'Foyer',flat:'Wohnzimmer',bed:'Schlafzimmer',bath:'Bad',kitchen:'Küche',hall:'Diele',
  class:'Klassenraum',nursery:'Gruppenraum',gym:'Turnhalle',ward:'Krankenzimmer',clinic:'Sprechzimmer',office:'Büro',cafe:'Speisesaal',hotel:'Gästezimmer',
@@ -382,7 +382,7 @@ export const storey=(b,f)=>b.id===357266685&&f===7?'Dach':levelName(f)
 export const floorTitle=(b,f)=>b.title+' · '+storey(b,f)
 export function where(p){
  const plan=study(blocks[p.house],p.floor),room=roomAt(plan,p)
- const label=room&&plan.b.id===84141252&&p.floor===2&&room.k==='rehearsal'?'Krisenstab':room?roomNames[roomType(plan,room,p.floor)]+(room.guest?' '+(p.floor*100+room.guest):room.ward?' '+(p.floor*100+room.ward):''):''
+ const label=room&&plan.b.id===84141252&&p.floor===2&&room.k==='rehearsal'?'Krisenstab':room&&plan.b.id===84141224&&p.floor===0&&room.i===25?'Gemeinschaftsküche':room&&plan.b.id===84141224&&p.floor===0&&room.i===29?'Roter Winkel':room?roomNames[roomType(plan,room,p.floor)]+(room.guest?' '+(p.floor*100+room.guest):room.ward?' '+(p.floor*100+room.ward):''):''
  return floorTitle(plan.b,p.floor)+(label?' · '+label:'')
 }
 export function visitHome(b,f=0,c=null){

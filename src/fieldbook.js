@@ -10,6 +10,7 @@ import {busStation,postOffice,departmentStore,gastronom,pharmacy,olympia} from '
 import {jupiter,council,avanhard} from './civic.js'
 import {yaniv} from './yaniv.js'
 import {school1,college,raduga,constructionBlock} from './districts.js'
+import {ses,infection,dorm} from './health-dorm.js'
 import {grade,pool} from './azure.js'
 import {dimensions} from './survey.js'
 
@@ -71,9 +72,9 @@ const files=[
  },
  {
   title:'Block 4 · Reaktorhalle & Ruine',tab:'Block 4',
-  places:[['galerie','Reaktorhalle'],['unfallnacht','Ruine 26. April'],['roter-wald','Roter Wald'],['schutzhuelle','Schutzhülle 2019'],['kuehlturm-2019','Kühlturm 2019'],['pumpensaal','Pumpensaal +12,5 m'],['block-4','Grundrisse (O)']],
-  known:'NRC NUREG-1250 nennt rund 24 × 80 × 35 m lichte Größe der Reaktorhalle und ca. 160 × 72 m für den Doppelblock. IAEA INSAG-7 (Abb. 6) belegt Hallenboden +35,50 m, Dach +71,50 m, Maschinenebene +12,00 m und Schornstein +150 m. Westlich des Werks erstreckte sich der vom Fallout verfärbte Rote Wald (Рудий ліс). Die Neue Schutzhülle (2019) misst 257 m Spannweite, 162 m Länge und 108 m Höhe.',
-  model:'Lage von Besuchergalerie, Treppe, Einbauten, gekippter Reaktorplatte und Dachbruch folgen Vergleichsfotos als Annäherung. Im Stand April 1986 färbt die westliche Fallout-Fahne Kiefern und Birken rostrot. Die Baukräne an Block 5/6 sowie der 72-m-Kran БК-1000, Ringleitung, Wandbild und Bewuchs im Kühlturm 1 sind Modellergänzungen.',
+  places:[['galerie','Reaktorhalle'],['unfallnacht','Ruine 26. April'],['roter-wald','Roter Wald'],['schutzhuelle','Schutzhülle 2019'],['kuehlturm-2019','Kühlturm 2019'],['pumpensaal','Pumpensaal +12,5 m'],['barboter-1986','Barboter 012/6'],['unterreaktor','Unterreaktor 305/2'],['korium-2019','Korium 210/7'],['block-4','Grundrisse (O)']],
+  known:'NRC NUREG-1250 nennt rund 24 × 80 × 35 m lichte Größe der Reaktorhalle und ca. 160 × 72 m für den Doppelblock. IAEA INSAG-7 (Abb. 6) belegt Hallenboden +35,50 m, Dach +71,50 m, Maschinenebene +12,00 m und Schornstein +150 m. Unter dem Reaktor liegen die zweistöckigen Barboter-Becken (0,00 m und +3,00 m, Räume 012/5–8 und 012/13–16), der Unterreaktorraum 305/2 (+9,00 m) sowie Rohrgalerien auf +6,00 m (210/7). Westlich des Werks erstreckte sich der Rote Wald (Рудий ліс). Die Neue Schutzhülle (2019) misst 257 m Spannweite, 162 m Länge und 108 m Höhe.',
+  model:'Lage von Besuchergalerie, Treppe, Einbauten, gekippter Reaktorplatte und Dachbruch folgen Vergleichsfotos als Annäherung. In den Barboter-Becken (012/5–8, 012/13–16) stehen Steg, Fallrohre und Notablassventile (1986 mit Handlampe); 305/2 zeigt das Stützkreuz („ОР“) bzw. abgerissene НВК-Stutzen. Der „Elefantenfuß“ in 210/7 (+6,00 m) ist eine schematische historische Verortung. Die Baukräne an Block 5/6, der 72-m-Kran БК-1000 am Kühlturm 1 sowie Dachaufbauten auf Dieselhallen, Gaswerk, Gasspeicher und Wasseraufbereitung sind Modellergänzungen.',
   links:[['NRC NUREG-1250','https://www.govinfo.gov/content/pkg/GOVPUB-Y3_N88-PURL-gpo80236/pdf/GOVPUB-Y3_N88-PURL-gpo80236.pdf#page=28'],['IAEA INSAG-7','https://www.ilankelman.org/miscellany/chernobyl.pdf#page=95'],['CHNPP · Schutzhülle','https://chnpp.gov.ua/en/activity/shelter-object-transformation/project-nsc-construction'],['EBRD Übergabe 2019','https://www.ebrd.com/home/news-and-events/news/2021/chernobyl-the-next-phase.html'],['Luftbilder 1986','https://rarehistoricalphotos.com/chernobyl-disaster-pictures-1986/']]
  },
  {
@@ -124,6 +125,13 @@ const files=[
   known:'Mittelschule Nr. 1 (OSM 291269234, bekannt durch Teileinsturz und Zivilschutzraum), Berufsfachschule СПТУ-25 (OSM 84141921), Kaufhalle „Raduga“ (OSM 84141360) und die unvollendeten Rohbauten im 6. Mikrodistrikt (OSM 84141709) folgen heutigen OpenStreetMap-Umrissen.',
   model:'Die drei 38 m hohen Turmdrehkräne КБ-403, Fassadenplattenstapel, Gasmasken-Verteilung im Zivilschutzraum, das RBMK-Schulungspult (КВП і А) sowie Kronleuchter und „Україна“-Klaviere in der Kaufhalle „Raduga“ sind rekonstruierte Modellergänzungen.',
   links:[['Mittelschule Nr. 1 (OSM)','https://www.openstreetmap.org/way/291269234'],['СПТУ-25 (OSM)','https://www.openstreetmap.org/way/84141921'],['Kaufhalle Raduga (OSM)','https://www.openstreetmap.org/way/84141360'],['Neubau 6. Mikrodistrikt (OSM)','https://www.openstreetmap.org/way/84141709']]
+ },
+ {
+  title:'Gesundheitsamt (СЕС), Infektionsabteilung, Wohnheim & Lenina-Läden',tab:'Gesundheit & Wohnheime',
+  places:[['gesundheitsamt','СЕС-Labor'],['infektion','Infektionsabteilung'],['wohnheimkueche','Gemeinschaftsküche'],['wohnheim','Arbeiterzimmer'],['buchhandlung','Buchhandlung'],['baeckerei','Bäckerei Kolosok'],['kinderwelthalle','Kinderwelt']],
+  known:'Sanitär-epidemiologische Station СЕС (OSM 84141779, vul. Entuziastiv 13), Infektionsabteilung (OSM 84141762, vul. Entuziastiv 19) und Arbeiterwohnheim (OSM 84141224, vul. Serzhanta Lazareva 8) folgen heutigen OpenStreetMap-Umrissen.',
+  model:'Aerosol-Messmast auf dem СЕС-Dach, Blei-Abschirmungen („Свинцевий будиночок“), Isolationsbox mit UV-Röhre, ВК-75-Autoklaven, Gemeinschaftsküche mit ПГ-4-Gasherden, „Roter Winkel“ mit Schachtisch sowie das Arbeiterzimmer mit Wandteppich und Gitarre sind Modellrekonstruktionen.',
+  links:[['СЕС (OSM)','https://www.openstreetmap.org/way/84141779'],['Infektionsabteilung (OSM)','https://www.openstreetmap.org/way/84141762'],['Arbeiterwohnheim (OSM)','https://www.openstreetmap.org/way/84141224'],['Prospekt Lenina · Druschba (OSM)','https://www.openstreetmap.org/way/231386602']]
  }
 ]
 export {files}
@@ -305,6 +313,7 @@ export function recordAt(player,plan){
  if(plan.b.id===jupiter.id||plan.b.id===council.id||plan.b.id===avanhard.id)return 13
  if([yaniv.id,84141641,84141661,84141285,84141463].includes(plan.b.id))return 14
  if([school1.id,college.id,raduga.id,constructionBlock.id].includes(plan.b.id))return 15
+ if([ses.id,infection.id,dorm.id].includes(plan.b.id))return 16
  return 0
 }
 function cafeDrawing(){
@@ -461,8 +470,26 @@ function districtsDrawing(){
   </g>
  </svg>`
 }
+function healthDormDrawing(){
+ return `<svg viewBox="0 0 760 198" role="img" aria-label="Schema von СЕС, Infektionsabteilung und Arbeiterwohnheim Lasarewa 8">
+  <defs><pattern id="hdGrid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#8bcccc" opacity=".2"/></pattern></defs>
+  <rect width="760" height="198" fill="url(#hdGrid)"/>
+  <g stroke="#90c9c7" stroke-width="1.6" fill="#2b4549">
+   <rect x="44" y="64" width="184" height="64"/>
+   <rect x="274" y="48" width="196" height="92"/>
+   <rect x="514" y="66" width="206" height="62"/>
+  </g>
+  <circle cx="136" cy="52" r="5" fill="#ffd094"/>
+  <g fill="#ddeee8" font-size="11.5" text-anchor="middle">
+   <text x="136" y="92">СЕС · Gesundheitsamt</text><text x="136" y="109" font-size="9.5" fill="#92d8cd">3 Etagen · Messmast</text>
+   <text x="372" y="88">Infektionsabteilung</text><text x="372" y="106" font-size="9.5" fill="#ffd094">6 Etagen · Box · Autoklav</text>
+   <text x="617" y="93">Arbeiterwohnheim</text><text x="617" y="110" font-size="9.5" fill="#92d8cd">5 Etagen · Küche · Zimmer</text>
+   <text x="735" y="188" text-anchor="end" fill="#efc987" font-size="10.5" letter-spacing="2">MODELL</text>
+  </g>
+ </svg>`
+}
 export function drawingFor(index){
- return index===0?section():index===3?palaceDrawing():index===4?cafeDrawing():index===5?elevation():index===6?parkDrawing():index===7?hospitalDrawing():index===8?reactorDrawing():index===9?controlDrawing():index===10?cinemaDrawing():index===11?fireSchoolDrawing():index===12?commerceDrawing():index===13?civicDrawing():index===14?yanivDrawing():index===15?districtsDrawing():''
+ return index===0?section():index===3?palaceDrawing():index===4?cafeDrawing():index===5?elevation():index===6?parkDrawing():index===7?hospitalDrawing():index===8?reactorDrawing():index===9?controlDrawing():index===10?cinemaDrawing():index===11?fireSchoolDrawing():index===12?commerceDrawing():index===13?civicDrawing():index===14?yanivDrawing():index===15?districtsDrawing():index===16?healthDormDrawing():''
 }
 export function fieldbook(root,go){
  const show=(index=0)=>{

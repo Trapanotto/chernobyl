@@ -275,18 +275,143 @@ export function buildBlock(index,era){
    }
   }
   if(k==='h'){
-    for(let j=-5;j<=5;j++)for(let i=-5;i<=5;i++){
-     if(Math.hypot(i,j)>5.21)continue
-     C(x+i*1.63,Y-.46,z+j*1.63,.31,.977,metal)
-     C(x+i*1.63,Y-.93,z+j*1.63,.388,.132,black)
+   const sub=c.id==='305/2'
+   for(let j=-5;j<=5;j++)for(let i=-5;i<=5;i++){
+    if(Math.hypot(i,j)>5.21)continue
+    if(sub&&era>0&&(i*7+j*13)%5===0){
+     // Sheared/bent lower water-communication (НВК) pipe stubs in 1986/2019.
+     const sx=x+i*1.63,sz=z+j*1.63,tilt=.25+.18*((i+j+20)%4)
+     L([sx,Y,sz],[sx+sin(i+j)*.45,Y-1.05-tilt*.4,sz+cos(i-j)*.45],.24,era===2?s(0x5b4a3e,4,.8,.22,.4):metal)
+     continue
     }
-    for(let j of [-1,1])B(x+j*7,.036,z,.18,.066,19,ochre)
+    C(x+i*1.63,Y-.46,z+j*1.63,.31,.977,metal)
+    C(x+i*1.63,Y-.93,z+j*1.63,.388,.132,black)
+   }
+   for(let j of [-1,1])B(x+j*7,.036,z,.18,.066,19,ochre)
+   if(sub){
+    // Sub-reactor biological shield support cross (Схема „ОР“) at east side, clear of center & west door.
+    obstacles.push([3.0,-2.1,7.4,2.1])
+    const corium=s(0x2c2825,12,.28,.24,.42),slag=s(0x3b3530,12,.38,.18,.45)
+    b.group(5.2,0,0,rot(),()=>{
+     B(0,.22,0,4.2,.44,4.0,base)
+     if(era===0){
+      B(0,1.6,0,3.2,2.4,.55,steel)
+      B(0,1.6,0,.55,2.4,3.2,steel)
+      B(0,2.85,0,3.6,.32,3.6,black)
+      for(const sgn of [-1,1]){
+       L([sgn*1.6,2.8,0],[sgn*2.2,Y-.2,0],.12,metal)
+       L([0,2.8,sgn*1.6],[0,Y-.2,sgn*2.2],.12,metal)
+       B(0,1.02,sgn*1.92,4.1,.06,.06,ochre)
+       B(0,.54,sgn*1.92,4.1,.045,.045,ochre)
+       B(sgn*1.98,1.02,0,.06,.06,3.9,ochre)
+       B(sgn*1.98,.54,0,.045,.045,3.9,ochre)
+       // Vertical stanchion posts grounding the safety rail on the concrete floor.
+       for(const px of [-1.98,0,1.98])B(px,.52,sgn*1.92,.06,1.04,.06,ochre)
+       B(sgn*1.98,.52,0,.06,1.04,.06,ochre)
+      }
+     }else{
+      // Crushed, tilted cruciform support girders + solidified corium flow.
+      B(-.2,1.55,.15,3.1,2.2,.48,board,rot(.12,-.18,.22))
+      B(.15,1.45,-.1,.48,2.1,3.0,board,rot(-.18,.24,-.15))
+      B(-.9,.58,.8,1.15,.58,.9,base,rot(.2,.14,.08))
+      B(.9,.46,-.9,.95,.42,.85,base,rot(-.15,-.1,.12))
+      M('spill0',-.6,.03,.1,2.2,1,2.4,corium,rot(.3))
+      M('globe',-.2,.62,.0,1.9,1.05,1.7,corium)
+      M('pillow',-.85,.35,.35,1.3,.6,1.1,slag,rot(.2,.25))
+      M('globe',.35,1.15,-.15,1.35,.85,1.2,slag)
+      M('pillow',.1,2.25,-.1,1.45,1.1,1.3,corium,rot(-.1,.18))
+      if(era===1){
+       M('globe',.05,2.45,.0,.6,.28,.55,lit(0xff5a1f,3.5))
+       lamps.push([3.6,1.9,0])
+      }else{
+       L([-1.6,Y,-1.4],[-1.6,1.85,-1.4],.008,black)
+       M('globe',-1.6,1.76,-1.4,.12,.14,.12,lit(0xfff0c8,9))
+       lamps.push([3.6,1.76,-1.4])
+      }
+     }
+    })
+   }
+  }
+  if(c.id==='210/7'){
+   // Schematic corium / „Elephant's Foot“ (Слонова нога) localization in north bay of 210/7 (+6.00 m).
+   obstacles.push([-4.45,-17.8,-1.55,-14.8])
+   const corium=s(0x2c2825,12,.28,.24,.42),slag=s(0x3b3530,12,.38,.18,.45)
+   b.group(-3.0,0,-16.3,rot(),()=>{
+    if(era===0){
+     B(0,1.15,0,2.4,2.3,2.2,steel)
+     C(0,2.48,0,.36,.65,metal)
+     B(0,1.4,1.14,1.6,.42,.12,ochre)
+     valve(0,1.05,1.4,.19)
+    }else{
+     // Ruptured overhead steam-discharge conduit.
+     C(0,Y-.22,0,.34,.55,board,rot(.12,.08))
+     M('spill1',0,.02,.2,2.45,1,2.3,corium,rot(.4))
+     M('spill2',.2,.03,-.1,1.9,1,1.8,slag,rot(1.1))
+     // Wrinkled, folded corium lobes forming the conical mass.
+     M('globe',0,.34,0,2.15,.72,1.85,corium)
+     M('pillow',-.48,.48,.32,1.15,.52,.98,slag,rot(.2,.15))
+     M('pillow',.46,.42,.24,1.1,.48,.92,corium,rot(-.3,.12))
+     M('globe',.05,.72,-.12,1.48,.68,1.28,slag)
+     M('pillow',-.25,.92,.14,.92,.44,.82,corium,rot(.5,-.1))
+     M('globe',0,1.12,-.08,1.02,.52,.9,corium)
+     if(era===1){
+      M('globe',0,.95,.28,.45,.16,.24,lit(0xff5218,2.4))
+      lamps.push([-3.0,1.4,-14.8])
+     }else{
+      // 2019 radiation warning tripod & temporary work lamp illuminating the folds.
+      for(let i=0;i<3;i++){const a=i*2.09;L([0,.95,1.35],[.32*sin(a),0,1.35+.32*cos(a)],.02,ochre)}
+      B(0,1.08,1.35,.48,.48,.04,ochre)
+      S(0,1.08,1.38,.36,.36,2)
+      L([.8,Y,1.9],[.8,1.72,1.9],.008,black)
+      M('globe',.8,1.65,1.9,.11,.14,.11,lit(0xfff0c8,10))
+      lamps.push([-2.2,1.65,-14.4])
+     }
+    }
+   })
   }
   if(k==='b'){
-   for(let j=0;j<2;j++){
-    const side=j?1:-1
-    B(x+side*1.58,.018,z,1.64,.03,d-.64,glass)
-    for(let m=t+1;m<bot;m+=2.4)B(x+side*1.58,.063,m,1.64,.076,.099,metal)
+   // Two-tier Bubbler Suppression Pools (Барботер-басейн) — 012/5..8 (0 m) & 012/13..16 (+3 m).
+   const railMat=era===2?board:ochre
+   const pipeMat=era===2?s(0x6d5747,4,.75,.28,.42):steel
+   const waterMat=s(0x182b2e,15,.16,.55,.38)
+   for(const side of [-1,1]){
+    const bx=x+side*1.82
+    // Identical obstacles across all eras; central 1.72 m walkway & south apron (z>32.8) remain open.
+    obstacles.push([bx-.96,t+1.0,bx+.96,bot-3.2])
+    // Raised concrete pool kerb along central catwalk.
+    B(x+side*.80,.18,-1.0,.14,.36,67.2,base)
+    // Tubular safety handrail bordering the pool kerb.
+    B(x+side*.80,.96,-1.0,.045,.045,66.0,railMat)
+    B(x+side*.80,.58,-1.0,.04,.04,66.0,railMat)
+    for(let m=-34;m<=32;m+=4)B(x+side*.80,.66,m,.045,.66,.045,railMat)
+    // Overhead steam-distribution header pipe & vertical downcomer spargers.
+    L([bx,2.26,-33.8],[bx,2.26,33.8],.21,pipeMat)
+    for(let m=-32;m<=28.8;m+=3.2){
+     C(bx,1.22,m,.085,2.05,pipeMat)
+     C(bx,2.1,m,.125,.07,black)
+     C(bx,.34,m,.115,.08,black)
+    }
+    // Pool water / drained basin state by era.
+    if(era<2){
+     B(bx,era===1?.31:.24,-1.0,1.9,.03,67.2,era===1?waterMat:glass)
+     if(era===0)for(let m=t+2.2;m<bot-3.6;m+=2.4)B(bx,.06,m,1.88,.08,.09,metal)
+    }else{
+     for(let m=-30;m<=24;m+=9)M('spill1',bx,.015,m,1.5,1,2.2,waterMat,rot(m*.3))
+    }
+    // South emergency drain header & manual gate valve inside entrance (z=32.7).
+    L([x+side*.86,.95,32.7],[x+side*2.65,.95,32.7],.11,pipeMat)
+    C(x+side*1.18,.48,32.7,.1,1.0,pipeMat)
+    valve(x+side*1.18,.98,32.85,.23)
+    B(x+side*1.48,1.12,32.72,.16,.16,.06,black)
+    if(era>=1)B(x+side*1.18,.68,32.84,.16,.08,.02,white)
+   }
+   // Central catwalk steel grating strip.
+   for(let m=-34;m<=32;m+=2.4)B(x,.012,m,1.44,.024,.06,black)
+   if(era===1){
+    // Emergency portable accumulator hand-torch beside south drain header (1986 drain mission).
+    B(x+.45,.12,32.2,.18,.2,.26,ochre)
+    M('globe',x+.45,.28,32.06,.11,.11,.12,lit(0xffe09a,12))
+    lamps.push([x+.45,.58,32.2])
    }
   }
   if(!primary&&!drums&&!main&&!'lsb'.includes(k)&&Math.min(w,d)>=10.5&&Y>=3)pillars(c,Y,k)

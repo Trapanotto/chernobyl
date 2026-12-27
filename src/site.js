@@ -391,6 +391,58 @@ export function buildSite(era){
  }
  // Administration, support buildings, pump houses, tanks and galleries.
  for(const a of annexes)if(a.id!==20)shell(a.x,a.z,a.w,a.d,a.h,a.id===16?2:0)
+ // Technical roof & process superstructures on key GRS-121 NPP annexes (zero new ground obstacles).
+ const annexSteel=late?rust:steel,annexAl=late?s(0x8e897f,4,.62,.35,.3):s(0xc4c8c9,2,.32,.66,.35)
+ for(const a of annexes){
+  const alongX=a.w>=a.d,span=Math.max(a.w,a.d),wide=Math.min(a.w,a.d)
+  if(a.id===8){
+   // Emergency Diesel Generator Station: 6 horizontal exhaust silencers, vertical stacks & air-intake hoods.
+   G(a.x,a.h,a.z,rot(alongX?0:H),()=>{
+    for(let i=0;i<6;i++){
+     const u=((i+.5)/6-.5)*(span-8)
+     C(u,1.15,-wide*.18,.68,3.6,annexSteel,horiz,rod)
+     C(u,3.65,-wide*.18,.28,5.6,annexSteel,undefined,rod)
+     C(u,6.45,-wide*.18,.34,.18,dark,undefined,rod)
+     B(u,.95,wide*.24,2.6,1.6,1.8,grey)
+     for(let j=-1;j<=1;j++)B(u+j*.7,.95,wide*.24+.92,.5,1.1,.08,dark)
+    }
+   })
+  }else if(a.id===9){
+   // Nitrogen-Oxygen Gas Works: 2 cryogenic rectification columns & connecting overhead pipe bridge.
+   G(a.x,a.h,a.z,rot(alongX?0:H),()=>{
+    for(const sgn of [-1,1]){
+     const u=sgn*span*.18
+     B(u,1.2,0,3.6,2.4,3.6,grey)
+     C(u,6.2,0,1.25,10.8,annexAl,undefined,tube)
+     for(const y of [3.5,7.2,10.8])C(u,y,0,1.42,.18,dark,undefined,tube)
+     b.shape('globe',u,11.6,0,2.5,1.4,2.5,annexAl)
+    }
+    L([-span*.18,8.8,0],[span*.18,8.8,0],.28,annexSteel)
+    L([-span*.18,7.4,0],[span*.18,7.4,0],.22,teal)
+   })
+  }else if(a.id===14){
+   // Gasspeicher: 4 spherical high-pressure nitrogen/oxygen receiver vessels on steel rings.
+   G(a.x,a.h,a.z,rot(),()=>{
+    for(const sx of [-1,1])for(const sz of [-1,1]){
+     const vx=sx*6.2,vz=sz*6.2
+     C(vx,.9,vz,1.8,1.8,dark,undefined,tube)
+     b.shape('globe',vx,3.2,vz,5.2,5.2,5.2,late?s(0x9a9386,4,.68,.12,.3):ivory)
+     b.shape('ring',vx,3.2,vz,5.32,.14,5.32,annexSteel)
+    }
+   })
+  }else if(a.id===13){
+   // Chemical Water Treatment: 3 cylindrical deaerator/clarifier domes & insulated roof headers.
+   G(a.x,a.h,a.z,rot(alongX?0:H),()=>{
+    for(let i=-1;i<=1;i++){
+     const u=i*span*.26
+     C(u,1.65,0,2.6,3.3,annexAl,undefined,tube)
+     b.shape('globe',u,3.3,0,5.2,1.6,5.2,annexAl)
+    }
+    L([-span*.34,2.4,2.8],[span*.34,2.4,2.8],.32,teal)
+    L([-span*.34,2.4,-2.8],[span*.34,2.4,-2.8],.32,annexSteel)
+   })
+  }
+ }
  for(let f of [-1,1]){
    for(let k of [-1,1])shell(257+f*197+k*106,182,72,23,13)
    shell(257+f*197,263,74,22,11)
