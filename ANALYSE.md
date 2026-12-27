@@ -215,3 +215,9 @@ Der Start nutzt dieselben 47 festen Positionen in den Blockplänen wie die spät
 Auch die 18 Blockpläne verwenden jetzt 4 × 4 m große Felder für Wände, Hindernisse und Schiebetüren. Die Türsuche und die Kollisionsprüfung verwenden denselben Index für die Öffnungen. Bei 90.000 Positionen auf allen Ebenen stimmten beide Ergebnisse mit der vollständigen Suche überein. Dabei wurden Sprunghöhe und Türstellungen variiert.
 
 Für 100.000 kombinierte Abfragen nach einem Aufwärmlauf (5.000 Positionen je Ebene, 20 Wiederholungen) sank die Laufzeit im lokalen Node-Test auf +9,00 m von 337 auf 12 ms und auf +35,50 m von 155 auf 10 ms. Die Messung umfasst keine Grafikberechnung.
+
+### Minikarte in Innenräumen
+
+Die Minikarte behält beim Drehen und auf kurzen Wegen die umliegenden Räume, Türen und Hindernisse im Speicher. Ein zusätzlicher Rand von fünf Metern deckt vier Meter Bewegung je Achse und die Strichstärken ab. Türfarben folgen weiterhin der aktuellen Öffnung.
+
+Bei 360 Kartenaktualisierungen entlang einer Ellipse mit 12 und 5 m Halbachsen und wechselnder Blickrichtung sank die Anzahl der Canvas-Zeichenaufrufe auf +9,00 m in Block 4 von 269.904 auf 125.869 (−53 %) und auf Etage 4 im Hotel von 198.038 auf 150.908 (−24 %). Gezählt wurden Flächen, Umrisse und Text der Minikarte. Die Werte beschreiben keine Bildraten.

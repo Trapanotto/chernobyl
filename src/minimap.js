@@ -32,6 +32,27 @@ export function goalPoint(p,scale){
 export function createMinimap(canvas){
  const g=canvas.getContext('2d')
  let previous,last=-Infinity
+ // The radar rotates inside a fixed circle. Reuse nearby geometry through
+ // turns and short walks, retaining a metre for stroke widths at the rim.
+ let local
+ function nearby(p,barriers,radius){
+   if(local?.barriers===barriers&&local.radius===radius&&
+      Math.abs(p.x-local.x)<=4&&Math.abs(p.z-local.z)<=4)return local
+   const extent=radius+5
+   const left=p.x-extent,right=p.x+extent,top=p.z-extent,bottom=p.z+extent
+   const overlaps=(l,t,r,b)=>Math.min(l,r)<=right&&Math.max(l,r)>=left&&Math.min(t,b)<=bottom&&Math.max(t,b)>=top
+   const visible=([l,t,r,b])=>overlaps(l,t,r,b)
+   const house=p.house!=null,plan=house?barriers.plan:levels[p.plan]
+   const rooms=(house?plan.rooms:plan.cells).filter(c=>(house||accessible(c))&&overlaps(c.l,c.t,c.r,c.b))
+   const doors=[]
+   for(const [i,e] of (house?plan.doors:plan.openings).entries()){
+     const span=house?e.half:.91,u=e.a?0:span,v=e.a?span:0
+     if(overlaps(e.x-u,e.z-v,e.x+u,e.z+v))doors.push({i,x:e.x,z:e.z,u,v,free:e.free})
+   }
+   local={barriers,radius,x:p.x,z:p.z,rooms,doors,obstacles:barriers.obstacles.filter(visible),
+     walls:house?barriers.walls.filter(visible):null}
+   return local
+ }
  function circle(x,y,r,color,line,w=1){
    g.beginPath();g.arc(x,y,r,0,full)
    if(color){g.fillStyle=color;g.fill()}
@@ -60,6 +81,7 @@ export function createMinimap(canvas){
       previous.open.length===open.length&&open.every((v,i)=>v===previous.open[i]))return
    last=now
    previous={x:p.x,z:p.z,yaw:p.yaw,h,radius,era,barriers,xGoal,zGoal,open:open.slice()}
+   if(local&&local.barriers!==barriers)local=null
    const scale=88/radius,px=1/scale,tags=[]
    function mark(x,z,label,color=mint){
     const [u,v]=miniPoint(p,x,z,scale),d=Math.hypot(u,v)
@@ -90,31 +112,29 @@ export function createMinimap(canvas){
      }
    }
    if(p.house!=null){
-    const m=barriers.plan
-    for(const c of m.rooms)rect(c.l,c.t,c.r,c.b,'aisle stair hall foyer'.includes(c.k)?'#405356':walk)
-    for(const a of barriers.obstacles)rect(...a,solid)
-    for(const a of barriers.walls)segment(...a,wall,1.63*px)
-    m.doors.forEach(({a,x,z,free,half},i)=>{
-       const u=a?0:half,v=a?half:0
-       segment(x-u,z-v,x+u,z+v,free||Math.abs(open[i])>.8?mint:gold,3.5*px)
-    })
+    const m=barriers.plan,visible=nearby(p,barriers,radius)
+    for(const c of visible.rooms)rect(c.l,c.t,c.r,c.b,'aisle stair hall foyer'.includes(c.k)?'#405356':walk)
+    for(const [l,t,r,b] of visible.obstacles)rect(l,t,r,b,solid)
+    for(const a of visible.walls)segment(...a,wall,1.63*px)
+    for(const {i,x,z,u,v,free} of visible.doors){
+       segment(x-u,z-v,x+u,z+v,free||Math.abs(open[i])>=.81?mint:gold,3.5*px)
+    }
     if(m.stairs){const {l,t,r,b,x,z}=m.stairs;steps(l,t,r,b,13,true);mark(x,z,'↕')}
     if(!p.floor)mark(m.gate.x,m.gate.z,'↔',gold)
    }else if(p.city){
     cityMini(g,p)
     places.forEach((a,i)=>mark(a.x,a.z,i+1))
    }else if(p.plan!=null){
-    const floor=levels[p.plan]
-    for(const c of floor.cells)if(accessible(c)){
+    const floor=levels[p.plan],visible=nearby(p,barriers,radius)
+    for(const c of visible.rooms){
      room(c.l,c.t,c.r,c.b,'lgst'.includes(c.kind)?'#425759':'#607779')
      if(c.kind==='l')mark(c.x,c.z,'↕')
     }
-    for(const [l,t,r,b] of barriers.obstacles)rect(l,t,r,b,solid)
+    for(const [l,t,r,b] of visible.obstacles)rect(l,t,r,b,solid)
     if(floor.h===35.5)mark(-18,-3.55,'↔')
-    floor.openings.forEach(({a,x,z,free},i)=>{
-     const u=a?0:.91,v=a?.91:0
+    for(const {i,x,z,u,v,free} of visible.doors){
      segment(x-u,z-v,x+u,z+v,free||Math.abs(open[i])>.84?mint:gold,3.4*px)
-    })
+    }
    }else if(p.site){
     for(const [x,z,w,d] of waters)rect(x-w/2,z-d/2,x+w/2,z+d/2,'#245467')
     for(const [x,z,a,b] of roads)segment(x,z,a,b,'#526164',11)

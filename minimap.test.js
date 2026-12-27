@@ -83,3 +83,34 @@ test('Stationary radar skips vertical flight but refreshes for goals and changed
  draw()
  assert.equal(frames,4)
 })
+
+test('Indoor radar keeps edge geometry across turns, refreshes doors and drops distant furniture',()=>{
+ const boxes=[],lines=[]
+ const g=new Proxy({
+   fillRect(x,z,w,d){if(this.fillStyle==='#233335')boxes.push([x,z,w,d])},
+   moveTo(x,z){this.start=[x,z]},
+   stroke(){if(this.strokeStyle==='#ffc260'||this.strokeStyle==='#72e4c9')lines.push([this.start,this.strokeStyle])},
+   createRadialGradient(){return {addColorStop(){}}}
+ },{get:(g,k)=>g[k]??(()=>{})})
+ const update=createMinimap({width:440,height:440,getContext:()=>g})
+ const p={house:2,floor:1,x:0,z:0,yaw:0},open=[.805,0]
+ const data={plan:{rooms:[],doors:[{x:19,z:0,a:0,half:3},{x:60,z:0,a:0,half:.7}]},
+   obstacles:[[16,1,17,2,1],[60,0,62,2]],walls:[]}
+ let now=0
+ function draw(){
+   boxes.length=lines.length=0
+   update(p,data,open,null,0,now+=50)
+ }
+ draw()
+ assert.deepEqual(boxes,[[16,1,1,1]])
+ assert.deepEqual(lines,[[[16,0],'#ffc260']])
+ p.x=4;p.yaw=Math.PI/2
+ open[0]=.81
+ draw()
+ assert.deepEqual(boxes,[[16,1,1,1]])
+ assert.deepEqual(lines,[[[16,0],'#72e4c9']])
+ p.x=61
+ draw()
+ assert.deepEqual(boxes,[[60,0,2,2]])
+ assert.deepEqual(lines,[[[59.3,0],'#ffc260']])
+})
