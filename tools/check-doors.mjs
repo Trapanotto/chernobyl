@@ -1,14 +1,15 @@
 // Optional browser regression for switching floors during door movement.
 import assert from 'node:assert/strict'
 import {createRequire} from 'node:module'
+import {searchHouses} from '../src/house-map.js'
 const {chromium}=createRequire(import.meta.url)('playwright')
 const browser=await chromium.launch({channel:process.argv.includes('--edge')?'msedge':undefined})
 try{
- const page=await browser.newPage({viewport:{width:800,height:520}})
+ const page=await browser.newPage({hasTouch:true,viewport:{width:800,height:520}})
  const errors=[]
  page.on('pageerror',e=>errors.push(e.message))
  await page.context().setOffline(true)
- await page.goto(new URL('../dist/Block-04-Kompakt.html?lab#unterreaktor',import.meta.url).href)
+ await page.goto(new URL('../dist/Block-04-Kompakt.html?lab&desktop#unterreaktor',import.meta.url).href)
  await page.waitForSelector('#hud',{timeout:90000})
  await page.evaluate(()=>{
    const draw=lab.renderer.doors
@@ -49,6 +50,7 @@ try{
  await page.evaluate(()=>{lab.arrival('hotelzimmer')})
  await page.keyboard.press('u')
  await page.waitForSelector('#catalogue')
+ assert.equal(await page.isVisible('#markEntrance'),false)
  const scroll=await page.evaluate(async()=>{
    const list=document.querySelector('#catalogue')
    await new Promise(requestAnimationFrame)
@@ -91,6 +93,23 @@ try{
  await page.keyboard.press('Escape')
  await page.keyboard.press('0')
  await checkKeys('#chapterSearch','.chapterBody','2019')
+ await page.evaluate(()=>{lab.arrival('zentrum')})
+ await page.keyboard.press('f')
+ const position=()=>page.evaluate(()=>[lab.player().x,lab.player().z,lab.player().fly])
+ const start=await position()
+ const [shop]=searchHouses('312 mebli')
+ const {x,z}=shop.entry.out
+ for(const marked of [false,true]){
+   await page.keyboard.press('u')
+   await page.fill('#houseSearch','312 mebli')
+   await page.keyboard.press('Enter')
+   assert.match(await page.innerText('#markEntrance'),marked?/Ziel löschen/:/Ziel markieren · [0-9]+ m/)
+   await page.setViewportSize(marked?{width:812,height:375}:{width:320,height:568})
+   await page.tap('#markEntrance')
+   assert.deepEqual(await position(),start)
+   assert.deepEqual(await page.evaluate(()=>lab.player().waypoint),marked?null:{x,z,name:shop.title})
+   await page.waitForSelector('#destination',{state:marked?'hidden':'visible'})
+ }
  assert.deepEqual(errors,[])
- console.log('Türstellungen in Block 4, Gebäudekatalog und Etagenwechsel im Hotel geprüft.')
+ console.log('Türstellungen in Block 4, Gebäudekatalog und Etagenwechsel im Hotel sowie Eingangsmarkierungen geprüft.')
 }finally{await browser.close()}

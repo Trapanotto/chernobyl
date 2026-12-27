@@ -239,7 +239,7 @@ function landmarkDetails(b,c,f){
  }
  return svg?`<g pointer-events="none" opacity=".55" transform="translate(${c.x} ${c.z})">${svg}</g>`:''
 }
-export function showHomes(root,p,travel,open,state){
+export function showHomes(root,p,travel,open,state,mark){
  const b=state?.b||blocks[p.house]||(p.city&&nearbyHouse(p))||sorted[0]
  const old=root.querySelector('#houseSearch')
  const f=state?.f??(p.house===b.key?p.floor:0),m=study(b,f)
@@ -256,7 +256,8 @@ export function showHomes(root,p,travel,open,state){
   <div class="deckList"><b id="houseCount" aria-live="polite"></b>
    <input type="search" placeholder="Name, Nr. oder Adresse" id="houseSearch" aria-label="Gebäude suchen">
    <div class="scrollList" id="catalogue"></div>
-   <button id="street">↗ Draußen vor dem Eingang</button></div>
+   <button id="street">↗ Draußen vor dem Eingang</button>
+   <button id="markEntrance" hidden></button></div>
   <div class="drawing"><svg class="sheet home" viewBox="${initial}" aria-label="Modellgrundriss ${b.title}">
    ${rects}<g pointer-events="none">${doors}
    ${t?`<rect x="${t.l}" y="${t.t}" width="${t.w}" height="${t.d}" fill="#936847"/><path stroke="#ffe399" stroke-width=".08" d="${Array.from({length:13},(_,i)=>'M'+(t.l+t.w*(i+1)/14)+' '+t.t+'v'+t.d).join(' ')}"/>`:''}
@@ -301,6 +302,16 @@ export function showHomes(root,p,travel,open,state){
    open(blocks[el.dataset.entry],0)
  }
  root.querySelector('#street').onclick=()=>travel(b.entry.out,b.title+' · Eingang')
+ const marker=root.querySelector('#markEntrance')
+ marker.hidden=!(p.city&&p.house==null&&mark)
+ if(!marker.hidden){
+   const {x,z}=b.entry.out
+   const selected=p.waypoint?.x===x&&p.waypoint?.z===z
+   const distance=Math.round(Math.hypot(p.x-x,p.z-z))
+   marker.textContent=selected?'Ziel löschen':'Ziel markieren · '+distance+' m'
+   marker.setAttribute('aria-label',marker.textContent+' · Eingang '+b.title)
+   marker.onclick=()=>mark(selected?null:{x,z,name:b.title})
+ }else marker.onclick=null
  root.querySelectorAll('[data-storey]').forEach(el=>el.onclick=()=>open(b,+el.dataset.storey))
  function enter(c,floor=f){
    const destination=homeSpawn(b,floor,c)

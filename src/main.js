@@ -455,7 +455,7 @@ async function start(){
   if(page!=='homes')map.hidden=true
   if(page==='route')return directory()
   if(page==='homes'){
-    showHomes(map,player,travel,(b,f)=>showAtlas('homes',{b,f}),index)
+    showHomes(map,player,travel,(b,f)=>showAtlas('homes',{b,f}),index,markGoal)
   }else if(page==='city')drawCity(map,player,era,travel,b=>showAtlas('homes',{b,f:0}),markGoal)
   else if(page==='block'){
     drawBlock(map,player,era,travel,(i,r)=>showAtlas('block',i,r),index??player.plan??9,ride)
