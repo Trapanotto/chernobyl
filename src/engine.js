@@ -843,8 +843,13 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  }
  /** Do something with other scenes without disturbing the running picture. */
  function aside(fn){
-  const state=[samples,fresh,lastVP,lastPose,lastEye,frameIndex]
-  try{return fn()}finally{[samples,fresh,lastVP,lastPose,lastEye,frameIndex]=state}
+  // Captures use another space or date. Never project the live doorway,
+  // moving objects, their shadows or the evacuation convoy into those views.
+  const state=[samples,fresh,lastVP,lastPose,lastEye,frameIndex,gate,company,shadeCount,convoy]
+  gate=null;company=empty_;shadeCount=0;convoy=false
+  try{return fn()}finally{
+    [samples,fresh,lastVP,lastPose,lastEye,frameIndex,gate,company,shadeCount,convoy]=state
+  }
  }
  function passage(next,batch){
   gate=next;if(batch||!next){release(leaves);leaves=batch?upload(batch):[]}

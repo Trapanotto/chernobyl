@@ -58,10 +58,10 @@ export function createComparison(dialog,shoot,go){
    <div id="contactSheet"></div>
    <div class="photoFoot"><span id="photoStatus" role="status"></span><span>Modellansichten · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap-Mitwirkende</a></span></div>
  </div>
- <div id="develop">Vergleich wird vorbereitet …</div>`
+ <div id="develop"><div>Vergleich wird vorbereitet …<button id="cancelPair">Abbrechen</button></div></div>`
  const $=selector=>dialog.querySelector(selector)
  const left=$('#earlyView'),right=$('#lateView'),slider=$('#curtain'),label=$('#caption'),log=$('#photoStatus')
- let current,next,busy=false,local=true
+ let current,next,busy=false,local=true,pending=null
  function slide(){
    $('#pair').style.setProperty('--split',slider.value+'%')
    $('.year.left').hidden=+slider.value<17
@@ -69,7 +69,14 @@ export function createComparison(dialog,shoot,go){
    slider.setAttribute('aria-valuetext',slider.value+' % von 1986')
  }
  slider.oninput=slide
- const close=()=>{if(!busy)dialog.close()}
+ function close(){
+   if(pending!==null)cancelAnimationFrame(pending)
+   pending=null
+   busy=false
+   dialog.classList.remove('busy')
+   dialog.close()
+ }
+ $('#cancelPair').onclick=close
  dialog.oncancel=e=>{e.preventDefault();close()}
  $('#leavePair').onclick=close
  function travel(to){
@@ -147,11 +154,17 @@ export function createComparison(dialog,shoot,go){
    dialog.classList.add('busy')
    dialog.showModal()
    // Paint the cover before regenerating the other epoch.
-   requestAnimationFrame(()=>requestAnimationFrame(()=>{
-     try{shoot(left,right)}
-     catch(e){console.error(e);dialog.close()}
-     finally{busy=false;dialog.classList.remove('busy');if(dialog.open)slider.focus({preventScroll:true})}
-   }))
+   pending=requestAnimationFrame(()=>{
+     pending=requestAnimationFrame(()=>{
+       pending=null
+       if(!dialog.open)return close()
+       try{shoot(left,right)}
+       catch(e){console.error(e);close();return}
+       busy=false
+       dialog.classList.remove('busy')
+       slider.focus({preventScroll:true})
+     })
+   })
   }
  }
 }

@@ -283,6 +283,7 @@ p{font-size:13px;margin:11px 0 0}
 .photoFoot,.photoFoot a{pointer-events:auto;color:#a6b8b7;font-size:11px}
 #develop{display:none}
 #compare.busy #develop{display:grid;place-items:center;background:#0b1417;color:#f5c584;letter-spacing:1px}
+#cancelPair{display:block;margin:16px auto 0;padding:12px 20px;border:1px solid #efbe6c88;border-radius:5px}
 #compare.busy>:not(#develop){visibility:hidden}
 @media(min-width:1031px) and (max-width:1200px){#buttons button{padding:0 9px;gap:6px}}
 @media(max-width:1060px){#compare .captionRow{align-items:start;flex-direction:column}#compare .film{padding-bottom:12px}#compare #contactSheet{margin:11px 0}#compare button{padding:8px 10px}}

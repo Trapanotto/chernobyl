@@ -233,20 +233,23 @@ async function start(){
    try{
      for(const [n,picture] of [[0,left],[2,right]]){
        const data=stage(n)
-       if(tv&&n===0)data.barriers.lamps.screen=[...tv.position,1]
+       const lamps=tv&&n===0?Object.assign([],data.barriers.lamps,{screen:[...tv.position,1]}):data.barriers.lamps
        renderer.doors(activeLeaves(n),true)
        renderer.resetExposure()
-       for(let j=0;j<4;j++)renderer.render(eye,dir,n,torch,elapsed,1/60,look.bodycam,roll,openAir(),true,zone(),data.barriers.lamps,rainfall,zoom)
+       for(let j=0;j<4;j++)renderer.render(eye,dir,n,torch,elapsed,1/60,look.bodycam,roll,openAir(),true,zone(),lamps,rainfall,zoom)
        picture.width=canvas.width;picture.height=canvas.height
        picture.getContext('2d').drawImage(canvas,0,0)
      }
    }finally{
      stage(era)
      renderer.doors(activeLeaves(),true)
-     renderer.resetExposure()
    }
  }
- const comparison=createComparison(dialog,photograph,item=>{
+ const comparison=createComparison(dialog,(left,right)=>{
+   if(failure.open)return comparison.close()
+   try{renderer.aside(()=>photograph(left,right))}
+   finally{renderer.resetExposure()}
+ },item=>{
    arrival(item.slug)
    try{history.replaceState(null,'','#'+item.slug)}catch{}
    note(item.name+' · X für den Zeitvergleich')
@@ -475,7 +478,7 @@ async function start(){
  // Share a viewpoint without overriding camera preferences or acquiring the mouse.
  function arrival(slug=location.hash.slice(1)){
   closePassage();releaseControls()
-  if(dialog.open)dialog.close()
+  if(dialog.open)comparison.close()
   if(archive.open)archive.close()
   if(chaptersDialog.open)chaptersDialog.close()
   const landmark={zentrum:0,busbahnhof:10,stadion:5,ortseinfahrt:17}
