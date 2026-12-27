@@ -20,7 +20,10 @@ try{
      if(modal.open)captures++
      return render(...args)
    }
+   const p=lab.player()
+   Object.assign(p,{vx:5,vz:4,vy:3,wish:.16})
    open()
+   const motion=[p.vx,p.vz,p.vy,p.wish]
    document.querySelector('#cancelPair').click()
    const cancelled=!modal.open
    open()
@@ -29,16 +32,27 @@ try{
    open()
    await next()
    await next()
-   return {cancelled,captures,ready:modal.open&&!modal.classList.contains('busy'),
+   return {cancelled,captures,motion,ready:modal.open&&!modal.classList.contains('busy'),
      width:document.querySelector('#earlyView').width,caption:document.querySelector('#caption').textContent}
  })
  assert.ok(stats.cancelled&&stats.ready&&stats.width>0)
+ assert.deepEqual(stats.motion,[0,0,0,0])
  assert.equal(stats.captures,8)
  assert.match(stats.caption,/Polissja/)
  await page.keyboard.press('Escape')
  await page.waitForSelector('#compare',{state:'hidden'})
  await page.keyboard.press('f')
  await page.waitForFunction(()=>lab.player().fly)
+ for(const id of ['help','openLight','openNotes','openChapters','openPlan']){
+   const motion=await page.evaluate(id=>{
+     const p=lab.player()
+     Object.assign(p,{vx:20,vy:-10,vz:15,wish:.16})
+     document.getElementById(id).click()
+     return [p.vx,p.vy,p.vz,p.wish]
+   },id)
+   assert.deepEqual(motion,[0,0,0,0],id)
+   await page.keyboard.press('Escape')
+ }
  assert.deepEqual(errors,[])
  console.log('Zeitvergleich nach Abbruch und schnellem Szenenwechsel offline geprüft.')
 }finally{await browser.close()}

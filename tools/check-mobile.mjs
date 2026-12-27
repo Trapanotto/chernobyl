@@ -75,8 +75,15 @@ try{
  await stick('touchEnd')
  const altitude=await page.evaluate(()=>lab.player().y)
  await page.waitForFunction(y=>lab.player().y<y-1&&lab.player().vy<-2,altitude,{timeout:5000})
- await page.keyboard.up('ShiftLeft')
+ // Opening the menu while descending must stop flight immediately.
  await page.tap('[data-do=menu]')
+ await page.keyboard.up('ShiftLeft')
+ const paused=await page.evaluate(async()=>{
+   const p=lab.player(),y=p.y,vy=p.vy
+   for(let i=0;i<3;i++)await new Promise(requestAnimationFrame)
+   return [vy,p.y-y]
+ })
+ assert.deepEqual(paused,[0,0])
  assert.equal(await pressed('#touchNight'),'true')
  await page.tap('#enter')
  await page.evaluate(()=>{

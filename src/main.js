@@ -197,8 +197,7 @@ async function start(){
  function openChapters(){
    if(chaptersDialog.open)return chaptersDialog.close()
    panel.hidden=guide.hidden=map.hidden=true
-   if(playing())leave()
-   keys.clear()
+   leave()
    const slug=location.hash.slice(1)
    const active=chapters.find(c=>c.slug===slug||(!slug&&c.id==='galerie'))?.id||''
    showChapters(active)
@@ -207,8 +206,7 @@ async function start(){
  function notes(){
    if(archive.open)return archive.close()
    panel.hidden=guide.hidden=map.hidden=true
-   if(playing())leave()
-   keys.clear()
+   leave()
    if(!indoors()&&!player.city){
      const inControl=!player.site&&player.plan==null&&Math.abs(player.y-controlY)<2.5
      const nearTurbines=player.site&&player.z>48&&player.z<115&&player.x>-120&&player.x<640
@@ -249,8 +247,7 @@ async function start(){
  function compare(){
    if(dialog.open)return comparison.close()
    panel.hidden=guide.hidden=map.hidden=true
-   if(playing())leave()
-   keys.clear()
+   leave()
    comparison.open(player,locationName(player,era))
  }
  $('#openCompare').onclick=compare
@@ -364,8 +361,9 @@ async function start(){
  let touch=null
  const playing=()=>document.pointerLockElement===canvas||!!touch?.active
  function leave(){
-  if(touch?.active){touch.active=false;keys.clear();hud.classList.remove('playing')}
-  else document.exitPointerLock()
+  releaseControls()
+  if(touch?.active){touch.active=false;hud.classList.remove('playing')}
+  if(document.pointerLockElement===canvas)document.exitPointerLock()
  }
  function status(){
    hud.classList.add('status')
@@ -440,8 +438,7 @@ async function start(){
  function directory(ride=false){
   panel.hidden=true
   if(!map.hidden&&map.querySelector('.sections')){map.hidden=true;return}
-  guide.hidden=true;releaseControls()
-  if(playing())leave()
+  guide.hidden=true;leave()
   drawLevels(map,player,ride,(dest,title)=>{
     if(ride){sound.burst(210,.67,.42);sound.burst(1200,.17,.14,.48)}
     travel(dest,title)
@@ -450,8 +447,7 @@ async function start(){
   map.hidden=false
  }
  function showAtlas(page,index,ride=false){
-  panel.hidden=guide.hidden=true;releaseControls()
-  if(playing())leave()
+  panel.hidden=guide.hidden=true;leave()
   if(page!=='homes')map.hidden=true
   if(page==='route')return directory()
   if(page==='homes'){
@@ -684,8 +680,8 @@ async function start(){
    if(action==='gondola'||action==='dodgem'){
      const seat=seatAt(player)
      player.seated={...seat,oldYaw:player.yaw,oldPitch:player.pitch}
-     keys.clear()
-     player.vx=player.vz=player.bob=0
+     releaseControls()
+     player.bob=0
      player.yaw=seat.yaw
      player.pitch=seat.pitch
      sound.burst(287,.32,.24)
@@ -744,13 +740,13 @@ async function start(){
  $('#touchZoom').onclick=toggleZoom
  $('#touchNight').onclick=toggleDay
  function optics(){
-   guide.hidden=map.hidden=true;keys.clear()
+   guide.hidden=map.hidden=true
    panel.hidden=!panel.hidden
-   if(!panel.hidden&&playing())leave()
+   if(!panel.hidden)leave()
  }
  $('#openLight').onclick=$('#closeLight').onclick=optics
  $('#backToView').onclick=enter
- function help(){if(playing())leave();map.hidden=panel.hidden=true;guide.hidden=!guide.hidden;keys.clear()}
+ function help(){leave();map.hidden=panel.hidden=true;guide.hidden=!guide.hidden}
  $('#openBlock').onclick=()=>showAtlas('block')
  $('#openCity').onclick=()=>showAtlas('city')
  $('#openPlan').onclick=plan;mini.onclick=plan
@@ -760,7 +756,7 @@ async function start(){
  $('#enter').onclick=enter;$('#help').onclick=help;$('#close').onclick=help
  $('#time').onclick=()=>change((era+1)%3)
  document.addEventListener('pointerlockchange',()=>{
-   keys.clear();aim.reset()
+   releaseControls()
    hud.classList.toggle('playing',playing())
    if(playing())status()
  })
@@ -865,7 +861,10 @@ async function start(){
    sound.ctx?.suspend()
  })
  document.addEventListener('visibilitychange',()=>{
-   if(document.hidden)sound.ctx?.suspend()
+   if(document.hidden){
+     releaseControls()
+     sound.ctx?.suspend()
+   }
    else if(!failure.open&&sound.ctx)startSound()
  })
  document.addEventListener('keyup',e=>{
