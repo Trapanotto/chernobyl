@@ -37,6 +37,11 @@ export const chapters=[
   slug:'verteiler-1986',era:1,day:false
  },
  {
+  id:'schaltwarte-1986',group:'Kraftwerk Block 4',title:'6-kV-Schaltanlage & Auslauftest (1313/8)',eraLabel:'26. April 1986 · Nacht',
+  summary:'Zwei КРУ-6-кВ-Schaltfeldreihen und Oszillografen-Prüfplatz zum Turbinen-Auslauftest.',
+  slug:'schaltwarte-1986',era:1,day:false
+ },
+ {
   id:'leitwarte-1986',group:'Kraftwerk Block 4',title:'Leitwarte 4 · Unfallnacht',eraLabel:'26. April 1986 · Nacht',
   summary:'Instrumentenwand mit offener АЗ-5-Klappe, abgerollten Schreiberstreifen und Warnleuchten.',
   slug:'leitwarte-1986',era:1,day:false
@@ -150,6 +155,11 @@ export const chapters=[
   id:'sprecherkabine',group:'Prypjat & Unfallfolgen',title:'Stadion Awanhard · Sprecherkabine',eraLabel:'25. April 1986',
   summary:'Presse- und Ansagertribüne mit Mikrofonen, Bandgerät und Anzeigetafel-Konsole.',
   slug:'sprecherkabine',era:0,day:true
+ },
+ {
+  id:'brotfabrik',group:'Prypjat & Unfallfolgen',title:'Großbäckerei (Хлібозавод)',eraLabel:'25. April 1986',
+  summary:'18-m-Tunnelofen ФТЛ-2, Spiralkneter und Kühlwagen mit frischen Laiben.',
+  slug:'brotfabrik',era:0,day:true
  },
  {
   id:'schutzhuelle',group:'33 Jahre später',title:'Neue Schutzhülle (NSC 2019)',eraLabel:'2019',

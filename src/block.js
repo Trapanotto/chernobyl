@@ -116,7 +116,7 @@ export function buildBlock(index,era){
     for(let a=-len/2+1.8;a<len/2-1;a+=3.7)B(0,Y-.09,a,breadth,.18,.24,plaster)
    })
   if(!primary&&!main&&k!=='b'&&k!=='h'&&k!=='s')b.group(x,0,z,rot(),()=>fit.floor(w,d,c.idx))
-  if(!primary&&!main&&!'bhqs'.includes(k)&&Math.min(w,d)>=8.5&&!/^Separatoren/.test(c.name)&&c.id!=='7001'&&c.id!=='404/4'&&c.id!=='404/3'&&c.id!=='5004'){
+  if(!primary&&!main&&!'bhqs'.includes(k)&&Math.min(w,d)>=8.5&&!/^Separatoren/.test(c.name)&&c.id!=='7001'&&c.id!=='404/4'&&c.id!=='404/3'&&c.id!=='5004'&&c.id!=='018/2'&&c.id!=='1004/2'&&c.id!=='1313/8'){
     const n=2*Math.floor((Math.max(w,d)/2-2.2)/4.55) // the centre stays free
     for(let j=0;j<n;j++){const u=(j<n/2?j-n/2+.5-.1:j-n/2+.6)*4.55;b.group(x+(long?0:u),0,z+(long?u:0),rot(long?H:0),()=>{const [a,e]=fit.island(k,3.7,Math.min(Y,3.6));const X=x+(long?0:u),Z=z+(long?u:0);obstacles.push(long?[X-e,Z-a,X+e,Z+a]:[X-a,Z-e,X+a,Z+e])})}
   }
@@ -267,6 +267,87 @@ export function buildBlock(index,era){
    C(48,4.45,-15.0,.88,.24,frameMat)
    if(era===1)lamps.push([48,3.6,-15.0])
   }
+  if(c.id==='018/2'){
+   // High-Pressure Emergency Core Cooling Pump Room (САОР, ±0.00 m, Level 0): 4 ЦН-150 skids + Ø300 mm header.
+   const pipeMat=era===2?s(0x7c7061,4,.62,.42,.4):steel
+   const frameMat=era===2?board:black
+   const px=28.15
+   for(const pz of [14.5,18.8,28.2,32.2]){
+    obstacles.push([27.15,pz-1.25,29.15,pz+1.25])
+    B(px,.11,pz,1.9,.22,2.4,base)
+    C(px,.72,pz-.45,.34,1.05,era===2?board:jade,rot(0,H))
+    C(px,.72,pz+.55,.38,.95,era===2?board:blue,rot(0,H))
+    C(px-.35,1.55,pz-.45,.11,1.7,pipeMat)
+    valve(px-.56,1.32,pz-.45,.18)
+    C(px,1.92,pz-.45,.12,.92,pipeMat)
+   }
+   L([px,2.38,12.8],[px,2.38,33.8],.19,pipeMat)
+   for(const ez of [12.72,33.88])C(px,2.38,ez,.25,.14,frameMat,rot(0,H))
+   if(era===1){
+    M('globe',px,2.15,23.5,.2,.2,.2,lit(0xff3e18,14))
+    lamps.push([27.2,2.15,23.5])
+   }
+  }
+  if(c.id==='1004/2'){
+   // Bridge-Crane Hoist Drive Room (+39.50 m, Level 10): 2 hoist winches + ПЗК contactor cabinet.
+   const pipeMat=era===2?s(0x7c7061,4,.62,.42,.4):steel
+   const frameMat=era===2?board:black
+   const wx=-25.25
+   for(const wz of [-4.6,4.8]){
+    obstacles.push([-26.3,wz-1.65,-24.2,wz+1.65])
+    B(wx,.12,wz,1.9,.24,3.2,base)
+    // Grooved wire-rope hoist drum with 6 dark cable rings.
+    C(wx,.98,wz-.45,.52,1.45,pipeMat,rot(0,0,H))
+    for(let i=0;i<6;i++)C(wx-.55+i*.22,.98,wz-.45,.54,.06,frameMat,rot(0,0,H))
+    // Reduction gearbox & slip-ring crane motor.
+    B(wx,.86,wz+.65,1.1,.96,.88,era===2?board:jade)
+    C(wx+.42,.74,wz+1.25,.34,.88,era===2?board:ochre,rot(0,0,H))
+    // Two taut hoist cables rising to upper east wall sheaves.
+    for(const dz of [-.35,.35]){
+     L([wx+.2,1.42,wz-.45+dz],[-21.28,2.85,wz-.45+dz],.045,frameMat)
+     C(-21.28,2.85,wz-.45+dz,.16,.1,pipeMat,rot(0,0,H))
+    }
+   }
+   // Crane contactor & rheostat control cabinet (ПЗК) on south wall.
+   obstacles.push([-24.6,7.85,-22.2,8.85])
+   B(-23.4,1.05,8.35,2.2,2.1,.76,frameMat)
+   for(const mx of [-.55,0,.55])C(-23.4+mx,1.72,7.95,.09,.04,white,rot(0,H))
+   S(-23.4,1.25,7.95,.38,.38,11,rot(PI))
+  }
+  if(c.id==='1313/8'){
+   // 6 kV Draw-out Switchgear & Rundown-Test Hall (+49.95 m, Level 13).
+   const cabMat=era===2?board:s(0x526b6e,3,.52,.22,.4)
+   const ductMat=era===2?s(0x7c7061,4,.62,.42,.4):steel
+   const frameMat=era===2?board:black
+   for(const bx of [-10.2,.2]){
+    const bz=14.2
+    obstacles.push([bx-3.7,13.5,bx+3.7,14.9])
+    B(bx,1.16,bz,7.2,2.32,1.24,cabMat)
+    for(let i=0;i<6;i++){
+     const cx=bx-3.0+i*1.2
+     B(cx,1.16,14.84,1.06,2.08,.05,era===2?board:metal)
+     B(cx,1.92,14.88,.86,.08,.02,era===2?board:ochre)
+     C(cx-.22,1.56,14.88,.09,.03,white,rot(0,H))
+     C(cx+.22,1.56,14.88,.09,.03,white,rot(0,H))
+     if(era<2)B(cx,1.3,14.88,.24,.06,.02,era===1&&i%2===0?lit(0xff3e18,3.6):lit(0x5ae07c,2.0))
+     if(i%2===0)S(cx,.72,14.88,.3,.3,11)
+     B(cx,2.88,bz,.46,1.18,.42,ductMat)
+    }
+   }
+   // Dielectric rubber floor runner (zero obstacle).
+   B(-5.0,.012,15.8,18.0,.02,1.1,black)
+   // Turbine-rundown voltage-regulator & oscillograph test bench.
+   obstacles.push([.85,20.15,3.55,21.45])
+   B(2.2,.41,20.8,2.5,.82,1.05,era===2?board:ochre)
+   B(2.2,.84,20.8,2.56,.06,1.1,era===2?board:black)
+   B(1.7,1.08,20.8,.62,.42,.44,frameMat)
+   B(2.65,1.02,20.8,.48,.28,.34,cabMat)
+   if(era===1){
+    B(1.7,1.22,20.56,.26,.08,.02,lit(0xff3814,4))
+    B(1.7,.68,20.24,.28,.46,.012,white,rot(0,.18))
+    lamps.push([2.2,1.65,20.2])
+   }
+  }
   if(drums){
    // Central flat inspection catwalk runner & yellow floor lines between the two 30.4 m drums.
    B(x,.016,z,31.6,.03,1.5,black)
@@ -317,7 +398,7 @@ export function buildBlock(index,era){
     }
     if(!primary&&k!=='b'&&Y>4.2)fit.upper(-len/2,len/2,Y)
     function machinery(start,end,n,taken){
-     if(primary||drums||c.id==='7001'||c.id==='304/4'||c.id==='404/4'||c.id==='404/3'||c.id==='5004'||main&&k!=='l'||!main&&Math.min(d,w)<3.5&&Math.max(d,w)<5)return
+     if(primary||drums||c.id==='7001'||c.id==='304/4'||c.id==='404/4'||c.id==='404/3'||c.id==='5004'||c.id==='018/2'||c.id==='1004/2'||c.id==='1313/8'||main&&k!=='l'||!main&&Math.min(d,w)<3.5&&Math.max(d,w)<5)return
      const depth=A===0||A===PI?d:w
      if(depth<4.46||n<2.86)return
      const count=k==='l'?1:Math.min(9,Math.max(1,Math.floor((n-1)/('eik'.includes(k)?1.58:3.4))))
@@ -591,7 +672,7 @@ export function buildBlock(index,era){
   if(k==='l'&&!primary)lobby(c,index,f,obstacles)
   if('sgt'.includes(k)&&!primary&&Math.min(w,d)>=3)passageStores(c,index,f,obstacles)
   // The open floor between the rows: tables, spare machines, stores. Everything keeps a passage around it.
-  if(!primary&&!drums&&!'lsb'.includes(k)&&c.id!=='404/4'&&c.id!=='404/3'&&Math.min(w,d)>=5.2){
+  if(!primary&&!drums&&!'lsb'.includes(k)&&c.id!=='404/4'&&c.id!=='404/3'&&c.id!=='018/2'&&c.id!=='1004/2'&&c.id!=='1313/8'&&Math.min(w,d)>=5.2){
    const own=rng(6100+index*97+c.idx*13),gap=main||w*d>120?.95:.6,start=visit(index,c.idx),doors=f.openings.filter(e=>e.u===c.idx||e.v===c.idx),mine=obstacles.filter(o=>o[2]>l-.3&&o[0]<r+.3&&o[3]>t-.3&&o[1]<bot+.3)
    const list={h:['barrier','chest','drums','stand2','barrier','parts','bin','crates'],o:['table','stand2','chest','table'],i:['table','stand2','table','chest'],d:['table','stand2','bin'],e:['table','spool','chest','lathe','stand2'],w:['lathe','table','rack','chest','welder','parts','crates'],k:['spool','crates','spool','barrier'],g:['crates','spool','barrier','bin','chest'],t:['crates','rack','pallet','spool','barrier','drums','chest'],u:['crates','rack','table']}[k]||['pumps','tanks','crates','chest','stand2','drums','rack','spool','table','pallet','parts','tanks']
    const want=Math.min(26,Math.floor(w*d/(main?34:17)));let put=0
