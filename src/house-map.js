@@ -1,4 +1,4 @@
-import {searchIndex} from './search.js'
+import {searchIndex,searchKeys} from './search.js'
 import {header,viewing} from './atlas.js'
 import {blocks,houses,nearbyHouse} from './prypjat.js'
 import {study,landmarkRoom,roomNames,roomType,storey,floorTitle,featured,named} from './town-plans.js'
@@ -294,12 +294,7 @@ export function showHomes(root,p,travel,open,state){
    list.querySelector('[data-entry="'+b.key+'"]')?.classList.add('chosen')
  }else entries()
  query.oninput=()=>{entries();list.scrollTop=0}
- query.onkeydown=e=>{
-   if(e.key==='Enter'&&!e.isComposing&&query.value.trim()){
-     e.stopPropagation()
-     list.querySelector('[data-entry]')?.click()
-   }
- }
+ searchKeys(query,list)
  list.onclick=e=>{
    const el=e.target.closest('[data-entry]')
    if(!el)return
@@ -335,12 +330,7 @@ export function showHomes(root,p,travel,open,state){
    const {room,floor}=found[button.dataset.result]
    enter(room,floor)
  }
- roomQuery.onkeydown=e=>{
-   if(e.key==='Enter'&&!e.isComposing&&!results.hidden){
-     e.stopPropagation()
-     results.querySelector('button')?.click()
-   }
- }
+ searchKeys(roomQuery,results)
  root.querySelector('#enterHome').onclick=()=>enter(f?m.axis:null)
  function room(el){return m.rooms[+el.dataset.roomKey]}
  root.querySelectorAll('[data-room-key]').forEach(el=>{

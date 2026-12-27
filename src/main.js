@@ -921,10 +921,9 @@ async function start(){
     return
   }
   if(e.target.tagName==='INPUT'&&e.target.type==='search'){
-    if(e.code==='Escape'){
+    if(e.code==='Escape'&&!e.isComposing&&!e.target.value){
       e.preventDefault()
-      if(e.target.value){e.target.value='';e.target.oninput()}
-      else{e.target.blur();map.hidden=true}
+      e.target.blur();map.hidden=true
     }
     return
   }

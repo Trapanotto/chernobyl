@@ -10,7 +10,7 @@
 
 Mit **0** öffnest du jederzeit die **Stationen und Zeitstände** mit **64 kuratierten Einstiegen** (104 gestaltete Gebäude, inkl. Live-Suche & Zeitstand-Filter) vom 25. April 1986 über die Unfallnacht und Evakuierung bis 2019.
 
-In der Stationssuche (**0**) und der Gebäudesuche (**U**) kannst du Begriffe kombinieren, etwa `2019 moebelhaus` oder `312 Mebli`. Die Reihenfolge ist egal. **Enter** öffnet bei einer Suche den ersten Treffer. Im Gebäudeplan durchsucht das zweite Feld alle Etagen des ausgewählten Hauses. Suche zum Beispiel im Hotel Polissja nach `301` oder in der Stadtverwaltung nach `Krisenstab`. Ein Klick auf den Treffer bringt dich direkt in den Raum. **Esc** leert zuerst das Suchfeld.
+In der Stationssuche (**0**) und der Gebäudesuche (**U**) kannst du Begriffe kombinieren, etwa `2019 moebelhaus` oder `312 Mebli`. Die Reihenfolge ist egal. Mit **↓** und **↑** wählst du einen Treffer aus. **Enter** öffnet ihn oder direkt im Suchfeld den ersten Treffer. Im Gebäudeplan durchsucht das zweite Feld alle Etagen des ausgewählten Hauses. Suche zum Beispiel im Hotel Polissja nach `301` oder in der Stadtverwaltung nach `Krisenstab`. Ein Klick auf den Treffer bringt dich direkt in den Raum. **Esc** führt aus der Trefferliste zurück ins Suchfeld und leert dort die Eingabe.
 
 Bei einem Grafikfehler öffnet **Neu laden** die aktuelle Adresse erneut. Verlinkte Stationen bleiben dabei erhalten. Eine frei erlaufene Position wird beim Neustart zurückgesetzt.
 

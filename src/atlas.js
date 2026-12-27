@@ -1,4 +1,4 @@
-import {searchIndex} from './search.js'
+import {searchIndex,searchKeys} from './search.js'
 import {rideOutlines,promenade} from './park.js'
 import {levels,accessible,visit,title,count,roomAt} from './blueprints.js'
 import {places,blocks,houses,cityBlocked} from './prypjat.js'
@@ -156,12 +156,7 @@ export function drawBlock(root,p,era,travel,select,index,ride=false){
    const {plan,cell}=matches[button.dataset.match]
    enter(cell.idx,plan)
  }
- query.onkeydown=e=>{
-   if(e.key==='Enter'&&!e.isComposing&&!results.hidden){
-     e.stopPropagation()
-     results.querySelector('button')?.click()
-   }
- }
+ searchKeys(query,results)
  root.querySelectorAll('[data-cell]').forEach(el=>{
   const i=+el.dataset.cell,c=floor.cells[i]
   if(el.tagName==='BUTTON')el.onclick=()=>enter(i)

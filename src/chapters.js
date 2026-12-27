@@ -1,4 +1,4 @@
-import {searchIndex} from './search.js'
+import {searchIndex,searchKeys} from './search.js'
 // Curated starting points across the plant, Prypjat and the three eras, plus
 // one-time discovery hints so visitors find comparisons, sources and interactions.
 export const chapters=[
@@ -366,12 +366,7 @@ export function chapterMenu(dialog,onSelect,onTour){
   dialog.querySelector('#startTour').onclick=()=>{dialog.close();onTour()}
   const search=dialog.querySelector('#chapterSearch')
   search.oninput=e=>{query=e.target.value;render()}
-  search.onkeydown=e=>{
-   if(e.key==='Enter'&&!e.isComposing&&search.value.trim()){
-     e.stopPropagation()
-     body.querySelector('[data-chapter]')?.click()
-   }
-  }
+  searchKeys(search,body)
   for(const btn of dialog.querySelectorAll('[data-era]')){
    btn.onclick=()=>{
     eraFilter=btn.dataset.era
