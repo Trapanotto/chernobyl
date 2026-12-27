@@ -27,6 +27,7 @@ import {towersGaragesRoom} from './towers-garages.js'
 import {stadiumShopsRoom} from './stadium-shops.js'
 import {bakeryServicesRoom} from './bakery-services.js'
 import {laundryLeninaRoom} from './laundry-lenina.js'
+import {cafesWarehousesRoom} from './cafes-warehouses.js'
 import {Batch,surface as s,lit,tint} from './geometry.js'
 import {sin,cos,PI,rot,rng,norm,clamp} from './math.js'
 import {blocks,segments,cityBlocked,life} from './prypjat.js'
@@ -514,6 +515,7 @@ export function buildHome(key,f,era){
    if(stadiumShopsRoom(spec,c,k))continue
    if(bakeryServicesRoom(spec,c,k))continue
    if(laundryLeninaRoom(spec,c,k))continue
+   if(cafesWarehousesRoom(spec,c,k))continue
    if(k==='cinema')lamps.stage=[c.x,base,c.t+4.11,c.w*.345]
    if(k==='pool')bathhouse(spec,c,Y,base)
    else if(k==='learner')learnerPool(spec,c)

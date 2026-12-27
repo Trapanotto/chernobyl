@@ -58,7 +58,10 @@ export function laundryLeninaRoom(spec,c,k){
   B(9.8,.52,5.0,2.4,1.04,6.2,late?rust:enamel)
   for(const rx of [9.35,10.25])C(rx,1.18,5.0,.28,5.8,chrome,rot(0,H))
   if(!late){
-   B(9.8,1.48,5.0,1.45,.03,5.2,ivory)
+   // Crisp white cotton bedsheet feeding over the chrome rollers and draping visibly down the west apron.
+   B(9.8,1.52,5.0,1.48,.055,5.0,ivory)
+   B(9.05,1.22,5.0,.05,0.62,4.8,ivory,rot(0,0,.18))
+   B(8.78,1.12,5.2,.38,.28,2.2,ivory)
    B(10.8,.84,5.0,.42,.22,2.6,ivory)
   }
   addObs(obstacles,9.8,5.0,2.55,6.35)

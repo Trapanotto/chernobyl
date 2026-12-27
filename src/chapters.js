@@ -47,6 +47,11 @@ export const chapters=[
   slug:'deaerator-1986',era:1,day:false
  },
  {
+  id:'zuluft-1986',group:'Kraftwerk Block 4',title:'Zuluftzentrale Nord +35,50 m (915/4)',eraLabel:'26. April 1986 · Nacht',
+  summary:'Drei Lüftungszüge КТ-120 unter dem 34-m-Zuluftkanal samt Pneumatik-Schaltschränken.',
+  slug:'zuluft-1986',era:1,day:false
+ },
+ {
   id:'leitwarte-1986',group:'Kraftwerk Block 4',title:'Leitwarte 4 · Unfallnacht',eraLabel:'26. April 1986 · Nacht',
   summary:'Instrumentenwand mit offener АЗ-5-Klappe, abgerollten Schreiberstreifen und Warnleuchten.',
   slug:'leitwarte-1986',era:1,day:false
@@ -170,6 +175,11 @@ export const chapters=[
   id:'okean',group:'Prypjat & Unfallfolgen',title:'Fischgeschäft „Okean“',eraLabel:'25. April 1986',
   summary:'Gefliestes Lebendfisch-Becken, offene Kaviar- und Fischtheke sowie Konservenpyramiden.',
   slug:'okean',era:0,day:true
+ },
+ {
+  id:'sportwaren',group:'Prypjat & Unfallfolgen',title:'Sport- & Touristikwaren',eraLabel:'25. April 1986',
+  summary:'Firstzelt, Faltkajak „Салют“, Skier, „Україна“-Räder und Kassentheke mit Bällen.',
+  slug:'sportwaren',era:0,day:true
  },
  {
   id:'schutzhuelle',group:'33 Jahre später',title:'Neue Schutzhülle (NSC 2019)',eraLabel:'2019',
