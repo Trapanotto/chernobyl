@@ -6,7 +6,7 @@
 
 **Weitere Einstiege** · [Barboter 012/6](https://trapanotto.github.io/chernobyl/#barboter-1986) · [Separatoren 804/4](https://trapanotto.github.io/chernobyl/#separatoren) · [Filterstation 7001](https://trapanotto.github.io/chernobyl/#filterstation-1986) · [Entgaser 617/4](https://trapanotto.github.io/chernobyl/#deaerator-1986) · [Zuluft 915/4](https://trapanotto.github.io/chernobyl/#zuluft-1986) · [Filterhalle 504/4](https://trapanotto.github.io/chernobyl/#filterhalle-1986) · [Fujiyama 15. OG](https://trapanotto.github.io/chernobyl/#hochhaus) · [Großbäckerei](https://trapanotto.github.io/chernobyl/#brotfabrik) · [Okean](https://trapanotto.github.io/chernobyl/#okean) · [Sportwaren](https://trapanotto.github.io/chernobyl/#sportwaren) · [Stadtdruckerei](https://trapanotto.github.io/chernobyl/#druckerei)
 
-Mit **0** öffnest du jederzeit die **Stationen und Zeitstände** mit **50 kuratierten Einstiegen** (76 gestaltete Gebäude) vom 25. April 1986 über die Unfallnacht und Evakuierung bis 2019.
+Mit **0** öffnest du jederzeit die **Stationen und Zeitstände** mit **52 kuratierten Einstiegen** (80 gestaltete Gebäude, inkl. Live-Suche & Zeitstand-Filter) vom 25. April 1986 über die Unfallnacht und Evakuierung bis 2019.
 
 [Analyse von Grafik, Bedienung und Leistung](ANALYSE.md)
 

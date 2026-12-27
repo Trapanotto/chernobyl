@@ -67,6 +67,11 @@ export const chapters=[
   slug:'luftkanaele-1986',era:1,day:false
  },
  {
+  id:'zuluft43-1986',group:'Kraftwerk Block 4',title:'Zuluft & Lufterhitzer +43,00 m (2001/4)',eraLabel:'26. April 1986 · Nacht',
+  summary:'Drei 4,2 m hohe КСК-4-Lufterhitzertürme unter der Dampfsammelleitung.',
+  slug:'zuluft43-1986',era:1,day:false
+ },
+ {
   id:'leitwarte-1986',group:'Kraftwerk Block 4',title:'Leitwarte 4 · Unfallnacht',eraLabel:'26. April 1986 · Nacht',
   summary:'Instrumentenwand mit offener АЗ-5-Klappe, abgerollten Schreiberstreifen und Warnleuchten.',
   slug:'leitwarte-1986',era:1,day:false
@@ -212,6 +217,11 @@ export const chapters=[
   slug:'stadtarchiv',era:0,day:true
  },
  {
+  id:'wasserrettung',group:'Prypjat & Unfallfolgen',title:'Wasserrettungsstation (ОСВОД)',eraLabel:'25. April 1986',
+  summary:'Rettungsboot auf Holzschlitten, Tauchkompressor, Pressluftflaschen und Funkpult.',
+  slug:'wasserrettung',era:0,day:true
+ },
+ {
   id:'schutzhuelle',group:'33 Jahre später',title:'Neue Schutzhülle (NSC 2019)',eraLabel:'2019',
   summary:'Die 108 Meter hohe Bogenhalle über Block 4 mit dem neuen Schornstein.',
   slug:'schutzhuelle',era:2,day:true
@@ -256,26 +266,48 @@ export const chapters=[
 const groups=['Kraftwerk Block 4','Prypjat & Unfallfolgen','33 Jahre später']
 
 export function chapterMenu(dialog,onSelect,onTour){
+ const filters=[['all','Alle'],['0','25. Apr 1986'],['1','26.–27. Apr'],['2','2019']]
  const show=(activeId='')=>{
-  dialog.innerHTML=`<div class="title"><b>TSCHERNOBYL &nbsp; / &nbsp; STATIONEN &amp; ZEITSTÄNDE</b><button id="closeChapters" aria-label="Schließen">×</button></div>
-   <div class="chapterBody">${groups.map(group=>{
-    const items=chapters.filter(c=>c.group===group)
-    return `<section class="chapterGroup"><h3>${group}</h3><div class="chapterGrid">${items.map(c=>
-     `<button data-chapter="${c.id}" aria-current="${c.id===activeId}"><span>${c.eraLabel}</span><strong>${c.title}</strong><small>${c.summary}</small></button>`
-    ).join('')}</div></section>`
-   }).join('')}</div>
+  let query='',eraFilter='all'
+  dialog.innerHTML=`<div class="title"><b>TSCHERNOBYL &nbsp; / &nbsp; STATIONEN &amp; ZEITSTÄNDE (${chapters.length})</b><button id="closeChapters" aria-label="Schließen">×</button></div>
+   <div class="chapterBar">
+    <input id="chapterSearch" type="search" placeholder="Station suchen (z. B. Barboter, Schule, 2019)" aria-label="Station suchen">
+    <div class="chapterFilters">${filters.map(([v,label])=>`<button data-era="${v}" aria-pressed="${v==='all'}">${label}</button>`).join('')}</div>
+   </div>
+   <div class="chapterBody"></div>
    <footer>
     <span class="chapterTip">Überall: <kbd>X</kbd> Zeitvergleich &nbsp;·&nbsp; <kbd>Q</kbd> Quellen &nbsp;·&nbsp; <kbd>M</kbd> Karte</span>
     <button id="startTour">Fototour öffnen <kbd>X</kbd></button>
    </footer>`
+  const body=dialog.querySelector('.chapterBody')
+  const render=()=>{
+   const q=query.trim().toLocaleLowerCase()
+   const sections=groups.map(group=>{
+    const items=chapters.filter(c=>c.group===group&&(eraFilter==='all'||String(c.era)===eraFilter)&&(!q||(c.title+' '+c.summary+' '+c.eraLabel+' '+c.id).toLocaleLowerCase().includes(q)))
+    if(!items.length)return ''
+    return `<section class="chapterGroup"><h3>${group} (${items.length})</h3><div class="chapterGrid">${items.map(c=>
+     `<button data-chapter="${c.id}" aria-current="${c.id===activeId}"><span>${c.eraLabel}</span><strong>${c.title}</strong><small>${c.summary}</small></button>`
+    ).join('')}</div></section>`
+   }).join('')
+   body.innerHTML=sections||'<p class="chapterEmpty">Keine passenden Stationen gefunden.</p>'
+   for(const btn of body.querySelectorAll('[data-chapter]')){
+    btn.onclick=()=>{
+     const chapter=chapters.find(c=>c.id===btn.dataset.chapter)
+     dialog.close()
+     if(chapter)onSelect(chapter)
+    }
+   }
+  }
+  render()
   if(!dialog.open)dialog.showModal()
   dialog.querySelector('#closeChapters').onclick=()=>dialog.close()
   dialog.querySelector('#startTour').onclick=()=>{dialog.close();onTour()}
-  for(const btn of dialog.querySelectorAll('[data-chapter]')){
+  dialog.querySelector('#chapterSearch').oninput=e=>{query=e.target.value;render()}
+  for(const btn of dialog.querySelectorAll('[data-era]')){
    btn.onclick=()=>{
-    const chapter=chapters.find(c=>c.id===btn.dataset.chapter)
-    dialog.close()
-    if(chapter)onSelect(chapter)
+    eraFilter=btn.dataset.era
+    for(const b of dialog.querySelectorAll('[data-era]'))b.setAttribute('aria-pressed',b.dataset.era===eraFilter)
+    render()
    }
   }
  }

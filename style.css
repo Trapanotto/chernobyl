@@ -303,6 +303,13 @@ p{font-size:13px;margin:11px 0 0}
 #chapters .title b{color:#efbe6c;letter-spacing:2px;font-size:12px}
 #closeChapters{font-size:24px;justify-content:center;width:28px;height:28px}
 #chapters .chapterBody{padding:16px 24px 18px;display:grid;gap:16px}
+#chapters .chapterBar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 24px 0}
+#chapterSearch{flex:1;min-width:210px;background:#15252a;border:1px solid #496361;padding:8px 11px;color:#f9f1e6;border-radius:5px;font-size:13px}
+#chapterSearch::placeholder{color:#a2b4b6}
+#chapters .chapterFilters{display:flex;gap:5px;flex-wrap:wrap}
+#chapters .chapterFilters button{font-size:12px;padding:6px 10px;border-radius:4px;background:#1e3034;border:1px solid #b5c9c92e;color:#c7d6d5}
+#chapters .chapterFilters button:hover,#chapters .chapterFilters button[aria-pressed=true]{background:#eabb77;color:#122020;border-color:#eabb77;text-shadow:none}
+#chapters .chapterEmpty{color:#b5c9c9;font-size:13px;padding:14px 0;margin:0}
 #chapters .chapterGroup h3{margin:0 0 8px;font:600 11px/1.2 "Bahnschrift","Arial",sans-serif;letter-spacing:1.8px;text-transform:uppercase;color:#92d8cd}
 #chapters .chapterGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 #chapters .chapterGrid button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:11px 14px;background:#19282cc4;border:1px solid #b5c9c92e;border-radius:6px;transition:border-color .15s,background .15s}
