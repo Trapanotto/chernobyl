@@ -772,7 +772,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
      if(keep)towns.set(id,item)
    }else if(city==null){towns.delete(id);towns.set(id,item)}
    const rooms=[...towns.keys()].filter(k=>typeof k==='string')
-   for(const old of rooms.slice(0,-4)){const o=towns.get(old);towns.delete(old);release(o.parts);flora.release(o.flora);terrain.release(o.ground)}
+   for(const old of rooms.slice(0,-8)){const o=towns.get(old);towns.delete(old);release(o.parts);flora.release(o.flora);terrain.release(o.ground)}
    probes.forget();samples=0;fresh=true;scene=item.parts;grove=item.flora;ground=item.ground;terrain.reset();bake=true
    return item
  }

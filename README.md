@@ -132,7 +132,7 @@ Unter der Galerie führt die mit „КОРИДОР“ beschriftete Tür neben de
 
 ## Rundgang
 
-Beim Laden zeigt ein Balken den Fortschritt in Prozent. **WASD** bewegt dich, **Umschalt** lässt dich rennen, die **Leertaste** hüpfen (auch über Geländer) und **F** schaltet den Flugmodus um (**Leertaste** hoch, **Umschalt** runter). **M** öffnet die Karte der aktiven Szene. Türen öffnest du mit **E** und gehst hindurch in den nächsten Bereich. Zwischen Kraftwerk und Stadt sowie am Aufzug bleibt es bei einem Szenenwechsel.
+Beim Laden zeigt ein Balken den Fortschritt in Prozent. **WASD** bewegt dich, **Umschalt** lässt dich rennen, die **Leertaste** hüpfen (auch über Geländer) und **F** schaltet den Flugmodus um (**Leertaste** hoch, **Umschalt** runter). Im Flugmodus sind Reaktorhalle, Block-4-Grundrisse, das Kraftwerksgelände und Prypjat inkl. aller 702 Gebäude nahtlos miteinander verbunden: Fliegst du aus einem Gebäude oder über den Roten Wald hinaus, lädt automatisch der angrenzende Außenbereich. **M** öffnet die Karte der aktiven Szene. Türen öffnest du mit **E** und gehst hindurch in den nächsten Bereich. Zwischen Kraftwerk und Stadt sowie am Aufzug bleibt es bei einem Szenenwechsel.
 
 **Auf dem Handy** · Links bewegt ein Stick die Figur, rechts drehst du den Blick mit dem Finger. Ein Tippen rechts öffnet Türen. Schaltflächen für Hüpfen, Taschenlampe und Menü stehen am Rand. `node serve.mjs --lan` gibt den Server im eigenen WLAN frei und nennt die Adresse fürs Handy. Ohne `--lan` ist er nur auf diesem Rechner erreichbar. `?mobile` und `?desktop` erzwingen die jeweilige Fassung.
 

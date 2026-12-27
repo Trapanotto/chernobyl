@@ -99,7 +99,7 @@ export function advance(p,keys,dt,barriers,open,era,footstep){
  const [sx,sy]=keys.stick||[0,0],ax=+keys.has('KeyD')-keys.has('KeyA')+sx,az=+keys.has('KeyW')-keys.has('KeyS')+sy
  if(p.fly){
   const ay=+keys.has('Space')-(keys.has('ShiftLeft')||keys.has('ShiftRight'))
-  const flySpeed=(p.city||p.site)?16:6.5
+  const flySpeed=(p.city||p.site)?22:7.5
   const k=1-Math.exp(-dt*12)
   const tx=(ax*cos(p.yaw)+az*sin(p.yaw)*cos(p.pitch))*flySpeed
   const tz=(ax*sin(p.yaw)-az*cos(p.yaw)*cos(p.pitch))*flySpeed

@@ -6,6 +6,10 @@ import {parkBlocked,toPark,wheel,track} from './src/park.js'
 import {cafeBlock,fromPier,cafePier} from './src/cafe.js'
 import {buildHome,homeBlocked,homeHeight} from './src/homes.js'
 import {named,featured,study} from './src/town-plans.js'
+import {seamlessTransition,inRouteInterior} from './src/seamless.js'
+import {blocks} from './src/prypjat.js'
+import {hotel} from './src/polissya.js'
+import {datum} from './src/levels.js'
 
 test('Flight mode (fly=true) moves freely in 3D, ignores walls and falls cleanly on exit',()=>{
  const {barriers}=buildWorld(0),open=doors.map(()=>0)
@@ -81,4 +85,46 @@ test('Lasurnyj 1st-floor gallery railing is vaultable down to the pool level',()
  assert.equal(homeBlocked(barriers,p.x,rimZ-.5,[],p),false,'Gallery rail should be vaultable when jumping')
  const dropY=homeHeight({house:b.key,floor:1,x:poolRoom.x,z:poolRoom.z})
  assert.ok(dropY<-2,'Expected pool void drop below gallery floor, got '+dropY)
+})
+
+test('Seamless flight connects Reactor Hall, Blueprints, Prypjat buildings, ChNPP site and Prypjat city',()=>{
+ // Disabled outside flight mode.
+ assert.equal(seamlessTransition({...spawn(),fly:false,y:40}),null)
+ assert.equal(inRouteInterior(0,5,0),true)
+
+ // 1) Reactor Hall roof -> ChNPP outdoor site above 71.5 m ridge.
+ const roof=seamlessTransition({...spawn(),fly:true,x:0,y:37,z:0})
+ assert.ok(roof&&roof.player.site&&!roof.player.city&&roof.player.y>=72.5,'Roof exit failed: '+JSON.stringify(roof))
+
+ // 2) Reactor Hall west wall -> west outside Block 4 shell.
+ const west=seamlessTransition({...spawn(),fly:true,x:-14,y:6.4,z:0})
+ assert.ok(west&&west.player.site&&west.player.x<=-32,'West wall exit failed')
+
+ // 3) Golden Corridor south -> Turbine Hall in outdoor site.
+ const corr=seamlessTransition({...spawn(),fly:true,x:100,y:-25.5,z:56})
+ assert.ok(corr&&corr.player.site&&Math.abs(corr.player.y-10)<1,'Corridor exit failed: '+JSON.stringify(corr))
+
+ // 4) Re-enter Reactor Hall from outdoor site & verify no oscillation hysteresis.
+ const backIn=seamlessTransition({site:true,city:false,house:null,plan:null,fly:true,x:0,y:52,z:0,yaw:0})
+ assert.ok(backIn&&!backIn.player.site&&Math.abs(backIn.player.y-(52-datum))<.01,'Re-entry failed')
+ assert.equal(seamlessTransition({...backIn.player,yaw:0}),null,'Immediate bounce-back detected!')
+
+ // 5) Unit 4 Blueprint (plan 9) -> ChNPP outdoor site.
+ const bp=seamlessTransition({site:false,city:false,house:null,plan:9,fly:true,x:-60,y:1,z:0,yaw:0})
+ assert.ok(bp&&bp.player.site&&bp.player.plan===null,'Blueprint exit failed')
+
+ // 6) Hotel Polissja & Lasurnyj interiors -> Prypjat city at exact world coords.
+ for(const id of [hotel.id,featured[0]]){
+  const hi=blocks.findIndex(b=>b.id===id),m=study(blocks[hi],0)
+  const out=seamlessTransition({site:false,city:false,house:hi,floor:0,plan:null,fly:true,x:m.E.w/2+2,y:1.5,z:0,yaw:0})
+  const [ex,ez]=m.E.world(m.E.w/2+2,0)
+  assert.ok(out&&out.player.city&&out.player.site&&out.player.house===null,'House exit failed for '+id)
+  assert.ok(Math.hypot(out.player.x-ex,out.player.z-ez)<.01,'City coordinate mismatch for '+id)
+ }
+
+ // 7) ChNPP <-> Prypjat bidirectional airspace transitions.
+ const toCity=seamlessTransition({site:true,city:false,house:null,plan:null,fly:true,x:-290,y:18,z:0,yaw:0})
+ assert.ok(toCity&&toCity.player.city&&toCity.player.site,'ChNPP->Prypjat failed')
+ const toPlant=seamlessTransition({site:true,city:true,house:null,plan:null,fly:true,x:1490,y:18,z:1940,yaw:0})
+ assert.ok(toPlant&&toPlant.player.site&&!toPlant.player.city,'Prypjat->ChNPP failed')
 })

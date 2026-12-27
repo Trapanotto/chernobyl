@@ -45,6 +45,7 @@ import {drawPlan} from './map.js'
 import {clamp} from './math.js'
 import {steadyAim} from './aim.js'
 import {passageFor,carry,transferMatrix,doorway,local,place,DEPTH} from './passages.js'
+import {seamlessTransition} from './seamless.js'
 
 const $=q=>document.querySelector(q)
 const canvas=$('#view'),hud=$('#hud'),guide=$('#guide'),loading=$('#loading')
@@ -348,7 +349,7 @@ async function start(){
   plots=world.plots
   barriers=world.barriers
   renderer.doors(activeLeaves(),true)
-  player.y=height(player,era)
+  if(!player.fly)player.y=height(player,era)
   sound.switch(era,openAir(),onTerrace()?'city':scene())
   lastLocation=''
   dateline()
@@ -360,7 +361,7 @@ async function start(){
   const prevSite=scene()
   player=spawn()
   if(!p.inside)Object.assign(player,{site:true,x:p.x,z:p.z,yaw:Math.atan2(p.tx-p.x,p.z-p.tz),pitch:p.pitch})
-  player.y=height(player,era)
+  if(!player.fly)player.y=height(player,era)
   if(prevSite!==scene())change(era,false)
   keys.clear();map.hidden=guide.hidden=true;status()
  }
@@ -927,6 +928,15 @@ async function start(){
   player.pitch=clamp(player.pitch+(Number(keys.has('ArrowUp'))-Number(keys.has('ArrowDown')))*dt*1.21,-1.5,1.5)
   const oldX=player.x
   if(!player.seated)advance(player,keys,dt,barriers,open,era,m=>sound.step(m))
+  if(player.fly){
+   const next=seamlessTransition(player,era)
+   if(next){
+    closePassage()
+    Object.assign(player,next.player)
+    change(era,false)
+    if(next.label)note(next.label)
+   }
+  }
   followPassage(dt)
   if(!player.fly&&indoors()&&crossFlight(player,oldX)){
     change(era,false);note(floorTitle(home(),player.floor))
