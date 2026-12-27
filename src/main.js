@@ -1009,6 +1009,39 @@ async function start(){
  })
  // Development hook (?lab): fixed viewpoints and time steps for image checks.
  const lab=new URLSearchParams(location.search).has('lab')?globalThis.lab={renderer,sound,duty:()=>duty,folk:()=>inhabitants(),look,arrival,jump,change,player:()=>player,view:null,step:0,walk:null,times:[]}:null
+ const locationLabel=$('#location'),sectorLabel=$('#sector')
+ const use=$('#use'),useLabel=$('#use span')
+ let lastX,lastY,lastZ
+ function showLocation(){
+  // change() clears lastLocation on a scene or era switch, even at identical coordinates.
+  if(lastLocation&&player.x===lastX&&player.y===lastY&&player.z===lastZ)return
+  lastX=player.x;lastY=player.y;lastZ=player.z
+  const name=locationName(player,era)
+  const sector=indoors()||player.city?'PRYPJAT':player.plan!=null?(levels[player.plan].cells[0].x>0?'BLOCK 03 / 04':'BLOCK 04'):player.site?'GELÄNDE':player.x>690?'HAUPTEINGANG':player.x>410?'BLOCK 01':player.x>215?'BLOCK 02':player.x>80?'BLOCK 03':'BLOCK 04'
+  if(name!==lastLocation||sectorLabel.textContent!==sector){
+    locationLabel.textContent=lastLocation=name
+    sectorLabel.textContent=sector
+    status()
+    if(!lab&&loading.hidden){
+     if(player.city&&inPark(player.x,player.z))hints.hint('ride-tip','Am Einstieg oder Wagen mit E Platz nehmen · X vergleicht 1986 und 2019')
+     else if(/Lasurnyj|Energetik|Polissja|Café Prypjat|Krankenhaus Nr\. 126|Prometej|Musikschule|Feuerwache|Mittelschule|Busbahnhof|Postamt|Kaufhaus|Jupiter|Stadtverwaltung|Awanhard|Bootshaus|СПТУ-25|Raduga|Neubaugebiet/.test(name))hints.hint('landmark','Q Quellen & Modellmaße · X Zeitvergleich')
+    }
+  }
+ }
+ function showInteraction(dir){
+  if(player.fly||!guide.hidden||!map.hidden||!panel.hidden){
+    if(!use.hidden)use.hidden=true
+    return
+  }
+  const action=interaction(),i=action||player.site?-1:nearest(player)
+  const d=activeDoors[i]
+  const visible=!!action||i>=0&&((d.x-player.x)*dir[0]+(d.z-player.z)*dir[2])>-.1
+  if(use.hidden===visible)use.hidden=!visible
+  if(!visible)return
+  use.classList.toggle('ride',action==='stand'||action==='dodgem'||action==='gondola')
+  const label=action==='house'?nearbyHouse(player).title+' · Tür öffnen':action?actions[action]:target[i]?'Tür schließen':indoors()||player.plan!=null?'Tür öffnen':i===2?'Goldener Korridor':i===0?(player.z<22?'Zum Treppenhaus':'Zur Reaktorhalle'):'Tür öffnen'
+  if(useLabel.textContent!==label)useLabel.textContent=label
+ }
  const roomsInView=createRoomVisibility()
  let lastMapFrame=-Infinity
  function tick(now){
@@ -1054,24 +1087,9 @@ async function start(){
   player.lean=(player.lean||0)*Math.exp(-dt*9)
   const [eye,dir,roll=0]=lab?.view?(([p,d,r])=>[p,d.map(v=>v/Math.hypot(...d)),r])(lab.view(elapsed)):viewpoint()
   sound.update(eye,dir,openAir(),rainfall)
-  const name=locationName(player,era)
-  const sector=indoors()||player.city?'PRYPJAT':player.plan!=null?(levels[player.plan].cells[0].x>0?'BLOCK 03 / 04':'BLOCK 04'):player.site?'GELÄNDE':player.x>690?'HAUPTEINGANG':player.x>410?'BLOCK 01':player.x>215?'BLOCK 02':player.x>80?'BLOCK 03':'BLOCK 04'
-  if(name!==lastLocation||$('#sector').textContent!==sector){
-    $('#location').textContent=lastLocation=name
-    $('#sector').textContent=sector
-    status()
-    if(!lab&&loading.hidden){
-     if(player.city&&inPark(player.x,player.z))hints.hint('ride-tip','Am Einstieg oder Wagen mit E Platz nehmen · X vergleicht 1986 und 2019')
-     else if(/Lasurnyj|Energetik|Polissja|Café Prypjat|Krankenhaus Nr\. 126|Prometej|Musikschule|Feuerwache|Mittelschule|Busbahnhof|Postamt|Kaufhaus|Jupiter|Stadtverwaltung|Awanhard|Bootshaus|СПТУ-25|Raduga|Neubaugebiet/.test(name))hints.hint('landmark','Q Quellen & Modellmaße · X Zeitvergleich')
-    }
-  }
+  showLocation()
   if(!lab&&loading.hidden&&era===1&&!day&&(player.city||indoors()))hints.hint('evac-tip','26. April 1986 · Taste L zeigt die Evakuierung am 27. April')
-  const action=interaction(),i=player.site||player.fly?-1:nearest(player)
-  const d=activeDoors[i]
-  const facing=i>=0&&((d.x-player.x)*dir[0]+(d.z-player.z)*dir[2])>-.1
-  $('#use').classList.toggle('ride',action==='stand'||action==='dodgem'||action==='gondola')
-  $('#use').hidden=!(action||facing)||!guide.hidden||!map.hidden||!panel.hidden
-  if(action||i>=0)$('#use span').textContent=action==='house'?nearbyHouse(player).title+' · Tür öffnen':action?actions[action]:target[i]?'Tür schließen':indoors()||player.plan!=null?'Tür öffnen':i===2?'Goldener Korridor':i===0?(player.z<22?'Zum Treppenhaus':'Zur Reaktorhalle'):'Tür öffnen'
+  showInteraction(dir)
   showFlight(now)
   showGoal()
   if(!mini.hidden&&map.hidden&&guide.hidden)updateMini(player,barriers,open,plots,era,now)

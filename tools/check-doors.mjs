@@ -27,6 +27,17 @@ try{
    lab.arrival('unterreaktor')
  })
  await checkDoor('Tür öffnen')
+ // A steady prompt must not replace its text node or rewrite hidden each frame.
+ const mutations=await page.evaluate(async()=>{
+   let count=0
+   const observer=new MutationObserver(records=>count+=records.length)
+   observer.observe(document.querySelector('#use'),{attributes:true,childList:true,subtree:true})
+   const end=lab.times.length+5
+   while(lab.times.length<end)await new Promise(requestAnimationFrame)
+   observer.disconnect()
+   return count
+ })
+ assert.equal(mutations,0)
  await page.keyboard.press('e')
  await revisit()
  await checkDoor('Tür schließen')
