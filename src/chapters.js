@@ -92,6 +92,11 @@ export const chapters=[
   slug:'barbotermess-1986',era:1,day:false
  },
  {
+  id:'dachmess-1986',group:'Kraftwerk Block 4',title:'Dach-Strahlungsmesswarte 1312/2 (+49,95 m)',eraLabel:'26. April 1986 · Nacht',
+  summary:'Dosimetrie- und Telemetrieschränke (АКРБ-06) samt Schichtbuchpult und Alarmleuchte.',
+  slug:'dachmess-1986',era:1,day:false
+ },
+ {
   id:'leitwarte-1986',group:'Kraftwerk Block 4',title:'Leitwarte 4 · Unfallnacht',eraLabel:'26. April 1986 · Nacht',
   summary:'Instrumentenwand mit offener АЗ-5-Klappe, abgerollten Schreiberstreifen und Warnleuchten.',
   slug:'leitwarte-1986',era:1,day:false
@@ -260,6 +265,11 @@ export const chapters=[
   id:'sparkasse',group:'Prypjat & Unfallfolgen',title:'Sparkasse (Ощадкаса) · Lesi Ukrainky 28',eraLabel:'25. April 1986',
   summary:'Kassentresen mit Messinggittern, Abakus und Schreibpulten für Kunden.',
   slug:'sparkasse',era:0,day:true
+ },
+ {
+  id:'sputnik',group:'Prypjat & Unfallfolgen',title:'Reise- & Kulturbüro „Sputnik“ · Kurtschatowa 10A',eraLabel:'25. April 1986',
+  summary:'Reiseplakat-Ausstellung, Buchungstresen mit Globus und UdSSR-Routenkarte.',
+  slug:'sputnik',era:0,day:true
  },
  {
   id:'schutzhuelle',group:'33 Jahre später',title:'Neue Schutzhülle (NSC 2019)',eraLabel:'2019',
