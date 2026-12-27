@@ -18,9 +18,12 @@ try{
      throw Error('Falsche Startshader für den Unterreaktor')
    }
    const draw=lab.renderer.doors
-   lab.renderer.doors=(batch,settled)=>{
+   lab.renderer.doors=(batch,settled,...rest)=>{
      lab.settled=settled
-     return draw(batch,settled)
+     const count=Object.values(batch.sets).reduce((n,values)=>n+values.length/20,0)
+     if(settled)lab.allDoors=count
+     else lab.movingLeaves=count
+     return draw(batch,settled,...rest)
    }
  })
  async function checkDoor(label){
@@ -50,6 +53,7 @@ try{
  await page.keyboard.press('e')
  await page.waitForFunction(()=>lab.settled===false)
  await page.waitForFunction(()=>lab.settled===true)
+ assert.ok(await page.evaluate(()=>lab.movingLeaves>0&&lab.movingLeaves<lab.allDoors))
  await revisit()
  await checkDoor('Tür öffnen')
  async function checkCenter(key){

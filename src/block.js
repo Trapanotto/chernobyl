@@ -23,10 +23,10 @@ function lobbyKit(b,fit,late){
   ash:[.22,.22,()=>{C(0,.03,0,.16,.05,frame,undefined,'tube');C(0,.35,0,.022,.62,pale);C(0,.68,0,.13,.05,frame,undefined,'tube');C(0,.707,0,.11,.01,s(0xa49a80,1,.95));for(let i=0;i<5;i++)C(.05*sin(i*2),.72,.05*cos(i*2),.005,.04,pale,rot(i,1))}],
   shoes:[.62,.28,()=>{B(0,.55,-.02,1.2,1.1,.42,pale);for(let j=0;j<3;j++){B(0,.2+j*.34,.195,1.1,.28,.02,frame);for(let i=0;i<5;i++)for(const e of [-.035,.035])M('pillow',-.42+i*.21+e,.105+j*.34,.215,.062,.075,.2,s(late?0x77705f:[0xe7e4d8,0x3c5f86][(i+j)%2],28,.8),rot(.1*(i%3-1)))}B(0,1.12,-.02,1.26,.04,.46,wood);if(!late){B(-.3,1.19,0,.3,.1,.22,s(0xe7e4d8,28,.9));B(.25,1.16,.03,.26,.04,.2,s(0x7f8f78,3,.8))}}]}
 }
-export function leaves(f,values,era){
+export function leaves(f,values,era,include){
  const b=new Batch(),B=b.box.bind(b)
  f.openings.forEach(({x,z,a,free},i)=>{
-  if(free)return
+  if(free||include&&!include(i))return
   b.group(x,0,z,rot(a),()=>{
    for(const k of [-1,1]){
     const u=k*(.455+Math.abs(values[i]||0)*.93)

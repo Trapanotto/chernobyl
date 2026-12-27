@@ -1,3 +1,4 @@
+import {createDoorUpload} from './door-buffers.js'
 import {partition,visible,tileSize,sortOut} from './visibility.js'
 import * as hall from './survey.js'
 import {radiance,panorama} from './sky.js'
@@ -854,5 +855,11 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  function passage(next,batch){
   gate=next;if(batch||!next){release(leaves);leaves=batch?upload(batch):[]}
  }
- return {refine,get cold(){return cold.length},crowd,evacuate,limit,capture,aside,passage,ready:(site,zone)=>finishPrograms(whole.filter(kind=>!kind||kind===56||occurs(kind)).map(kind=>areaShader(site,zone,kind)).filter(p=>pending.includes(p)),'area'),render,world,pace,quality,programs,stats:flora.stats,resetExposure(){first=true;fresh=true;samples=0},doors(batch,settled){probes.refresh();release(dynamic);dynamic=upload(batch);if(settled)bake=true}}
+ const uploadDoors=createDoorUpload(upload,release)
+ function doors(batch,settled,moving,buildStill){
+   probes.refresh()
+   dynamic=uploadDoors(batch,moving,buildStill)
+   if(settled)bake=true
+ }
+ return {refine,get cold(){return cold.length},crowd,evacuate,limit,capture,aside,passage,ready:(site,zone)=>finishPrograms(whole.filter(kind=>!kind||kind===56||occurs(kind)).map(kind=>areaShader(site,zone,kind)).filter(p=>pending.includes(p)),'area'),render,world,pace,quality,programs,stats:flora.stats,resetExposure(){first=true;fresh=true;samples=0},doors}
 }

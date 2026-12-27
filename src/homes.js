@@ -165,10 +165,10 @@ export function homeAction(p){
  }
  return ''
 }
-export function homeLeaves(m,open,era){
+export function homeLeaves(m,open,era,include){
  const b=new Batch()
  for(const [i,e] of m.doors.entries()){
-  if(e.free)continue
+  if(e.free||include&&!include(i))continue
   b.group(e.x,0,e.z,rot(e.a),()=>{
    const w=e.half*2-.03
    b.group(-w*.5,0,0,rot((open[i]||0)*H),()=>{

@@ -22,9 +22,10 @@ export const doors=[
  ...floors.filter(f=>f.h!==35.5&&f.h!==10).map(f=>({x:0,y:f.y,z:f.north?23:29,a:0,sign:f.id})),
  ...wings.map(w=>({x:w.x,y:controlY,z:46.42,a:0,sign:w.unit+43}))
 ]
-export function doorLeaves(open,epoch){
+export function doorLeaves(open,epoch,include){
  const b=new Batch(),B=b.box.bind(b),C=b.cyl.bind(b)
  doors.forEach(({x,z,a,sign,y},i)=>{
+  if(include&&!include(i))return
   b.group(x,y,z,rot(a),()=>{
    for(const k of [-1,1])b.group(k*1.36,0,0,rot(-k*(open[i]||0)*H),()=>{
     B(-k*.68,1.61,0,1.35,3.22,.14,epoch===2?rust:navy)

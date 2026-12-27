@@ -227,3 +227,9 @@ Bei 360 Kartenaktualisierungen entlang einer Ellipse mit 12 und 5 m Halbachsen u
 Beim ersten Innenraumbesuch werden die 5.192 Straßenabschnitte für den Blick aus den Fenstern räumlich indiziert. Weitere Stockwerke können die ausgewählten Abschnitte desselben Gebäudes übernehmen.
 
 Im lokalen Node-Test sank die Zeit für die Straßenauswahl an allen 702 Gebäuden nach dem Aufwärmen von 177 auf 8,5 ms. Einschließlich Aufbau des Index benötigte der erste Durchlauf 12,4 ms. Die Reihenfolge und Geometrie der sichtbaren Straßen sowie die Auswahl zur Platzierung der Sträucher stimmten an allen Gebäuden überein. Die Messung umfasst nur diese Abfragen, nicht den gesamten Szenenwechsel.
+
+### Türanimationen
+
+Während sich eine Tür bewegt, bleiben die Geometriedaten der ruhenden Türen auf der Grafikkarte. Ändert sich die Gruppe der bewegten Türen, wird der ruhende Teil neu aufgebaut. Nach der Animation und bei Szenen- oder Zeitwechseln werden die Türen wieder gemeinsam hochgeladen.
+
+Für eine einzelne Türbewegung über 42 Bilder einschließlich der Endstellung sank die Zahl der übertragenen Geometrieinstanzen auf +9,00 m in Block 4 von 71.820 auf 4.620 und auf Etage 4 im Hotel von 16.380 auf 1.300. Während der Bewegung können dafür zusätzliche Zeichenaufrufe anfallen. Der Test vergleicht die Instanzdaten aller drei Zeitstände einschließlich Materialien und Positionen.

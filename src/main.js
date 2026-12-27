@@ -161,7 +161,14 @@ async function start(){
   open=rememberedDoors.get(scene())?.slice()||list.map(d=>d.free?1:0)
   return activeLeaves()
  }
- const activeLeaves=(n=era)=>indoors()?homeLeaves(study(home(),player.floor),open,n):player.site?{sets:{}}:player.plan!=null?leaves(levels[player.plan],open,n):doorLeaves(open,n)
+ function activeLeaves(n=era,include){
+   if(indoors())return homeLeaves(study(home(),player.floor),open,n,include)
+   if(player.site)return {sets:{}}
+   if(player.plan!=null)return leaves(levels[player.plan],open,n,include)
+   return doorLeaves(open,n,include)
+ }
+ const movingLeaf=i=>movingDoors.has(i)
+ const stillLeaves=()=>activeLeaves(era,i=>!movingDoors.has(i))
  const onTerrace=()=>indoors()&&home().id===hotel.id&&player.floor===7
  const openAir=()=>!!player.site||onTerrace()
  function viewpoint(){
@@ -937,7 +944,8 @@ async function start(){
         movingDoors.delete(i)
       }else open[i]+=Math.sign(delta)*step
     }
-    renderer.doors(activeLeaves(),!movingDoors.size)
+    if(movingDoors.size)renderer.doors(activeLeaves(era,movingLeaf),false,movingDoors,stillLeaves)
+    else renderer.doors(activeLeaves(),true)
   }
   player.yaw+=(Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft')))*dt*1.65
   player.pitch=clamp(player.pitch+(Number(keys.has('ArrowUp'))-Number(keys.has('ArrowDown')))*dt*1.21,-1.5,1.5)
