@@ -1,10 +1,11 @@
 // What hangs on, stands on and leans against the houses of Prypjat. Arrangement assumed, kinds after photographs of the seventies and eighties.
 import {surface as s,tint,lit} from './geometry.js'
 import {PI,TAU,rng,sin,cos,rot} from './math.js'
+import {tile,indexBounds} from './spatial.js'
 import {wallKit} from './works.js'
 const H=PI/2,along=rot(0,0,H),facing=rot(0,H)
 
-export function dressTown(n,{houses,roads,segments,inside,blocked,paved,fronts,special,glass},late){
+export function dressTown(n,{houses,housesAt,roads,segments,inside,blocked,paved,fronts,special,glass},late){
  const k=wallKit(n,late?2:0,90417),{R,range,pick,B,C,L,M,S,steel,dark,cast,white,red,teal,wood,pane,lid,rubber,bay}=k
  const plate=s(late?0x4e6272:0x2c5a86,late?4:3,.4,.2,.4),cloths=[0xf0eee6,0xb7412f,0x3f6a93,0xe3b54a,0x6d8c5b,0xe6ecf0].map(c=>s(c,28,.9,0,.5)),leaf=s(late?0x6d6a3a:0x4c7a3a,3,.8),lamp=late?s(0xb8b5a8,3,.5):lit(0xffe3b0,1.2)
  const blooms=[0xc0251c,0xe3b32a,0xd86a8a,0xece6d8].map(c=>s(c,3,.6)),felt=s(0x55534e,6,.95,.02,.3),rust=s(0x6b4a35,4,.7,.3,.4)
@@ -19,9 +20,10 @@ export function dressTown(n,{houses,roads,segments,inside,blocked,paved,fronts,s
    const X=(x+u)/2,Z=(z+v)/2;if(inside(b,X+sin(a)*.6,Z+cos(a)*.6))a+=PI
    const at=(p,q)=>[X+cos(a)*p+sin(a)*q,Z-sin(a)*p+cos(a)*q],turn=rot(a)
    // Another outline may touch this wall.
-   if(houses.some(o=>o!==b&&X>o.l-2&&X<o.r+2&&Z>o.t-2&&Z<o.b+2&&inside(o,...at(0,.9))))return
+   if(housesAt(X,Z).some(o=>o!==b&&X>o.l-2&&X<o.r+2&&Z>o.t-2&&Z<o.b+2&&inside(o,...at(0,.9))))return
    const doorAt=[b.entry].map(e=>[(e.x-X)*cos(a)-(e.z-Z)*sin(a),(e.x-X)*sin(a)+(e.z-Z)*cos(a)]).filter(([p,q])=>Math.abs(q)<1.6&&Math.abs(p)<len/2+1).map(q=>q[0])
-   const onFront=[...fronts].some(([id,[fx,fz]])=>id===b.id&&Math.hypot(fx-X,fz-Z)<len/2);if(onFront)return
+   const front=fronts.get(b.id)
+   if(front&&Math.hypot(front[0]-X,front[1]-Z)<len/2)return
    const clear=(p,r)=>!doorAt.some(d=>Math.abs(d-p)<r)
    if(b.n>=2){
     const count=Math.max(1,Math.floor((len+.08)/3.2+.5)),W=(len+.08)/count,mid=i=>-len/2+(i+.5)*W,bays=len>11&&b.n>=4&&b.type!=='industrial'?Math.floor(len/13):0
@@ -118,9 +120,10 @@ export function dressTown(n,{houses,roads,segments,inside,blocked,paved,fronts,s
  const grid=new Map(),square=(x,z)=>Math.floor(x/24)*4096+Math.floor(z/24)
  for(const q of lanes){const n=Math.ceil(Math.hypot(q[2]-q[0],q[3]-q[1])/20)+1,seen=new Set();for(let j=0;j<=n;j++)for(let a=-1;a<2;a++)for(let c=-1;c<2;c++){const k=square(q[0]+(q[2]-q[0])*j/n+a*24,q[1]+(q[3]-q[1])*j/n+c*24);if(!seen.has(k)){seen.add(k);grid.has(k)||grid.set(k,[]);grid.get(k).push(q)}}}
  const lane=(x,z,m)=>(grid.get(square(x,z))||[]).some(([a,c,e,g,h])=>{const l=(e-a)**2+(g-c)**2,t=Math.max(0,Math.min(1,((x-a)*(e-a)+(z-c)*(g-c))/l));return Math.hypot(x-a-t*(e-a),z-c-t*(g-c))<h+m})
- const open=(x,z,r)=>!lane(x,z,r)&&!paved(x,z)&&[[0,0],[r,0],[-r,0],[0,r],[0,-r]].every(([p,q])=>!blocked(x+p,z+q)&&!paved(x+p,z+q))&&!houses.some(h=>x>h.l-3&&x<h.r+3&&z>h.t-3&&z<h.b+3&&[[3,0],[-3,0],[0,3],[0,-3]].some(([p,q])=>inside(h,x+p,z+q)))
+ const open=(x,z,r)=>!lane(x,z,r)&&!paved(x,z)&&[[0,0],[r,0],[-r,0],[0,r],[0,-r]].every(([p,q])=>!blocked(x+p,z+q)&&!paved(x+p,z+q))&&!housesAt(x,z).some(h=>x>h.l-3&&x<h.r+3&&z>h.t-3&&z<h.b+3&&[[3,0],[-3,0],[0,3],[0,-3]].some(([p,q])=>inside(h,x+p,z+q)))
  // The view across the square to the palace stays open.
- const view=(x,z)=>[...fronts.values()].some(([X,Z,a])=>{const u=(x-X)*cos(a)-(z-Z)*sin(a),v=(x-X)*sin(a)+(z-Z)*cos(a);return v>-6&&v<95&&Math.abs(u)<38})
+ const entrances=[...fronts.values()]
+ const view=(x,z)=>entrances.some(([X,Z,a])=>{const u=(x-X)*cos(a)-(z-Z)*sin(a),v=(x-X)*sin(a)+(z-Z)*cos(a);return v>-6&&v<95&&Math.abs(u)<38})
  for(let i=0,k=0;i<11000&&k<900;i++){const a=R()*TAU,r=50+R()*640,x=110+sin(a)*r,z=20+cos(a)*r;if(!open(x,z,2.2)||late&&view(x,z))continue;k++
   const shrubs=k%3===0;for(let j=0;j<(shrubs?6:3);j++){const X=x+range(-1,1)*(shrubs?2.2:5),Z=z+range(-1,1)*(shrubs?1.6:5);if(!open(X,Z,1.4))continue
    if(shrubs)n.tree('shrub',X,-.05,Z,range(.9,late?3:1.7),{seed:R()*97,autumn:late?.4*R():0,tint:late?[.9,.84,.7]:[.95,1.08,.82]})
@@ -128,13 +131,16 @@ export function dressTown(n,{houses,roads,segments,inside,blocked,paved,fronts,s
  // Trodden short cuts across the grass: everybody takes the straight line from door to door.
  if(!late){
   const earth=[0x7d6c50,0x857457,0x746347,0x8c7d62].map(c=>s(c,6,.95,.0,.35)),gates=houses.filter(b=>b.entry&&b.n>1&&centre(b)<900).map(b=>b.entry.out)
+  const neighbours=new Map()
+  for(const g of gates)indexBounds(neighbours,g,g.x-150,g.z-150,g.x+150,g.z+150)
   let laid=0
   for(const g of gates){
-   const next=gates.map(q=>[Math.hypot(q.x-g.x,q.z-g.z),q]).filter(([d])=>d>34&&d<150).sort((p,q)=>p[0]-q[0]);let own=0
+   if(laid>240)break
+   const next=neighbours.get(tile(g.x,g.z)).map(q=>[Math.hypot(q.x-g.x,q.z-g.z),q]).filter(([d])=>d>34&&d<150).sort((p,q)=>p[0]-q[0]);let own=0
    for(const [d,q] of next){if(own>1||laid>240)break
     const ux=(q.x-g.x)/d,uz=(q.z-g.z)/d,bow=range(-.09,.09)*d,ph=R()*6,steps=Math.floor(d/.95),spots=[];let bad=false,on=0
     for(let i=3;i<steps-3;i++){const t=i/steps,o=bow*sin(t*PI)+.35*sin(t*d*.21+ph),X=g.x+(q.x-g.x)*t-uz*o,Z=g.z+(q.z-g.z)*t+ux*o
-     if(houses.some(h=>X>h.l-1&&X<h.r+1&&Z>h.t-1&&Z<h.b+1&&inside(h,X,Z))){bad=true;break}
+     if(housesAt(X,Z).some(h=>X>h.l-1&&X<h.r+1&&Z>h.t-1&&Z<h.b+1&&inside(h,X,Z))){bad=true;break}
      if(lane(X,Z,.4)||paved(X,Z))continue;if(blocked(X,Z)){bad=true;break}on++;spots.push([X,Z])}
     if(bad||on<14)continue;own++;laid++
     for(const [X,Z] of spots){const w=range(.95,1.55);M('spill'+Math.floor(R()*3),X+range(-.12,.12),.012+R()*.006,Z+range(-.12,.12),w*1.35,1,w,pick(earth),rot(Math.atan2(-uz,ux)+range(-.5,.5)))}

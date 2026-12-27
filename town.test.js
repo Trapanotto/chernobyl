@@ -3,6 +3,7 @@ import test from 'node:test'
 import {houses,blocks,cityBlocked,nearbyHouse} from './src/prypjat.js'
 import {homeDoor,homeAction,homeBlocked,buildHome,crossFlight,homeSpawn,homeLeaves} from './src/homes.js'
 import {study,roomAt,roomNames,roomType,featured,named} from './src/town-plans.js'
+import {outlineLookup} from './src/spatial.js'
 import {advance,spawn} from './src/walk.js'
 
 test('Closed outlines have a street approach, usable entrance and connected wings',()=>{
@@ -130,4 +131,15 @@ test('Indexed entrance lookup matches a full scan across approaches and tile bou
      assert.equal(nearbyHouse({x:u,z:v}),reference(u,v))
    }
  }
+})
+
+test('City outline lookup preserves nearby buildings and order across grid edges',()=>{
+ const nearby=outlineLookup(houses,3)
+ for(const b of houses){
+   for(const [x,z] of [[b.l-3,b.t-3],[b.r+3,b.b+3],[b.entry.x,b.entry.z]]){
+     const covers=h=>x>=h.l-3&&x<=h.r+3&&z>=h.t-3&&z<=h.b+3
+     assert.deepEqual(nearby(x,z).filter(covers),houses.filter(covers))
+   }
+ }
+ assert.deepEqual(nearby(10000,10000),[])
 })

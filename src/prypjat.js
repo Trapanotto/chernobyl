@@ -1,4 +1,4 @@
-import {tile,indexBounds} from './spatial.js'
+import {tile,indexBounds,outlineLookup} from './spatial.js'
 import {lanterns} from './crowd.js'
 import {dressTown} from './town-details.js'
 import {amusementPark} from './park-rides.js'
@@ -271,7 +271,9 @@ function onRoad(x,z,r){
  for(const [X,Z,U,V,L,w] of list){const t=Math.max(0,Math.min(1,((x-X)*U+(z-Z)*V)/L)),dx=X+U*t-x,dz=Z+V*t-z;if(dx*dx+dz*dz<(w+r)*(w+r))return true}
  return false
 }
-const grounds=paving.map(p=>({...bounds(p),p}))
+// Balcony, shrub and path probes reach up to three metres outside an outline.
+const housesAt=outlineLookup(houses,3)
+const pavingAt=outlineLookup(paving.map(bounds),1)
 /** Build the town in one go. */
 export function buildCity(era){const work=cityInParts(era);for(;;){const {done,value}=work.next();if(done)return value}}
 /** The same in steps, so that the page can breathe in between. */
@@ -296,7 +298,7 @@ export function* cityInParts(era){
   if(small)banks(b,p,[[0,-.03],[.12,-.09],[.16,level-.5]],concrete,{step:4,uneven:.02})
   else{
    banks(b,p,[[0,-.045],[1.1,-.32],[2.7,level+.12],[4.6,level-.42],[8.5,level-1.5]],earth,{step:4,uneven:.5})
-   reeds(b,p,{level,late,noise:drift,built:(x,z)=>houses.some(h=>x>h.l-1&&x<h.r+1&&z>h.t-1&&z<h.b+1),open:(x,z)=>Math.hypot(x-640,z+212)<46||Math.hypot(x-610,z+266)<18})
+   reeds(b,p,{level,late,noise:drift,built:(x,z)=>housesAt(x,z).some(h=>x>h.l-1&&x<h.r+1&&z>h.t-1&&z<h.b+1),open:(x,z)=>Math.hypot(x-640,z+212)<46||Math.hypot(x-610,z+266)<18})
   }
  }
  b.land={level,water,frame:[-1500,-1500,3000,3000],trails:late?null:trails().spots}
@@ -465,11 +467,11 @@ export function* cityInParts(era){
  civicSchoolsExterior(b,late)
  if(!late)fairground(b.small);yield;furnishStreets(b.small,life,late);palaceWalls(b,b.small,late)
  yield
- dressTown(b.small,{houses,roads,segments,inside,blocked:(x,z)=>cityBlocked(null,x,z,era),paved:(x,z)=>grounds.some(a=>x>a.l-1&&x<a.r+1&&z>a.t-1&&z<a.b+1&&inside(a,x,z))||inPark(x,z),glass:[9198635,357266685,84141486,84141808,209878496,84141949,4122139],fronts,special:[hotel.id,palace.id,hospital.id,reception.id,cafe.id,riverPort.id,cinema.id,musicSchool.id,firehouse.id,school.id,busStation.id,postOffice.id,departmentStore.id,jupiter.id,council.id,avanhard.id,yaniv.id,769145670,769145671,776372948,776615158]},late)
+ dressTown(b.small,{houses,housesAt,roads,segments,inside,blocked:(x,z)=>cityBlocked(null,x,z,era),paved:(x,z)=>pavingAt(x,z).some(a=>x>a.l-1&&x<a.r+1&&z>a.t-1&&z<a.b+1&&inside(a,x,z))||inPark(x,z),glass:[9198635,357266685,84141486,84141808,209878496,84141949,4122139],fronts,special:[hotel.id,palace.id,hospital.id,reception.id,cafe.id,riverPort.id,cinema.id,musicSchool.id,firehouse.id,school.id,busStation.id,postOffice.id,departmentStore.id,jupiter.id,council.id,avanhard.id,yaniv.id,769145670,769145671,776372948,776615158]},late)
  square(b,late)
  yield
  const mid=[hotel.x+cos(hotel.a)*34+sin(hotel.a)*128.88,hotel.z-sin(hotel.a)*34+cos(hotel.a)*128.88]
- layPavement(b.small,{paving,fields:[[[[-1,-1],[1,-1],[1,1],[-1,1]].flatMap(([i,j])=>[mid[0]+cos(hotel.a)*i*38+sin(hotel.a)*j*67,mid[1]-sin(hotel.a)*i*38+cos(hotel.a)*j*67]),.022,.72,(x,z,r)=>[[0,0],[r,r],[-r,r],[r,-r],[-r,-r]].every(([i,j])=>!cityBlocked(null,x+i,z+j,era))&&!inPark(x,z)]],paved:(x,z)=>grounds.some(a=>x>a.l&&x<a.r&&z>a.t&&z<a.b&&inside(a,x,z)),free:(x,z,r)=>!cityBlocked(null,x,z,era)&&!inPark(x,z)&&!life.near(x,z,r)&&!onRoad(x,z,r)},late)
+ layPavement(b.small,{paving,fields:[[[[-1,-1],[1,-1],[1,1],[-1,1]].flatMap(([i,j])=>[mid[0]+cos(hotel.a)*i*38+sin(hotel.a)*j*67,mid[1]-sin(hotel.a)*i*38+cos(hotel.a)*j*67]),.022,.72,(x,z,r)=>[[0,0],[r,r],[-r,r],[r,-r],[-r,-r]].every(([i,j])=>!cityBlocked(null,x+i,z+j,era))&&!inPark(x,z)]],paved:(x,z)=>pavingAt(x,z).some(a=>x>a.l&&x<a.r&&z>a.t&&z<a.b&&inside(a,x,z)),free:(x,z,r)=>!cityBlocked(null,x,z,era)&&!inPark(x,z)&&!life.near(x,z,r)&&!onRoad(x,z,r)},late)
  b.group(713.11,0,548.55,rot(-.981),()=>{
    B(0,-.06,20,72,.226,41,asphalt)
    B(0,.077,4,41,.189,7.65,pavers)
