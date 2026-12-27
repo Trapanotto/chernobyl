@@ -1009,6 +1009,7 @@ async function start(){
   }
   if(e.code==='KeyE')door()
   if(e.code==='Enter'&&!playing()){e.preventDefault();enter()}
+  if(e.code==='Space'&&e.target===use)return
   if(e.code==='Space'){e.preventDefault();if(player.seated)stand();if(!player.fly)player.wish=.16}
   if(player.seated&&['KeyW','KeyA','KeyS','KeyD'].includes(e.code))stand()
   keys.add(e.code)
@@ -1038,6 +1039,13 @@ async function start(){
  const lab=new URLSearchParams(location.search).has('lab')?globalThis.lab={renderer,sound,duty:()=>duty,folk:()=>inhabitants(),look,arrival,jump,change,player:()=>player,view:null,step:0,walk:null,times:[]}:null
  const locationLabel=$('#location'),sectorLabel=$('#sector')
  const use=$('#use'),useLabel=$('#use span')
+ if(handheld){
+   use.disabled=false
+   use.onclick=e=>{
+     if(e.detail)use.blur()
+     if(touch?.active&&!use.hidden)door()
+   }
+ }
  let lastX,lastY,lastZ
  function showLocation(){
   // change() clears lastLocation on a scene or era switch, even at identical coordinates.

@@ -35,7 +35,8 @@ kbd{display:inline-flex;align-items:center;justify-content:center;font:500 12px 
 #help:before{content:"";height:18px;border-left:1px solid #fff4;position:absolute;left:0}
 #dot{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:3px;height:3px;background:#fffe;box-shadow:0 0 3px #000;border-radius:50%;opacity:0}
 #use,#notice{top:57%;padding:9px 14px;font-size:13px}
-#use kbd{margin:0 8px 0 0}
+#use{pointer-events:none;gap:8px;justify-content:center}
+#use:disabled{color:inherit;-webkit-text-fill-color:currentColor;opacity:1}
 #use.ride{top:auto;bottom:9%;background:#0b10139c;white-space:nowrap}
 #notice{top:auto;bottom:15%;opacity:0;transition:opacity .2s}
 #notice.show,.playing #dot{opacity:1}
@@ -408,3 +409,13 @@ p.touch{display:none}
 
 @media(max-width:940px){#plan #blockResults small{display:block}#blockSearch{padding:8px 5px;font-size:12px}}
 @media(pointer:coarse){.drawing .zoom button{width:40px;height:40px}}
+
+.handheld .playing #use{
+ pointer-events:auto;touch-action:manipulation;min-height:44px;min-width:128px;
+ border-color:#8bedd4aa;background:#0b211ff0;color:#b3ffeb;
+ top:57%;bottom:auto
+}
+.handheld .playing #use:active{background:#296354}
+@media(max-height:480px) and (orientation:landscape){
+ .handheld .playing #use{max-width:calc(100vw - 2 * max(150px, 130px + env(safe-area-inset-right)))}
+}

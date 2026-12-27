@@ -78,6 +78,25 @@ try{
  await page.keyboard.up('ShiftLeft')
  await page.tap('[data-do=menu]')
  assert.equal(await pressed('#touchNight'),'true')
+ await page.tap('#enter')
+ await page.evaluate(()=>{
+   lab.arrival('unterreaktor')
+   Object.assign(lab.player(),{x:3,z:-15.5,yaw:0,pitch:0})
+ })
+ const prompt=page.getByRole('button',{name:'Tür öffnen',exact:true})
+ await prompt.waitFor()
+ for(const [width,height] of [[320,568],[568,320]]){
+   await page.setViewportSize({width,height})
+   const box=await prompt.boundingBox()
+   assert.ok(box.height>=44&&box.x>=0&&box.x+box.width<=width)
+   // Tap the left side of the label, outside the usual right-hand tap area.
+   await prompt.tap({position:{x:8,y:22}})
+   await page.getByRole('button',{name:'Tür schließen',exact:true}).tap()
+   await prompt.waitFor()
+ }
+ await page.tap('[data-do=menu]')
+ assert.equal(await page.isVisible('#use'),false)
+ assert.ok(await page.isDisabled('#touchNight'))
  assert.deepEqual(errors,[])
- console.log(file+' · Mobilmenü und Einstellungen offline geprüft.')
+ console.log(file+' · Mobilmenü, Einstellungen und Türbedienung offline geprüft.')
 }finally{await browser.close()}
