@@ -181,3 +181,24 @@ test('Indoor cells preserve padded edges, low obstacles and moving doors across 
  assert.ok(!blocked(-.16,3.21))
  assert.ok(blocked(8.59,-3.84))
 })
+
+test('Door prompts match a full scan on both sides of passages and at the reach limit',()=>{
+ for(const [id,floor] of [[357266685,4],[3864267,1],[9198635,0]]){
+   const b=named(id),m=study(b,floor)
+   for(const door of m.doors)for(const yaw of [0,Math.PI/2,Math.PI,-Math.PI/2]){
+     const sx=Math.sin(yaw),cz=Math.cos(yaw)
+     for(const offset of [-1.98,-1.979,-.4,0,.4,1.979,1.98]){
+       const p={house:b.key,floor,yaw,x:door.x+offset*sx,z:door.z-offset*cz}
+       let best=1.98,expected=-1
+       for(const [i,q] of m.doors.entries()){
+         const dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz)
+         if(!q.free&&d<best&&dx*sx-dz*cz>(id===357266685?d*.27:-.08)){
+           best=d
+           expected=i
+         }
+       }
+       assert.equal(homeDoor(p),expected)
+     }
+   }
+ }
+})

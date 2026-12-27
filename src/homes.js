@@ -130,21 +130,39 @@ export function receiverInView(p,receivers){
    if(dot>.854*d)return item
  }
 }
+// Door positions are shared by every era of a plan. Keep their original
+// indices and order for the animation state and equal-distance ties.
+const doorCells=new WeakMap(),reach=1.98
+function indexDoors(m){
+ const grid=new Map()
+ for(const [i,q] of m.doors.entries()){
+   if(!q.free)indexBounds(grid,i,q.x-reach,q.z-reach,q.x+reach,q.z+reach,cellSize)
+ }
+ doorCells.set(m,grid)
+ return grid
+}
 export function homeDoor(p){
  const m=study(blocks[p.house],p.floor)
- let d=1.98,index=-1
- m.doors.forEach((q,i)=>{
-  const D=Math.hypot(q.x-p.x,q.z-p.z),dot=(q.x-p.x)*sin(p.yaw)-(q.z-p.z)*cos(p.yaw)
-  if(!q.free&&D<d&&dot>(m.b.id===hotel.id?D*.27:-.08)){d=D;index=i}
- })
+ const grid=doorCells.get(m)||indexDoors(m)
+ const candidates=grid.get(cellKey(p.x,p.z,cellSize))
+ if(!candidates)return -1
+ const sx=sin(p.yaw),cz=cos(p.yaw)
+ let d=reach,index=-1
+ for(const i of candidates){
+   const q=m.doors[i],dx=q.x-p.x,dz=q.z-p.z
+   if(Math.abs(dx)>=d||Math.abs(dz)>=d)continue
+   const D=Math.hypot(dx,dz)
+   if(D<d&&dx*sx-dz*cz>(m.b.id===hotel.id?D*.27:-.08)){d=D;index=i}
+ }
  return index
 }
 export function homeAction(p){
  const m=study(blocks[p.house],p.floor),{gate:g,stairs:t,axis:c}=m
  if(p.flight)return ''
  if(!p.floor&&Math.hypot(p.x-g.x,p.z-g.z)<1.95&&((g.x-p.x)*sin(p.yaw)-(g.z-p.z)*cos(p.yaw)>0||Math.min(c.w,c.d)<2))return 'street'
- if(homeDoor(p)>=0)return ''
- if(m.b.n>1&&(t?Math.abs(p.z-t.z)<1.68&&Math.abs(p.x-t.x)<t.w/2+1.56:roomAt(m,p)===c))return 'storeys'
+ if(m.b.n>1&&(t?Math.abs(p.z-t.z)<1.68&&Math.abs(p.x-t.x)<t.w/2+1.56:roomAt(m,p)===c)){
+   return homeDoor(p)>=0?'':'storeys'
+ }
  return ''
 }
 export function homeLeaves(m,open,era){
