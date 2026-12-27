@@ -229,8 +229,10 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  const evacuate=on=>{if(on!==convoy){convoy=on;bake=true;samples=0}}
  // glass: true draws panes, a number the parts with that shader, false everything opaque.
  // One view is drawn once per material. Which parts it shows is found out only the first time.
- const sifted={parts:null,vp:null,coarse:null,list:[],plain:[]}
- function sift(parts,vp,coarse){
+ // Material passes alternate between scenery, doors and moving objects.
+ // Keep separate scratch lists so drawing doors cannot evict the scene.
+ const visibilityLists=Array.from({length:4},()=>({parts:null,vp:null,coarse:null,list:[],plain:[]}))
+ function sift(parts,vp,coarse,sifted){
   if(sifted.parts===parts&&sifted.vp===vp&&sifted.coarse===coarse)return
   sifted.parts=parts;sifted.vp=vp;sifted.coarse=coarse;const {list,plain}=sifted;list.length=plain.length=0
   const fine=quality.rubble??1,near=standing
@@ -257,7 +259,8 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  function kindsOf(list){let set=found.get(list);if(!set)found.set(list,set=new Set(list.map(p=>p.glass)));return set}
  const occurs=kind=>kindsOf(scene).has(kind)||kindsOf(dynamic).has(kind)||kindsOf(company).has(kind)
  function draw(parts,vp,glass=false,coarse=false,bulk=false){
-  sift(parts,vp,coarse);const {list,plain}=sifted
+  const sifted=visibilityLists[parts===scene?0:parts===dynamic?1:parts===company?2:3]
+  sift(parts,vp,coarse,sifted);const {list,plain}=sifted
   for(let i=0;i<list.length;i++){
    const {vao,count,instances,glass:pane,low,from}=list[i]
    if(glass===false?pane===true:pane!==glass)continue
@@ -451,6 +454,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  function full(){gl.drawArrays(gl.TRIANGLES,0,3)}
  function render(eye,front,era,torch,time,dt,bodycam=false,roll=0,site=false,day=false,zone=0,lights=null,rainfall=0,zoom=1){
   if(look.tier!==tierSet){tierSet=look.tier;adopt()}
+  for(const cache of visibilityLists)cache.parts=null
   standing=eye;resize();if(!shot&&!(frameIndex&1))warmUp()
   const {frame,mirror,atmos,raw,rawMirror,light,mirrorLight}=targets
   inHall=site&&!zone&&eye[2]>hall.front-2&&eye[2]<hall.back+2&&eye[0]>hall.west-90&&eye[0]<hall.east+90&&eye[1]<33
