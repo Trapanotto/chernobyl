@@ -115,3 +115,19 @@ test('Time switch does not move obstacles and all transforms are finite',()=>{
    }
  }
 })
+
+test('Indexed entrance lookup matches a full scan across approaches and tile boundaries',()=>{
+ function reference(x,z){
+   let best=3.55,at
+   for(const b of houses){
+     const e=b.entry,d=Math.min(Math.hypot(e.x-x,e.z-z),Math.hypot(e.out.x-x,e.out.z-z)+.65)
+     if(d<best){best=d;at=b}
+   }
+   return at
+ }
+ for(const {entry} of houses)for(const {x,z} of [entry,entry.out]){
+   for(const [u,v] of [[x,z],[x-3.54,z],[x,z+3.56],[x+2.89,z],[x,Math.round(z/64)*64],[Math.round(x/64)*64,z]]){
+     assert.equal(nearbyHouse({x:u,z:v}),reference(u,v))
+   }
+ }
+})

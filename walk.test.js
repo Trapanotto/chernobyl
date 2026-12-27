@@ -126,3 +126,16 @@ test('The camera remains over the shield in all phases',()=>{
  const p={...spawn(),y:0,x:0,z:1}
  for(const era of [0,1,2])assert.ok(height(p,era)>0)
 })
+
+test('Idle and axis-aligned movement only probe collisions on moving axes',()=>{
+ const p={...spawn(),site:true,x:0,z:0,y:0,yaw:0},keys=new Set()
+ const checks=[]
+ const barriers={blocked:(p,x,z)=>{checks.push([x,z]);return false}}
+ for(let i=0;i<60;i++)advance(p,keys,1/60,barriers,[],0,()=>{})
+ assert.equal(checks.length,0)
+ keys.add('KeyW')
+ advance(p,keys,1/60,barriers,[],0,()=>{})
+ assert.equal(checks.length,1)
+ assert.equal(checks[0][0],0)
+ assert.ok(checks[0][1]<0)
+})

@@ -60,7 +60,8 @@ export function touchControls(canvas,hud,keys,act){
  root.addEventListener('click',e=>{const name=e.target.closest('button')?.dataset.do;if(name)act[name]?.()})
  return {
    get active(){return active},
-   set active(on){active=on;root.hidden=!on;if(!on){rest();resetVertical();view=null}},
+   reset(){rest();resetVertical();view=null},
+   set active(on){active=on;root.hidden=!on;if(!on)this.reset()},
    set flying(on){
      if(flying===on)return
      flying=on

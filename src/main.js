@@ -396,26 +396,24 @@ async function start(){
   status()
  }
  function jump(i){
-  zoom=1
-  const p=stops[i]
-  const prevSite=scene()
-  player=spawn()
-  if(!p.inside)Object.assign(player,{site:true,x:p.x,z:p.z,yaw:Math.atan2(p.tx-p.x,p.z-p.tz),pitch:p.pitch})
-  if(!player.fly)player.y=height(player,era)
-  if(prevSite!==scene())change(era,false)
-  keys.clear();map.hidden=guide.hidden=true;status()
+   const p=stops[i]
+   travel(p.inside?{}:{site:true,x:p.x,z:p.z,yaw:Math.atan2(p.tx-p.x,p.z-p.tz),pitch:p.pitch})
  }
  function travel(dest,title){
+   closePassage()
    zoom=1
    const prevSite=scene()
    player={...spawn(),...dest}
    if(prevSite!==scene())change(era,false)
-   keys.clear();map.hidden=guide.hidden=true;note(title);status()
+   else player.y=height(player,era)
+   releaseControls();map.hidden=guide.hidden=true
+   if(title)note(title)
+   status()
  }
  function directory(ride=false){
   panel.hidden=true
   if(!map.hidden&&map.querySelector('.sections')){map.hidden=true;return}
-  guide.hidden=true;keys.clear()
+  guide.hidden=true;releaseControls()
   if(playing())leave()
   drawLevels(map,player,ride,(dest,title)=>{
     if(ride){sound.burst(210,.67,.42);sound.burst(1200,.17,.14,.48)}
@@ -425,7 +423,7 @@ async function start(){
   map.hidden=false
  }
  function showAtlas(page,index,ride=false){
-  panel.hidden=guide.hidden=true;keys.clear()
+  panel.hidden=guide.hidden=true;releaseControls()
   if(playing())leave()
   map.hidden=true
   if(page==='route')return directory()
@@ -449,6 +447,7 @@ async function start(){
  }
  // Share a viewpoint without overriding camera preferences or acquiring the mouse.
  function arrival(slug=location.hash.slice(1)){
+  closePassage();releaseControls()
   if(dialog.open)dialog.close()
   if(archive.open)archive.close()
   if(chaptersDialog.open)chaptersDialog.close()
@@ -725,7 +724,6 @@ async function start(){
   else if(view==='maschinenhalle'){
    Object.assign(player,{site:true,x:54,z:93.2,y:12,yaw:-1.22,pitch:.05})
   }
-  keys.clear()
   map.hidden=guide.hidden=panel.hidden=true
   const nextEra=slug.endsWith('-2019')||view==='schutzhuelle'?2:(view==='unfallnacht'||view==='ruine'||view==='notaufnahme'||view==='evakuierung'||view==='wachschicht'||view==='krisenstab'||slug==='leitwarte-1986'||slug==='barboter-1986'||slug==='maschinenhalle-1986'||slug==='autowerkstatt-1986'||slug==='filterstation-1986'||slug==='messraum-1986'||slug==='verteiler-1986'||slug==='geblaesehalle-1986'||slug==='leitwarte3-1986'||slug==='saor-1986'||slug==='kranantrieb-1986'||slug==='schaltwarte-1986'||slug==='deaerator-1986'||slug==='armaturen-1986'||slug==='blockdosimetrie-1986'||slug==='wartungshalle-1986'||slug==='zuluft-1986'||slug==='motorensaal-1986'||slug==='filterhalle-1986'||slug==='kanalpruefung-1986'||slug==='antriebssaal-1986'||slug==='drainage-1986'||slug==='mechanik-1986'||slug==='filtergang-1986'||slug==='luftkanaele-1986'||slug==='elektrowerkstatt-1986'||slug==='telemetrie-1986'||slug==='zuluft43-1986'||slug==='speisewassermess-1986'||slug==='dekonwerkstatt-1986'||slug==='sanitaerschleuse-1986'||slug==='messraum-sued-1986'||slug==='kranwerkstatt-1986'||slug==='zuluft-sued-1986'||slug==='abluft55-1986'||slug==='pumpenschicht-1986'||slug==='armaturenwerkstatt-1986'||slug==='entgaserwarte-1986'||slug==='filter50-1986'||slug==='elektro43-1986'||slug==='antrieb50-1986'||slug==='barbotermess-1986'||slug==='abluft0-1986'||slug==='pumpen6-1986'||slug==='dachmess-1986'||slug==='kabelraum-1986'||slug==='tankkammer-1986'||slug==='schlotgalerie-1986'||view==='roter-wald')?1:0
   change(nextEra)
@@ -939,7 +937,14 @@ async function start(){
   if(player.seated&&['KeyW','KeyA','KeyS','KeyD'].includes(e.code))stand()
   keys.add(e.code)
  })
- window.addEventListener('blur',()=>keys.clear())
+ function releaseControls(){
+   keys.clear()
+   aim.reset()
+   touch?.reset()
+   // Keep gravity and the jump arc, but stop coasting past a destination.
+   player.vx=player.vz=player.vy=player.wish=0
+ }
+ window.addEventListener('blur',releaseControls)
  document.addEventListener('visibilitychange',()=>{
    if(document.hidden)sound.ctx?.suspend()
    else sound.ctx?.resume()

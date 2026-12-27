@@ -54,14 +54,18 @@ export function inside({l,r,t,b,p},x,z){
 }
 export const blocks=buildings.map(([id,type,n,p])=>({...bounds(p),id,type,n:id===357266685?n+1:n}))
 const barriers=[...blocks.filter(a=>a.type!=='roof'&&a.id!==278811217),...water.map(bounds)]
-const tile=(x,z)=>Math.floor(x/64)*65536+Math.floor(z/64),bins=new Map()
-for(const poly of barriers){
- for(let x=poly.l;x<=poly.r+64;x+=64)for(let z=poly.t;z<=poly.b+64;z+=64){
-  const id=tile(x,z)
-  if(!bins.has(id))bins.set(id,[])
-  bins.get(id).push(poly)
+const tileCoord=v=>Math.floor(v/64)
+const tileKey=(i,j)=>i*65536+j
+const tile=(x,z)=>tileKey(tileCoord(x),tileCoord(z)),bins=new Map()
+function indexBounds(index,item,l,t,r,b){
+ const right=tileCoord(r),bottom=tileCoord(b)
+ for(let i=tileCoord(l);i<=right;i++)for(let j=tileCoord(t);j<=bottom;j++){
+   const key=tileKey(i,j)
+   if(!index.has(key))index.set(key,[])
+   index.get(key).push(item)
  }
 }
+for(const poly of barriers)indexBounds(bins,poly,poly.l,poly.t,poly.r,poly.b)
 const coaches=[[-17.04,15.3,red],[-9.61,16.5,blue],[12.68,15.6,red],[20.11,17.1,blue]]
 export let life=null
 const local=(dx,dz,a)=>[dx*cos(a)-dz*sin(a),dx*sin(a)+dz*cos(a)]
@@ -239,9 +243,20 @@ life=layout({houses:houses.filter(b=>b.id!==hotel.id&&b.id!==hospital.id&&b.id!=
 let tracks=null
 /** Worn lawns of the inhabited town. */
 export const trails=()=>tracks??=beaten({items:life.items,houses,roads,free:(x,z)=>!cityBlocked(null,x,z)&&!inPark(x,z)&&Math.hypot(x-60,z+30)>42})
+// A doorway and its unobstructed approach may occupy different tiles.
+// Expand their joint bounds by the interaction range, preserving house order
+// so equal-distance ties behave exactly as in the full catalogue.
+const entranceRange=3.55,entrances=new Map()
+for(const b of houses){
+ const {x,z,out}=b.entry
+ indexBounds(entrances,b,Math.min(x,out.x)-entranceRange,Math.min(z,out.z)-entranceRange,
+   Math.max(x,out.x)+entranceRange,Math.max(z,out.z)+entranceRange)
+}
 export function nearbyHouse(p){
- let best=3.55,at
- for(const b of houses){
+ const candidates=entrances.get(tile(p.x,p.z))
+ if(!candidates)return
+ let best=entranceRange,at
+ for(const b of candidates){
    const {x,z}=b.entry
    const d=Math.min(Math.hypot(x-p.x,z-p.z),Math.hypot(b.entry.out.x-p.x,b.entry.out.z-p.z)+.65)
    if(d<best){best=d;at=b}

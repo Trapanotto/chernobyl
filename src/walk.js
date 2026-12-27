@@ -148,8 +148,8 @@ export function advance(p,keys,dt,barriers,open,era,footstep){
  const steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.055))
  for(let i=0;i<steps;i++){
    const x=p.x+dx/steps,z=p.z+dz/steps
-   if(!blocked(p,x,p.z,barriers,open))p.x=x
-   if(!blocked(p,p.x,z,barriers,open))p.z=z
+   if(x!==p.x&&!blocked(p,x,p.z,barriers,open))p.x=x
+   if(z!==p.z&&!blocked(p,p.x,z,barriers,open))p.z=z
  }
  const groundY=height(p,era)
  if(p.hop>0||p.y-groundY>.55){
