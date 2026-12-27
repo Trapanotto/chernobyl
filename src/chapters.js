@@ -52,6 +52,11 @@ export const chapters=[
   slug:'zuluft-1986',era:1,day:false
  },
  {
+  id:'filterhalle-1986',group:'Kraftwerk Block 4',title:'Bypass-Reinigung +19,50 m (504/4)',eraLabel:'26. April 1986 · Nacht',
+  summary:'Vier Ionenaustauscher-Säulen ФСД-2000 mit Sammelkollektor und Probenahmepult.',
+  slug:'filterhalle-1986',era:1,day:false
+ },
+ {
   id:'leitwarte-1986',group:'Kraftwerk Block 4',title:'Leitwarte 4 · Unfallnacht',eraLabel:'26. April 1986 · Nacht',
   summary:'Instrumentenwand mit offener АЗ-5-Klappe, abgerollten Schreiberstreifen und Warnleuchten.',
   slug:'leitwarte-1986',era:1,day:false
@@ -180,6 +185,11 @@ export const chapters=[
   id:'sportwaren',group:'Prypjat & Unfallfolgen',title:'Sport- & Touristikwaren',eraLabel:'25. April 1986',
   summary:'Firstzelt, Faltkajak „Салют“, Skier, „Україна“-Räder und Kassentheke mit Bällen.',
   slug:'sportwaren',era:0,day:true
+ },
+ {
+  id:'druckerei',group:'Prypjat & Unfallfolgen',title:'Stadtdruckerei „Tribuna Energetika“',eraLabel:'25. April 1986',
+  summary:'Offsetdruckmaschine ПОЛ-54, Zeitungsrollen und Setzer-Pult an der Kurtschatowa-Straße.',
+  slug:'druckerei',era:0,day:true
  },
  {
   id:'schutzhuelle',group:'33 Jahre später',title:'Neue Schutzhülle (NSC 2019)',eraLabel:'2019',

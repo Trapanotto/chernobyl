@@ -116,7 +116,7 @@ export function buildBlock(index,era){
     for(let a=-len/2+1.8;a<len/2-1;a+=3.7)B(0,Y-.09,a,breadth,.18,.24,plaster)
    })
   if(!primary&&!main&&k!=='b'&&k!=='h'&&k!=='s')b.group(x,0,z,rot(),()=>fit.floor(w,d,c.idx))
-  if(!primary&&!main&&!'bhqs'.includes(k)&&Math.min(w,d)>=8.5&&!/^Separatoren/.test(c.name)&&c.id!=='7001'&&c.id!=='404/4'&&c.id!=='404/3'&&c.id!=='5004'&&c.id!=='018/2'&&c.id!=='1004/2'&&c.id!=='1313/8'&&c.id!=='617/4'&&c.id!=='617/3'&&c.id!=='702/2'&&c.id!=='302/3'&&c.id!=='803/2'&&c.id!=='915/4'&&c.id!=='6001'){
+  if(!primary&&!main&&!'bhqs'.includes(k)&&Math.min(w,d)>=8.5&&!/^Separatoren/.test(c.name)&&c.id!=='7001'&&c.id!=='404/4'&&c.id!=='404/3'&&c.id!=='5004'&&c.id!=='018/2'&&c.id!=='1004/2'&&c.id!=='1313/8'&&c.id!=='617/4'&&c.id!=='617/3'&&c.id!=='702/2'&&c.id!=='302/3'&&c.id!=='803/2'&&c.id!=='915/4'&&c.id!=='6001'&&c.id!=='504/4'&&c.id!=='504/3'&&c.id!=='706/4'&&c.id!=='706/3'&&c.id!=='5002'){
     const n=2*Math.floor((Math.max(w,d)/2-2.2)/4.55) // the centre stays free
     for(let j=0;j<n;j++){const u=(j<n/2?j-n/2+.5-.1:j-n/2+.6)*4.55;b.group(x+(long?0:u),0,z+(long?u:0),rot(long?H:0),()=>{const [a,e]=fit.island(k,3.7,Math.min(Y,3.6));const X=x+(long?0:u),Z=z+(long?u:0);obstacles.push(long?[X-e,Z-a,X+e,Z+a]:[X-a,Z-e,X+a,Z+e])})}
   }
@@ -531,6 +531,106 @@ export function buildBlock(index,era){
     lamps.push([48,2.75,4.2])
    }
   }
+  if(c.id==='504/4'||c.id==='504/3'){
+   // Reactor Bypass Purification & Ion-Exchange Filter Halls (ФСД-2000 / ЦС-500, +19.5 m, Level 5).
+   const pipeMat=era===2?s(0x7c7061,4,.62,.42,.4):steel
+   const frameMat=era===2?board:black
+   const sgn=Math.sign(c.z),fz=c.z-sgn*1.8
+   for(const fx of [-8.5,-4.0,4.0,8.5]){
+    obstacles.push([fx-1.15,fz-1.15,fx+1.15,fz+1.15])
+    B(fx,.12,fz,2.1,.24,2.1,base)
+    C(fx,1.52,fz,.78,2.55,era===2?board:pipeMat)
+    for(const fy of [.65,1.55,2.35])C(fx,fy,fz,.86,.09,frameMat)
+    M('globe',fx,2.8,fz,1.56,.52,1.56,era===2?board:pipeMat)
+    // Vertical riser elbow into overhead Ø300 mm collector manifold.
+    C(fx,2.98,fz,.16,.5,pipeMat)
+    valve(fx,1.35,fz+sgn*.94,.19)
+   }
+   L([-9.6,3.05,fz],[9.6,3.05,fz],.22,pipeMat)
+   for(const ex of [-9.68,9.68])C(ex,3.05,fz,.28,.14,frameMat,rot(0,0,H))
+   // Central sampling & resin-regeneration manifold desk facing walkway.
+   const dz=fz+sgn*.6
+   obstacles.push([-1.6,dz-.55,1.6,dz+.55])
+   B(0,.54,dz,3.0,1.08,.96,era===2?board:s(0x526b6e,3,.52,.22,.4))
+   for(const gx of [-.9,-.3,.3,.9])C(gx,1.18,dz+sgn*.48,.11,.05,white,rot(0,H))
+   if(era===1){
+    M('globe',0,2.2,dz,.19,.19,.19,lit(0xff4c18,14))
+    lamps.push([0,2.2,c.z+sgn*1.2])
+   }
+  }
+  if(c.id==='706/4'||c.id==='706/3'){
+   // Fuel-Channel Integrity Monitoring Galleries (КЦТК, +27.0 m, Level 7).
+   const cabMat=era===2?board:s(0x4c6b70,3,.5,.26,.4)
+   const frameMat=era===2?board:black
+   const copper=era===2?s(0x6b4b38,4,.7,.35,.4):s(0xb57644,2,.34,.62,.4)
+   const sgn=Math.sign(c.z),rz=c.z-sgn*2.15,face=rot(sgn<0?PI:0)
+   for(const bx of [-6.5,6.5]){
+    obstacles.push([bx-4.3,rz-.58,bx+4.3,rz+.58])
+    B(bx,1.12,rz,8.4,2.24,.96,cabMat)
+    for(let j=-3;j<=3;j++){
+     const rx=bx+j*1.12
+     B(rx,1.12,rz+sgn*.5,.96,1.98,.05,era===2?board:metal)
+     B(rx,1.46,rz+sgn*.535,.78,.86,.03,frameMat)
+     for(let row=0;row<3;row++)for(let col=0;col<4;col++){
+      const colMat=era===2?frameMat:era===1?(row%2?lit(0xff3e18,3.6):lit(0xffb034,2.8)):lit(0x5ae07c,2.0)
+      B(rx-.24+col*.16,1.68-row*.22,rz+sgn*.555,.08,.08,.02,colMat)
+     }
+    }
+    // 8 copper capillary impulse tubes rising to overhead collector duct.
+    for(let t=0;t<8;t++)L([bx-3.5+t*1.0,2.24,rz],[bx-3.5+t*1.0,3.45,rz],.032,copper)
+    B(bx,3.45,rz,8.4,.22,.34,era===2?board:steel)
+   }
+   // Central calibration console with radiation trefoil facing walkway.
+   obstacles.push([-1.1,rz-.58,1.1,rz+.58])
+   B(0,1.08,rz,2.0,2.16,.96,frameMat)
+   S(0,2.02,rz+sgn*.52,.36,.36,2,face)
+   if(era===1){
+    M('globe',0,2.38,rz,.18,.18,.18,lit(0xff4218,14))
+    lamps.push([0,2.1,c.z+sgn*1.1])
+   }
+  }
+  if(c.id==='5002'){
+   // High-Voltage Ventilation Drive Motor Hall (ДАЗО-15-49, +55.0 m, Level 15).
+   const motorMat=era===2?s(0x6d5d4e,4,.74,.28,.4):blue
+   const pipeMat=era===2?s(0x7c7061,4,.62,.42,.4):steel
+   const frameMat=era===2?board:black
+   for(const mz of [7.5,14.5,21.5]){
+    B(48,4.95,mz,11.6,.34,.28,era===2?board:ochre)
+    B(48,4.76,mz,11.6,.06,.42,frameMat)
+    for(const mx of [44.2,51.8]){
+     obstacles.push([mx-1.55,mz-1.55,mx+1.55,mz+1.55])
+     B(mx,.17,mz,2.8,.34,2.8,base)
+     B(mx,.48,mz,2.1,.28,1.7,frameMat)
+     C(mx,1.32,mz,.86,1.85,motorMat,rot(0,0,H))
+     for(let j=0;j<12;j++){
+      const a=j*PI/6
+      B(mx,1.32+.88*cos(a),mz+.88*sin(a),1.55,.05,.09,pipeMat,rot(0,-a))
+     }
+     // Horizontal output shaft running toward outer wall.
+     const dir=mx<48?-1:1
+     C(mx+dir*1.4,1.32,mz,.22,1.1,pipeMat,rot(0,0,H))
+     // Terminal box facing central aisle with HV sign.
+     B(mx-dir*.2,1.72,mz-.98,.52,.48,.28,frameMat)
+     S(mx-dir*.2,1.72,mz-1.14,.32,.32,11,rot(PI))
+    }
+   }
+   // South-wall КРУ starter switchboard at (48, 0, 28.4) facing north (-z).
+   obstacles.push([45.2,27.85,50.8,29.0])
+   B(48,1.18,28.4,5.4,2.36,.95,era===2?board:s(0x526b6e,3,.52,.22,.4))
+   for(let i=0;i<5;i++){
+    const bx=45.9+i*1.05
+    B(bx,1.18,27.9,.92,2.08,.05,era===2?board:metal)
+    B(bx,1.94,27.86,.74,.08,.02,era===2?board:ochre)
+    C(bx-.18,1.56,27.86,.08,.03,white,rot(0,H))
+    C(bx+.18,1.56,27.86,.08,.03,white,rot(0,H))
+    if(era<2)B(bx,1.28,27.86,.28,.06,.02,era===1&&i%2===0?lit(0xff3c18,3.6):lit(0x5ae07c,2.0))
+    if(i%2===0)S(bx,.76,27.86,.32,.32,11,rot(PI))
+   }
+   if(era===1){
+    M('globe',48,2.75,27.8,.18,.18,.18,lit(0xff3e18,14))
+    lamps.push([48,2.75,26.2])
+   }
+  }
   if(drums){
    // Central flat inspection catwalk runner & yellow floor lines between the two 30.4 m drums.
    B(x,.016,z,31.6,.03,1.5,black)
@@ -581,7 +681,7 @@ export function buildBlock(index,era){
     }
     if(!primary&&k!=='b'&&Y>4.2)fit.upper(-len/2,len/2,Y)
     function machinery(start,end,n,taken){
-     if(primary||drums||c.id==='7001'||c.id==='304/4'||c.id==='404/4'||c.id==='404/3'||c.id==='5004'||c.id==='018/2'||c.id==='1004/2'||c.id==='1313/8'||c.id==='617/4'||c.id==='617/3'||c.id==='702/2'||c.id==='302/3'||c.id==='803/2'||c.id==='915/4'||c.id==='6001'||main&&k!=='l'||!main&&Math.min(d,w)<3.5&&Math.max(d,w)<5)return
+     if(primary||drums||c.id==='7001'||c.id==='304/4'||c.id==='404/4'||c.id==='404/3'||c.id==='5004'||c.id==='018/2'||c.id==='1004/2'||c.id==='1313/8'||c.id==='617/4'||c.id==='617/3'||c.id==='702/2'||c.id==='302/3'||c.id==='803/2'||c.id==='915/4'||c.id==='6001'||c.id==='504/4'||c.id==='504/3'||c.id==='706/4'||c.id==='706/3'||c.id==='5002'||main&&k!=='l'||!main&&Math.min(d,w)<3.5&&Math.max(d,w)<5)return
      const depth=A===0||A===PI?d:w
      if(depth<4.46||n<2.86)return
      const count=k==='l'?1:Math.min(9,Math.max(1,Math.floor((n-1)/('eik'.includes(k)?1.58:3.4))))
@@ -851,11 +951,11 @@ export function buildBlock(index,era){
     lamps.push([x+.45,.58,32.2])
    }
   }
-  if(!primary&&!drums&&!main&&!'lsb'.includes(k)&&c.id!=='915/4'&&c.id!=='6001'&&Math.min(w,d)>=10.5&&Y>=3)pillars(c,Y,k)
+  if(!primary&&!drums&&!main&&!'lsb'.includes(k)&&c.id!=='915/4'&&c.id!=='6001'&&c.id!=='5002'&&Math.min(w,d)>=10.5&&Y>=3)pillars(c,Y,k)
   if(k==='l'&&!primary)lobby(c,index,f,obstacles)
   if('sgt'.includes(k)&&!primary&&Math.min(w,d)>=3)passageStores(c,index,f,obstacles)
   // The open floor between the rows: tables, spare machines, stores. Everything keeps a passage around it.
-  if(!primary&&!drums&&!'lsb'.includes(k)&&c.id!=='404/4'&&c.id!=='404/3'&&c.id!=='018/2'&&c.id!=='1004/2'&&c.id!=='1313/8'&&c.id!=='617/4'&&c.id!=='617/3'&&c.id!=='702/2'&&c.id!=='302/3'&&c.id!=='803/2'&&c.id!=='915/4'&&c.id!=='6001'&&Math.min(w,d)>=5.2){
+  if(!primary&&!drums&&!'lsb'.includes(k)&&c.id!=='404/4'&&c.id!=='404/3'&&c.id!=='018/2'&&c.id!=='1004/2'&&c.id!=='1313/8'&&c.id!=='617/4'&&c.id!=='617/3'&&c.id!=='702/2'&&c.id!=='302/3'&&c.id!=='803/2'&&c.id!=='915/4'&&c.id!=='6001'&&c.id!=='504/4'&&c.id!=='504/3'&&c.id!=='706/4'&&c.id!=='706/3'&&c.id!=='5002'&&Math.min(w,d)>=5.2){
    const own=rng(6100+index*97+c.idx*13),gap=main||w*d>120?.95:.6,start=visit(index,c.idx),doors=f.openings.filter(e=>e.u===c.idx||e.v===c.idx),mine=obstacles.filter(o=>o[2]>l-.3&&o[0]<r+.3&&o[3]>t-.3&&o[1]<bot+.3)
    const list={h:['barrier','chest','drums','stand2','barrier','parts','bin','crates'],o:['table','stand2','chest','table'],i:['table','stand2','table','chest'],d:['table','stand2','bin'],e:['table','spool','chest','lathe','stand2'],w:['lathe','table','rack','chest','welder','parts','crates'],k:['spool','crates','spool','barrier'],g:['crates','spool','barrier','bin','chest'],t:['crates','rack','pallet','spool','barrier','drums','chest'],u:['crates','rack','table']}[k]||['pumps','tanks','crates','chest','stand2','drums','rack','spool','table','pallet','parts','tanks']
    const want=Math.min(26,Math.floor(w*d/(main?34:17)));let put=0
