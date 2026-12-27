@@ -13,6 +13,7 @@ import {school1,college,raduga,constructionBlock} from './districts.js'
 import {ses,infection,dorm} from './health-dorm.js'
 import {miliz,mebli,school5,school2} from './civic-schools.js'
 import {school4,canteen,atp,specialist} from './schools-industry.js'
+import {fujiyama,bigGreenhouse,garages} from './towers-garages.js'
 import {grade,pool} from './azure.js'
 import {dimensions} from './survey.js'
 
@@ -74,14 +75,14 @@ const files=[
  },
  {
   title:'Block 4 · Reaktorhalle & Ruine',tab:'Block 4',
-  places:[['galerie','Reaktorhalle'],['unfallnacht','Ruine 26. April'],['roter-wald','Roter Wald'],['schutzhuelle','Schutzhülle 2019'],['kuehlturm-2019','Kühlturm 2019'],['pumpensaal','Pumpensaal +12,5 m'],['separatoren','Separatoren +31,5 m'],['barboter-1986','Barboter 012/6'],['unterreaktor','Unterreaktor 305/2'],['korium-2019','Korium 210/7'],['block-4','Grundrisse (O)']],
+  places:[['galerie','Reaktorhalle'],['unfallnacht','Ruine 26. April'],['roter-wald','Roter Wald'],['schutzhuelle','Schutzhülle 2019'],['kuehlturm-2019','Kühlturm 2019'],['pumpensaal','Pumpensaal +12,5 m'],['separatoren','Separatoren +31,5 m'],['filterstation-1986','Filterstation 7001'],['messraum-1986','Messraum 304/4'],['barboter-1986','Barboter 012/6'],['unterreaktor','Unterreaktor 305/2'],['korium-2019','Korium 210/7'],['block-4','Grundrisse (O)']],
   known:'NRC NUREG-1250 nennt rund 24 × 80 × 35 m lichte Größe der Reaktorhalle und ca. 160 × 72 m für den Doppelblock. IAEA INSAG-7 (Abb. 6) belegt Hallenboden +35,50 m, Dach +71,50 m, Maschinenebene +12,00 m und Schornstein +150 m. Unter dem Reaktor liegen die zweistöckigen Barboter-Becken (0,00 m und +3,00 m, Räume 012/5–8 und 012/13–16), der Unterreaktorraum 305/2 (+9,00 m) sowie Rohrgalerien auf +6,00 m (210/7); auf +31,50 m liegen die Separatoren-Hallen 804/4 und 804/3. Westlich des Werks erstreckte sich der Rote Wald (Рудий ліс). Die Neue Schutzhülle (2019) misst 257 m Spannweite, 162 m Länge und 108 m Höhe.',
   model:'Lage von Besuchergalerie, Treppe, Einbauten, gekippter Reaktorplatte, Brennelement-Abklingbecken (inkl. KT-Transportbehälter und Wandkonsolen) und Dachbruch folgen Vergleichsfotos als Annäherung. In den Separatoren-Hallen (804/4, 804/3) zeigen 1986/2019 Verformungen und eine Arbeitsleuchte; in den Barboter-Becken stehen Steg, Fallrohre und Notablassventile; 305/2 zeigt das Stützkreuz („ОР“) bzw. abgerissene НВК-Stutzen. Der „Elefantenfuß“ in 210/7 (+6,00 m) ist eine schematische historische Verortung. Die Baukräne an Block 5/6, der 72-m-Kran БК-1000 am Kühlturm 1 sowie Dachaufbauten auf Dieselhallen, Gaswerk, Gasspeicher und Wasseraufbereitung sind Modellergänzungen.',
   links:[['NRC NUREG-1250','https://www.govinfo.gov/content/pkg/GOVPUB-Y3_N88-PURL-gpo80236/pdf/GOVPUB-Y3_N88-PURL-gpo80236.pdf#page=28'],['IAEA INSAG-7','https://www.ilankelman.org/miscellany/chernobyl.pdf#page=95'],['CHNPP · Schutzhülle','https://chnpp.gov.ua/en/activity/shelter-object-transformation/project-nsc-construction'],['EBRD Übergabe 2019','https://www.ebrd.com/home/news-and-events/news/2021/chernobyl-the-next-phase.html'],['Luftbilder 1986','https://rarehistoricalphotos.com/chernobyl-disaster-pictures-1986/']]
  },
  {
   title:'Leitwarte 4 & Maschinenhalle',tab:'Leitwarte & Turbinen',
-  places:[['leitwarte','Leitwarte 4'],['leitwarte-1986','Unfallnacht 26. April'],['leitwarte-2019','Zustand 2019'],['maschinenhalle-1986','Turbinenhalle 26. April'],['maschinenhalle-2019','Trennwand 2019'],['korridor-2019','Trennwand & Denkmal 2019'],['gelaende','Geländeplan'],['galerie','Zur Galerie']],
+  places:[['leitwarte','Leitwarte 4'],['leitwarte-1986','Unfallnacht 26. April'],['leitwarte-2019','Zustand 2019'],['maschinenhalle-1986','Turbinenhalle 26. April'],['maschinenhalle-2019','Trennwand 2019'],['korridor-2019','Trennwand & Denkmal 2019'],['schaltanlage','Schaltanlage 330/750 kV'],['gelaende','Geländeplan'],['galerie','Zur Galerie']],
   known:'GRS-121 zeigt die ca. 750 m lange, gemeinsame Maschinenhalle (51 m breit) für acht Turbogeneratoren K-500-65/3000. Filmtranskript und EBRD-Bericht belegen den Goldenen Korridor auf +10 m Höhe als Verbindung zwischen den Blöcken. Fotos aus Vergleichsblöcken zeigen den Bogen aus Instrumententafeln und drei Bedienpulten.',
   model:'Reihenfolge und Anzeigen der Einzelinstrumente in Leitwarte 4, genaue Aufstellung der Abscheider-Überhitzer (СПП-500) sowie Nebenräume auf +5 bis +30 m sind rekonstruierte Ergänzungen. Im Stand 2019 trennt eine 20 m hohe Stahlbeton-Schutzwand mit Durchfahrtsportal (x = 62,5 m) die Maschinenhalle zwischen Block 3 und Block 4; im Goldenen Korridor steht daneben die Gedenktafel für Walerij Chodemtschuk.',
   links:[['GRS-121 Lageplan','https://www.grs.de/sites/default/files/2024-03/GRS_121_eng_0.pdf#page=20'],['CHNPP · Maschinenhalle','https://chnpp.gov.ua/panorama/180/turbine.html'],['Carl Willis · Fotos','https://carlwillis.wordpress.com/tag/chernobyl/'],['EBRD · Korridor','https://www.ebrd.com/content/dam/ebrd_dxp/assets/pdfs/nuclear-safety/chernobyl-book.pdf#page=38']]
@@ -109,14 +110,14 @@ const files=[
  },
  {
   title:'Werk Jupiter, Stadtverwaltung, Miliz & Awanhard',tab:'Industrie & Stadt',
-  places:[['jupiter','Werk Jupiter'],['werkhalle','Werkhalle'],['dosimetrie','Dosimetrie'],['autowerkstatt-1986','АТП-Halle 1986'],['autowerkstatt-2019','АТП-Halle 2019'],['rathaus','Stadtverwaltung'],['krisenstab','Krisenstab 26. April'],['miliz','Miliz (МВС)'],['milizhof','Streifenwagen'],['awanhard','Sporthalle']],
+  places:[['jupiter','Werk Jupiter'],['werkhalle','Werkhalle'],['dosimetrie','Dosimetrie'],['autowerkstatt-1986','АТП-Halle 1986'],['autowerkstatt-2019','АТП-Halle 2019'],['garagen','Garagen Energetik'],['rathaus','Stadtverwaltung'],['krisenstab','Krisenstab 26. April'],['miliz','Miliz (МВС)'],['milizhof','Streifenwagen'],['awanhard','Sporthalle']],
   known:'Werk Jupiter (OSM 11578989), die Stadtverwaltung / Горисполком an der vul. Kurchatova 6 (OSM 84141252), die Stadtabteilung der Miliz МВС an der vul. Lesi Ukrainky 5 (OSM 84141706) und der Sportkomplex Awanhard (OSM 84141824) folgen heutigen OpenStreetMap-Umrissen.',
   model:'Drehmaschinen, Brückenkran, Testroboter, radiochemisches Labor, Kulman-Zeichentische, U-Tisch des Krisenstabs, Diensthabenden-Raum und Arrestzelle (КПЗ) mit Streifenwagen sowie Basketballhalle und Kraftraum sind rekonstruierte Modellergänzungen.',
   links:[['Werk Jupiter (OSM)','https://www.openstreetmap.org/way/11578989'],['Stadtverwaltung (OSM)','https://www.openstreetmap.org/way/84141252'],['Miliz МВС (OSM)','https://www.openstreetmap.org/way/84141706'],['Sportkomplex Awanhard (OSM)','https://www.openstreetmap.org/way/84141824']]
  },
  {
   title:'Bahnhof Janow, Bootshaus, Kindergärten & Kliniken',tab:'Janow & Alltag',
-  places:[['bahnhof','Bahnhof Janow'],['bahnhof-2019','Zugfriedhof 2019'],['bootshaus','Bootshaus'],['bootshaus-2019','Bootshaus 2019'],['kindergarten','Kindergarten'],['gewaechshaus-2019','Gewächshaus 2019'],['entbindung','Entbindungsstation'],['kinderklinik','Kinderklinik']],
+  places:[['bahnhof','Bahnhof Janow'],['bahnhof-2019','Zugfriedhof 2019'],['bootshaus','Bootshaus'],['bootshaus-2019','Bootshaus 2019'],['kindergarten','Kindergarten'],['gewaechshaus-2019','Gewächshaus 2019'],['grossgewaechshaus','Großgewächshaus'],['entbindung','Entbindungsstation'],['kinderklinik','Kinderklinik']],
   known:'Bahnhof Janow (OSM 84141636) liegt südlich der Stadt an der Bahnstrecke. Das Bootshaus am Fluss (OSM 279285777), 17 Kindergärten (u. a. OSM 84141641), fünf Gewächshäuser (OSM 84141661), Entbindungsstation (OSM 84141285) und Kinderklinik (OSM 84141463) folgen heutigen Umrissen.',
   model:'Der zweiteilige Dieseltriebzug im Stil ДР1А auf Schotterbett, Slipp-Anlage und Motorboote am Bootshaus, kindgerechte Pastelltische mit Bauklötzen und Plüschbären, Pflanztische, Säuglingsbetten und das Kinderklinik-Inventar sind rekonstruierte Modellergänzungen.',
   links:[['Bahnhof Janow (OSM)','https://www.openstreetmap.org/way/84141636'],['Bootshaus (OSM)','https://www.openstreetmap.org/way/279285777'],['Kindergarten (OSM)','https://www.openstreetmap.org/way/84141641'],['Entbindungsstation (OSM)','https://www.openstreetmap.org/way/84141285'],['Kinderklinik (OSM)','https://www.openstreetmap.org/way/84141463']]
@@ -130,10 +131,10 @@ const files=[
  },
  {
   title:'Gesundheitsamt (СЕС), Infektionsabteilung, Wohnheim & Lenina-Läden',tab:'Gesundheit & Wohnheime',
-  places:[['gesundheitsamt','СЕС-Labor'],['infektion','Infektionsabteilung'],['wohnheimkueche','Gemeinschaftsküche'],['wohnheim','Arbeiterzimmer'],['spezialisten','Uferstraße 4'],['buchhandlung','Buchhandlung'],['baeckerei','Bäckerei Kolosok'],['kinderwelthalle','Kinderwelt']],
+  places:[['gesundheitsamt','СЕС-Labor'],['infektion','Infektionsabteilung'],['wohnheimkueche','Gemeinschaftsküche'],['wohnheim','Arbeiterzimmer'],['spezialisten','Uferstraße 4'],['hochhaus','Fujiyama 15. OG'],['aufzugshalle','Fujiyama Lobby'],['buchhandlung','Buchhandlung'],['baeckerei','Bäckerei Kolosok'],['kinderwelthalle','Kinderwelt']],
   known:'Sanitär-epidemiologische Station СЕС (OSM 84141779, vul. Entuziastiv 13), Infektionsabteilung (OSM 84141762, vul. Entuziastiv 19) und Arbeiterwohnheim (OSM 84141224, vul. Serzhanta Lazareva 8) folgen heutigen OpenStreetMap-Umrissen.',
   model:'Aerosol-Messmast auf dem СЕС-Dach, Blei-Abschirmungen („Свинцевий будиночок“), Isolationsbox mit UV-Röhre, ВК-75-Autoklaven, Gemeinschaftsküche mit ПГ-4-Gasherden, „Roter Winkel“ mit Schachtisch sowie das Arbeiterzimmer mit Wandteppich und Gitarre sind Modellrekonstruktionen.',
-  links:[['СЕС (OSM)','https://www.openstreetmap.org/way/84141779'],['Infektionsabteilung (OSM)','https://www.openstreetmap.org/way/84141762'],['Arbeiterwohnheim (OSM)','https://www.openstreetmap.org/way/84141224'],['Prospekt Lenina · Druschba (OSM)','https://www.openstreetmap.org/way/231386602']]
+  links:[['СЕС (OSM)','https://www.openstreetmap.org/way/84141779'],['Infektionsabteilung (OSM)','https://www.openstreetmap.org/way/84141762'],['Arbeiterwohnheim (OSM)','https://www.openstreetmap.org/way/84141224'],['Hochhaus Fujiyama (OSM)','https://www.openstreetmap.org/way/84141390'],['Prospekt Lenina · Druschba (OSM)','https://www.openstreetmap.org/way/231386602']]
  }
 ]
 export {files}

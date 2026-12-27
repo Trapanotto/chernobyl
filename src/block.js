@@ -116,11 +116,88 @@ export function buildBlock(index,era){
     for(let a=-len/2+1.8;a<len/2-1;a+=3.7)B(0,Y-.09,a,breadth,.18,.24,plaster)
    })
   if(!primary&&!main&&k!=='b'&&k!=='h'&&k!=='s')b.group(x,0,z,rot(),()=>fit.floor(w,d,c.idx))
-  if(!primary&&!main&&!'bhqs'.includes(k)&&Math.min(w,d)>=8.5&&!/^Separatoren/.test(c.name)){
+  if(!primary&&!main&&!'bhqs'.includes(k)&&Math.min(w,d)>=8.5&&!/^Separatoren/.test(c.name)&&c.id!=='7001'){
     const n=2*Math.floor((Math.max(w,d)/2-2.2)/4.55) // the centre stays free
     for(let j=0;j<n;j++){const u=(j<n/2?j-n/2+.5-.1:j-n/2+.6)*4.55;b.group(x+(long?0:u),0,z+(long?u:0),rot(long?H:0),()=>{const [a,e]=fit.island(k,3.7,Math.min(Y,3.6));const X=x+(long?0:u),Z=z+(long?u:0);obstacles.push(long?[X-e,Z-a,X+e,Z+a]:[X-a,Z-e,X+a,Z+e])})}
   }
   const drums=/^Separatoren/.test(c.name)&&k==='m'
+  if(c.id==='7001'){
+   // ВТ-2 Filter Station (+67 m, Level 17): 4 HEPA aerosol & charcoal iodine adsorber banks + РКС-2/Калина rack.
+   const bankMat=era===2?s(0x6d5d4e,4,.74,.28,.4):jade
+   const ductMat=era===2?s(0x7c7061,4,.62,.42,.4):steel
+   const frameMat=era===2?board:black
+   for(const X of [42.0,53.5])for(const Z of [7.5,22.5]){
+    obstacles.push([X-2.5,Z-1.25,X+2.5,Z+1.25])
+    b.group(X,0,Z,rot(),()=>{
+     // Concrete plinth & main filter plenum housing.
+     B(0,.14,0,4.9,.28,2.4,base)
+     B(0,1.25,0,4.76,2.04,2.24,bankMat)
+     // Front access service doors (HEPA cassette bays) with latching bars.
+     for(const dx of [-1.6,-.53,.53,1.6]){
+      B(dx,1.25,1.14,.92,1.64,.06,era===2?board:metal)
+      B(dx,1.25,-1.14,.92,1.64,.06,era===2?board:metal)
+      B(dx+.32,1.25,1.19,.04,.34,.04,frameMat)
+      B(dx+.32,1.25,-1.19,.04,.34,.04,frameMat)
+      if(era===0)B(dx,1.88,1.18,.42,.18,.04,ochre)
+     }
+     // Differential-pressure manometer gauge bar on top rim.
+     B(0,2.38,1.02,1.2,.24,.18,frameMat)
+     for(const gx of [-.35,0,.35])C(gx,2.38,1.13,.07,.04,white,rot(0,H))
+     // Exhaust riser elbow connecting upward to central overhead manifold duct.
+     C(-1.3,2.78,0,.46,1.05,ductMat)
+     C(1.3,2.78,0,.46,1.05,ductMat)
+     B(0,3.26,0,3.4,.62,.94,ductMat)
+    })
+    // Lateral header duct extending from filter bank into central stack manifold at x=48.
+    L([X,3.26,Z],[48,3.26,Z],.44,ductMat)
+   }
+   // Central overhead exhaust trunk duct turning vertically upward into ВТ-2 stack shaft.
+   L([48,3.26,7.5],[48,3.26,22.5],.56,ductMat)
+   for(const ez of [7.42,22.58])C(48,3.26,ez,.62,.16,frameMat,rot(0,H))
+   C(48,3.72,15.0,.72,1.04,ductMat)
+   C(48,3.26,15.0,.82,.26,frameMat)
+   // РКС-2/„Калина“ effluent radiation monitoring rack along west wall (37.1, 0, 15.0).
+   obstacles.push([36.3,13.3,37.8,16.7])
+   b.group(37.1,0,15.0,rot(H),()=>{
+    B(0,1.04,0,3.2,2.08,.76,era===2?board:s(0x526b6e,3,.52,.22,.4))
+    for(const rx of [-1.05,0,1.05]){
+     B(rx,1.38,.4,.84,.66,.06,frameMat)
+     B(rx,.68,.4,.82,.42,.04,era===2?board:metal)
+     for(const mx of [-.22,.22])C(rx+mx,1.42,.44,.11,.04,white,rot(0,H))
+     if(era<2)B(rx,1.18,.44,.42,.08,.02,era===1?lit(0xff3c18,4):lit(0x5ee085,1.8))
+    }
+    // Alarm beacon atop cabinet (red emergency pulse in 1986).
+    C(0,2.2,0,.12,.22,era===1?lit(0xff2c14,14):era===0?ochre:frameMat)
+    if(era===1)lamps.push([37.45,2.38,15.0])
+    S(0,2.32,.4,.46,.42,2)
+   })
+  }
+  if(c.id==='304/4'){
+   // In-Core Flux Measurement Hall (+9 m, Level 3): 2 banks of СФКРЕ conditioning racks on south wall.
+   const cabMat=era===2?board:s(0x4c6b70,3,.5,.26,.4)
+   const trimMat=era===2?board:metal
+   for(const X of [-5.2,10.8]){
+    obstacles.push([X-2.7,-13.05,X+2.7,-12.02])
+    b.group(X,0,-12.58,rot(PI),()=>{
+     B(0,1.08,0,5.2,2.16,.78,cabMat)
+     for(let j=-2;j<=2;j++){
+      const rx=j*1.0
+      B(rx,1.08,.4,.88,1.9,.05,trimMat)
+      B(rx,1.42,.435,.72,.68,.03,black)
+      // Dense neutron-flux channel LED status matrix (green 1986-pre, red/amber 1986-post, dark 2019).
+      for(let row=0;row<4;row++)for(let col=0;col<5;col++){
+       const on=era<2&&((row*5+col+j+5)%3!==0||era===1&&(row+col)%2===0)
+       const colMat=era===2?black:era===1?(row%2?lit(0xff3e18,3.6):lit(0xffb034,2.8)):on?lit(0x5ae07c,2.1):black
+       B(rx-.24+col*.12,1.62-row*.12,.455,.06,.06,.018,colMat)
+      }
+      // Patch-cord jackfield & toggle strip.
+      B(rx,.78,.435,.74,.32,.03,black)
+      B(rx,.52,.44,.42,.04,.02,era===2?board:ochre)
+     }
+     if(era===1)lamps.push([X,1.6,-13.3])
+    })
+   }
+  }
   if(drums){
    // Central flat inspection catwalk runner & yellow floor lines between the two 30.4 m drums.
    B(x,.016,z,31.6,.03,1.5,black)
@@ -171,7 +248,7 @@ export function buildBlock(index,era){
     }
     if(!primary&&k!=='b'&&Y>4.2)fit.upper(-len/2,len/2,Y)
     function machinery(start,end,n,taken){
-     if(primary||drums||main&&k!=='l'||!main&&Math.min(d,w)<3.5&&Math.max(d,w)<5)return
+     if(primary||drums||c.id==='7001'||c.id==='304/4'||main&&k!=='l'||!main&&Math.min(d,w)<3.5&&Math.max(d,w)<5)return
      const depth=A===0||A===PI?d:w
      if(depth<4.46||n<2.86)return
      const count=k==='l'?1:Math.min(9,Math.max(1,Math.floor((n-1)/('eik'.includes(k)?1.58:3.4))))

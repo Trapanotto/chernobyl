@@ -632,19 +632,45 @@ export function buildSite(era){
    obstacle(x+2.5,164.7,5,.15)
  }
  // High voltage switchyard south of the outlet canal.
+ const china=s(late?0x6b4a38:0x7c4330,3,.18,.06,.3)
  for(let row=0;row<3;row++)for(let i=0;i<28;i++){
    const x=-178+i*34,z=527+row*58
    for(let f of [-1,1]){
      B(x,9,z+f*11,.64,18,.65,grey)
+     B(x,18.15,z+f*11,.9,.35,.9,dark)
+     C(x,20.6,z+f*11,.08,5.2,late?rust:steel,undefined,rod)
      obstacle(x,z+f*11,.65,.65)
    }
    B(x,17.9,z,.81,.87,24,dark)
    for(let k=-1;k<=1;k++){
-    C(x,16.31,z+k*8,.23,3,black,undefined,rod)
-    B(x,4,z+k*8,1.42,8,1.37,grey)
-    C(x,9.14,z+k*8,.39,3.21,dark,undefined,rod)
-    obstacle(x,z+k*8,1.5,1.5)
-    if(i<27)W([x,14.8,z+k*8],[x+34,14.8,z+k*8],1.81,.062,black,6)
+    const zk=z+k*8
+    // Ceramic suspension insulator string & corona rings under the portal beam.
+    C(x,16.31,zk,.2,3,china,undefined,rod)
+    for(const sy of [15.4,16.35,17.25])C(x,sy,zk,.36,.1,china,undefined,rod)
+    b.shape('ring',x,14.96,zk,.76,.07,.76,late?rust:steel)
+    if(i%2===0){
+     // Air-Blast Circuit Breaker (ВВБ-330 / ВНВ-750).
+     B(x,.65,zk,1.42,1.3,1.37,base)
+     C(x,1.65,zk,.42,1.32,late?rust:grey,horiz,tube)
+     for(const sx of [-.34,.34]){
+      C(x+sx,4.75,zk,.19,5.5,china,undefined,rod)
+      C(x+sx,3.5,zk,.3,.1,china,undefined,rod)
+      C(x+sx,5.9,zk,.3,.1,china,undefined,rod)
+     }
+     C(x,7.6,zk,.26,1.38,late?rust:steel,horiz,tube)
+     L([x,7.86,zk],[x,14.8,zk],.045,black,.045)
+    }else{
+     // Rotary Disconnector / Instrument Transformer (РНДЗ / ТФКН).
+     B(x,.2,zk,1.42,.4,1.37,base)
+     B(x,1.55,zk,1.18,2.3,1.18,late?rust:steel)
+     for(const sz of [-.36,0,.36])C(x,4.45,zk+sz,.17,3.5,china,undefined,rod)
+     B(x,6.32,zk,.22,.16,1.34,late?rust:steel)
+     C(x,7.45,zk,.38,2.1,dark,undefined,rod)
+     b.shape('ring',x,8.55,zk,.82,.08,.82,late?rust:steel)
+     L([x,8.55,zk],[x,14.8,zk],.045,black,.045)
+    }
+    obstacle(x,zk,1.5,1.5)
+    if(i<27)W([x,14.8,zk],[x+34,14.8,zk],1.81,.062,black,6)
    }
  }
  // Unfinished third construction phase. Schematic elevations rather than completed power blocks.
