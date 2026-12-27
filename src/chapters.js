@@ -42,6 +42,11 @@ export const chapters=[
   slug:'schaltwarte-1986',era:1,day:false
  },
  {
+  id:'deaerator-1986',group:'Kraftwerk Block 4',title:'Entgasersaal +22,30 m (617/4)',eraLabel:'26. April 1986 · Nacht',
+  summary:'Zwei liegende Speisewasser-Entgaser ДП-3200 mit Dom, Schauglas und Ventilen.',
+  slug:'deaerator-1986',era:1,day:false
+ },
+ {
   id:'leitwarte-1986',group:'Kraftwerk Block 4',title:'Leitwarte 4 · Unfallnacht',eraLabel:'26. April 1986 · Nacht',
   summary:'Instrumentenwand mit offener АЗ-5-Klappe, abgerollten Schreiberstreifen und Warnleuchten.',
   slug:'leitwarte-1986',era:1,day:false
@@ -160,6 +165,11 @@ export const chapters=[
   id:'brotfabrik',group:'Prypjat & Unfallfolgen',title:'Großbäckerei (Хлібозавод)',eraLabel:'25. April 1986',
   summary:'18-m-Tunnelofen ФТЛ-2, Spiralkneter und Kühlwagen mit frischen Laiben.',
   slug:'brotfabrik',era:0,day:true
+ },
+ {
+  id:'okean',group:'Prypjat & Unfallfolgen',title:'Fischgeschäft „Okean“',eraLabel:'25. April 1986',
+  summary:'Gefliestes Lebendfisch-Becken, offene Kaviar- und Fischtheke sowie Konservenpyramiden.',
+  slug:'okean',era:0,day:true
  },
  {
   id:'schutzhuelle',group:'33 Jahre später',title:'Neue Schutzhülle (NSC 2019)',eraLabel:'2019',

@@ -128,6 +128,14 @@ function landmarkDetails(b,c,f){
   svg=`<rect x="-2.7" y="-.9" width="1.5" height="2.2" fill="#77b5d4"/><rect x="1.2" y="-.9" width="1.5" height="2.2" fill="#77b5d4"/>`
  }else if(b.id===84141367&&c.i===0){
   svg=`<rect x="-4.5" y="-1.9" width="2.0" height="5.0" fill="#d9ac72"/><rect x=".9" y="3.2" width="4.4" height="1.1" fill="#90c9c7"/><rect x="2.4" y="-4.3" width="2.2" height=".9" fill="#ffd094"/>`
+ }else if(b.id===209878495&&c.i===0){
+  svg=`<rect x="6.2" y="-4.7" width="2.1" height="9.6" fill="#90c9c7"/><rect x="11.5" y="-3.1" width="2.5" height="6.3" fill="#77b5d4"/>`
+ }else if(b.id===84141756&&c.i===0){
+  svg=`<rect x="-6.5" y="-2.5" width="2.4" height="6.3" fill="#4cb8dd"/><rect x="3.9" y="-1.5" width="1.2" height="6.3" fill="#90c9c7"/><rect x="-6.4" y="-7.5" width="2.2" height="3.5" fill="#d9ac72"/>`
+ }else if(b.id===443441970&&c.i===0){
+  svg=`<rect x="-5.6" y="-2.8" width="2.0" height="4.7" fill="#d9ac72"/><rect x="3.6" y="-2.8" width="2.0" height="4.7" fill="#d9ac72"/><rect x="-3.2" y="2.9" width="6.3" height="1.2" fill="#77b5d4"/>`
+ }else if(b.id===231386600&&c.i===0){
+  svg=`<rect x="-4.6" y="-1.6" width="2.0" height="4.1" fill="#cf9077"/><rect x="2.6" y="-1.6" width="2.0" height="4.1" fill="#d9ac72"/><rect x="-2.3" y="2.6" width="4.5" height="1.0" fill="#90c9c7"/>`
  }
  return svg?`<g pointer-events="none" opacity=".55" transform="translate(${c.x} ${c.z})">${svg}</g>`:''
 }

@@ -116,7 +116,7 @@ export function buildBlock(index,era){
     for(let a=-len/2+1.8;a<len/2-1;a+=3.7)B(0,Y-.09,a,breadth,.18,.24,plaster)
    })
   if(!primary&&!main&&k!=='b'&&k!=='h'&&k!=='s')b.group(x,0,z,rot(),()=>fit.floor(w,d,c.idx))
-  if(!primary&&!main&&!'bhqs'.includes(k)&&Math.min(w,d)>=8.5&&!/^Separatoren/.test(c.name)&&c.id!=='7001'&&c.id!=='404/4'&&c.id!=='404/3'&&c.id!=='5004'&&c.id!=='018/2'&&c.id!=='1004/2'&&c.id!=='1313/8'){
+  if(!primary&&!main&&!'bhqs'.includes(k)&&Math.min(w,d)>=8.5&&!/^Separatoren/.test(c.name)&&c.id!=='7001'&&c.id!=='404/4'&&c.id!=='404/3'&&c.id!=='5004'&&c.id!=='018/2'&&c.id!=='1004/2'&&c.id!=='1313/8'&&c.id!=='617/4'&&c.id!=='617/3'&&c.id!=='702/2'&&c.id!=='302/3'){
     const n=2*Math.floor((Math.max(w,d)/2-2.2)/4.55) // the centre stays free
     for(let j=0;j<n;j++){const u=(j<n/2?j-n/2+.5-.1:j-n/2+.6)*4.55;b.group(x+(long?0:u),0,z+(long?u:0),rot(long?H:0),()=>{const [a,e]=fit.island(k,3.7,Math.min(Y,3.6));const X=x+(long?0:u),Z=z+(long?u:0);obstacles.push(long?[X-e,Z-a,X+e,Z+a]:[X-a,Z-e,X+a,Z+e])})}
   }
@@ -348,6 +348,79 @@ export function buildBlock(index,era){
     lamps.push([2.2,1.65,20.2])
    }
   }
+  if(c.id==='617/4'||c.id==='617/3'){
+   // Feedwater Deaerator Halls (+22.30 m, Level 6): 2 horizontal ДП-3200 accumulator drums per hall.
+   const pipeMat=era===2?s(0x7c7061,4,.62,.42,.4):steel
+   const frameMat=era===2?board:black
+   const sgn=Math.sign(c.z),vz=c.z-sgn*2.15
+   for(const vx of [-6.2,5.2]){
+    obstacles.push([vx-4.2,vz-1.15,vx+4.2,vz+1.15])
+    // Two concrete saddle piers.
+    for(const dx of [-2.4,2.4])B(vx+dx,.56,vz,.62,1.12,1.5,base)
+    // Horizontal pressure drum with flanged end caps & vertical deaerator stripping column.
+    C(vx,1.55,vz,1.02,8.0,pipeMat,rot(0,0,H))
+    for(const dx of [-4.05,4.05])C(vx+dx,1.55,vz,1.06,.14,frameMat,rot(0,0,H))
+    C(vx,3.25,vz,.46,1.65,pipeMat)
+    // Sight-glass level gauge & downcomer manifold with red handwheel facing walkway.
+    B(vx+1.8,1.55,vz+sgn*1.04,.16,.84,.12,frameMat)
+    C(vx-1.8,.78,vz+sgn*1.02,.12,1.56,pipeMat)
+    valve(vx-1.8,1.25,vz+sgn*1.12,.2)
+    if(era>=1&&c.id==='617/4'){
+     M('torn0',vx-.8,.26,vz+sgn*.35,1.1,.34,.75,era===2?board:metal,rot(.2,.14))
+    }
+   }
+   if(era===1&&c.id==='617/4'){
+    M('globe',-.5,2.25,-14.2,.2,.2,.2,lit(0xff5218,14))
+    lamps.push([-.5,2.25,-15.4])
+   }
+  }
+  if(c.id==='702/2'){
+   // Steam Safety & Condenser-Dump Relief Valve Gallery (+27.00 m, Level 7): 4 ГПК / БРУ-К stations.
+   const pipeMat=era===2?s(0x7c7061,4,.62,.42,.4):steel
+   const frameMat=era===2?board:black
+   const vx=-25.45
+   for(const vz of [-9.2,-5.4,5.4,9.2]){
+    obstacles.push([-26.6,vz-1.3,-24.3,vz+1.3])
+    B(vx,.12,vz,1.6,.24,1.9,base)
+    C(vx,1.35,vz,.46,1.15,pipeMat)
+    C(vx,2.48,vz,.32,1.1,era===2?board:red)
+    valve(vx+1.06,1.35,vz,.22)
+    // Discharge pipe plunging into floor & vertical riser up to overhead live-steam header.
+    C(vx+.42,.68,vz+.55,.18,1.36,pipeMat)
+    C(vx,2.95,vz,.16,1.0,pipeMat)
+   }
+   L([vx,3.45,-10.8],[vx,3.45,10.8],.28,pipeMat)
+   for(const ez of [-10.9,10.9])C(vx,3.45,ez,.35,.16,frameMat,rot(0,H))
+   if(era===1){
+    M('globe',-25.2,2.4,0,.2,.2,.2,lit(0xff3e18,14))
+    lamps.push([-24.2,2.4,0])
+   }
+  }
+  if(c.id==='302/3'){
+   // Plant Radiation Monitoring Post (АКРБ-03 „Горбач“, +9.00 m, Level 3).
+   const cabMat=era===2?board:s(0x4c6b70,3,.5,.26,.4)
+   const frameMat=era===2?board:black
+   obstacles.push([22.5,-35.4,28.5,-34.4])
+   B(25.5,1.12,-34.9,5.8,2.24,.76,cabMat)
+   for(let j=0;j<7;j++){
+    const rx=23.1+j*.8
+    B(rx,1.18,-34.5,.68,1.12,.04,frameMat)
+    for(let row=0;row<4;row++)for(let col=0;col<4;col++){
+     const colMat=era===2?frameMat:era===1?(row%2?lit(0xff3c18,3.6):lit(0xffa82c,3.0)):lit(0x5ae07c,2.1)
+     B(rx-.21+col*.14,1.52-row*.18,-34.47,.08,.08,.02,colMat)
+    }
+   }
+   S(25.5,2.02,-34.48,.36,.36,2)
+   // РЗБА Hand-Foot Contamination Portal & sample counting bench on east wall.
+   obstacles.push([28.2,-30.6,29.5,-26.4])
+   for(const dz of [-30.1,-29.1])B(28.85,1.02,dz,.95,2.04,.16,cabMat)
+   B(28.85,2.02,-29.6,.98,.16,1.16,cabMat)
+   B(28.85,.42,-27.4,.92,.84,1.8,era===2?board:ochre)
+   if(era<2){
+    for(const sz of [-27.8,-27.0])B(28.85,.94,sz,.36,.18,.26,era===1?s(0xd8a82e,3,.48,.12,.4):white)
+   }
+   if(era===1)lamps.push([25.5,1.8,-33.4])
+  }
   if(drums){
    // Central flat inspection catwalk runner & yellow floor lines between the two 30.4 m drums.
    B(x,.016,z,31.6,.03,1.5,black)
@@ -398,7 +471,7 @@ export function buildBlock(index,era){
     }
     if(!primary&&k!=='b'&&Y>4.2)fit.upper(-len/2,len/2,Y)
     function machinery(start,end,n,taken){
-     if(primary||drums||c.id==='7001'||c.id==='304/4'||c.id==='404/4'||c.id==='404/3'||c.id==='5004'||c.id==='018/2'||c.id==='1004/2'||c.id==='1313/8'||main&&k!=='l'||!main&&Math.min(d,w)<3.5&&Math.max(d,w)<5)return
+     if(primary||drums||c.id==='7001'||c.id==='304/4'||c.id==='404/4'||c.id==='404/3'||c.id==='5004'||c.id==='018/2'||c.id==='1004/2'||c.id==='1313/8'||c.id==='617/4'||c.id==='617/3'||c.id==='702/2'||c.id==='302/3'||main&&k!=='l'||!main&&Math.min(d,w)<3.5&&Math.max(d,w)<5)return
      const depth=A===0||A===PI?d:w
      if(depth<4.46||n<2.86)return
      const count=k==='l'?1:Math.min(9,Math.max(1,Math.floor((n-1)/('eik'.includes(k)?1.58:3.4))))
@@ -672,7 +745,7 @@ export function buildBlock(index,era){
   if(k==='l'&&!primary)lobby(c,index,f,obstacles)
   if('sgt'.includes(k)&&!primary&&Math.min(w,d)>=3)passageStores(c,index,f,obstacles)
   // The open floor between the rows: tables, spare machines, stores. Everything keeps a passage around it.
-  if(!primary&&!drums&&!'lsb'.includes(k)&&c.id!=='404/4'&&c.id!=='404/3'&&c.id!=='018/2'&&c.id!=='1004/2'&&c.id!=='1313/8'&&Math.min(w,d)>=5.2){
+  if(!primary&&!drums&&!'lsb'.includes(k)&&c.id!=='404/4'&&c.id!=='404/3'&&c.id!=='018/2'&&c.id!=='1004/2'&&c.id!=='1313/8'&&c.id!=='617/4'&&c.id!=='617/3'&&c.id!=='702/2'&&c.id!=='302/3'&&Math.min(w,d)>=5.2){
    const own=rng(6100+index*97+c.idx*13),gap=main||w*d>120?.95:.6,start=visit(index,c.idx),doors=f.openings.filter(e=>e.u===c.idx||e.v===c.idx),mine=obstacles.filter(o=>o[2]>l-.3&&o[0]<r+.3&&o[3]>t-.3&&o[1]<bot+.3)
    const list={h:['barrier','chest','drums','stand2','barrier','parts','bin','crates'],o:['table','stand2','chest','table'],i:['table','stand2','table','chest'],d:['table','stand2','bin'],e:['table','spool','chest','lathe','stand2'],w:['lathe','table','rack','chest','welder','parts','crates'],k:['spool','crates','spool','barrier'],g:['crates','spool','barrier','bin','chest'],t:['crates','rack','pallet','spool','barrier','drums','chest'],u:['crates','rack','table']}[k]||['pumps','tanks','crates','chest','stand2','drums','rack','spool','table','pallet','parts','tanks']
    const want=Math.min(26,Math.floor(w*d/(main?34:17)));let put=0
