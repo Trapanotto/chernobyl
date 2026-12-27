@@ -62,6 +62,11 @@ export const chapters=[
   slug:'drainage-1986',era:1,day:false
  },
  {
+  id:'luftkanaele-1986',group:'Kraftwerk Block 4',title:'Luftkanäle Nord +31,50 m (805/4)',eraLabel:'26. April 1986 · Nacht',
+  summary:'Drei verzinkte Lüftungskanäle mit Brandschutzklappen КЛОП und Bypass-Rohrleitung.',
+  slug:'luftkanaele-1986',era:1,day:false
+ },
+ {
   id:'leitwarte-1986',group:'Kraftwerk Block 4',title:'Leitwarte 4 · Unfallnacht',eraLabel:'26. April 1986 · Nacht',
   summary:'Instrumentenwand mit offener АЗ-5-Klappe, abgerollten Schreiberstreifen und Warnleuchten.',
   slug:'leitwarte-1986',era:1,day:false
@@ -200,6 +205,11 @@ export const chapters=[
   id:'melodija',group:'Prypjat & Unfallfolgen',title:'Schallplatten- & Fotohaus „Melodija“',eraLabel:'25. April 1986',
   summary:'Vinyl-Stöbertröge, Hörkabinen und offene Theke mit Зеніт-Kameras und Вега-Spielern.',
   slug:'melodija',era:0,day:true
+ },
+ {
+  id:'stadtarchiv',group:'Prypjat & Unfallfolgen',title:'Stadtarchiv & Katasteramt',eraLabel:'25. April 1986',
+  summary:'Vier Stahl-Archivregale mit Aktenbänden, Bauplan-Lesetisch und Karteischrank.',
+  slug:'stadtarchiv',era:0,day:true
  },
  {
   id:'schutzhuelle',group:'33 Jahre später',title:'Neue Schutzhülle (NSC 2019)',eraLabel:'2019',

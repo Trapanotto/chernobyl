@@ -116,7 +116,7 @@ export function buildBlock(index,era){
     for(let a=-len/2+1.8;a<len/2-1;a+=3.7)B(0,Y-.09,a,breadth,.18,.24,plaster)
    })
   if(!primary&&!main&&k!=='b'&&k!=='h'&&k!=='s')b.group(x,0,z,rot(),()=>fit.floor(w,d,c.idx))
-  if(!primary&&!main&&!'bhqs'.includes(k)&&Math.min(w,d)>=8.5&&!/^Separatoren/.test(c.name)&&c.id!=='7001'&&c.id!=='404/4'&&c.id!=='404/3'&&c.id!=='5004'&&c.id!=='018/2'&&c.id!=='1004/2'&&c.id!=='1313/8'&&c.id!=='617/4'&&c.id!=='617/3'&&c.id!=='702/2'&&c.id!=='302/3'&&c.id!=='803/2'&&c.id!=='915/4'&&c.id!=='6001'&&c.id!=='504/4'&&c.id!=='504/3'&&c.id!=='706/4'&&c.id!=='706/3'&&c.id!=='5002'&&c.id!=='105/2'&&c.id!=='412'&&c.id!=='2016/2'){
+  if(!primary&&!main&&!'bhqs'.includes(k)&&Math.min(w,d)>=8.5&&!/^Separatoren/.test(c.name)&&c.id!=='7001'&&c.id!=='404/4'&&c.id!=='404/3'&&c.id!=='5004'&&c.id!=='018/2'&&c.id!=='1004/2'&&c.id!=='1313/8'&&c.id!=='617/4'&&c.id!=='617/3'&&c.id!=='702/2'&&c.id!=='302/3'&&c.id!=='803/2'&&c.id!=='915/4'&&c.id!=='6001'&&c.id!=='504/4'&&c.id!=='504/3'&&c.id!=='706/4'&&c.id!=='706/3'&&c.id!=='5002'&&c.id!=='105/2'&&c.id!=='412'&&c.id!=='2016/2'&&c.id!=='805/4'&&c.id!=='805/3'&&c.id!=='220/2'&&c.id!=='1006/8'){
     const n=2*Math.floor((Math.max(w,d)/2-2.2)/4.55) // the centre stays free
     for(let j=0;j<n;j++){const u=(j<n/2?j-n/2+.5-.1:j-n/2+.6)*4.55;b.group(x+(long?0:u),0,z+(long?u:0),rot(long?H:0),()=>{const [a,e]=fit.island(k,3.7,Math.min(Y,3.6));const X=x+(long?0:u),Z=z+(long?u:0);obstacles.push(long?[X-e,Z-a,X+e,Z+a]:[X-a,Z-e,X+a,Z+e])})}
   }
@@ -706,6 +706,77 @@ export function buildBlock(index,era){
     lamps.push([39.6,2.35,15.0])
    }
   }
+  if(c.id==='805/4'||c.id==='805/3'){
+   // North & South Ventilation Duct Plenums (Luftkanäle, +31.5 m, Level 8).
+   const ductMat=era===2?s(0x7c7061,4,.62,.42,.4):steel
+   const frameMat=era===2?board:black
+   const sgn=Math.sign(c.z),dz=c.z+sgn*3.1
+   for(const ax of [-9.5,2.5,14.5]){
+    obstacles.push([ax-4.4,dz-1.45,ax+4.4,dz+1.45])
+    for(const sx of [-3.4,0,3.4])B(ax+sx,.34,dz,.54,.68,2.2,base)
+    B(ax,1.52,dz,8.2,1.75,2.4,ductMat)
+    for(const fx of [-3.8,-1.9,0,1.9,3.8])B(ax+fx,1.52,dz,.12,1.88,2.54,frameMat)
+    // Motorized fire-damper actuator (КЛОП) & louver dampers facing walkway.
+    const wz=dz-sgn*1.25
+    B(ax-1.4,1.52,wz,2.2,1.1,.08,frameMat)
+    for(let r=0;r<4;r++)B(ax-1.4,1.12+r*.26,wz-sgn*.04,2.0,.06,.05,ductMat)
+    B(ax+1.4,1.52,wz-sgn*.14,.42,.54,.36,era===2?board:ochre)
+   }
+   L([-14.5,3.05,dz],[19.5,3.05,dz],.38,ductMat)
+   for(const ex of [-14.6,19.6])C(ex,3.05,dz,.46,.16,frameMat,rot(0,0,H))
+   if(era===1){
+    M('globe',-9.5,2.3,dz-sgn*1.3,.18,.18,.18,lit(0xff4218,14))
+    lamps.push([-9.5,2.4,c.z])
+   }
+  }
+  if(c.id==='220/2'){
+   // Electrical Rewinding & Switchgear Repair Workshop (+6.0 m, Level 2).
+   const pipeMat=era===2?s(0x7c7061,4,.62,.42,.4):steel
+   const frameMat=era===2?board:black
+   const copper=era===2?s(0x6b4b38,4,.7,.35,.4):s(0xb87338,2,.34,.62,.4)
+   // Coil-winding lathe with bright copper magnet-wire spools at (13.4, 0.8).
+   obstacles.push([12.3,-1.4,14.5,3.0])
+   B(13.4,.44,.8,1.5,.88,3.9,era===2?board:jade)
+   C(13.4,1.18,.8,.22,2.6,pipeMat,rot(0,H))
+   for(const sz of [-.2,.8,1.8])C(13.4,1.18,sz,.36,.42,copper,rot(0,H))
+   // High-voltage oil-test transformer with 3 ceramic insulators & HV sign facing east (+x).
+   obstacles.push([12.3,6.8,14.5,10.4])
+   B(13.4,.12,8.6,1.9,.24,3.1,base)
+   B(13.4,.96,8.6,1.45,1.45,2.4,era===2?board:blue)
+   for(const bz of [7.9,8.6,9.3])C(13.4,1.94,bz,.09,.52,white)
+   S(14.16,1.15,8.6,.42,.42,11,rot(H))
+   // Relay calibration workbench along north wall (15.0, -2.0).
+   obstacles.push([13.2,-2.7,16.8,-1.3])
+   B(15.0,.42,-2.0,3.2,.84,1.1,era===2?board:s(0x8a643d,27,.6))
+   B(14.4,1.06,-2.0,.62,.42,.44,frameMat)
+   B(15.6,1.0,-2.0,.48,.28,.34,era===2?board:ochre)
+   if(era===1)lamps.push([15.4,2.1,2.2])
+  }
+  if(c.id==='1006/8'){
+   // Upper Reactor Hall Dosimetry & Crane Telemetry Post (+39.5 m, Level 10).
+   const cabMat=era===2?board:s(0x4c6b70,3,.5,.26,.4)
+   const frameMat=era===2?board:black
+   for(const [rx,sgn,face] of [[20.6,1,rot(H)],[28.4,-1,rot(-H)]]){
+    obstacles.push([rx-1.0,-24.2,rx+1.0,-18.8])
+    B(rx,1.12,-21.5,1.1,2.24,5.1,cabMat)
+    for(let i=-2;i<=2;i++){
+     const rz=-21.5+i*.95
+     B(rx+sgn*.57,1.12,rz,.05,1.96,.84,era===2?board:metal)
+     B(rx+sgn*.61,1.46,rz,.03,.66,.68,frameMat)
+     for(let r=0;r<3;r++)for(let col=0;col<3;col++){
+      const cm=era===2?frameMat:era===1?(r%2?lit(0xff3e18,3.6):lit(0xffb034,2.8)):lit(0x5ae07c,2.0)
+      B(rx+sgn*.63,1.62-r*.18,rz-.18+col*.18,.02,.08,.08,cm)
+     }
+    }
+    if(sgn>0)S(rx+sgn*.61,2.02,-21.5,.38,.38,2,face)
+   }
+   // Overhead cable tray bridge spanning between both telemetry racks.
+   B(24.5,2.85,-21.5,7.8,.16,.58,era===2?board:steel)
+   if(era===1){
+    M('globe',24.5,2.6,-21.5,.16,.16,.16,lit(0xff4218,14))
+    lamps.push([24.5,2.5,-21.5])
+   }
+  }
   if(drums){
    // Central flat inspection catwalk runner & yellow floor lines between the two 30.4 m drums.
    B(x,.016,z,31.6,.03,1.5,black)
@@ -756,7 +827,7 @@ export function buildBlock(index,era){
     }
     if(!primary&&k!=='b'&&Y>4.2)fit.upper(-len/2,len/2,Y)
     function machinery(start,end,n,taken){
-     if(primary||drums||c.id==='7001'||c.id==='304/4'||c.id==='404/4'||c.id==='404/3'||c.id==='5004'||c.id==='018/2'||c.id==='1004/2'||c.id==='1313/8'||c.id==='617/4'||c.id==='617/3'||c.id==='702/2'||c.id==='302/3'||c.id==='803/2'||c.id==='915/4'||c.id==='6001'||c.id==='504/4'||c.id==='504/3'||c.id==='706/4'||c.id==='706/3'||c.id==='5002'||c.id==='105/2'||c.id==='412'||c.id==='2016/2'||main&&k!=='l'||!main&&Math.min(d,w)<3.5&&Math.max(d,w)<5)return
+     if(primary||drums||c.id==='7001'||c.id==='304/4'||c.id==='404/4'||c.id==='404/3'||c.id==='5004'||c.id==='018/2'||c.id==='1004/2'||c.id==='1313/8'||c.id==='617/4'||c.id==='617/3'||c.id==='702/2'||c.id==='302/3'||c.id==='803/2'||c.id==='915/4'||c.id==='6001'||c.id==='504/4'||c.id==='504/3'||c.id==='706/4'||c.id==='706/3'||c.id==='5002'||c.id==='105/2'||c.id==='412'||c.id==='2016/2'||c.id==='805/4'||c.id==='805/3'||c.id==='220/2'||c.id==='1006/8'||main&&k!=='l'||!main&&Math.min(d,w)<3.5&&Math.max(d,w)<5)return
      const depth=A===0||A===PI?d:w
      if(depth<4.46||n<2.86)return
      const count=k==='l'?1:Math.min(9,Math.max(1,Math.floor((n-1)/('eik'.includes(k)?1.58:3.4))))
@@ -1026,11 +1097,11 @@ export function buildBlock(index,era){
     lamps.push([x+.45,.58,32.2])
    }
   }
-  if(!primary&&!drums&&!main&&!'lsb'.includes(k)&&c.id!=='915/4'&&c.id!=='6001'&&c.id!=='5002'&&Math.min(w,d)>=10.5&&Y>=3)pillars(c,Y,k)
+  if(!primary&&!drums&&!main&&!'lsb'.includes(k)&&c.id!=='915/4'&&c.id!=='6001'&&c.id!=='5002'&&c.id!=='805/4'&&c.id!=='805/3'&&Math.min(w,d)>=10.5&&Y>=3)pillars(c,Y,k)
   if(k==='l'&&!primary)lobby(c,index,f,obstacles)
   if('sgt'.includes(k)&&!primary&&Math.min(w,d)>=3)passageStores(c,index,f,obstacles)
   // The open floor between the rows: tables, spare machines, stores. Everything keeps a passage around it.
-  if(!primary&&!drums&&!'lsb'.includes(k)&&c.id!=='404/4'&&c.id!=='404/3'&&c.id!=='018/2'&&c.id!=='1004/2'&&c.id!=='1313/8'&&c.id!=='617/4'&&c.id!=='617/3'&&c.id!=='702/2'&&c.id!=='302/3'&&c.id!=='803/2'&&c.id!=='915/4'&&c.id!=='6001'&&c.id!=='504/4'&&c.id!=='504/3'&&c.id!=='706/4'&&c.id!=='706/3'&&c.id!=='5002'&&c.id!=='105/2'&&c.id!=='412'&&c.id!=='2016/2'&&Math.min(w,d)>=5.2){
+  if(!primary&&!drums&&!'lsb'.includes(k)&&c.id!=='404/4'&&c.id!=='404/3'&&c.id!=='018/2'&&c.id!=='1004/2'&&c.id!=='1313/8'&&c.id!=='617/4'&&c.id!=='617/3'&&c.id!=='702/2'&&c.id!=='302/3'&&c.id!=='803/2'&&c.id!=='915/4'&&c.id!=='6001'&&c.id!=='504/4'&&c.id!=='504/3'&&c.id!=='706/4'&&c.id!=='706/3'&&c.id!=='5002'&&c.id!=='105/2'&&c.id!=='412'&&c.id!=='2016/2'&&c.id!=='805/4'&&c.id!=='805/3'&&c.id!=='220/2'&&c.id!=='1006/8'&&Math.min(w,d)>=5.2){
    const own=rng(6100+index*97+c.idx*13),gap=main||w*d>120?.95:.6,start=visit(index,c.idx),doors=f.openings.filter(e=>e.u===c.idx||e.v===c.idx),mine=obstacles.filter(o=>o[2]>l-.3&&o[0]<r+.3&&o[3]>t-.3&&o[1]<bot+.3)
    const list={h:['barrier','chest','drums','stand2','barrier','parts','bin','crates'],o:['table','stand2','chest','table'],i:['table','stand2','table','chest'],d:['table','stand2','bin'],e:['table','spool','chest','lathe','stand2'],w:['lathe','table','rack','chest','welder','parts','crates'],k:['spool','crates','spool','barrier'],g:['crates','spool','barrier','bin','chest'],t:['crates','rack','pallet','spool','barrier','drums','chest'],u:['crates','rack','table']}[k]||['pumps','tanks','crates','chest','stand2','drums','rack','spool','table','pallet','parts','tanks']
    const want=Math.min(26,Math.floor(w*d/(main?34:17)));let put=0
