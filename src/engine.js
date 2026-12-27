@@ -24,19 +24,20 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  const gl=canvas.getContext('webgl2',{powerPreference:'high-performance',antialias:false,alpha:false,depth:false,stencil:false})
  if(!gl||!gl.getExtension('EXT_color_buffer_float'))throw Error('WebGL2 mit HDR-Unterstützung wird benötigt. Bitte Hardwarebeschleunigung aktivieren.')
  // Request every file before the processor gets busy. Downloads and decoding run beside it.
- const SIZE=handheld?512:1024,arriving=new Map(),offline=!!globalThis.embeddedTextures
+ const SIZE=handheld?512:1024,arriving=new Map()
  let fetched=0
  const expect=(file,size=SIZE)=>{
-  if(!arriving.has(file))arriving.set(file,picture(file,size).then(image=>{progress.set('files',++fetched/arriving.size);return image}))
+  if(!arriving.has(file))arriving.set(file,picture(file,size).then(image=>{progress.set('files',++fetched/files);return image}))
   return arriving.get(file)
  }
- const woodFile='herringbone_parquet_Diffuse.jpg',sources=['Diffuse','nor_gl','Rough'],firstMaps=offline?[0,1,2]:[0]
+ const woodFile='herringbone_parquet_Diffuse.jpg',sources=['Diffuse','nor_gl','Rough']
  const mapFile=(k,j)=>materials[k]+'_'+sources[j]+'.jpg'
  const skyRequest=panoramaBytes(panorama);skyRequest.catch(()=>{})
  for(const [set,,file] of floraFiles)expect(file+'.jpg',set==='leaves'||set==='detail'?SIZE*2:SIZE)
  for(const [,,file] of soilFiles)expect(file+'.jpg')
- expect(woodFile);for(let k=0;k<materials.length;k++)for(const j of firstMaps)expect(mapFile(k,j))
+ expect(woodFile);for(let k=0;k<materials.length;k++)expect(mapFile(k,0))
  const peopleLayers=cast.shown?castLayers:0;for(let i=0;i<peopleLayers;i++)expect(layerFile(i))
+ const files=arriving.size
  for(const wait of arriving.values())wait.catch(()=>{})
  const people=cast.shown?loadCast():null;people?.catch(()=>{})
  const {TEXTURE_2D:D,TEXTURE_2D_ARRAY:A,FRAMEBUFFER:FB,ARRAY_BUFFER:BUF,DEPTH_ATTACHMENT:DEP,COLOR_ATTACHMENT0:RGB}=gl
@@ -280,25 +281,24 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
    gl.texStorage3D(A,1+Math.log2(SIZE),i===2?gl.R8:gl.RGBA8,SIZE,SIZE,materials.length+1+artLayers+(i?0:peopleLayers))
    return tex
  })
- let mapsReady=offline
- canvas.dataset.detail=offline?'ready':'loading'
+ let mapsReady=false
+ canvas.dataset.detail='loading'
  progress.set('models',1)
  /** Hand one picture to the graphics card and free it. */
  async function layer(k,j,file){
-   const image=await expect(file);arriving.delete(file)
+   const image=await (j===0?expect(file):picture(file,SIZE))
    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(A,loaded[j])
    gl.texSubImage3D(A,0,0,0,k,SIZE,SIZE,1,j===2?gl.RED:gl.RGBA,gl.UNSIGNED_BYTE,image);image.close()
  }
- const files=arriving.size,settled=()=>progress.set('files',fetched/files)
  progress.say('Texturen und Oberflächen')
  const [bytes]=await Promise.all([skyRequest,...[flora,terrain].map(part=>part.load(expect)),
    layer(materials.length,0,woodFile),finishPrograms(undefined,'shaders'),
-   ...materials.flatMap((_,k)=>firstMaps.map(j=>layer(k,j,mapFile(k,j))))])
- settled()
+   ...materials.map((_,k)=>layer(k,0,mapFile(k,0)))])
  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(A,loaded[0])
  for(const [i,canvas] of artwork(SIZE).entries())gl.texSubImage3D(A,0,0,0,materials.length+1+i,SIZE,SIZE,1,gl.RGBA,gl.UNSIGNED_BYTE,canvas)
  for(let i=0;i<peopleLayers;i++)await layer(materials.length+1+artLayers+i,0,layerFile(i))
- for(const i of firstMaps){gl.bindTexture(A,loaded[i]);gl.generateMipmap(A)}
+ arriving.clear()
+ gl.bindTexture(A,loaded[0]);gl.generateMipmap(A)
  await people
  // All people share one list of points and one of triangles.
  const flesh=gl.createBuffer(),joinery=gl.createBuffer(),bonesTex=texture(D,gl.NEAREST);gl.bindVertexArray(null)
@@ -329,7 +329,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
      console.warn('Feinstruktur nicht verfügbar',error)
    }
  }
- if(!offline)requestAnimationFrame(()=>requestAnimationFrame(refine))
+
  const signs=texture(D,gl.LINEAR_MIPMAP_LINEAR)
  gl.texImage2D(D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,atlas());gl.generateMipmap(D)
  const horizon=texture(D,gl.LINEAR_MIPMAP_LINEAR)
@@ -842,5 +842,5 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  function passage(next,batch){
   gate=next;if(batch||!next){release(leaves);leaves=batch?upload(batch):[]}
  }
- return {get cold(){return cold.length},crowd,evacuate,limit,capture,aside,passage,ready:(site,zone)=>finishPrograms(whole.filter(kind=>!kind||kind===56||occurs(kind)).map(kind=>areaShader(site,zone,kind)).filter(p=>pending.includes(p)),'area'),render,world,pace,quality,programs,stats:flora.stats,resetExposure(){first=true;fresh=true;samples=0},doors(batch,settled){probes.refresh();release(dynamic);dynamic=upload(batch);if(settled)bake=true}}
+ return {refine,get cold(){return cold.length},crowd,evacuate,limit,capture,aside,passage,ready:(site,zone)=>finishPrograms(whole.filter(kind=>!kind||kind===56||occurs(kind)).map(kind=>areaShader(site,zone,kind)).filter(p=>pending.includes(p)),'area'),render,world,pace,quality,programs,stats:flora.stats,resetExposure(){first=true;fresh=true;samples=0},doors(batch,settled){probes.refresh();release(dynamic);dynamic=upload(batch);if(settled)bake=true}}
 }

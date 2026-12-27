@@ -1,7 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {chapters,searchChapters} from './src/chapters.js'
-import {searchHouses} from './src/house-map.js'
+import {roomSearch,searchHouses} from './src/house-map.js'
+import {named,where} from './src/town-plans.js'
+import {homeSpawn} from './src/homes.js'
 import {houses} from './src/prypjat.js'
 
 test('Station search preserves room numbers and matches all words regardless of order',()=>{
@@ -20,4 +22,20 @@ test('Building search combines the catalogue number and name and preserves featu
  assert.deepEqual(searchHouses('Mebli 312').map(b=>b.key),[311])
  assert.deepEqual(searchHouses('cafe'),searchHouses('café'))
  assert.ok(searchHouses('cafe').length>0)
+})
+
+test('Cross-floor search resolves numbered rooms and special names to the matching HUD label',()=>{
+ for(const [id,query,floor,name] of [
+   [357266685,'301',3,'Gästezimmer 301'],
+   [84141252,'Krisenstab',2,'Krisenstab'],
+   [84141390,'panoramawohnung',15,'Panoramawohnung (15. OG)']
+ ]){
+   const b=named(id),search=roomSearch(b),results=search(query)
+   assert.equal(results.length,1,query)
+   const match=results[0]
+   assert.equal(match.floor,floor)
+   assert.equal(match.name,name)
+   assert.ok(where(homeSpawn(b,match.floor,match.room)).endsWith(name))
+   assert.deepEqual(search('unbekannter Raum'),[])
+ }
 })

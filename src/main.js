@@ -1036,6 +1036,8 @@ async function start(){
  progress.set('area',1);await progress.breathe()
  tick(performance.now())
  progress.set('frame',1)
+ // Let the first scene paint before decoding the 34 optional material maps.
+ requestAnimationFrame(()=>requestAnimationFrame(renderer.refine))
  hud.hidden=false;loading.classList.add('done');setTimeout(()=>{loading.hidden=true},450)
  if(!lab&&!location.hash)setTimeout(()=>hints.hint('welcome','0 Stationen · X Zeitvergleich · H Steuerung'),700)
 }

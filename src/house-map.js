@@ -1,15 +1,25 @@
 import {searchIndex} from './search.js'
 import {header,viewing} from './atlas.js'
 import {blocks,houses,nearbyHouse} from './prypjat.js'
-import {study,roomNames,roomType,storey,floorTitle,featured,named} from './town-plans.js'
+import {study,landmarkRoom,roomNames,roomType,storey,floorTitle,featured,named} from './town-plans.js'
 import {homeSpawn} from './homes.js'
 
 const sorted=[...featured.map(named),...houses.filter(b=>!featured.includes(b.id)).sort((a,b)=>a.title.localeCompare(b.title,'de'))]
 const escapeText=t=>t.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const numbers=b=>String(b.key+1).padStart(3,'0')
 export const searchHouses=searchIndex(sorted,a=>[numbers(a),a.title,a.address].join(' '))
-const label=(m,c,f)=>c.guest?roomNames[c.k]+' '+(100*f+c.guest):c.ward?roomNames[c.k]+' '+(100*f+c.ward):c.unit?'Whg. '+(f*Math.max(...m.rooms.map(q=>q.unit))+c.unit)+' · '+roomNames[c.k]:
- f&&['pool','cinema'].includes(c.k)?'Galerie · '+roomNames[c.k]:roomNames[roomType(m,c,f)]
+const label=(m,c,f)=>landmarkRoom(m,c,f)||(c.guest?roomNames[c.k]+' '+(100*f+c.guest):c.ward?roomNames[c.k]+' '+(100*f+c.ward):c.unit?'Whg. '+(f*Math.max(...m.rooms.map(q=>q.unit))+c.unit)+' · '+roomNames[c.k]:
+ f&&['pool','cinema'].includes(c.k)?'Galerie · '+roomNames[c.k]:roomNames[roomType(m,c,f)])
+// Build only on the first query. Reused floor plans have different room
+// numbers on each floor, so preserve the floor alongside the room.
+export function roomSearch(b){
+ const rooms=[]
+ for(let floor=0;floor<b.n;floor++){
+   const plan=study(b,floor)
+   for(const room of plan.rooms)rooms.push({floor,room,name:label(plan,room,floor)})
+ }
+ return searchIndex(rooms,r=>[r.name,storey(b,r.floor),r.room.i+1].join(' '))
+}
 function palaceDetails(c){
  const drawing={
   cinema:'<path d="M-17 -10h5v20h-5Z" fill="#d9ac72"/>'+Array.from({length:20},(_,i)=>'<path d="M'+(-10.07+i*1.287+(i>=10?1.32:0))+' -11.75v10.68m0 2.14v10.68" stroke="#cf9077" stroke-width=".52"/>').join(''),
@@ -254,8 +264,10 @@ export function showHomes(root,p,travel,open,state){
    ${f?'':`<circle cx="${g.x}" cy="${g.z}" r=".51" fill="#71dfc0" stroke="#071e23" stroke-width=".09"/>`}
    ${current?`<path d="M0 -.85 L.53 .57 L0 .31 L-.53 .57Z" transform="translate(${p.x} ${p.z}) rotate(${p.yaw*180/Math.PI})" fill="#ffbf48" stroke="#131e22" stroke-width=".096"/>`:''}
   </g></svg></div>
-  <div class="unitList"><b>${b.n>1?'ETAGE':'ERDGESCHOSS'} · ${m.rooms.length} BEREICHE</b>
+  <div class="unitList"><b id="roomCount" aria-live="polite">${b.n>1?'ETAGE':'ERDGESCHOSS'} · ${m.rooms.length} BEREICHE</b>
   <div class="houseLevels">${Array.from({length:b.n},(_,i)=>`<button data-storey="${i}" aria-pressed="${i===f}">${storey(b,i)}</button>`).join('')}</div>
+  <input type="search" id="roomSearch" placeholder="Raum auf allen Etagen" aria-label="Räume im Gebäude suchen">
+  <div class="scrollList" id="roomResults" hidden></div>
   <div class="scrollList" id="roomList">${m.rooms.map(c=>`<button data-room-key="${c.i}"><strong>${c.i+1}</strong>${label(m,c,f)}</button>`).join('')}</div>
   <button class="primary" id="enterHome">${f?'Etage betreten':'Gebäude betreten'} →</button></div></div>
   <div class="detail"><strong id="houseLabel">${escapeText(b.address)||b.title}</strong><span>Türkis · Eingang &nbsp; / &nbsp; Gold · Tür oder Treppe</span></div>
@@ -285,9 +297,39 @@ export function showHomes(root,p,travel,open,state){
  }
  root.querySelector('#street').onclick=()=>travel(b.entry.out,b.title+' · Eingang')
  root.querySelectorAll('[data-storey]').forEach(el=>el.onclick=()=>open(b,+el.dataset.storey))
- function enter(c){
-   const destination=homeSpawn(b,f,c)
-   travel(destination,floorTitle(b,f))
+ function enter(c,floor=f){
+   const destination=homeSpawn(b,floor,c)
+   travel(destination,floorTitle(b,floor))
+ }
+ const roomQuery=root.querySelector('#roomSearch'),results=root.querySelector('#roomResults')
+ const roomList=root.querySelector('#roomList')
+ const roomCount=root.querySelector('#roomCount'),floorCount=roomCount.textContent
+ let search,found=[]
+ roomQuery.oninput=()=>{
+   const text=roomQuery.value.trim()
+   results.hidden=!text
+   roomList.hidden=!!text
+   root.querySelector('#enterHome').hidden=!!text
+   if(!text){roomCount.textContent=floorCount;return}
+   search??=roomSearch(b)
+   found=search(text)
+   roomCount.textContent=found.length+' TREFFER IM GEBÄUDE'
+   results.innerHTML=found.map(({floor,room,name},i)=>
+     `<button data-result="${i}"><strong>${room.i+1}</strong><span>${escapeText(name)}<small>${storey(b,floor)}</small></span></button>`
+   ).join('')||'<small>Keine Treffer</small>'
+   results.scrollTop=0
+ }
+ results.onclick=e=>{
+   const button=e.target.closest('[data-result]')
+   if(!button)return
+   const {room,floor}=found[button.dataset.result]
+   enter(room,floor)
+ }
+ roomQuery.onkeydown=e=>{
+   if(e.key==='Enter'&&!e.isComposing&&!results.hidden){
+     e.stopPropagation()
+     results.querySelector('button')?.click()
+   }
  }
  root.querySelector('#enterHome').onclick=()=>enter(f?m.axis:null)
  function room(el){return m.rooms[+el.dataset.roomKey]}

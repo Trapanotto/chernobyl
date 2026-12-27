@@ -436,9 +436,74 @@ export function roomType(p,c,i){
 export const roomAt=(plan,p)=>plan.rooms.find(c=>p.x>=c.l-.001&&p.x<=c.r+.001&&p.z>=c.t-.001&&p.z<=c.b+.001)
 export const storey=(b,f)=>b.id===357266685&&f===7?'Dach':levelName(f)
 export const floorTitle=(b,f)=>b.title+' · '+storey(b,f)
+// Special room names shared by the HUD, floor plan and building search.
+const landmarks=new Map([
+ [84141252,[[2,'rehearsal','Krisenstab']]],
+ [84141224,[[0,25,'Gemeinschaftsküche'],[0,29,'Roter Winkel']]],
+ [84141706,[[0,11,'Diensthabender (Чергова частина)'],[0,13,'Arrestzelle (КПЗ)']]],
+ [7618286,[[0,9,'Schulbibliothek'],[0,15,'Pionierzimmer']]],
+ [2815251,[[0,3,'Werkunterricht']]],
+ [2815667,[[0,6,'Biologieraum'],[0,10,'Schularztzimmer']]],
+ [84141864,[[0,0,'Speisesaal (Їдальня)']]],
+ [84141738,[[0,0,'Fahrzeug- & Dekontaminationshalle']]],
+ [209650391,[[0,3,'Ingenieurswohnung']]],
+ [84141390,[[0,0,'Aufzugshalle'],[15,2,'Panoramawohnung (15. OG)']]],
+ [279299678,[[0,0,'Haupthalle · Gewächshaus']]],
+ [260103128,[[0,0,'Garagenzeile']]],
+ [84141566,[[0,0,'Leichtathletik- & Trainingshalle'],[1,0,'Sprecherkabine & Pressetribüne']]],
+ [260103187,[[0,0,'Elektro- & Radiowaren']]],
+ [508438413,[[0,8,'Zahnärztlicher Behandlungsraum']]],
+ [443441969,[[0,0,'Milchbar & Konditorei']]],
+ [84141698,[[0,0,'Backhalle & Tunnelofen']]],
+ [84141816,[[0,0,'Friseursalon & Fotoatelier']]],
+ [776620978,[[0,6,'Physiotherapie & Höhensonne']]],
+ [84141367,[[0,0,'Feinkost & Konserven']]],
+ [209878495,[[0,0,'Wasch- & Mangelhalle']]],
+ [84141756,[[0,0,'Fischhalle & Aquarium']]],
+ [443441970,[[0,0,'Eisen- & Emaillewaren']]],
+ [231386600,[[0,0,'Blumen- & Geschenkpavillon']]],
+ [245757483,[[0,0,'Eiscafé & Kleinkunstbühne']]],
+ [84141912,[[0,0,'Billard- & Schachcafé']]],
+ [209650390,[[0,0,'Hochregal- & Staplerhalle']]],
+ [84141664,[[0,0,'Zelt-, Kajak- & Radhalle']]],
+ [84141801,[[0,1,'Kunst- & Zeichenatelier']]],
+ [205936235,[[0,0,'Bankett- & Tanzsaal']]],
+ [209878497,[[0,0,'Stoff- & Schneidereihalle']]],
+ [260106817,[[0,0,'Drucksaal & Setzerei']]],
+ [209878494,[[0,0,'Zivilschutz- & Sanitätslager']]],
+ [260106818,[[0,0,'Wärmetauscher & Trafohalle']]],
+ [209878492,[[0,0,'Teestube & Konditorei']]],
+ [84141690,[[0,0,'Schallplatten- & Fotohalle']]],
+ [84141704,[[0,0,'Holz- & Baustoffhalle']]],
+ [84141747,[[0,0,'Archiv- & Katastersaal']]],
+ [84141909,[[0,0,'Schuh- & Lederwarenhalle']]],
+ [529047114,[[0,0,'Uhren- & Optiksalon']]],
+ [776574365,[[0,6,'Empfang & Schlüsselbrett']]],
+ [278742840,[[0,0,'Lok- & Radsatzhalle']]],
+ [278742866,[[0,0,'Platten- & Schalungshalle']]],
+ [279285775,[[0,0,'Bootshalle & Funkzentrale']]],
+ [84141670,[[0,0,'Schreib- & Spielwarenhalle']]],
+ [84141470,[[0,0,'Kessel- & Heizhalle']]],
+ [279247051,[[0,0,'Kühlkammern & Warenannahme']]],
+ [777482144,[[0,0,'Blutspende- & Laborraum']]],
+ [247137514,[[0,0,'Proviant- & Milchkannenhalle']]],
+ [278114673,[[0,0,'Trockenreinigung & Bügelpresse']]],
+ [278119351,[[0,0,'Radio- & Schusterwerkstatt']]],
+ [247137503,[[0,0,'Trinkwasser-Pumpenhalle']]],
+ [279247068,[[0,0,'Ausleihe & Lesesaal']]],
+ [278746301,[[0,0,'Rosenzucht-Gewächshaus']]],
+ [776881697,[[0,0,'Rennboot- & Skihalle']]],
+ [84141885,[[0,0,'10-kV-Transformatorhalle']]],
+])
+export function landmarkRoom(plan,room,floor){
+ const entries=landmarks.get(plan.b.id)
+ if(!entries)return ''
+ for(const [f,key,name] of entries)if(f===floor&&(key===room.i||key===room.k))return name
+ return ''
+}
 export function where(p){
  const plan=study(blocks[p.house],p.floor),room=roomAt(plan,p)
- const label=room&&plan.b.id===84141252&&p.floor===2&&room.k==='rehearsal'?'Krisenstab':room&&plan.b.id===84141224&&p.floor===0&&room.i===25?'Gemeinschaftsküche':room&&plan.b.id===84141224&&p.floor===0&&room.i===29?'Roter Winkel':room&&plan.b.id===84141706&&p.floor===0&&room.i===11?'Diensthabender (Чергова частина)':room&&plan.b.id===84141706&&p.floor===0&&room.i===13?'Arrestzelle (КПЗ)':room&&plan.b.id===7618286&&p.floor===0&&room.i===9?'Schulbibliothek':room&&plan.b.id===7618286&&p.floor===0&&room.i===15?'Pionierzimmer':room&&plan.b.id===2815251&&p.floor===0&&room.i===3?'Werkunterricht':room&&plan.b.id===2815667&&p.floor===0&&room.i===6?'Biologieraum':room&&plan.b.id===2815667&&p.floor===0&&room.i===10?'Schularztzimmer':room&&plan.b.id===84141864&&p.floor===0&&room.i===0?'Speisesaal (Їдальня)':room&&plan.b.id===84141738&&p.floor===0&&room.i===0?'Fahrzeug- & Dekontaminationshalle':room&&plan.b.id===209650391&&p.floor===0&&room.i===3?'Ingenieurswohnung':room&&plan.b.id===84141390&&p.floor===0&&room.i===0?'Aufzugshalle':room&&plan.b.id===84141390&&p.floor===15&&room.i===2?'Panoramawohnung (15. OG)':room&&plan.b.id===279299678&&p.floor===0&&room.i===0?'Haupthalle · Gewächshaus':room&&plan.b.id===260103128&&p.floor===0&&room.i===0?'Garagenzeile':room&&plan.b.id===84141566&&p.floor===0&&room.i===0?'Leichtathletik- & Trainingshalle':room&&plan.b.id===84141566&&p.floor===1&&room.i===0?'Sprecherkabine & Pressetribüne':room&&plan.b.id===260103187&&p.floor===0&&room.i===0?'Elektro- & Radiowaren':room&&plan.b.id===508438413&&p.floor===0&&room.i===8?'Zahnärztlicher Behandlungsraum':room&&plan.b.id===443441969&&p.floor===0&&room.i===0?'Milchbar & Konditorei':room&&plan.b.id===84141698&&p.floor===0&&room.i===0?'Backhalle & Tunnelofen':room&&plan.b.id===84141816&&p.floor===0&&room.i===0?'Friseursalon & Fotoatelier':room&&plan.b.id===776620978&&p.floor===0&&room.i===6?'Physiotherapie & Höhensonne':room&&plan.b.id===84141367&&p.floor===0&&room.i===0?'Feinkost & Konserven':room&&plan.b.id===209878495&&p.floor===0&&room.i===0?'Wasch- & Mangelhalle':room&&plan.b.id===84141756&&p.floor===0&&room.i===0?'Fischhalle & Aquarium':room&&plan.b.id===443441970&&p.floor===0&&room.i===0?'Eisen- & Emaillewaren':room&&plan.b.id===231386600&&p.floor===0&&room.i===0?'Blumen- & Geschenkpavillon':room&&plan.b.id===245757483&&p.floor===0&&room.i===0?'Eiscafé & Kleinkunstbühne':room&&plan.b.id===84141912&&p.floor===0&&room.i===0?'Billard- & Schachcafé':room&&plan.b.id===209650390&&p.floor===0&&room.i===0?'Hochregal- & Staplerhalle':room&&plan.b.id===84141664&&p.floor===0&&room.i===0?'Zelt-, Kajak- & Radhalle':room&&plan.b.id===84141801&&p.floor===0&&room.i===1?'Kunst- & Zeichenatelier':room&&plan.b.id===205936235&&p.floor===0&&room.i===0?'Bankett- & Tanzsaal':room&&plan.b.id===209878497&&p.floor===0&&room.i===0?'Stoff- & Schneidereihalle':room&&plan.b.id===260106817&&p.floor===0&&room.i===0?'Drucksaal & Setzerei':room&&plan.b.id===209878494&&p.floor===0&&room.i===0?'Zivilschutz- & Sanitätslager':room&&plan.b.id===260106818&&p.floor===0&&room.i===0?'Wärmetauscher & Trafohalle':room&&plan.b.id===209878492&&p.floor===0&&room.i===0?'Teestube & Konditorei':room&&plan.b.id===84141690&&p.floor===0&&room.i===0?'Schallplatten- & Fotohalle':room&&plan.b.id===84141704&&p.floor===0&&room.i===0?'Holz- & Baustoffhalle':room&&plan.b.id===84141747&&p.floor===0&&room.i===0?'Archiv- & Katastersaal':room&&plan.b.id===84141909&&p.floor===0&&room.i===0?'Schuh- & Lederwarenhalle':room&&plan.b.id===529047114&&p.floor===0&&room.i===0?'Uhren- & Optiksalon':room&&plan.b.id===776574365&&p.floor===0&&room.i===6?'Empfang & Schlüsselbrett':room&&plan.b.id===278742840&&p.floor===0&&room.i===0?'Lok- & Radsatzhalle':room&&plan.b.id===278742866&&p.floor===0&&room.i===0?'Platten- & Schalungshalle':room&&plan.b.id===279285775&&p.floor===0&&room.i===0?'Bootshalle & Funkzentrale':room&&plan.b.id===84141670&&p.floor===0&&room.i===0?'Schreib- & Spielwarenhalle':room&&plan.b.id===84141470&&p.floor===0&&room.i===0?'Kessel- & Heizhalle':room&&plan.b.id===279247051&&p.floor===0&&room.i===0?'Kühlkammern & Warenannahme':room&&plan.b.id===777482144&&p.floor===0&&room.i===0?'Blutspende- & Laborraum':room&&plan.b.id===247137514&&p.floor===0&&room.i===0?'Proviant- & Milchkannenhalle':room&&plan.b.id===278114673&&p.floor===0&&room.i===0?'Trockenreinigung & Bügelpresse':room&&plan.b.id===278119351&&p.floor===0&&room.i===0?'Radio- & Schusterwerkstatt':room&&plan.b.id===247137503&&p.floor===0&&room.i===0?'Trinkwasser-Pumpenhalle':room&&plan.b.id===279247068&&p.floor===0&&room.i===0?'Ausleihe & Lesesaal':room&&plan.b.id===278746301&&p.floor===0&&room.i===0?'Rosenzucht-Gewächshaus':room&&plan.b.id===776881697&&p.floor===0&&room.i===0?'Rennboot- & Skihalle':room&&plan.b.id===84141885&&p.floor===0&&room.i===0?'10-kV-Transformatorhalle':room?roomNames[roomType(plan,room,p.floor)]+(room.guest?' '+(p.floor*100+room.guest):room.ward?' '+(p.floor*100+room.ward):''):''
+ const label=room?landmarkRoom(plan,room,p.floor)||roomNames[roomType(plan,room,p.floor)]+(room.guest?' '+(p.floor*100+room.guest):room.ward?' '+(p.floor*100+room.ward):''):''
  return floorTitle(plan.b,p.floor)+(label?' · '+label:'')
 }
 export function visitHome(b,f=0,c=null){
