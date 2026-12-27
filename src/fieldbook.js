@@ -9,6 +9,7 @@ import {school} from './school.js'
 import {busStation,postOffice,departmentStore,gastronom,pharmacy,olympia} from './commerce.js'
 import {jupiter,council,avanhard} from './civic.js'
 import {yaniv} from './yaniv.js'
+import {school1,college,raduga,constructionBlock} from './districts.js'
 import {grade,pool} from './azure.js'
 import {dimensions} from './survey.js'
 
@@ -77,9 +78,9 @@ const files=[
  },
  {
   title:'Leitwarte 4 & Maschinenhalle',tab:'Leitwarte & Turbinen',
-  places:[['leitwarte','Leitwarte 4'],['leitwarte-1986','Unfallnacht 26. April'],['leitwarte-2019','Zustand 2019'],['gelaende','Geländeplan'],['galerie','Zur Galerie']],
+  places:[['leitwarte','Leitwarte 4'],['leitwarte-1986','Unfallnacht 26. April'],['leitwarte-2019','Zustand 2019'],['korridor-2019','Trennwand & Denkmal 2019'],['gelaende','Geländeplan'],['galerie','Zur Galerie']],
   known:'GRS-121 zeigt die ca. 750 m lange, gemeinsame Maschinenhalle (51 m breit) für acht Turbogeneratoren K-500-65/3000. Filmtranskript und EBRD-Bericht belegen den Goldenen Korridor auf +10 m Höhe als Verbindung zwischen den Blöcken. Fotos aus Vergleichsblöcken zeigen den Bogen aus Instrumententafeln und drei Bedienpulten.',
-  model:'Reihenfolge und Anzeigen der Einzelinstrumente in Leitwarte 4, genaue Aufstellung der Abscheider-Überhitzer (СПП-500) sowie Nebenräume auf +5 bis +30 m sind rekonstruierte Ergänzungen. Die Leitwarte 3 und der Schulungs-/Messraum sind schematische Vergleichsräume.',
+  model:'Reihenfolge und Anzeigen der Einzelinstrumente in Leitwarte 4, genaue Aufstellung der Abscheider-Überhitzer (СПП-500) sowie Nebenräume auf +5 bis +30 m sind rekonstruierte Ergänzungen. Im Stand 2019 markiert ein Beton- und Bleiportal bei Block 3/4 die Sarkophag-Trennung neben der Gedenktafel für Walerij Chodemtschuk.',
   links:[['GRS-121 Lageplan','https://www.grs.de/sites/default/files/2024-03/GRS_121_eng_0.pdf#page=20'],['CHNPP · Maschinenhalle','https://chnpp.gov.ua/panorama/180/turbine.html'],['Carl Willis · Fotos','https://carlwillis.wordpress.com/tag/chernobyl/'],['EBRD · Korridor','https://www.ebrd.com/content/dam/ebrd_dxp/assets/pdfs/nuclear-safety/chernobyl-book.pdf#page=38']]
  },
  {
@@ -116,6 +117,13 @@ const files=[
   known:'Bahnhof Janow (OSM 84141636) liegt südlich der Stadt an der Bahnstrecke. Das Bootshaus am Fluss (OSM 279285777), 17 Kindergärten (u. a. OSM 84141641), fünf Gewächshäuser (OSM 84141661), Entbindungsstation (OSM 84141285) und Kinderklinik (OSM 84141463) folgen heutigen Umrissen.',
   model:'Der zweiteilige Dieseltriebzug im Stil ДР1А auf Schotterbett, Slipp-Anlage und Motorboote am Bootshaus, kindgerechte Pastelltische mit Bauklötzen und Plüschbären, Pflanztische, Säuglingsbetten und das Kinderklinik-Inventar sind rekonstruierte Modellergänzungen.',
   links:[['Bahnhof Janow (OSM)','https://www.openstreetmap.org/way/84141636'],['Bootshaus (OSM)','https://www.openstreetmap.org/way/279285777'],['Kindergarten (OSM)','https://www.openstreetmap.org/way/84141641'],['Entbindungsstation (OSM)','https://www.openstreetmap.org/way/84141285'],['Kinderklinik (OSM)','https://www.openstreetmap.org/way/84141463']]
+ },
+ {
+  title:'Schule Nr. 1, Technikum СПТУ-25, Kaufhalle „Raduga“ & Neubaugebiet',tab:'Bildung & Neubau',
+  places:[['schule1','Schule Nr. 1'],['schule1-2019','Einsturz 2019'],['zivilschutz-2019','Zivilschutz 2019'],['technikum','Technikum СПТУ-25'],['labor','КВП-Labor'],['raduga','Kaufhalle Raduga'],['radugahalle','Verkaufshalle'],['neubau','Baukräne КБ-403'],['neubau-2019','Baukräne 2019']],
+  known:'Mittelschule Nr. 1 (OSM 291269234, bekannt durch Teileinsturz und Zivilschutzraum), Berufsfachschule СПТУ-25 (OSM 84141921), Kaufhalle „Raduga“ (OSM 84141360) und die unvollendeten Rohbauten im 6. Mikrodistrikt (OSM 84141709) folgen heutigen OpenStreetMap-Umrissen.',
+  model:'Die drei 38 m hohen Turmdrehkräne КБ-403, Fassadenplattenstapel, Gasmasken-Verteilung im Zivilschutzraum, das RBMK-Schulungspult (КВП і А) sowie Kronleuchter und „Україна“-Klaviere in der Kaufhalle „Raduga“ sind rekonstruierte Modellergänzungen.',
+  links:[['Mittelschule Nr. 1 (OSM)','https://www.openstreetmap.org/way/291269234'],['СПТУ-25 (OSM)','https://www.openstreetmap.org/way/84141921'],['Kaufhalle Raduga (OSM)','https://www.openstreetmap.org/way/84141360'],['Neubau 6. Mikrodistrikt (OSM)','https://www.openstreetmap.org/way/84141709']]
  }
 ]
 export {files}
@@ -296,6 +304,7 @@ export function recordAt(player,plan){
  if([busStation.id,postOffice.id,departmentStore.id,gastronom.id,pharmacy.id,olympia.id].includes(plan.b.id))return 12
  if(plan.b.id===jupiter.id||plan.b.id===council.id||plan.b.id===avanhard.id)return 13
  if([yaniv.id,84141641,84141661,84141285,84141463].includes(plan.b.id))return 14
+ if([school1.id,college.id,raduga.id,constructionBlock.id].includes(plan.b.id))return 15
  return 0
 }
 function cafeDrawing(){
@@ -430,8 +439,30 @@ function yanivDrawing(){
   </g>
  </svg>`
 }
+function districtsDrawing(){
+ return `<svg viewBox="0 0 760 198" role="img" aria-label="Schema von Schule Nr. 1, Technikum СПТУ-25, Kaufhalle Raduga und Baukränen КБ-403">
+  <defs><pattern id="disGrid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#8bcccc" opacity=".2"/></pattern></defs>
+  <rect width="760" height="198" fill="url(#disGrid)"/>
+  <g stroke="#90c9c7" stroke-width="1.6" fill="#2b4549">
+   <rect x="40" y="54" width="150" height="86"/>
+   <rect x="218" y="44" width="150" height="96"/>
+   <rect x="396" y="58" width="142" height="82"/>
+   <rect x="570" y="64" width="140" height="76" fill="#3a3d3b" stroke="#e2a028" stroke-dasharray="5 3"/>
+  </g>
+  <g stroke="#e2a028" stroke-width="2.2">
+   <line x1="692" y1="140" x2="692" y2="28"/><line x1="666" y1="34" x2="728" y2="34"/>
+  </g>
+  <g fill="#ddeee8" font-size="11.5" text-anchor="middle">
+   <text x="115" y="92">Schule Nr. 1</text><text x="115" y="110" font-size="9.5" fill="#ffd094">Zivilschutz · Einsturz 2019</text>
+   <text x="293" y="88">СПТУ-25</text><text x="293" y="106" font-size="9.5" fill="#92d8cd">RBMK-Schulungspult</text>
+   <text x="467" y="94">Raduga</text><text x="467" y="112" font-size="9.5" fill="#92d8cd">Leuchter · Klaviere</text>
+   <text x="640" y="104" fill="#ffd094">6. Mikrodistrikt</text><text x="640" y="121" font-size="9.5" fill="#e2a028">3 × КБ-403</text>
+   <text x="735" y="188" text-anchor="end" fill="#efc987" font-size="10.5" letter-spacing="2">MODELL</text>
+  </g>
+ </svg>`
+}
 export function drawingFor(index){
- return index===0?section():index===3?palaceDrawing():index===4?cafeDrawing():index===5?elevation():index===6?parkDrawing():index===7?hospitalDrawing():index===8?reactorDrawing():index===9?controlDrawing():index===10?cinemaDrawing():index===11?fireSchoolDrawing():index===12?commerceDrawing():index===13?civicDrawing():index===14?yanivDrawing():''
+ return index===0?section():index===3?palaceDrawing():index===4?cafeDrawing():index===5?elevation():index===6?parkDrawing():index===7?hospitalDrawing():index===8?reactorDrawing():index===9?controlDrawing():index===10?cinemaDrawing():index===11?fireSchoolDrawing():index===12?commerceDrawing():index===13?civicDrawing():index===14?yanivDrawing():index===15?districtsDrawing():''
 }
 export function fieldbook(root,go){
  const show=(index=0)=>{

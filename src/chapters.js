@@ -97,9 +97,29 @@ export const chapters=[
   slug:'kindergarten',era:0,day:true
  },
  {
+  id:'labor',group:'Prypjat & Unfallfolgen',title:'Technikum СПТУ-25 · КВП-Labor',eraLabel:'25. April 1986',
+  summary:'Ausbildungslabor mit RBMK-Instrumententafel, Schaltpult und Oszilloskopen.',
+  slug:'labor',era:0,day:true
+ },
+ {
+  id:'neubau',group:'Prypjat & Unfallfolgen',title:'6. Wohnviertel im Bau & Kräne КБ-403',eraLabel:'25. April 1986',
+  summary:'Drei 38 m hohe Turmdrehkräne und Plattenstapel neben den Rohbauten im Westen.',
+  slug:'neubau',era:0,day:true
+ },
+ {
   id:'schutzhuelle',group:'33 Jahre später',title:'Neue Schutzhülle (NSC 2019)',eraLabel:'2019',
   summary:'Die 108 Meter hohe Bogenhalle über Block 4 mit dem neuen Schornstein.',
   slug:'schutzhuelle',era:2,day:true
+ },
+ {
+  id:'korridor-2019',group:'33 Jahre später',title:'Goldener Korridor · Trennwand & Denkmal',eraLabel:'2019',
+  summary:'Beton- und Bleiportal zwischen Block 3 und 4 sowie das Walerij-Chodemtschuk-Denkmal.',
+  slug:'korridor-2019',era:2,day:true
+ },
+ {
+  id:'schule1-2019',group:'33 Jahre später',title:'Mittelschule Nr. 1 · Teileinsturz',eraLabel:'2019',
+  summary:'Eingestürzte Außenwand des Westflügels mit Schuttberg und Zivilschutzraum.',
+  slug:'schule1-2019',era:2,day:true
  },
  {
   id:'stadion-2019',group:'33 Jahre später',title:'Überwachsenes Stadion Awanhard',eraLabel:'2019',

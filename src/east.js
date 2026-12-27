@@ -89,6 +89,47 @@ export function appendEast(b,barriers,era){
   B(x,2.15,48.93,.25,4.3,5.32,teal)
   S(x+(x<0?.14:-.14),2.16,48.93,2.38,1.18,x<0?47:4,x<0?east:west,.32)
  }
+ // Golden Corridor historical storytelling across eras (ZERO block() inside z in [47.3, 50.5]).
+ if(era===1){
+  // Snaking canvas fire hose along north baseboard toward Unit 4 + warning plaque stand.
+  const hose=s(0xa79c80,28,.9,.02,2),brass=s(0xb99d56,2,.34,.68,.4)
+  let px=32,pz=46.76
+  for(let i=1;i<=28;i++){
+   const nx=32-i*(46/28),nz=46.76+Math.sin(i*.7)*.14
+   L([px,.065,pz],[nx,.065,nz],.075,hose)
+   if(i%7===0)L([px,.065,pz],[nx,.065,nz],.095,brass)
+   px=nx;pz=nz
+  }
+  C(43.5,.62,46.72,.03,1.24,metal)
+  S(43.5,1.12,46.78,.44,.44,2)
+ }else if(era===2){
+  // Sarcophagus Concrete & Lead Shielding Bulkhead Portal at x = 46.0 (between Unit 4 & Unit 3).
+  B(46,2.08,46.9,1.35,4.16,.96,steel)
+  B(46,2.08,50.96,1.35,4.16,.96,steel)
+  B(46,3.6,48.93,1.35,1.1,5.02,steel)
+  for(const sz of [47.18,50.68]){
+   L([45.32,2.1,sz],[46.68,2.1,sz],.12,dark)
+   L([45.32,3.05,sz],[46.68,3.65,sz],.12,dark)
+  }
+  S(46.7,3.55,48.93,.52,.52,2,east,.2)
+  S(45.3,3.55,48.93,.52,.52,2,west,.2)
+  // Valery Khodemchuk Memorial Wall on north wall at x = 50.2, z = 46.5.
+  B(50.2,1.72,46.5,1.85,1.24,.08,black)
+  for(const by of [1.12,2.32])B(50.2,by,46.54,1.9,.04,.04,rail)
+  for(const bx of [49.28,51.12])B(bx,1.72,46.54,.04,1.24,.04,rail)
+  const bronze=s(0x6e5840,2,.38,.62,.4)
+  b.shape('pillow',49.72,1.54,46.56,.46,.34,.09,bronze)
+  b.shape('globe',49.72,1.84,46.57,.26,.31,.12,bronze)
+  S(50.62,1.86,46.55,.68,.54,19)
+  S(50.62,1.32,46.55,.3,.3,2)
+  B(50.2,2.42,46.6,.72,.06,.16,lit(0xffd294,2.4))
+  B(50.2,1.04,46.62,1.92,.06,.26,dark)
+  const stem=s(0x3a6434,28,.85,0,.4)
+  for(const [cx,tilt] of [[49.65,-.12],[49.95,.1],[50.5,-.08],[50.8,.14]]){
+   L([cx,1.08,46.62],[cx+tilt*.45,1.24,46.64],.014,stem)
+   b.shape('bedBlooms0',cx+tilt*.45,1.26,46.64,.16,.12,.16,red)
+  }
+ }
  // Stair down to the entrance, +10 to 0. The visual steps and continuous
  // collision surface share endpoints at the top and bottom of the run.
  for(let i=0;i<60;i++){

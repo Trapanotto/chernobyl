@@ -24,7 +24,9 @@ export function atlas(){
  cell(2,'#ecbc2b');frame(ink);disc(256,126,21,ink)
  for(let i=0;i<3;i++){let a=TAU*i/3;g.beginPath();g.arc(256,126,106,a,a+PI/3);g.arc(256,126,35,a+PI/3,a,true);g.fillStyle=ink;g.fill()}
  cell(3,'#ecb730')
+ g.save();g.beginPath();g.rect(0,0,512,256);g.clip()
  for(let i=-3;i<10;i++){g.beginPath();g.moveTo(i*72,0);g.lineTo(i*72+36,0);g.lineTo(i*72-30,256);g.lineTo(i*72-66,256);g.fillStyle=ink;g.fill()}
+ g.restore()
  cell(4,'#24674c');frame();txt('ВЫХОД',108,133)
  cell(5);txt('ЦЕНТРАЛЬНЫЙ ЗАЛ',89,142,ink)
  for(let i=0;i<4;i++){
