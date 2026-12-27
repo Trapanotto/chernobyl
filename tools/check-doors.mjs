@@ -13,6 +13,10 @@ try{
  await page.goto(new URL('../dist/Block-04-Kompakt.html?lab&desktop#unterreaktor',import.meta.url).href)
  await page.waitForSelector('#hud',{timeout:90000})
  await page.evaluate(()=>{
+   const shaders=Object.keys(lab.renderer.programs)
+   if(!shaders.includes('material01')||shaders.some(k=>/^material0(true|false)/.test(k))){
+     throw Error('Falsche Startshader für den Unterreaktor')
+   }
    const draw=lab.renderer.doors
    lab.renderer.doors=(batch,settled)=>{
      lab.settled=settled

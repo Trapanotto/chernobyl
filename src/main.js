@@ -1,21 +1,22 @@
+import {homes,arrivalView,cityView,blockView,openingArea} from './arrivals.js'
 import {handheld} from './device.js'
 import {createProgress} from './assets.js'
 import {touchControls} from './touch.js'
-import {parkViews,seatAt,inPark} from './park.js'
-import {palace,outsideViews,toPalace} from './energetik.js'
-import {hotel,postcard,fromHotel} from './polissya.js'
-import {hospitalViews,inHospitalYard} from './hospital.js'
-import {cafeViews,inCafeArea} from './cafe.js'
-import {cinemaViews,inCinemaArea} from './cinema.js'
-import {fireViews,inFireArea} from './firehouse.js'
-import {schoolViews,inSchoolArea} from './school.js'
-import {commerceViews,inCommerceArea} from './commerce.js'
-import {civicViews,inCivicArea} from './civic.js'
-import {yanivViews,inYanivArea} from './yaniv.js'
-import {skylineViews,inBoathouseArea} from './skyline.js'
-import {districtsViews,inDistrictsArea} from './districts.js'
-import {mosaicsViews,inMosaicsArea} from './mosaics.js'
-import {civicSchoolsViews,inCivicSchoolsArea} from './civic-schools.js'
+import {seatAt,inPark} from './park.js'
+import {palace,toPalace} from './energetik.js'
+import {hotel,fromHotel} from './polissya.js'
+import {inHospitalYard} from './hospital.js'
+import {inCafeArea} from './cafe.js'
+import {inCinemaArea} from './cinema.js'
+import {inFireArea} from './firehouse.js'
+import {inSchoolArea} from './school.js'
+import {inCommerceArea} from './commerce.js'
+import {inCivicArea} from './civic.js'
+import {inYanivArea} from './yaniv.js'
+import {inBoathouseArea} from './skyline.js'
+import {inDistrictsArea} from './districts.js'
+import {inMosaicsArea} from './mosaics.js'
+import {inCivicSchoolsArea} from './civic-schools.js'
 import {inSchoolsIndustryArea} from './schools-industry.js'
 import {chapters,chapterMenu,createHints,arrivalEra,recordDestination} from './chapters.js'
 import {fieldbook,recordAt} from './fieldbook.js'
@@ -62,16 +63,6 @@ function showFailure(error){
 canvas.addEventListener('webglcontextlost',()=>showFailure(Error('Die Verbindung zur Grafikkarte wurde unterbrochen. Lade die Seite neu, um die Ansicht wiederherzustellen.')))
 const dates=[['25. APR 1986','Vor dem Unfall'],['26. APR 1986','Nach dem Unfall'],['2019','Neue Schutzhülle']]
 
-// Rooms with an address of their own: building, storey, kind of room.
-const homes={schwimmbad:[0,0,'pool'],sprungturm:[0,0,'pool'],fensterfront:[0,0,'pool'],badegalerie:[0,1,'pool'],lehrbecken:[0,0,'learner'],turnhalle:[0,0,'gym'],duschen:[0,0,'showers'],energetik:[1,0,'cinema'],palastfoyer:[1,0,'foyer'],kasse:[1,0,'tickets'],tanzsaal:[1,1,'dance'],sporthalle:[1,1,'court'],tribuene:[1,2,'stand'],kleinbecken:[1,0,'plunge'],boxen:[1,0,'boxing'],bibliothek:[1,0,'reading'],polissja:[2,0,'foyer'],hotelzimmer:[2,4,'hotel'],hotelflur:[2,4,'stair'],dachterrasse:[2,7,'stair'],restaurant:[2,0,'cafe'],wohnung:[3,3,'flat'],fernseher:[3,3,'flat'],kino:[4,0,'cinema'],vorfuehrraum:[4,1,'projection'],cafe:[5,0,'cafe'],cafegalerie:[5,1,'cafe'],klinik:[6,1,'ward'],station:[6,1,'ward'],klinikfoyer:[6,0,'foyer'],behandlung:[6,0,'surgery'],roentgen:[6,0,'xray'],empfang:[12,0,'triage'],schleuse:[12,0,'sluice'],konzertsaal:[14,1,'rehearsal'],fahrzeughalle:[15,0,'work'],schule:[7,1,'class'],aula:[7,1,'rehearsal'],chemieraum:[7,1,'class'],wartehalle:[8,0,'station'],schalterhalle:[9,0,'post'],vermittlung:[9,1,'work'],verkaufshalle:[11,0,'shop'],werkhalle:[10,0,'work'],dosimetrie:[10,2,'pharmacy'],krisenstab:[16,2,'rehearsal'],awanhard:[17,0,'gym'],gastronom:[18,0,'shop'],apotheke:[19,0,'shop'],olympia:[20,0,'cafe'],bahnhofshalle:[21,0,'station'],kindergarten:[22,0,'nursery'],gewaechshaus:[23,0,'garden'],entbindung:[24,1,'ward'],kinderklinik:[25,1,'clinic'],bootshaushalle:[26,0,'work'],zivilschutz:[27,0,'class'],physikraum:[27,0,'class'],labor:[28,0,'class'],radugahalle:[29,0,'shop'],buchhandlung:[31,0,'shop'],baeckerei:[32,0,'shop'],kinderwelthalle:[33,0,'shop'],gesundheitsamt:[34,0,'ward'],infektion:[35,0,'ward'],wohnheimkueche:[36,0,'hotel'],wohnheim:[36,0,'hotel'],miliz:[37,0,'office'],moebelhaus:[38,0,'shop'],schulbibliothek:[39,0,'class'],werkunterricht:[40,0,'class'],biologieraum:[41,0,'class'],speisekombinat:[42,0,'cafe'],autowerkstatt:[43,0,'work'],spezialisten:[44,0,'hotel'],hochhaus:[45,15,'flat'],aufzugshalle:[45,0,'stair'],grossgewaechshaus:[46,0,'garden'],garagen:[47,0,'work'],trainingshalle:[48,0,'station'],sprecherkabine:[48,1,'station'],elektrowaren:[49,0,'shop'],zahnklinik:[50,0,'clinic'],milchbar:[51,0,'shop'],brotfabrik:[52,0,'work'],dienstleistung:[53,0,'work'],physiotherapie:[54,0,'clinic'],berjoska:[55,0,'shop'],waescherei:[56,0,'work'],okean:[57,0,'shop'],haushaltswaren:[58,0,'shop'],blumenladen:[59,0,'shop'],jugendcafe:[60,0,'cafe'],sportcafe:[61,0,'cafe'],zentrallager:[62,0,'store'],sportwaren:[63,0,'store'],kunstschule:[64,0,'class'],platzrestaurant:[65,0,'cafe'],textilhaus:[66,0,'shop'],druckerei:[67,0,'work'],sanitaetslager:[68,0,'store'],umspannwerk:[69,0,'work'],konditorei:[70,0,'cafe'],melodija:[71,0,'shop'],baustofflager:[72,0,'store'],stadtarchiv:[73,0,'store'],schuhhaus:[74,0,'shop'],juwelier:[75,0,'shop'],gaestehaus:[76,0,'foyer'],lokwerkstatt:[77,0,'work'],betonwerk:[78,0,'work'],wasserrettung:[79,0,'work'],schreibwaren:[80,0,'shop'],kesselhaus:[81,0,'work'],kuehlhaus:[82,0,'store'],blutspende:[83,0,'clinic'],lebensmittelbasis:[84,0,'store'],reinigung:[85,0,'store'],reparaturhof:[86,0,'store'],wasserwerk:[87,0,'work'],stadtbibliothek:[88,0,'store'],rosenhaus:[89,0,'garden'],ruderhalle:[90,0,'store'],trafostation:[91,0,'work'],passage:[92,0,'shop'],palmenhaus:[93,0,'garden'],sparkasse:[94,0,'office'],stahlbau:[95,0,'work'],elektronikwerk:[96,0,'work'],rohrkombinat:[97,0,'work'],uferwohnheim:[98,0,'foyer'],sputnik:[99,0,'store'],diagnostik:[100,0,'ward'],jugendklub:[101,0,'store'],volksgericht:[102,0,'office'],bauleitung:[103,0,'office']}
-/** The kind of area the address leads to, so its shader can be prepared first. */
-function openingArea(slug=location.hash.slice(1).replace(/-2019$/,'')){
- const baseSlug=slug==='autowerkstatt-1986'?'autowerkstatt':slug
- if(!baseSlug||baseSlug==='pumpensaal'||baseSlug==='barboter'||baseSlug==='barboter-1986'||baseSlug==='unterreaktor'||baseSlug==='korium'||baseSlug==='separatoren'||baseSlug==='filterstation'||baseSlug==='filterstation-1986'||baseSlug==='messraum'||baseSlug==='messraum-1986'||baseSlug==='verteiler'||baseSlug==='verteiler-1986'||baseSlug==='geblaesehalle'||baseSlug==='geblaesehalle-1986'||baseSlug==='saor'||baseSlug==='saor-1986'||baseSlug==='kranantrieb'||baseSlug==='kranantrieb-1986'||baseSlug==='schaltwarte'||baseSlug==='schaltwarte-1986'||baseSlug==='deaerator'||baseSlug==='deaerator-1986'||baseSlug==='armaturen'||baseSlug==='armaturen-1986'||baseSlug==='blockdosimetrie'||baseSlug==='blockdosimetrie-1986'||baseSlug==='wartungshalle'||baseSlug==='wartungshalle-1986'||baseSlug==='zuluft'||baseSlug==='zuluft-1986'||baseSlug==='motorensaal'||baseSlug==='motorensaal-1986'||baseSlug==='filterhalle'||baseSlug==='filterhalle-1986'||baseSlug==='kanalpruefung'||baseSlug==='kanalpruefung-1986'||baseSlug==='antriebssaal'||baseSlug==='antriebssaal-1986'||baseSlug==='drainage'||baseSlug==='drainage-1986'||baseSlug==='mechanik'||baseSlug==='mechanik-1986'||baseSlug==='filtergang'||baseSlug==='filtergang-1986'||baseSlug==='luftkanaele'||baseSlug==='luftkanaele-1986'||baseSlug==='elektrowerkstatt'||baseSlug==='elektrowerkstatt-1986'||baseSlug==='telemetrie'||baseSlug==='telemetrie-1986'||baseSlug==='zuluft43'||baseSlug==='zuluft43-1986'||baseSlug==='speisewassermess'||baseSlug==='speisewassermess-1986'||baseSlug==='dekonwerkstatt'||baseSlug==='dekonwerkstatt-1986'||baseSlug==='sanitaerschleuse'||baseSlug==='sanitaerschleuse-1986'||baseSlug==='messraum-sued'||baseSlug==='messraum-sued-1986'||baseSlug==='kranwerkstatt'||baseSlug==='kranwerkstatt-1986'||baseSlug==='zuluft-sued'||baseSlug==='zuluft-sued-1986'||baseSlug==='abluft55'||baseSlug==='abluft55-1986'||baseSlug==='pumpenschicht'||baseSlug==='pumpenschicht-1986'||baseSlug==='armaturenwerkstatt'||baseSlug==='armaturenwerkstatt-1986'||baseSlug==='entgaserwarte'||baseSlug==='entgaserwarte-1986'||baseSlug==='filter50'||baseSlug==='filter50-1986'||baseSlug==='elektro43'||baseSlug==='elektro43-1986'||baseSlug==='antrieb50'||baseSlug==='antrieb50-1986'||baseSlug==='barbotermess'||baseSlug==='barbotermess-1986'||baseSlug==='abluft0'||baseSlug==='abluft0-1986'||baseSlug==='pumpen6'||baseSlug==='pumpen6-1986'||baseSlug==='dachmess'||baseSlug==='dachmess-1986'||baseSlug==='kabelraum'||baseSlug==='kabelraum-1986'||baseSlug==='tankkammer'||baseSlug==='tankkammer-1986'||baseSlug==='schlotgalerie'||baseSlug==='schlotgalerie-1986'||baseSlug==='schaltanlage'||baseSlug.startsWith('leitwarte')||baseSlug.startsWith('maschinenhalle')||baseSlug==='unfallnacht'||baseSlug==='ruine'||baseSlug==='schutzhuelle'||baseSlug==='roter-wald'||baseSlug==='korridor'||baseSlug==='kuehlturm')return [false,+!!baseSlug&&(baseSlug==='pumpensaal'||baseSlug.startsWith('barboter')||baseSlug==='unterreaktor'||baseSlug==='korium'||baseSlug==='separatoren'||baseSlug.startsWith('filterstation')||baseSlug.startsWith('messraum')||baseSlug.startsWith('verteiler')||baseSlug.startsWith('geblaesehalle')||baseSlug.startsWith('saor')||baseSlug.startsWith('kranantrieb')||baseSlug.startsWith('schaltwarte')||baseSlug.startsWith('deaerator')||baseSlug.startsWith('armaturen')||baseSlug.startsWith('blockdosimetrie')||baseSlug.startsWith('wartungshalle')||baseSlug.startsWith('zuluft')||baseSlug.startsWith('motorensaal')||baseSlug.startsWith('filterhalle')||baseSlug.startsWith('kanalpruefung')||baseSlug.startsWith('antriebssaal')||baseSlug.startsWith('drainage')||baseSlug.startsWith('mechanik')||baseSlug.startsWith('filtergang')||baseSlug.startsWith('luftkanaele')||baseSlug.startsWith('elektrowerkstatt')||baseSlug.startsWith('telemetrie')||baseSlug.startsWith('zuluft43')||baseSlug.startsWith('speisewassermess')||baseSlug.startsWith('dekonwerkstatt')||baseSlug.startsWith('sanitaerschleuse')||baseSlug.startsWith('messraum-sued')||baseSlug.startsWith('kranwerkstatt')||baseSlug.startsWith('zuluft-sued')||baseSlug.startsWith('abluft55')||baseSlug.startsWith('pumpenschicht')||baseSlug.startsWith('armaturenwerkstatt')||baseSlug.startsWith('entgaserwarte')||baseSlug.startsWith('filter50')||baseSlug.startsWith('elektro43')||baseSlug.startsWith('antrieb50')||baseSlug.startsWith('barbotermess')||baseSlug.startsWith('abluft0')||baseSlug.startsWith('pumpen6')||baseSlug.startsWith('dachmess')||baseSlug.startsWith('kabelraum')||baseSlug.startsWith('tankkammer')||baseSlug.startsWith('schlotgalerie'))]
- if(Object.hasOwn(homes,baseSlug))return [false,3]
- const town=Object.hasOwn(parkViews,slug)||Object.hasOwn(outsideViews,slug)||Object.hasOwn(hospitalViews,slug)||Object.hasOwn(cafeViews,slug)||Object.hasOwn(cinemaViews,slug)||Object.hasOwn(fireViews,slug)||Object.hasOwn(schoolViews,slug)||Object.hasOwn(commerceViews,slug)||Object.hasOwn(civicViews,slug)||Object.hasOwn(yanivViews,slug)||Object.hasOwn(skylineViews,slug)||Object.hasOwn(districtsViews,slug)||Object.hasOwn(mosaicsViews,slug)||Object.hasOwn(civicSchoolsViews,slug)||/^(hotelplatz|kolonnade|zentrum|busbahnhof|stadion|ortseinfahrt|evakuierung|wachschicht)$/.test(slug)
- return town?[true,2]:[false,0]
-}
 async function start(){
  if(handheld){
    document.documentElement.classList.add('handheld')
@@ -94,8 +85,8 @@ async function start(){
  progress.plan({files:45,shaders:14,models:16,setup:6,world:9,area:8,frame:2})
  progress.say('Vegetation und Geometrie')
  await progress.breathe()
- const renderer=await createRenderer(canvas,progress,look,openingArea(),async()=>{
-  if(!openingArea()[0])return
+ const renderer=await createRenderer(canvas,progress,look,openingArea(location.hash.slice(1)),async()=>{
+  if(openingArea(location.hash.slice(1))[1]!==2)return
   progress.say('Prypjat entsteht');await progress.breathe()
   const slug=location.hash.slice(1),era=arrivalEra(slug),work=cityInParts(era)
   for(let n=1;;n++){const {done,value}=work.next();if(done){prepared={era,world:value};break}progress.set('world',n*.12);await progress.breathe()}
@@ -486,11 +477,9 @@ async function start(){
   if(dialog.open)comparison.close()
   if(archive.open)archive.close()
   if(chaptersDialog.open)chaptersDialog.close()
-  const landmark={zentrum:0,busbahnhof:10,stadion:5,ortseinfahrt:17}
-  const view=slug==='autowerkstatt-1986'?'autowerkstatt':slug.replace(/-2019$/,'')
+  const view=arrivalView(slug)
   zoom=view==='hotelplatz'?1.8:view==='kulturpalast'?1.59:1
-  const dest=Object.hasOwn(parkViews,view)?parkViews[view]:Object.hasOwn(outsideViews,view)?outsideViews[view]:Object.hasOwn(hospitalViews,view)?hospitalViews[view]:Object.hasOwn(cafeViews,view)?cafeViews[view]:Object.hasOwn(cinemaViews,view)?cinemaViews[view]:Object.hasOwn(fireViews,view)?fireViews[view]:Object.hasOwn(schoolViews,view)?schoolViews[view]:Object.hasOwn(commerceViews,view)?commerceViews[view]:Object.hasOwn(civicViews,view)?civicViews[view]:Object.hasOwn(yanivViews,view)?yanivViews[view]:Object.hasOwn(skylineViews,view)?skylineViews[view]:Object.hasOwn(districtsViews,view)?districtsViews[view]:Object.hasOwn(mosaicsViews,view)?mosaicsViews[view]:Object.hasOwn(civicSchoolsViews,view)?civicSchoolsViews[view]:view==='wachschicht'?fireViews.feuerwache:view==='hotelplatz'?postcard(-.73,87.47,.004,.125):view==='kolonnade'?postcard(-10,68,.187,.082):
-    Object.hasOwn(landmark,view)?places[landmark[view]]:view==='evakuierung'?places[0]:null
+  const dest=cityView(view),plan=blockView(view)
   player=spawn()
   const room=homes[view]
   if(Array.isArray(room)){
@@ -591,6 +580,7 @@ async function start(){
     if(view==='fernseher')Object.assign(player,{yaw:-2.045,pitch:-.4})
     else if(c?.k==='flat'&&view!=='hochhaus')Object.assign(player,{x:c.l+.72,z:c.t+.72,yaw:2.17,pitch:-.208})
   }else if(dest)Object.assign(player,dest)
+  else if(plan)Object.assign(player,plan)
   else if(view==='leitwarte'||view==='leitwarte-1986')Object.assign(player,{x:7.2,z:38,y:controlY,yaw:Math.PI/2,pitch:-.04})
   else if(view==='unfallnacht'||view==='ruine'||view==='schutzhuelle'){
    const p=stops[1]
@@ -603,152 +593,11 @@ async function start(){
    const deck=levels.findIndex(f=>f.h===12.5)
    Object.assign(player,visit(deck,levels[deck].cells.find(c=>c.id==='402/4').idx))
   }
-  else if(view==='barboter'||slug==='barboter-1986'){
-   Object.assign(player,{plan:0,site:false,x:3,y:0,z:34.4,yaw:0,pitch:-.05})
-  }
-  else if(view==='unterreaktor'){
-   Object.assign(player,{plan:3,site:false,x:-1.5,y:0,z:2.2,yaw:1.88,pitch:.02})
-  }
-  else if(view==='korium'){
-   Object.assign(player,{plan:2,site:false,x:-3.0,y:0,z:-12.2,yaw:0,pitch:-.12})
-  }
-  else if(view==='separatoren'){
-   Object.assign(player,{plan:8,site:false,x:-15.8,y:0,z:-18.5,yaw:Math.PI/2,pitch:.04})
-  }
-  else if(view==='filterstation'||slug==='filterstation-1986'){
-   Object.assign(player,{plan:17,site:false,x:52.0,y:0,z:15.0,yaw:-Math.PI/2,pitch:-.05})
-  }
-  else if(view==='messraum'||slug==='messraum-1986'){
-   Object.assign(player,{plan:3,site:false,x:-9.5,y:0,z:-15.2,yaw:1.95,pitch:-.05})
-  }
   else if(view==='schaltanlage'){
    Object.assign(player,{site:true,x:18,y:0,z:498,yaw:Math.PI-.25,pitch:.08})
   }
-  else if(view==='verteiler'||slug==='verteiler-1986'){
-   Object.assign(player,{plan:4,site:false,x:-9.8,y:0,z:-15.5,yaw:Math.PI/2,pitch:.05})
-  }
-  else if(view==='geblaesehalle'||slug==='geblaesehalle-1986'){
-   Object.assign(player,{plan:15,site:false,x:48.0,y:0,z:-3.2,yaw:0,pitch:-.03})
-  }
   else if(view==='leitwarte3'||slug==='leitwarte3-1986'){
    Object.assign(player,{x:104,z:43.2,y:controlY,yaw:0,pitch:-.04})
-  }
-  else if(view==='saor'||slug==='saor-1986'){
-   Object.assign(player,{plan:0,site:false,x:25.4,y:0,z:33.8,yaw:.22,pitch:-.05})
-  }
-  else if(view==='kranantrieb'||slug==='kranantrieb-1986'){
-   Object.assign(player,{plan:10,site:false,x:-22.4,y:0,z:-6.8,yaw:3.45,pitch:-.07})
-  }
-  else if(view==='schaltwarte'||slug==='schaltwarte-1986'){
-   Object.assign(player,{plan:13,site:false,x:-13.8,y:0,z:21.2,yaw:1.18,pitch:-.05})
-  }
-  else if(view==='deaerator'||slug==='deaerator-1986'){
-   Object.assign(player,{plan:6,site:false,x:9.8,y:0,z:-17.4,yaw:-1.82,pitch:-.03})
-  }
-  else if(view==='armaturen'||slug==='armaturen-1986'){
-   Object.assign(player,{plan:7,site:false,x:-22.3,y:0,z:-9.8,yaw:2.86,pitch:-.04})
-  }
-  else if(view==='blockdosimetrie'||slug==='blockdosimetrie-1986'){
-   Object.assign(player,{plan:3,site:false,x:24.2,y:0,z:-26.4,yaw:-.28,pitch:-.05})
-  }
-  else if(view==='wartungshalle'||slug==='wartungshalle-1986'){
-   Object.assign(player,{plan:8,site:false,x:-16.6,y:0,z:-9.8,yaw:2.75,pitch:-.05})
-  }
-  else if(view==='zuluft'||slug==='zuluft-1986'){
-   Object.assign(player,{plan:9,site:false,x:-15.2,y:0,z:-29.4,yaw:1.38,pitch:-.03})
-  }
-  else if(view==='motorensaal'||slug==='motorensaal-1986'){
-   Object.assign(player,{plan:16,site:false,x:48,y:0,z:26.8,yaw:0,pitch:-.03})
-  }
-  else if(view==='filterhalle'||slug==='filterhalle-1986'){
-   Object.assign(player,{plan:5,site:false,x:-10.2,y:0,z:-17.6,yaw:1.92,pitch:-.04})
-  }
-  else if(view==='kanalpruefung'||slug==='kanalpruefung-1986'){
-   Object.assign(player,{plan:7,site:false,x:-9.8,y:0,z:-16.2,yaw:1.95,pitch:-.04})
-  }
-  else if(view==='antriebssaal'||slug==='antriebssaal-1986'){
-   Object.assign(player,{plan:15,site:false,x:48,y:0,z:3.2,yaw:Math.PI,pitch:-.03})
-  }
-  else if(view==='drainage'||slug==='drainage-1986'){
-   Object.assign(player,{plan:1,site:false,x:13.8,y:0,z:10.4,yaw:1.25,pitch:-.04})
-  }
-  else if(view==='mechanik'||slug==='mechanik-1986'){
-   Object.assign(player,{plan:4,site:false,x:26.0,y:0,z:-8.2,yaw:-.22,pitch:-.04})
-  }
-  else if(view==='filtergang'||slug==='filtergang-1986'){
-   Object.assign(player,{plan:12,site:false,x:40.4,y:0,z:3.2,yaw:3.32,pitch:-.04})
-  }
-  else if(view==='luftkanaele'||slug==='luftkanaele-1986'){
-   Object.assign(player,{plan:8,site:false,x:-15.2,y:0,z:-29.4,yaw:1.38,pitch:-.03})
-  }
-  else if(view==='elektrowerkstatt'||slug==='elektrowerkstatt-1986'){
-   Object.assign(player,{plan:2,site:false,x:16.2,y:0,z:9.8,yaw:-.38,pitch:-.05})
-  }
-  else if(view==='telemetrie'||slug==='telemetrie-1986'){
-   Object.assign(player,{plan:10,site:false,x:24.5,y:0,z:-19.2,yaw:-.42,pitch:-.04})
-  }
-  else if(view==='zuluft43'||slug==='zuluft43-1986'){
-   Object.assign(player,{plan:11,site:false,x:-15.2,y:0,z:-29.4,yaw:1.38,pitch:-.02})
-  }
-  else if(view==='speisewassermess'||slug==='speisewassermess-1986'){
-   Object.assign(player,{plan:6,site:false,x:22.4,y:0,z:0,yaw:Math.PI/2,pitch:-.04})
-  }
-  else if(view==='dekonwerkstatt'||slug==='dekonwerkstatt-1986'){
-   Object.assign(player,{plan:8,site:false,x:22.8,y:0,z:-8.2,yaw:1.45,pitch:-.06})
-  }
-  else if(view==='sanitaerschleuse'||slug==='sanitaerschleuse-1986'){
-   Object.assign(player,{plan:8,site:false,x:22.4,y:0,z:14.0,yaw:Math.PI/2,pitch:-.05})
-  }
-  else if(view==='messraum-sued'||slug==='messraum-sued-1986'){
-   Object.assign(player,{plan:3,site:false,x:-9.5,y:0,z:15.2,yaw:1.19,pitch:-.05})
-  }
-  else if(view==='kranwerkstatt'||slug==='kranwerkstatt-1986'){
-   Object.assign(player,{plan:10,site:false,x:24.5,y:0,z:17.5,yaw:0,pitch:-.04})
-  }
-  else if(view==='zuluft-sued'||slug==='zuluft-sued-1986'){
-   Object.assign(player,{plan:9,site:false,x:-15.2,y:0,z:29.4,yaw:1.76,pitch:-.03})
-  }
-  else if(view==='abluft55'||slug==='abluft55-1986'){
-   Object.assign(player,{plan:15,site:false,x:58.2,y:0,z:33.5,yaw:-1.42,pitch:-.02})
-  }
-  else if(view==='pumpenschicht'||slug==='pumpenschicht-1986'){
-   Object.assign(player,{plan:4,site:false,x:25.8,y:0,z:-17.6,yaw:.12,pitch:-.04})
-  }
-  else if(view==='armaturenwerkstatt'||slug==='armaturenwerkstatt-1986'){
-   Object.assign(player,{plan:2,site:false,x:22.4,y:0,z:-30.0,yaw:Math.PI/2,pitch:-.05})
-  }
-  else if(view==='entgaserwarte'||slug==='entgaserwarte-1986'){
-   Object.assign(player,{plan:6,site:false,x:22.4,y:0,z:-15.0,yaw:Math.PI/2,pitch:-.04})
-  }
-  else if(view==='filter50'||slug==='filter50-1986'){
-   Object.assign(player,{plan:14,site:false,x:52.4,y:0,z:-15.0,yaw:-Math.PI/2,pitch:-.04})
-  }
-  else if(view==='elektro43'||slug==='elektro43-1986'){
-   Object.assign(player,{plan:11,site:false,x:25.0,y:0,z:-19.2,yaw:-.38,pitch:-.04})
-  }
-  else if(view==='antrieb50'||slug==='antrieb50-1986'){
-   Object.assign(player,{plan:14,site:false,x:52.4,y:0,z:-5.0,yaw:-Math.PI/2,pitch:-.04})
-  }
-  else if(view==='barbotermess'||slug==='barbotermess-1986'){
-   Object.assign(player,{plan:1,site:false,x:-16.4,y:0,z:3.0,yaw:1.15,pitch:-.04})
-  }
-  else if(view==='abluft0'||slug==='abluft0-1986'){
-   Object.assign(player,{plan:0,site:false,x:16.0,y:0,z:23.5,yaw:-.42,pitch:-.04})
-  }
-  else if(view==='pumpen6'||slug==='pumpen6-1986'){
-   Object.assign(player,{plan:2,site:false,x:16.2,y:0,z:28.0,yaw:-1.05,pitch:-.04})
-  }
-  else if(view==='dachmess'||slug==='dachmess-1986'){
-   Object.assign(player,{plan:13,site:false,x:10.0,y:0,z:21.4,yaw:0,pitch:-.04})
-  }
-  else if(view==='kabelraum'||slug==='kabelraum-1986'){
-   Object.assign(player,{plan:5,site:false,x:-22.6,y:0,z:-13.5,yaw:-1.18,pitch:-.04})
-  }
-  else if(view==='tankkammer'||slug==='tankkammer-1986'){
-   Object.assign(player,{plan:12,site:false,x:43.4,y:0,z:-21.0,yaw:Math.PI/2,pitch:-.04})
-  }
-  else if(view==='schlotgalerie'||slug==='schlotgalerie-1986'){
-   Object.assign(player,{plan:16,site:false,x:39.5,y:0,z:-15.0,yaw:-.42,pitch:-.04})
   }
   else if(slug==='maschinenhalle-2019'){
    Object.assign(player,{site:true,x:76,z:92.5,y:12,yaw:-1.48,pitch:.06})
