@@ -97,6 +97,11 @@ export const chapters=[
   slug:'dachmess-1986',era:1,day:false
  },
  {
+  id:'schlotgalerie-1986',group:'Kraftwerk Block 4',title:'Schlot-Dosimetriegalerie 6004 (+61,00 m)',eraLabel:'26. April 1986 · Nacht',
+  summary:'Zwei isokinetische Aerosol-Messschrankreihen unter dem Edelstahlsammelrohr.',
+  slug:'schlotgalerie-1986',era:1,day:false
+ },
+ {
   id:'leitwarte-1986',group:'Kraftwerk Block 4',title:'Leitwarte 4 · Unfallnacht',eraLabel:'26. April 1986 · Nacht',
   summary:'Instrumentenwand mit offener АЗ-5-Klappe, abgerollten Schreiberstreifen und Warnleuchten.',
   slug:'leitwarte-1986',era:1,day:false
@@ -270,6 +275,11 @@ export const chapters=[
   id:'sputnik',group:'Prypjat & Unfallfolgen',title:'Reise- & Kulturbüro „Sputnik“ · Kurtschatowa 10A',eraLabel:'25. April 1986',
   summary:'Reiseplakat-Ausstellung, Buchungstresen mit Globus und UdSSR-Routenkarte.',
   slug:'sputnik',era:0,day:true
+ },
+ {
+  id:'bauleitung',group:'Prypjat & Unfallfolgen',title:'Bauleitung & Projektierungsbüro (УБ ЧАЕС)',eraLabel:'25. April 1986',
+  summary:'Kulman-Zeichentische mit Blaupausen und Stadtmodell-Tisch an der Druschby Narodiw.',
+  slug:'bauleitung',era:0,day:true
  },
  {
   id:'schutzhuelle',group:'33 Jahre später',title:'Neue Schutzhülle (NSC 2019)',eraLabel:'2019',
