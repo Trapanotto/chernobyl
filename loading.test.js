@@ -84,3 +84,16 @@ test('Missing or damaged embedded assets never trigger external requests',async 
  await assert.rejects(picture('blue_metal_plate_Diffuse.jpg',512),/damaged/)
  assert.deepEqual(urls,['data:image/webp;base64,AA=='])
 })
+
+test('The compact offline plant worker can build every model without the page import map',async t=>{
+ const html=readFileSync('dist/Block-04-Kompakt.html','utf8')
+ const url=html.match(/globalThis\.embeddedPlantsWorker="([^"]+)"/)?.[1]
+ assert.ok(url?.startsWith('data:text/javascript'))
+ const {species}=await import('./src/flora.js')
+ let result
+ globalThis.self={postMessage(list,transfer){result={list,transfer}}}
+ t.after(()=>{delete globalThis.self})
+ await import(url)
+ assert.equal(result.list.length,species.length)
+ assert.deepEqual(result.transfer,result.list.flatMap(m=>[m.near.buffer,m.mid.buffer]))
+})

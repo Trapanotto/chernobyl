@@ -7,10 +7,17 @@ import { floraFiles } from './src/flora-gl.js'
 import { soilFiles } from './src/ground.js'
 import { cast, castFile, castLayers, layerFile } from './src/cast.js'
 const text=path=>readFileSync(path,'utf8').replace(/^\uFEFF/,'')
+// Workers have no access to the document's import map. Give the plant worker
+// its two dependencies as absolute data URLs so it runs even under file://.
+const moduleURL=js=>'data:text/javascript;charset=utf-8;base64,'+Buffer.from(js).toString('base64')
+const plantMath=moduleURL(text('src/math.js'))
+const plantLibrary=moduleURL(text('src/flora.js').replace('./math.js',plantMath))
+const plantWorker=moduleURL(text('src/plants-worker.js').replace('./flora.js',plantLibrary))
 const imports={}
 for(const name of readdirSync('src').filter(name=>name.endsWith('.js'))){
+  if(name==='plants-worker.js'||name==='forge.js')continue
   const js=text('src/'+name).replaceAll("from './","from 'block04/")
-  imports['block04/'+name]='data:text/javascript;charset=utf-8;base64,'+Buffer.from(js).toString('base64')
+  imports['block04/'+name]=moduleURL(js)
 }
 const template=text('index.html').replace(/\s*<!-- modules -->[\s\S]*?<!-- \/modules -->/,'')
   .replace('<link rel="stylesheet" href="style.css">',()=>'<style>'+text('style.css')+'</style>')
@@ -37,7 +44,8 @@ function bundle(compact){
   const page=compact?template.replace('<html lang="de">','<html lang="de" data-textures="compact">')
     .replace('</title>',' · Kompakt</title>'):template
   const html=page.replace(/<script type="module" src="src\/main.js"><\/script>[\s\S]*?<\/script>/,()=>
-    importMap+'<script>globalThis.embeddedTextures='+JSON.stringify(images)+'</script>\n'+
+    importMap+'<script>globalThis.embeddedPlantsWorker='+JSON.stringify(plantWorker)+'</script>\n'+
+    '<script>globalThis.embeddedTextures='+JSON.stringify(images)+'</script>\n'+
     '<script type="module">import "block04/main.js"</script>')
   if(html.includes('src/main.js')||!html.includes('type="importmap"'))throw Error('Offline entry point missing')
   const file=compact?'dist/Block-04-Kompakt.html':'dist/Block-04.html'

@@ -1,12 +1,17 @@
-// Orders work from forge.js. Browsers without module workers and the offline file do it themselves.
-/** Resolves to what the worker made, or to null when it has to be done here. */
+// Offline pages carry a self-contained plant worker. Meshes use the main thread there.
+/** Resolve to null when the browser blocks a worker or it stops responding. */
 export function order(name){
- if(globalThis.embeddedTextures||!globalThis.Worker)return Promise.resolve(null)
+ const plants=name==='plants'
+ if(!globalThis.Worker||globalThis.embeddedTextures&&(!plants||!globalThis.embeddedPlantsWorker))return Promise.resolve(null)
  return new Promise(done=>{
   try{
-   const worker=new Worker(new URL('./forge.js',import.meta.url),{type:'module',name})
-   const finish=data=>{worker.terminate();done(data)}
-   worker.onmessage=e=>finish(e.data);worker.onerror=e=>{e.preventDefault?.();finish(null)};worker.onmessageerror=()=>finish(null)
+   const url=globalThis.embeddedTextures?globalThis.embeddedPlantsWorker:new URL(plants?'./plants-worker.js':'./forge.js',import.meta.url)
+   const worker=new Worker(url,{type:'module',name})
+   const finish=data=>{clearTimeout(timer);worker.terminate();done(data)}
+   const timer=setTimeout(()=>finish(null),12000)
+   worker.onmessage=e=>finish(e.data)
+   worker.onerror=e=>{e.preventDefault?.();finish(null)}
+   worker.onmessageerror=()=>finish(null)
   }catch{done(null)}
  })
 }
