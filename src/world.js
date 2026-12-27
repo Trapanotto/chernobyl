@@ -273,17 +273,40 @@ export function buildWorld(epoch){
   for(let j=0;j<4;j++){
    const x=5.38*f,z=-29.6-j*6.23
    B(x,.14,z,5.24,.29,5.86,iron)
+   // Dark recessed spent-fuel cooling pool water visible down the central inspection slot.
+   B(x,.27,z,.42,.03,5.4,s(0x143542,15,.14,.55,.4))
+   if(!broken)B(x,.25,z,.28,.02,5.2,lit(0x2d8fb8,.85))
    for(let k=-5;k<=5;k++){
-    B(x+k*.459,.31,z,.446,.061,5.61,shifted(steel,rnd()))
-    for(let t of [-1,1])B(x+k*.459,.343,z+t*2.54,.19,.012,.046,black)
+    if(k===0)continue
+    const heave=broken&&j<2?rot(0,(k%2?.14:-.1),(j===0?.18:.08)*f):rot()
+    B(x+k*.459,.31+(broken&&j<2?(k%2?.04:-.02):0),z,.446,.061,5.61,shifted(steel,rnd()),heave)
+    for(let t of [-1,1]){
+     B(x+k*.459,.343,z+t*2.54,.19,.012,.046,black)
+     if(Math.abs(k)<=4)C(x+k*.459,.37,z+t*1.4,.055,.09,chrome)
+    }
    }
    rail(x-2.48*f,.36,z-2.82,x-2.48*f,z+2.82)
    block(x,z,5.3,5.95)
   }
+  // Vertical spent-fuel transfer cask (контейнер КТ) on bay j===3, f===1.
+  if(f===1){
+   const cx=5.38,cz=-29.6-3*6.23
+   C(cx,2.35,cz,.62,3.9,late?rust:orange)
+   for(let ry=.8;ry<=3.8;ry+=.45)C(cx,ry,cz,.7,.08,late?rust:iron)
+   C(cx,4.35,cz,.66,.18,iron)
+   for(const sx of [-1,1])C(cx+sx*.72,3.6,cz,.12,.22,steel,rot(0,0,H))
+   S(cx,2.4,cz+.66,.52,.52,2)
+  }
+  // Upper wall cantilever beam suspending the fresh fuel assemblies.
+  B(f*10.85,16.85,-45.4,1.3,.26,14.2,iron)
   for(let i=0;i<22;i++){
-   let z=-52+i*.63
-   C(f*10.31,8.48,z,.16,16.46,i%5?chrome:orange)
-   for(let y of [1,8,15])C(f*10.31,y,z,.213,.21,navy)
+   const z=-52+i*.63
+   const tilt=broken&&i>15?rot(0,.05*(i-15),f*.04*(i-15)):rot()
+   G(f*10.31,8.48,z,tilt,()=>{
+    C(0,0,0,.16,16.46,i%5?chrome:orange)
+    for(let y of [-7.48,-.48,6.52])C(0,y,0,.213,.21,navy)
+    B(f*.28,8.3,0,.56,.14,.16,iron)
+   })
   }
   block(f*10.31,-45.4,1.17,14.32)
   girder(f*10.23,24.42,-18,80,.87,1.02,iron,H)

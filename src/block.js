@@ -121,7 +121,34 @@ export function buildBlock(index,era){
     for(let j=0;j<n;j++){const u=(j<n/2?j-n/2+.5-.1:j-n/2+.6)*4.55;b.group(x+(long?0:u),0,z+(long?u:0),rot(long?H:0),()=>{const [a,e]=fit.island(k,3.7,Math.min(Y,3.6));const X=x+(long?0:u),Z=z+(long?u:0);obstacles.push(long?[X-e,Z-a,X+e,Z+a]:[X-a,Z-e,X+a,Z+e])})}
   }
   const drums=/^Separatoren/.test(c.name)&&k==='m'
-  if(drums)for(const side of [-1,1]){b.group(x,0,z+side*2.85,rot(),()=>fit.separator(30.4,Y,side));obstacles.push([x-15.7,z+side*2.85-1.62,x+15.7,z+side*2.85+1.62])}
+  if(drums){
+   // Central flat inspection catwalk runner & yellow floor lines between the two 30.4 m drums.
+   B(x,.016,z,31.6,.03,1.5,black)
+   for(const side of [-1,1]){
+    B(x,.02,z+side*.78,31.6,.012,.06,era===2?board:ochre)
+    b.group(x,0,z+side*2.85,rot(),()=>fit.separator(30.4,Y,side))
+    obstacles.push([x-15.7,z+side*2.85-1.62,x+15.7,z+side*2.85+1.62])
+    if(era>=1){
+     // Buckled lagging sheets & concrete spall resting strictly inside the drum saddle margin.
+     for(const [dx,dz,a] of [[-11.2,side*-.8,.28],[-4.6,side*.9,-.22],[5.8,side*-.75,.35],[11.5,side*.85,-.18]]){
+      M('torn0',x+dx,.34,z+side*2.85+dz,1.3,.45,1.1,era===2?board:metal,rot(a,.14))
+     }
+     M('slab1',x-8.0,.08,z+side*2.85-side*.95,1.1,.14,.8,base,rot(.2))
+     for(const dx of [-9.4,2.8]){
+      L([x+dx,2.85,z+side*2.85],[x+dx+.25,Y-.05,z+side*2.85+side*.18],.11,era===2?s(0x5b4a3e,4,.8,.22,.4):metal)
+     }
+    }
+   }
+   if(era===2){
+    // 2019 radiation warning placard mounted facing central catwalk & overhead caged inspection lamp.
+    const tx=x-8.0
+    B(tx,1.58,z+1.52,.52,.52,.05,ochre)
+    S(tx,1.58,z+1.48,.38,.38,2,rot(PI))
+    L([tx,Y,z],[tx,2.58,z],.008,black)
+    M('globe',tx,2.5,z,.14,.16,.14,lit(0xfff0c8,12))
+    lamps.push([tx,2.5,z])
+   }
+  }
   const edges=f.openings.filter(e=>e.u===c.idx||e.v===c.idx)
   for(const [X,Z,len,A] of [[x,t,w,0],[x,bot,w,PI],[l,z,d,H],[r,z,d,-H]]){
    const dx=cos(A),dz=-sin(A),nx=sin(A),nz=cos(A)

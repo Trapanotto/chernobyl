@@ -12,6 +12,7 @@ import {yaniv} from './yaniv.js'
 import {school1,college,raduga,constructionBlock} from './districts.js'
 import {ses,infection,dorm} from './health-dorm.js'
 import {miliz,mebli,school5,school2} from './civic-schools.js'
+import {school4,canteen,atp,specialist} from './schools-industry.js'
 import {grade,pool} from './azure.js'
 import {dimensions} from './survey.js'
 
@@ -73,9 +74,9 @@ const files=[
  },
  {
   title:'Block 4 · Reaktorhalle & Ruine',tab:'Block 4',
-  places:[['galerie','Reaktorhalle'],['unfallnacht','Ruine 26. April'],['roter-wald','Roter Wald'],['schutzhuelle','Schutzhülle 2019'],['kuehlturm-2019','Kühlturm 2019'],['pumpensaal','Pumpensaal +12,5 m'],['barboter-1986','Barboter 012/6'],['unterreaktor','Unterreaktor 305/2'],['korium-2019','Korium 210/7'],['block-4','Grundrisse (O)']],
-  known:'NRC NUREG-1250 nennt rund 24 × 80 × 35 m lichte Größe der Reaktorhalle und ca. 160 × 72 m für den Doppelblock. IAEA INSAG-7 (Abb. 6) belegt Hallenboden +35,50 m, Dach +71,50 m, Maschinenebene +12,00 m und Schornstein +150 m. Unter dem Reaktor liegen die zweistöckigen Barboter-Becken (0,00 m und +3,00 m, Räume 012/5–8 und 012/13–16), der Unterreaktorraum 305/2 (+9,00 m) sowie Rohrgalerien auf +6,00 m (210/7). Westlich des Werks erstreckte sich der Rote Wald (Рудий ліс). Die Neue Schutzhülle (2019) misst 257 m Spannweite, 162 m Länge und 108 m Höhe.',
-  model:'Lage von Besuchergalerie, Treppe, Einbauten, gekippter Reaktorplatte und Dachbruch folgen Vergleichsfotos als Annäherung. In den Barboter-Becken (012/5–8, 012/13–16) stehen Steg, Fallrohre und Notablassventile (1986 mit Handlampe); 305/2 zeigt das Stützkreuz („ОР“) bzw. abgerissene НВК-Stutzen. Der „Elefantenfuß“ in 210/7 (+6,00 m) ist eine schematische historische Verortung. Die Baukräne an Block 5/6, der 72-m-Kran БК-1000 am Kühlturm 1 sowie Dachaufbauten auf Dieselhallen, Gaswerk, Gasspeicher und Wasseraufbereitung sind Modellergänzungen.',
+  places:[['galerie','Reaktorhalle'],['unfallnacht','Ruine 26. April'],['roter-wald','Roter Wald'],['schutzhuelle','Schutzhülle 2019'],['kuehlturm-2019','Kühlturm 2019'],['pumpensaal','Pumpensaal +12,5 m'],['separatoren','Separatoren +31,5 m'],['barboter-1986','Barboter 012/6'],['unterreaktor','Unterreaktor 305/2'],['korium-2019','Korium 210/7'],['block-4','Grundrisse (O)']],
+  known:'NRC NUREG-1250 nennt rund 24 × 80 × 35 m lichte Größe der Reaktorhalle und ca. 160 × 72 m für den Doppelblock. IAEA INSAG-7 (Abb. 6) belegt Hallenboden +35,50 m, Dach +71,50 m, Maschinenebene +12,00 m und Schornstein +150 m. Unter dem Reaktor liegen die zweistöckigen Barboter-Becken (0,00 m und +3,00 m, Räume 012/5–8 und 012/13–16), der Unterreaktorraum 305/2 (+9,00 m) sowie Rohrgalerien auf +6,00 m (210/7); auf +31,50 m liegen die Separatoren-Hallen 804/4 und 804/3. Westlich des Werks erstreckte sich der Rote Wald (Рудий ліс). Die Neue Schutzhülle (2019) misst 257 m Spannweite, 162 m Länge und 108 m Höhe.',
+  model:'Lage von Besuchergalerie, Treppe, Einbauten, gekippter Reaktorplatte, Brennelement-Abklingbecken (inkl. KT-Transportbehälter und Wandkonsolen) und Dachbruch folgen Vergleichsfotos als Annäherung. In den Separatoren-Hallen (804/4, 804/3) zeigen 1986/2019 Verformungen und eine Arbeitsleuchte; in den Barboter-Becken stehen Steg, Fallrohre und Notablassventile; 305/2 zeigt das Stützkreuz („ОР“) bzw. abgerissene НВК-Stutzen. Der „Elefantenfuß“ in 210/7 (+6,00 m) ist eine schematische historische Verortung. Die Baukräne an Block 5/6, der 72-m-Kran БК-1000 am Kühlturm 1 sowie Dachaufbauten auf Dieselhallen, Gaswerk, Gasspeicher und Wasseraufbereitung sind Modellergänzungen.',
   links:[['NRC NUREG-1250','https://www.govinfo.gov/content/pkg/GOVPUB-Y3_N88-PURL-gpo80236/pdf/GOVPUB-Y3_N88-PURL-gpo80236.pdf#page=28'],['IAEA INSAG-7','https://www.ilankelman.org/miscellany/chernobyl.pdf#page=95'],['CHNPP · Schutzhülle','https://chnpp.gov.ua/en/activity/shelter-object-transformation/project-nsc-construction'],['EBRD Übergabe 2019','https://www.ebrd.com/home/news-and-events/news/2021/chernobyl-the-next-phase.html'],['Luftbilder 1986','https://rarehistoricalphotos.com/chernobyl-disaster-pictures-1986/']]
  },
  {
@@ -101,14 +102,14 @@ const files=[
  },
  {
   title:'Busbahnhof, Postamt, Kaufhaus, Möbelhaus & Prospekt Lenina',tab:'Handel & Verkehr',
-  places:[['busbahnhof','Busbahnhof'],['wartehalle','Wartehalle'],['postamt','Postamt'],['schalterhalle','Schalterhalle'],['vermittlung','Vermittlung (АТС)'],['kaufhaus','Kaufhaus'],['verkaufshalle','Verkaufshalle'],['moebelhaus','Möbelhaus Mebli'],['moebelhaus-2019','Mebli 2019'],['gastronom','Gastronom'],['apotheke','Stadtapotheke'],['olympia','Café Olympia'],['mosaik','Lenina-Mosaike'],['buchhandlung','Buchhandlung'],['baeckerei','Bäckerei Kolosok'],['kinderwelthalle','Kinderwelt']],
+  places:[['busbahnhof','Busbahnhof'],['wartehalle','Wartehalle'],['postamt','Postamt'],['schalterhalle','Schalterhalle'],['vermittlung','Vermittlung (АТС)'],['kaufhaus','Kaufhaus'],['verkaufshalle','Verkaufshalle'],['moebelhaus','Möbelhaus Mebli'],['moebelhaus-2019','Mebli 2019'],['speisekombinat','Speisekombinat'],['gastronom','Gastronom'],['apotheke','Stadtapotheke'],['olympia','Café Olympia'],['mosaik','Lenina-Mosaike'],['buchhandlung','Buchhandlung'],['baeckerei','Bäckerei Kolosok'],['kinderwelthalle','Kinderwelt']],
   known:'Busbahnhof (OSM 84141949), Postamt (OSM 84141435), Kaufhaus „Uniwermag“ (OSM 84141651), Möbelhaus „Mebli“ (OSM 260103129), Handelszentrum & Gastronom (OSM 4122139), Stadtapotheke (OSM 279251230), Café Olympia (OSM 84141584), die sechs Pavillons am Prospekt Lenina (u. a. Buchhandlung 231386602, Bäckerei 231386601) und Kaufhaus „Kinderwelt“ (OSM 84141649) folgen heutigen OpenStreetMap-Umrissen.',
   model:'Bahnsteigdach, Wartebänke, Postschalter, АТС-Relaisräume, Kühltheken, Möbel-Inseln mit Konzertflügel und Klavieren („Mebli“), monumentale Keramikmosaike auf den Attiken am Prospekt Lenina, Bücherregale, Brotrutschen („Kolosok“) und Spielzeugpodeste („Kinderwelt“) sind rekonstruierte Modellergänzungen.',
   links:[['Busbahnhof (OSM)','https://www.openstreetmap.org/way/84141949'],['Postamt (OSM)','https://www.openstreetmap.org/way/84141435'],['Kaufhaus (OSM)','https://www.openstreetmap.org/way/84141651'],['Möbelhaus Mebli (OSM)','https://www.openstreetmap.org/way/260103129'],['Soviet Mosaics in Ukraine','https://sovietmosaicsinukraine.org/']]
  },
  {
   title:'Werk Jupiter, Stadtverwaltung, Miliz & Awanhard',tab:'Industrie & Stadt',
-  places:[['jupiter','Werk Jupiter'],['werkhalle','Werkhalle'],['dosimetrie','Dosimetrie'],['rathaus','Stadtverwaltung'],['krisenstab','Krisenstab 26. April'],['miliz','Miliz (МВС)'],['milizhof','Streifenwagen'],['awanhard','Sporthalle']],
+  places:[['jupiter','Werk Jupiter'],['werkhalle','Werkhalle'],['dosimetrie','Dosimetrie'],['autowerkstatt-1986','АТП-Halle 1986'],['autowerkstatt-2019','АТП-Halle 2019'],['rathaus','Stadtverwaltung'],['krisenstab','Krisenstab 26. April'],['miliz','Miliz (МВС)'],['milizhof','Streifenwagen'],['awanhard','Sporthalle']],
   known:'Werk Jupiter (OSM 11578989), die Stadtverwaltung / Горисполком an der vul. Kurchatova 6 (OSM 84141252), die Stadtabteilung der Miliz МВС an der vul. Lesi Ukrainky 5 (OSM 84141706) und der Sportkomplex Awanhard (OSM 84141824) folgen heutigen OpenStreetMap-Umrissen.',
   model:'Drehmaschinen, Brückenkran, Testroboter, radiochemisches Labor, Kulman-Zeichentische, U-Tisch des Krisenstabs, Diensthabenden-Raum und Arrestzelle (КПЗ) mit Streifenwagen sowie Basketballhalle und Kraftraum sind rekonstruierte Modellergänzungen.',
   links:[['Werk Jupiter (OSM)','https://www.openstreetmap.org/way/11578989'],['Stadtverwaltung (OSM)','https://www.openstreetmap.org/way/84141252'],['Miliz МВС (OSM)','https://www.openstreetmap.org/way/84141706'],['Sportkomplex Awanhard (OSM)','https://www.openstreetmap.org/way/84141824']]
@@ -121,15 +122,15 @@ const files=[
   links:[['Bahnhof Janow (OSM)','https://www.openstreetmap.org/way/84141636'],['Bootshaus (OSM)','https://www.openstreetmap.org/way/279285777'],['Kindergarten (OSM)','https://www.openstreetmap.org/way/84141641'],['Entbindungsstation (OSM)','https://www.openstreetmap.org/way/84141285'],['Kinderklinik (OSM)','https://www.openstreetmap.org/way/84141463']]
  },
  {
-  title:'Schulen Nr. 1, 2 & 5, СПТУ-25, Kaufhalle „Raduga“ & Neubaugebiet',tab:'Bildung & Neubau',
-  places:[['schule1','Schule Nr. 1'],['schule1-2019','Einsturz 2019'],['zivilschutz-2019','Zivilschutz 2019'],['schulbibliothek','Schulbibliothek (Nr. 5)'],['schulbibliothek-2019','Bibliothek 2019'],['werkunterricht','Werkraum (Nr. 2)'],['technikum','Technikum СПТУ-25'],['labor','КВП-Labor'],['raduga','Kaufhalle Raduga'],['radugahalle','Verkaufshalle'],['neubau','Baukräne КБ-403'],['neubau-2019','Baukräne 2019']],
+  title:'Alle 5 Mittelschulen (Nr. 1–5), СПТУ-25, „Raduga“ & Neubaugebiet',tab:'Bildung & Neubau',
+  places:[['schule1','Schule Nr. 1'],['schule1-2019','Einsturz 2019'],['zivilschutz-2019','Zivilschutz 2019'],['werkunterricht','Werkraum (Nr. 2)'],['schule','Schule Nr. 3'],['biologieraum','Biologie (Nr. 4)'],['schulbibliothek','Bibliothek (Nr. 5)'],['schulbibliothek-2019','Bibliothek 2019'],['technikum','Technikum СПТУ-25'],['labor','КВП-Labor'],['raduga','Kaufhalle Raduga'],['radugahalle','Verkaufshalle'],['neubau','Baukräne КБ-403'],['neubau-2019','Baukräne 2019']],
   known:'Mittelschule Nr. 1 (OSM 291269234), Mittelschule Nr. 2 (OSM 2815251), Mittelschule Nr. 5 (OSM 7618286), Berufsfachschule СПТУ-25 (OSM 84141921), Kaufhalle „Raduga“ (OSM 84141360) und die unvollendeten Rohbauten im 6. Mikrodistrikt (OSM 84141709) folgen heutigen OpenStreetMap-Umrissen.',
   model:'Die drei 38 m hohen Turmdrehkräne КБ-403, Fassadenplattenstapel, Gasmasken-Verteilung im Zivilschutzraum, Schulbibliothek (2019 mit verstreuten Büchern), Pionierzimmer, Werkraum mit Holzdrehbänken СТД-120, das RBMK-Schulungspult (КВП і А) sowie Kronleuchter und „Україна“-Klaviere in der Kaufhalle „Raduga“ sind rekonstruierte Modellergänzungen.',
   links:[['Mittelschule Nr. 1 (OSM)','https://www.openstreetmap.org/way/291269234'],['Mittelschule Nr. 5 (OSM)','https://www.openstreetmap.org/way/7618286'],['Mittelschule Nr. 2 (OSM)','https://www.openstreetmap.org/way/2815251'],['СПТУ-25 (OSM)','https://www.openstreetmap.org/way/84141921'],['Kaufhalle Raduga (OSM)','https://www.openstreetmap.org/way/84141360'],['Neubau 6. Mikrodistrikt (OSM)','https://www.openstreetmap.org/way/84141709']]
  },
  {
   title:'Gesundheitsamt (СЕС), Infektionsabteilung, Wohnheim & Lenina-Läden',tab:'Gesundheit & Wohnheime',
-  places:[['gesundheitsamt','СЕС-Labor'],['infektion','Infektionsabteilung'],['wohnheimkueche','Gemeinschaftsküche'],['wohnheim','Arbeiterzimmer'],['buchhandlung','Buchhandlung'],['baeckerei','Bäckerei Kolosok'],['kinderwelthalle','Kinderwelt']],
+  places:[['gesundheitsamt','СЕС-Labor'],['infektion','Infektionsabteilung'],['wohnheimkueche','Gemeinschaftsküche'],['wohnheim','Arbeiterzimmer'],['spezialisten','Uferstraße 4'],['buchhandlung','Buchhandlung'],['baeckerei','Bäckerei Kolosok'],['kinderwelthalle','Kinderwelt']],
   known:'Sanitär-epidemiologische Station СЕС (OSM 84141779, vul. Entuziastiv 13), Infektionsabteilung (OSM 84141762, vul. Entuziastiv 19) und Arbeiterwohnheim (OSM 84141224, vul. Serzhanta Lazareva 8) folgen heutigen OpenStreetMap-Umrissen.',
   model:'Aerosol-Messmast auf dem СЕС-Dach, Blei-Abschirmungen („Свинцевий будиночок“), Isolationsbox mit UV-Röhre, ВК-75-Autoklaven, Gemeinschaftsküche mit ПГ-4-Gasherden, „Roter Winkel“ mit Schachtisch sowie das Arbeiterzimmer mit Wandteppich und Gitarre sind Modellrekonstruktionen.',
   links:[['СЕС (OSM)','https://www.openstreetmap.org/way/84141779'],['Infektionsabteilung (OSM)','https://www.openstreetmap.org/way/84141762'],['Arbeiterwohnheim (OSM)','https://www.openstreetmap.org/way/84141224'],['Prospekt Lenina · Druschba (OSM)','https://www.openstreetmap.org/way/231386602']]
@@ -310,11 +311,11 @@ export function recordAt(player,plan){
  if(plan.b.id===hospital.id||plan.b.id===reception.id)return 7
  if(plan.b.id===cinema.id||plan.b.id===musicSchool.id)return 10
  if(plan.b.id===firehouse.id||plan.b.id===school.id)return 11
- if([busStation.id,postOffice.id,departmentStore.id,gastronom.id,pharmacy.id,olympia.id,mebli.id,260103187,231386602,231386601,84141649,84141367,443441969,443441970,231386600].includes(plan.b.id))return 12
- if([jupiter.id,council.id,avanhard.id,miliz.id].includes(plan.b.id))return 13
+ if([busStation.id,postOffice.id,departmentStore.id,gastronom.id,pharmacy.id,olympia.id,mebli.id,canteen.id,260103187,231386602,231386601,84141649,84141367,443441969,443441970,231386600].includes(plan.b.id))return 12
+ if([jupiter.id,council.id,avanhard.id,miliz.id,atp.id].includes(plan.b.id))return 13
  if([yaniv.id,84141641,84141661,84141285,84141463].includes(plan.b.id))return 14
- if([school1.id,school2.id,school5.id,college.id,raduga.id,constructionBlock.id].includes(plan.b.id))return 15
- if([ses.id,infection.id,dorm.id].includes(plan.b.id))return 16
+ if([school1.id,school2.id,school4.id,school5.id,college.id,raduga.id,constructionBlock.id].includes(plan.b.id))return 15
+ if([ses.id,infection.id,dorm.id,specialist.id].includes(plan.b.id))return 16
  return 0
 }
 function cafeDrawing(){

@@ -31,7 +31,8 @@ const labels={
  84141367:'Lebensmittel „Berjoska“',443441969:'Milchbar & Feinkost',443441970:'Haushaltswaren · Lenina 29A',
  231386600:'Blumen & Geschenke · Lenina 12A',84141224:'Arbeiterwohnheim · Lasarewa 8',
  84141706:'Stadtabteilung der Miliz (МВС)',260103129:'Möbelhaus „Mebli“',260103187:'Haushalts- & Elektrowaren',
- 84141864:'Speisekombinat & Restaurant',209650391:'Spezialisten-Wohnheim · Uferstraße 4',279299678:'Stadtgärtnerei · Großgewächshaus'
+ 84141864:'Speisekombinat & Restaurant',209650391:'Spezialisten-Wohnheim · Uferstraße 4',279299678:'Stadtgärtnerei · Großgewächshaus',
+ 84141738:'Kraftfahrzeugbetrieb (АТП)'
 }
 const kinds={
  apartments:['flat','Wohnblock'],residential:['flat','Wohnhaus'],dormitory:['hotel','Wohnheim'],hotel:['hotel','Hotel'],
@@ -54,7 +55,7 @@ for(const b of houses){
  b.title=labels[b.id]||title+' · '+String(b.key+1).padStart(3,'0')
  b.address=book.get(b.id)||''
 }
-export const featured=[84141808,9198635,357266685,84141647,84141486,209878496,776890387,3864267,84141949,84141435,11578989,84141651,783440881,531017927,84141772,84141514,84141252,84141824,4122139,279251230,84141584,84141636,84141641,84141661,84141285,84141463,279285777,291269234,84141921,84141360,84141709,231386602,231386601,84141649,84141779,84141762,84141224,84141706,260103129,7618286,2815251]
+export const featured=[84141808,9198635,357266685,84141647,84141486,209878496,776890387,3864267,84141949,84141435,11578989,84141651,783440881,531017927,84141772,84141514,84141252,84141824,4122139,279251230,84141584,84141636,84141641,84141661,84141285,84141463,279285777,291269234,84141921,84141360,84141709,231386602,231386601,84141649,84141779,84141762,84141224,84141706,260103129,7618286,2815251,2815667,84141864,84141738,209650391]
 export const named=id=>houses.find(b=>b.id===id)
 export const roomNames={tickets:'Kasse',court:'Sporthalle',stand:'Sporttribüne',dance:'Tanzsaal',plunge:'Kleinschwimmbecken',boxing:'Boxraum',props:'Requisite',studio:'Atelier',projection:'Vorführraum',rehearsal:'Probensaal',terrace:'Dachterrasse',study:'Schreibplatz',linen:'Wäschekammer',host:'Etagenzimmer',aisle:'Flur',stair:'Treppenhaus',foyer:'Foyer',flat:'Wohnzimmer',bed:'Schlafzimmer',bath:'Bad',kitchen:'Küche',hall:'Diele',
  class:'Klassenraum',nursery:'Gruppenraum',gym:'Turnhalle',ward:'Krankenzimmer',clinic:'Sprechzimmer',office:'Büro',cafe:'Speisesaal',hotel:'Gästezimmer',
@@ -384,7 +385,7 @@ export const storey=(b,f)=>b.id===357266685&&f===7?'Dach':levelName(f)
 export const floorTitle=(b,f)=>b.title+' · '+storey(b,f)
 export function where(p){
  const plan=study(blocks[p.house],p.floor),room=roomAt(plan,p)
- const label=room&&plan.b.id===84141252&&p.floor===2&&room.k==='rehearsal'?'Krisenstab':room&&plan.b.id===84141224&&p.floor===0&&room.i===25?'Gemeinschaftsküche':room&&plan.b.id===84141224&&p.floor===0&&room.i===29?'Roter Winkel':room&&plan.b.id===84141706&&p.floor===0&&room.i===11?'Diensthabender (Чергова частина)':room&&plan.b.id===84141706&&p.floor===0&&room.i===13?'Arrestzelle (КПЗ)':room&&plan.b.id===7618286&&p.floor===0&&room.i===9?'Schulbibliothek':room&&plan.b.id===7618286&&p.floor===0&&room.i===15?'Pionierzimmer':room&&plan.b.id===2815251&&p.floor===0&&room.i===3?'Werkunterricht':room?roomNames[roomType(plan,room,p.floor)]+(room.guest?' '+(p.floor*100+room.guest):room.ward?' '+(p.floor*100+room.ward):''):''
+ const label=room&&plan.b.id===84141252&&p.floor===2&&room.k==='rehearsal'?'Krisenstab':room&&plan.b.id===84141224&&p.floor===0&&room.i===25?'Gemeinschaftsküche':room&&plan.b.id===84141224&&p.floor===0&&room.i===29?'Roter Winkel':room&&plan.b.id===84141706&&p.floor===0&&room.i===11?'Diensthabender (Чергова частина)':room&&plan.b.id===84141706&&p.floor===0&&room.i===13?'Arrestzelle (КПЗ)':room&&plan.b.id===7618286&&p.floor===0&&room.i===9?'Schulbibliothek':room&&plan.b.id===7618286&&p.floor===0&&room.i===15?'Pionierzimmer':room&&plan.b.id===2815251&&p.floor===0&&room.i===3?'Werkunterricht':room&&plan.b.id===2815667&&p.floor===0&&room.i===6?'Biologieraum':room&&plan.b.id===2815667&&p.floor===0&&room.i===10?'Schularztzimmer':room&&plan.b.id===84141864&&p.floor===0&&room.i===0?'Speisesaal (Їдальня)':room&&plan.b.id===84141738&&p.floor===0&&room.i===0?'Fahrzeug- & Dekontaminationshalle':room&&plan.b.id===209650391&&p.floor===0&&room.i===3?'Ingenieurswohnung':room?roomNames[roomType(plan,room,p.floor)]+(room.guest?' '+(p.floor*100+room.guest):room.ward?' '+(p.floor*100+room.ward):''):''
  return floorTitle(plan.b,p.floor)+(label?' · '+label:'')
 }
 export function visitHome(b,f=0,c=null){

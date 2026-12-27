@@ -22,6 +22,11 @@ export const chapters=[
   slug:'barboter-1986',era:1,day:false
  },
  {
+  id:'separatoren',group:'Kraftwerk Block 4',title:'Trommelseparatoren +31,50 m (804/4)',eraLabel:'25. April 1986',
+  summary:'Inspektionsgang zwischen den beiden 30 m langen RBMK-Dampftrommel-Separatoren.',
+  slug:'separatoren',era:0,day:true
+ },
+ {
   id:'leitwarte-1986',group:'Kraftwerk Block 4',title:'Leitwarte 4 · Unfallnacht',eraLabel:'26. April 1986 · Nacht',
   summary:'Instrumentenwand mit offener АЗ-5-Klappe, abgerollten Schreiberstreifen und Warnleuchten.',
   slug:'leitwarte-1986',era:1,day:false
@@ -90,6 +95,11 @@ export const chapters=[
   id:'krisenstab',group:'Prypjat & Unfallfolgen',title:'Stadtverwaltung · Krisenstab',eraLabel:'26. April 1986',
   summary:'Sitzungssaal im 2. OG mit U-Tisch, Kartenwand und Einsatzunterlagen.',
   slug:'krisenstab',era:1,day:true
+ },
+ {
+  id:'autowerkstatt-1986',group:'Prypjat & Unfallfolgen',title:'Kraftfahrzeugbetrieb АТП · Bleischutz',eraLabel:'26. April 1986',
+  summary:'Viersäulen-Hebebühnen mit bleigepanzerter ЗИЛ-130-Kabine und Dekontaminationstank.',
+  slug:'autowerkstatt-1986',era:1,day:true
  },
  {
   id:'evakuierung',group:'Prypjat & Unfallfolgen',title:'Evakuierung am 27. April 1986',eraLabel:'27. April 1986 · Tag',
