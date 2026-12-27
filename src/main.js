@@ -72,6 +72,12 @@ function openingArea(slug=location.hash.slice(1).replace(/-2019$/,'')){
  const town=Object.hasOwn(parkViews,slug)||Object.hasOwn(outsideViews,slug)||Object.hasOwn(hospitalViews,slug)||Object.hasOwn(cafeViews,slug)||Object.hasOwn(cinemaViews,slug)||Object.hasOwn(fireViews,slug)||Object.hasOwn(schoolViews,slug)||Object.hasOwn(commerceViews,slug)||Object.hasOwn(civicViews,slug)||Object.hasOwn(yanivViews,slug)||Object.hasOwn(skylineViews,slug)||Object.hasOwn(districtsViews,slug)||Object.hasOwn(mosaicsViews,slug)||Object.hasOwn(civicSchoolsViews,slug)||/^(hotelplatz|kolonnade|zentrum|busbahnhof|stadion|ortseinfahrt|evakuierung|wachschicht)$/.test(slug)
  return town?[true,2]:[false,0]
 }
+// Startup and the eventual arrival must prepare the same date, including
+// April 26/27 links whose names do not contain a year.
+function arrivalEra(slug){
+ const view=slug.replace(/-2019$/,'')
+ return slug.endsWith('-2019')||view==='schutzhuelle'?2:(view==='unfallnacht'||view==='ruine'||view==='notaufnahme'||view==='evakuierung'||view==='wachschicht'||view==='krisenstab'||slug==='leitwarte-1986'||slug==='barboter-1986'||slug==='maschinenhalle-1986'||slug==='autowerkstatt-1986'||slug==='filterstation-1986'||slug==='messraum-1986'||slug==='verteiler-1986'||slug==='geblaesehalle-1986'||slug==='leitwarte3-1986'||slug==='saor-1986'||slug==='kranantrieb-1986'||slug==='schaltwarte-1986'||slug==='deaerator-1986'||slug==='armaturen-1986'||slug==='blockdosimetrie-1986'||slug==='wartungshalle-1986'||slug==='zuluft-1986'||slug==='motorensaal-1986'||slug==='filterhalle-1986'||slug==='kanalpruefung-1986'||slug==='antriebssaal-1986'||slug==='drainage-1986'||slug==='mechanik-1986'||slug==='filtergang-1986'||slug==='luftkanaele-1986'||slug==='elektrowerkstatt-1986'||slug==='telemetrie-1986'||slug==='zuluft43-1986'||slug==='speisewassermess-1986'||slug==='dekonwerkstatt-1986'||slug==='sanitaerschleuse-1986'||slug==='messraum-sued-1986'||slug==='kranwerkstatt-1986'||slug==='zuluft-sued-1986'||slug==='abluft55-1986'||slug==='pumpenschicht-1986'||slug==='armaturenwerkstatt-1986'||slug==='entgaserwarte-1986'||slug==='filter50-1986'||slug==='elektro43-1986'||slug==='antrieb50-1986'||slug==='barbotermess-1986'||slug==='abluft0-1986'||slug==='pumpen6-1986'||slug==='dachmess-1986'||slug==='kabelraum-1986'||slug==='tankkammer-1986'||slug==='schlotgalerie-1986'||view==='roter-wald')?1:0
+}
 async function start(){
  if(handheld){
    document.documentElement.classList.add('handheld')
@@ -85,16 +91,21 @@ async function start(){
   loading.style.setProperty('--done',share);loading.setAttribute('aria-valuenow',percent)
   $('#percent').textContent=percent+' %';$('#step').textContent=label
  })
- const prepared=[],town=n=>{const made=prepared[n];delete prepared[n];return made??buildCity(n)}
+ let prepared=null
+ function town(n){
+   const ready=prepared
+   prepared=null
+   return ready?.era===n?ready.world:buildCity(n)
+ }
  progress.plan({files:45,shaders:14,models:16,setup:6,world:9,area:8,frame:2})
  progress.say('Vegetation und Geometrie')
  await progress.breathe()
  const renderer=await createRenderer(canvas,progress,look,openingArea(),async()=>{
   if(!openingArea()[0])return
   progress.say('Prypjat entsteht');await progress.breathe()
-  const late=location.hash.endsWith('-2019'),work=cityInParts(late?2:0)
-  for(let n=1;;n++){const {done,value}=work.next();if(done){prepared[late?2:0]=value;break}progress.set('world',n*.12);await progress.breathe()}
-  if(!late)inhabitants()
+  const slug=location.hash.slice(1),era=arrivalEra(slug),work=cityInParts(era)
+  for(let n=1;;n++){const {done,value}=work.next();if(done){prepared={era,world:value};break}progress.set('world',n*.12);await progress.breathe()}
+  if(era!==2&&slug!=='evakuierung')inhabitants()
   progress.set('world',.8)
  })
  if(failure.open)return
@@ -754,7 +765,7 @@ async function start(){
    Object.assign(player,{site:true,x:54,z:93.2,y:12,yaw:-1.22,pitch:.05})
   }
   map.hidden=guide.hidden=panel.hidden=true
-  const nextEra=slug.endsWith('-2019')||view==='schutzhuelle'?2:(view==='unfallnacht'||view==='ruine'||view==='notaufnahme'||view==='evakuierung'||view==='wachschicht'||view==='krisenstab'||slug==='leitwarte-1986'||slug==='barboter-1986'||slug==='maschinenhalle-1986'||slug==='autowerkstatt-1986'||slug==='filterstation-1986'||slug==='messraum-1986'||slug==='verteiler-1986'||slug==='geblaesehalle-1986'||slug==='leitwarte3-1986'||slug==='saor-1986'||slug==='kranantrieb-1986'||slug==='schaltwarte-1986'||slug==='deaerator-1986'||slug==='armaturen-1986'||slug==='blockdosimetrie-1986'||slug==='wartungshalle-1986'||slug==='zuluft-1986'||slug==='motorensaal-1986'||slug==='filterhalle-1986'||slug==='kanalpruefung-1986'||slug==='antriebssaal-1986'||slug==='drainage-1986'||slug==='mechanik-1986'||slug==='filtergang-1986'||slug==='luftkanaele-1986'||slug==='elektrowerkstatt-1986'||slug==='telemetrie-1986'||slug==='zuluft43-1986'||slug==='speisewassermess-1986'||slug==='dekonwerkstatt-1986'||slug==='sanitaerschleuse-1986'||slug==='messraum-sued-1986'||slug==='kranwerkstatt-1986'||slug==='zuluft-sued-1986'||slug==='abluft55-1986'||slug==='pumpenschicht-1986'||slug==='armaturenwerkstatt-1986'||slug==='entgaserwarte-1986'||slug==='filter50-1986'||slug==='elektro43-1986'||slug==='antrieb50-1986'||slug==='barbotermess-1986'||slug==='abluft0-1986'||slug==='pumpen6-1986'||slug==='dachmess-1986'||slug==='kabelraum-1986'||slug==='tankkammer-1986'||slug==='schlotgalerie-1986'||view==='roter-wald')?1:0
+  const nextEra=arrivalEra(slug)
   change(nextEra)
   if(view==='evakuierung'||view==='krisenstab'||view==='roter-wald'||slug==='autowerkstatt-1986'){day=true;dateline()}
   if(view==='unfallnacht'||view==='ruine'||view==='notaufnahme'||view==='wachschicht'||slug==='leitwarte-1986'||slug==='barboter-1986'||slug==='maschinenhalle-1986'||slug==='filterstation-1986'||slug==='messraum-1986'||slug==='verteiler-1986'||slug==='geblaesehalle-1986'||slug==='leitwarte3-1986'||slug==='saor-1986'||slug==='kranantrieb-1986'||slug==='schaltwarte-1986'||slug==='deaerator-1986'||slug==='armaturen-1986'||slug==='blockdosimetrie-1986'||slug==='wartungshalle-1986'||slug==='zuluft-1986'||slug==='motorensaal-1986'||slug==='filterhalle-1986'||slug==='kanalpruefung-1986'||slug==='antriebssaal-1986'||slug==='drainage-1986'||slug==='mechanik-1986'||slug==='filtergang-1986'||slug==='luftkanaele-1986'||slug==='elektrowerkstatt-1986'||slug==='telemetrie-1986'||slug==='zuluft43-1986'||slug==='speisewassermess-1986'||slug==='dekonwerkstatt-1986'||slug==='sanitaerschleuse-1986'||slug==='messraum-sued-1986'||slug==='kranwerkstatt-1986'||slug==='zuluft-sued-1986'||slug==='abluft55-1986'||slug==='pumpenschicht-1986'||slug==='armaturenwerkstatt-1986'||slug==='entgaserwarte-1986'||slug==='filter50-1986'){day=false;dateline()}
@@ -764,6 +775,7 @@ async function start(){
   if(slug==='gelaende')showAtlas('yard')
  }
  arrival()
+ prepared=null // A changed hash during startup may have led elsewhere.
  window.addEventListener('hashchange',()=>{if(!failure.open)arrival()})
  function toggleFlight(){
    if(player.seated)stand()
