@@ -359,7 +359,39 @@ p.touch{display:none}
 .handheld #time kbd,.handheld #use kbd,.handheld #buttons kbd{display:none}
 .handheld .playing header{right:84px}
 .handheld #credit{right:auto;left:max(10px,env(safe-area-inset-left));bottom:4px;font-size:10px}
-.handheld #buttons{bottom:34px}
+.handheld #buttons{
+ bottom:max(30px,env(safe-area-inset-bottom));width:min(94vw,520px);
+ grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:7px;
+ max-height:calc(100dvh - 70px);overflow:auto;pointer-events:auto;
+ background:#0d171bea;border-radius:12px;border-color:#e1f0ea30
+}
+.handheld #hud:not(.playing) #buttons{display:grid}
+.handheld #hud:has(:is(#plan,#guide,#optics):not([hidden])) #buttons{display:none}
+.handheld #buttons button{min-width:0;height:44px;padding:0 3px;justify-content:center;gap:6px;font-size:13px;background:#ffffff0a;border-radius:6px;touch-action:manipulation}
+.handheld #buttons #help{grid-column:auto}
+.handheld #buttons #help:before,.handheld #enter svg{display:none}
+.handheld #buttons #enter{grid-column:1/-1;background:#efbf71;color:#111c20;text-shadow:none;font-weight:600;font-size:15px}
+.handheld #enter:before{content:"";border:6px solid transparent;border-left:10px solid currentColor;border-right:none}
+.handheld #buttons .quick{color:#bfcacb;border:1px solid #b7d3d32b}
+.handheld #buttons .quick:before{content:"";width:6px;height:6px;border:1px solid currentColor;border-radius:50%}
+.handheld #buttons .quick[aria-pressed=true]{color:#8aead4;background:#28534b80;border-color:#71deca66}
+.handheld #buttons .quick[aria-pressed=true]:before{background:currentColor}
+.handheld #buttons .quick:disabled{opacity:.45;cursor:default}
+.handheld #hud:not(.playing) #use{display:none}
+.handheld #hud:not(.playing) #notice{bottom:calc(max(30px,env(safe-area-inset-bottom)) + 264px)}
+.handheld #notice,.handheld #use{max-width:94vw;white-space:normal;text-align:center}
+@media(max-width:370px){.handheld #buttons{grid-template-columns:repeat(2,minmax(0,1fr))}.handheld #hud:not(.playing) #notice{bottom:380px}}
+@media(orientation:landscape) and (min-width:480px){
+ .handheld #buttons{grid-template-columns:repeat(4,minmax(0,1fr));width:min(94vw,610px)}
+ .handheld #hud:not(.playing) #notice{bottom:244px}
+}
+@media(orientation:landscape) and (max-height:420px){
+ .handheld #hud:not(.playing) :is(#mini,#instruments,#destination){display:none}
+ .handheld #hud:not(.playing) header{left:var(--inset);top:12px;flex-direction:row}
+ .handheld #buttons{bottom:max(24px,env(safe-area-inset-bottom))}
+ .handheld #buttons button{height:clamp(38px,12vh,44px)}
+ .handheld #hud:not(.playing) #notice{bottom:calc(52px + clamp(152px,48vh,176px))}
+}
 
 @media(max-width:940px){#plan #blockResults small{display:block}#blockSearch{padding:8px 5px;font-size:12px}}
 @media(pointer:coarse){.drawing .zoom button{width:40px;height:40px}}

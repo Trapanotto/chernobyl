@@ -1,0 +1,49 @@
+// Optional end-to-end check. Keep the normal build and node --test dependency-free.
+import assert from 'node:assert/strict'
+import {createRequire} from 'node:module'
+const {chromium}=createRequire(import.meta.url)('playwright')
+const browser=await chromium.launch({channel:process.argv.includes('--edge')?'msedge':undefined})
+try{
+ const page=await browser.newPage({viewport:{width:812,height:375},isMobile:true,hasTouch:true})
+ const errors=[]
+ page.on('pageerror',e=>errors.push(e.message))
+ await page.goto(new URL('../dist/Block-04.html?lab&mobile',import.meta.url).href)
+ await page.waitForSelector('#hud',{timeout:90000})
+ await page.waitForSelector('#loading',{state:'hidden'})
+ const pressed=selector=>page.getAttribute(selector,'aria-pressed')
+ for(const [width,height] of [[812,375],[390,844],[320,568],[568,320],[1024,768]]){
+   await page.setViewportSize({width,height})
+   const clipped=await page.locator('#buttons').evaluate(root=>{
+     const r=root.getBoundingClientRect()
+     return [...root.children].filter(el=>{
+       const b=el.getBoundingClientRect()
+       return b.top<0||b.bottom>innerHeight||b.left<0||b.right>innerWidth||
+         b.bottom>r.bottom||b.width<40||b.height<38||el.scrollWidth>el.clientWidth
+     }).map(el=>el.id)
+   })
+   assert.deepEqual(clipped,[],width+' × '+height)
+ }
+ await page.tap('#touchSound')
+ assert.equal(await pressed('#touchSound'),'false')
+ assert.equal(await page.evaluate(()=>lab.sound.muted),true)
+ await page.keyboard.press('k')
+ assert.equal(await pressed('#touchSound'),'true')
+ await page.tap('#touchZoom')
+ assert.equal(await pressed('#touchZoom'),'true')
+ assert.ok(await page.isDisabled('#touchNight'))
+ await page.tap('#openPlan')
+ assert.ok(!await page.isVisible('#buttons'))
+ await page.tap('#closeMap')
+ await page.tap('#help')
+ assert.ok(!await page.isVisible('#buttons'))
+ await page.tap('#close')
+ await page.keyboard.press('g')
+ assert.equal(await pressed('#touchZoom'),'false')
+ await page.tap('#touchNight')
+ assert.equal(await pressed('#touchNight'),'true')
+ await page.tap('#enter')
+ await page.tap('[data-do=menu]')
+ assert.equal(await pressed('#touchNight'),'true')
+ assert.deepEqual(errors,[])
+ console.log('Mobilmenü und Einstellungen in der Offline-Version geprüft.')
+}finally{await browser.close()}

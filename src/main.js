@@ -62,7 +62,11 @@ function openingArea(slug=location.hash.slice(1).replace(/-2019$/,'')){
  return town?[true,2]:[false,0]
 }
 async function start(){
- if(handheld){document.documentElement.classList.add('handheld');$('#enter span').textContent='Tippen zum Erkunden'}
+ if(handheld){
+   document.documentElement.classList.add('handheld')
+   $('#enter span').textContent='Erkunden'
+   for(const button of document.querySelectorAll('#buttons .quick'))button.hidden=false
+ }
  const panel=$('#optics'),{look,toggleCamera}=setupOptics(panel)
  // Weights follow the measured share of each step in the start time.
  const progress=createProgress((share,label)=>{
@@ -366,7 +370,16 @@ async function start(){
  /** In the town the day view of the accident era is the day of the evacuation (except the 26 Apr crisis meeting). */
  const crisisRoom=()=>indoors()&&home().id===84141252&&player.floor===2
  const parting=()=>era===1&&day&&(indoors()||player.city)&&!crisisRoom()
+ function quickSettings(){
+   if(!handheld)return
+   $('#touchSound').setAttribute('aria-pressed',String(!sound.muted))
+   $('#touchZoom').setAttribute('aria-pressed',String(zoom>1))
+   const night=$('#touchNight')
+   night.disabled=!player.site&&!indoors()
+   night.setAttribute('aria-pressed',String(!night.disabled&&!day))
+ }
  function dateline(){
+  quickSettings()
   $('#date').textContent=parting()?'27. APR 1986':dates[era][0]
   $('#state').textContent=parting()?'Tag der Evakuierung':crisisRoom()&&era===1?'Krisenstab · Stadtverwaltung':era===2&&(indoors()||player.city)?'Prypjat · 33 Jahre später':dates[era][1]
  }
@@ -406,7 +419,7 @@ async function start(){
    player={...spawn(),...dest}
    if(prevSite!==scene())change(era,false)
    else player.y=height(player,era)
-   releaseControls();map.hidden=guide.hidden=true
+   releaseControls();quickSettings();map.hidden=guide.hidden=true
    if(title)note(title)
    status()
  }
@@ -828,6 +841,26 @@ async function start(){
    target[i]=target[i]?0:v>0?1:-1
    sound.door([x,1.47+(activeDoors[i].y||0),z])
  }
+ function toggleSound(){
+   sound.muted=!sound.muted
+   sound.volume()
+   quickSettings()
+   note(sound.muted?'Ton aus':'Ton an')
+ }
+ function toggleZoom(){
+   zoom=zoom===1?(player.city&&location.hash.startsWith('#kulturpalast')?1.59:1.8):1
+   quickSettings()
+   note(zoom>1?(zoom===1.59?'Teleansicht · 1,59×':'Teleansicht · 1,8×'):'Normale Ansicht')
+ }
+ function toggleDay(){
+   if(!player.site&&!indoors())return
+   day=!day
+   dateline()
+   note(parting()?'27. April 1986 · Evakuierung':day?'Tageslicht · Ansicht':'Nacht · Ansicht')
+ }
+ $('#touchSound').onclick=toggleSound
+ $('#touchZoom').onclick=toggleZoom
+ $('#touchNight').onclick=toggleDay
  function optics(){
    guide.hidden=map.hidden=true;keys.clear()
    panel.hidden=!panel.hidden
@@ -840,7 +873,9 @@ async function start(){
  $('#openCity').onclick=()=>showAtlas('city')
  $('#openPlan').onclick=plan;mini.onclick=plan
  $('#openLevels').onclick=()=>player.city||indoors()?showAtlas('homes'):directory()
- canvas.onclick=enter;$('#enter').onclick=enter;$('#help').onclick=help;$('#close').onclick=help
+ // The click generated after a touch interaction must not close the map it just opened.
+ canvas.onclick=()=>{if(!handheld||(!playing()&&map.hidden&&guide.hidden&&panel.hidden))enter()}
+ $('#enter').onclick=enter;$('#help').onclick=help;$('#close').onclick=help
  $('#time').onclick=()=>change((era+1)%3)
  document.addEventListener('pointerlockchange',()=>{
    keys.clear();aim.reset()
@@ -911,14 +946,11 @@ async function start(){
   if(!guide.hidden)return
   if(e.code==='KeyT')change((era+1)%3)
   if(/^Digit[123]$/.test(e.code))change(+e.code.slice(-1)-1)
-  if(e.code==='KeyC'){
-    zoom=zoom===1?(player.city&&location.hash.startsWith('#kulturpalast')?1.59:1.8):1
-    note(zoom>1?(zoom===1.59?'Teleansicht · 1,59×':'Teleansicht · 1,8×'):'Normale Ansicht')
-  }
+  if(e.code==='KeyC')toggleZoom()
   if(e.code==='KeyB'){toggleCamera();note(look.bodycam?'Bodycam':'Augenhöhe · Ruhige Kamera')}
   if(e.code==='KeyR')jump(0)
   if(e.code==='KeyG')jump(1)
-  if(e.code==='KeyL'&&(player.site||indoors())){day=!day;dateline();note(parting()?'27. April 1986 · Evakuierung':day?'Tageslicht · Ansicht':'Nacht · Ansicht')}
+  if(e.code==='KeyL')toggleDay()
   if(player.fly&&/^Digit[456]$/.test(e.code)){
     player.speedMode=Number(e.code.slice(-1))-4
     lastReading=-Infinity
@@ -926,7 +958,7 @@ async function start(){
   }
   if(e.code==='KeyF')return toggleFlight()
   if(e.key.toLowerCase()==='y'){torch=!torch;sound.burst(2500,.096,.14);note('Taschenlampe '+(torch?'an':'aus'))}
-  if(e.code==='KeyK'){sound.muted=!sound.muted;sound.volume();note(sound.muted?'Ton aus':'Ton an')}
+  if(e.code==='KeyK')toggleSound()
   if(e.code==='KeyV'){
     const p=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
     p.catch(()=>note('Vollbild ist nicht verfügbar'))

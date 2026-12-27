@@ -45,6 +45,8 @@ export function touchControls(canvas,hud,keys,act){
    if(!flying&&far>1.35)keys.add('ShiftLeft');else keys.delete('ShiftLeft')
    stick.classList.toggle('run',!flying&&far>1.35);act.move()
   }else if(e.pointerId===view?.id){
+   // Returning to the start of a swipe must not activate the nearest door.
+   if(Math.hypot(e.clientX-view.sx,e.clientY-view.sy)>=9)view.moved=true
    act.look(e.clientX-view.x,e.clientY-view.y);view.x=e.clientX;view.y=e.clientY
   }
  })
@@ -52,11 +54,11 @@ export function touchControls(canvas,hud,keys,act){
   if(e.pointerId===walk?.id)rest()
   if(e.pointerId===view?.id){
    // A short tap on the right opens the door in front.
-   if(e.type==='pointerup'&&e.timeStamp-view.at<220&&Math.hypot(e.clientX-view.sx,e.clientY-view.sy)<9)act.use()
+   if(e.type==='pointerup'&&!view.moved&&e.timeStamp-view.at<220&&Math.hypot(e.clientX-view.sx,e.clientY-view.sy)<9)act.use()
    view=null
   }
  }
- canvas.addEventListener('pointerup',end);canvas.addEventListener('pointercancel',end)
+ canvas.addEventListener('pointerup',end);canvas.addEventListener('pointercancel',end);canvas.addEventListener('lostpointercapture',end)
  root.addEventListener('click',e=>{const name=e.target.closest('button')?.dataset.do;if(name)act[name]?.()})
  return {
    get active(){return active},
