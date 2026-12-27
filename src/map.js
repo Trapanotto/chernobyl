@@ -1,3 +1,4 @@
+import {viewing} from './atlas.js'
 import {installEvidence} from './evidence.js'
 import {roads,waters,stops,dimensions} from './survey.js'
 export function drawPlan(root,player,plots,era,jump,levels){
@@ -6,7 +7,8 @@ export function drawPlan(root,player,plots,era,jump,levels){
  const layers=waters.map(a=>rect(...a,'water')).join('')+
    roads.map(([x,z,u,v])=>`<path d="M${x} ${z} L${u} ${v}" class="road"/>`).join('')+
    plots.map(a=>rect(a.x,a.z,a.w,a.d,a.type)).join('')
- const point=player.plan!=null?[0,0]:player.city?[-3000,-3000]:[player.x,player.z]
+ const inTown=player.city||player.house!=null
+ const point=player.plan!=null?[0,0]:[player.x,player.z]
  const pins=stops.map((a,i)=>i===0?'':`<g class="pin" data-index="${i}" transform="translate(${a.x},${a.z})"><title>${a.name}</title><circle r="34"/><text y="11">${i}</text></g>`).join('')
  const arch=dimensions.arch
  const map=`<svg viewBox="-320 -455 2680 1290" role="img" aria-label="Schematischer Lageplan, Norden oben">
@@ -26,18 +28,18 @@ export function drawPlan(root,player,plots,era,jump,levels){
     <path d="M1134 699v21h500v-21" stroke="#dae0dd" fill="none" stroke-width="5"/>
     <text x="1384" y="787">500 m</text>
   </g>
-  ${player.site?'':'<path d="M0 22V49H780V72M69 49V55M104 49V38M328 49V38M498 49V38M0 27V32H124V-36" fill="none" stroke="#f9b756" stroke-dasharray="12 5" stroke-width="4"/>'}
+  ${player.site||inTown?'':'<path d="M0 22V49H780V72M69 49V55M104 49V38M328 49V38M498 49V38M0 27V32H124V-36" fill="none" stroke="#f9b756" stroke-dasharray="12 5" stroke-width="4"/>'}
   ${pins}
   <g id="evidence"></g>
-  <g pointer-events="none" transform="translate(${point[0]},${point[1]}) rotate(${player.yaw*180/Math.PI})">
+  ${inTown?'':`<g pointer-events="none" transform="translate(${point[0]},${point[1]}) rotate(${player.yaw*180/Math.PI})">
     <circle pointer-events="none" fill="none" r="47" stroke="#ffbd50" stroke-width="4"/>
     <path d="M0 -37L25 25L0 13L-25 25Z" stroke="#151a19" stroke-width="5" fill="#ffbd50"/>
-  </g><g id="tape" pointer-events="none" fill="#ffbc47" stroke="#ffbc47" stroke-width="4"></g></svg>`
+  </g>`}<g id="tape" pointer-events="none" fill="#ffbc47" stroke="#ffbc47" stroke-width="4"></g></svg>`
  root.innerHTML=`<div class="title"><b>GELÄNDEPLAN &nbsp; / &nbsp; ${era===2?'2019':'1986'}</b><button id="showLevels"><kbd>P</kbd> Rundgang</button><button id="closeMap" aria-label="Geländeplan schließen">×</button></div>
- ${map}
+ <div class="drawing yardMap">${map}</div>
  <div class="places">${stops.map((s,i)=>`<button data-index="${i}"><span>${i||'R'}</span>${s.name}</button>`).join('')}</div>
  <div id="record" hidden></div>
- <div class="legend"><span>${player.city?'Standort in Prypjat':'▲ Standort'}${player.site?'':' · – – Modellwege'}</span><button id="sources">Maße &amp; Belege</button><button id="measure">Strecke messen</button><span>100-m-Raster · Lage und Wege angenähert</span></div>`
+ <div class="legend"><span>${inTown?'Standort in Prypjat':'▲ Standort'}${player.site||inTown?'':' · – – Modellwege'}</span><button id="sources">Maße &amp; Belege</button><button id="measure">Strecke messen</button><span>100-m-Raster · Lage und Wege angenähert</span></div>`
  const svg=root.querySelector('svg'),measure=root.querySelector('#measure'),tape=root.querySelector('#tape')
  installEvidence(root,era)
  let measuring=false,anchor=null
@@ -46,9 +48,12 @@ export function drawPlan(root,player,plots,era,jump,levels){
   measure.textContent=measuring?'Zwei Punkte wählen · Abbrechen':'Strecke messen'
   svg.classList.toggle('measuring',measuring)
  }
- svg.onclick=e=>{
-  if(!measuring)return
-  const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse())
+ viewing(root,svg,(el,p)=>{
+  if(!measuring){
+    const stop=el.closest('[data-index]')
+    if(stop)jump(Number(stop.dataset.index))
+    return
+  }
   const mark='<circle cx="'+p.x+'" cy="'+p.y+'" r="8"/>'
   if(!anchor){
     tape.innerHTML=mark;anchor=p
@@ -59,11 +64,11 @@ export function drawPlan(root,player,plots,era,jump,levels){
     measure.textContent='Modellstrecke ≈ '+length+' m · Beenden'
     anchor=null
   }
- }
+ },svg.getAttribute('viewBox'),inTown?null:{x:point[0],z:point[1],zoom:4})
  root.querySelector('#showLevels').onclick=levels
  root.querySelector('#closeMap').onclick=()=>root.hidden=true
  root.querySelectorAll('[data-index]').forEach(el=>{
-   el.onclick=()=>{if(!measuring||el.tagName==='BUTTON')jump(Number(el.dataset.index))}
+   if(el.tagName==='BUTTON')el.onclick=()=>jump(Number(el.dataset.index))
    el.onmouseenter=()=>root.querySelectorAll('[data-index="'+el.dataset.index+'"]').forEach(n=>n.classList.add('marked'))
    el.onmouseleave=()=>root.querySelectorAll('.marked').forEach(n=>n.classList.remove('marked'))
  })

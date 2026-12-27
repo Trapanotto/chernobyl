@@ -1,0 +1,55 @@
+// Measure across zoom levels and make sure map gestures never trigger a jump.
+import assert from 'node:assert/strict'
+import {createRequire} from 'node:module'
+import {stops} from '../src/survey.js'
+const {chromium}=createRequire(import.meta.url)('playwright')
+const browser=await chromium.launch({channel:process.argv.includes('--edge')?'msedge':undefined})
+try{
+ const page=await browser.newPage({viewport:{width:1024,height:768},isMobile:true,hasTouch:true})
+ const errors=[]
+ page.on('pageerror',e=>errors.push(e.message))
+ await page.context().setOffline(true)
+ await page.goto(new URL('../dist/Block-04-Kompakt.html?lab&mobile',import.meta.url).href)
+ await page.waitForSelector('#hud',{timeout:90000})
+ await page.keyboard.press('m')
+ const svg=page.locator('.yardMap svg')
+ const screen=(x,z)=>svg.evaluate((el,[x,z])=>{
+   const p=new DOMPoint(x,z).matrixTransform(el.getScreenCTM())
+   return {x:p.x,y:p.y}
+ },[x,z])
+ const start=await screen(stops[4].x,stops[4].z)
+ await page.mouse.move(start.x,start.y)
+ await page.mouse.down()
+ await page.mouse.move(start.x+80,start.y+35,{steps:6})
+ await page.mouse.up()
+ assert.ok(await svg.isVisible())
+ await page.tap('.yardMap [aria-label="Übersicht"]')
+ await page.tap('#measure')
+ await svg.scrollIntoViewIfNeeded()
+ const tap=async(x,z)=>{const p=await screen(x,z);await page.touchscreen.tap(p.x,p.y)}
+ await tap(100,100)
+ await page.tap('.yardMap [aria-label="Standort zentrieren"]')
+ await tap(200,100)
+ assert.equal(await page.locator('#tape circle').count(),2)
+ const distance=Number((await page.innerText('#measure')).match(/(\d+) m/)[1])
+ assert.ok(Math.abs(distance-100)<5,String(distance))
+ await page.tap('#measure')
+ await page.tap('.yardMap [aria-label="Übersicht"]')
+ await page.tap('#sources')
+ await page.waitForSelector('#record')
+ await page.tap('#sources')
+ await page.setViewportSize({width:390,height:844})
+ await svg.scrollIntoViewIfNeeded()
+ const box=await svg.boundingBox()
+ const client=await page.context().newCDPSession(page)
+ const pinch=(type,dx)=>client.send('Input.dispatchTouchEvent',{type,touchPoints:dx?[-dx,dx].map((a,id)=>({x:box.x+box.width/2+a,y:box.y+box.height/2,id})):[]})
+ await pinch('touchStart',30)
+ await pinch('touchMove',75)
+ await pinch('touchEnd')
+ assert.ok(await svg.evaluate(el=>el.viewBox.baseVal.width<1600))
+ await page.tap('.yardMap [aria-label="Übersicht"]')
+ await tap(stops[4].x,stops[4].z)
+ await page.waitForFunction(x=>lab.player().x===x,stops[4].x,{timeout:5000})
+ assert.deepEqual(errors,[])
+ console.log('Geländeplan offline geprüft. Messung über zwei Zoomstufen ergab '+distance+' m für 100 m.')
+}finally{await browser.close()}
