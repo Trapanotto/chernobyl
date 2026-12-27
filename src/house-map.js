@@ -1,7 +1,7 @@
 import {searchIndex,searchKeys} from './search.js'
 import {header,viewing} from './atlas.js'
 import {blocks,houses,nearbyHouse} from './prypjat.js'
-import {study,landmarkRoom,roomNames,roomType,storey,floorTitle,featured,named} from './town-plans.js'
+import {study,exitRoute,landmarkRoom,roomNames,roomType,storey,floorTitle,featured,named} from './town-plans.js'
 import {homeSpawn} from './homes.js'
 
 const sorted=[...featured.map(named),...houses.filter(b=>!featured.includes(b.id)).sort((a,b)=>a.title.localeCompare(b.title,'de'))]
@@ -251,6 +251,8 @@ export function showHomes(root,p,travel,open,state,mark){
  }).join('')
  const doors=m.doors.map(e=>`<path d="M${e.x-(e.a?0:e.half)} ${e.z-(e.a?e.half:0)} ${e.a?'v':'h'}${2*e.half}" stroke="${e.free?'#74d7b8':'#ffbf69'}" stroke-width=".23"/>`).join('')
  const g=m.gate,t=m.stairs
+ const route=current&&exitRoute(m,f,p)
+ const points=route&&[p,...route.doors,route.end].map(q=>q.x+' '+q.z).join(' ')
  const html=header('PRYPJAT &nbsp; / &nbsp; '+floorTitle(b,f))+
  `<div class="floorAtlas indoor">
   <div class="deckList"><b id="houseCount" aria-live="polite"></b>
@@ -262,8 +264,14 @@ export function showHomes(root,p,travel,open,state,mark){
    ${rects}<g pointer-events="none">${doors}
    ${t?`<rect x="${t.l}" y="${t.t}" width="${t.w}" height="${t.d}" fill="#936847"/><path stroke="#ffe399" stroke-width=".08" d="${Array.from({length:13},(_,i)=>'M'+(t.l+t.w*(i+1)/14)+' '+t.t+'v'+t.d).join(' ')}"/>`:''}
    ${f?'':`<circle cx="${g.x}" cy="${g.z}" r=".51" fill="#71dfc0" stroke="#071e23" stroke-width=".09"/>`}
+   ${route?`<g id="exitRoute" visibility="hidden" fill="none" stroke="#77ffdc">
+    <polyline points="${points}" stroke="#081f24" stroke-width=".33"/>
+    <polyline points="${points}" stroke-dasharray=".48 .22" stroke-width=".19"/>
+    <circle cx="${route.end.x}" cy="${route.end.z}" r=".74" stroke-width=".17"/>
+   </g>`:''}
    ${current?`<path d="M0 -.85 L.53 .57 L0 .31 L-.53 .57Z" transform="translate(${p.x} ${p.z}) rotate(${p.yaw*180/Math.PI})" fill="#ffbf48" stroke="#131e22" stroke-width=".096"/>`:''}
-  </g></svg></div>
+  </g></svg>
+  ${route?`<button id="showExit" aria-pressed="false" aria-controls="exitRoute">${!f?'Zum Ausgang':t?'Zur Treppe':'Zur Etagenwahl'}</button>`:''}</div>
   <div class="unitList"><b id="roomCount" aria-live="polite">${b.n>1?'ETAGE':'ERDGESCHOSS'} · ${m.rooms.length} BEREICHE</b>
   <div class="houseLevels">${Array.from({length:b.n},(_,i)=>`<button data-storey="${i}" aria-pressed="${i===f}">${storey(b,i)}</button>`).join('')}</div>
   <input type="search" id="roomSearch" placeholder="Raum auf allen Etagen" aria-label="Räume im Gebäude suchen">
@@ -282,6 +290,12 @@ export function showHomes(root,p,travel,open,state,mark){
    }
    root.querySelector('.atlas-nav')?.remove()
  }else root.innerHTML=html
+ const toggle=root.querySelector('#showExit')
+ if(toggle)toggle.onclick=()=>{
+   const show=toggle.getAttribute('aria-pressed')!=='true'
+   toggle.setAttribute('aria-pressed',String(show))
+   root.querySelector('#exitRoute').setAttribute('visibility',show?'visible':'hidden')
+ }
  const query=root.querySelector('#houseSearch'),list=root.querySelector('#catalogue')
  const count=root.querySelector('#houseCount')
  function entries(){

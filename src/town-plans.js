@@ -515,3 +515,33 @@ export function visitHome(b,f=0,c=null){
  const yaw=st?H:c.w>c.d?H:0
  return {house:b.key,floor:f,site:false,city:false,x,z,y:0,pitch:-.06,yaw}
 }
+
+// Each storey has a single connected door tree. Orient it towards the
+// destination once, so a new position only needs to follow its own path.
+const paths=new WeakMap()
+export function exitRoute(m,f,p){
+ const start=roomAt(m,p)
+ if(!start)return null
+ const goal=f?m.axis:m.gate.c
+ let route=paths.get(m)
+ if(route?.goal!==goal){
+   const links=new Map(m.rooms.map(c=>[c.i,[]]))
+   for(const e of m.doors){
+     links.get(e.u).push(e)
+     links.get(e.v).push(e)
+   }
+   const next=new Map([[goal.i,null]])
+   for(const i of next.keys()){
+     for(const e of links.get(i)){
+       const j=e.u===i?e.v:e.u
+       if(!next.has(j))next.set(j,{door:e,to:i})
+     }
+   }
+   route={goal,next}
+   paths.set(m,route)
+ }
+ if(!route.next.has(start.i))return null
+ const doors=[]
+ for(let step=route.next.get(start.i);step;step=route.next.get(step.to))doors.push(step.door)
+ return {doors,end:f?m.stairs||m.axis:m.gate}
+}

@@ -177,6 +177,8 @@ p{font-size:13px;margin:11px 0 0}
 #plan .floorAtlas,#plan .townAtlas{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.72fr) minmax(0,1.05fr);gap:18px;margin-top:11px;height:clamp(340px,100vh - 248px,680px)}
 #plan .townAtlas{grid-template-columns:minmax(0,2.5fr) minmax(0,1fr);height:clamp(368px,100vh - 219px,698px)}
 .drawing{min-height:0;position:relative;background:#142124}
+#showExit{position:absolute;left:8px;top:8px;background:#091417ed;color:#abffe6;border:1px solid #74d7b8;border-radius:4px;font-size:13px;padding:9px}
+#showExit[aria-pressed=true]{background:#74d7b8;color:#091417}
 .drawing.yardMap{width:100%;aspect-ratio:2680/1290;max-height:56vh;margin:12px 0}
 #plan .yardMap svg.measuring{cursor:crosshair}
 .drawing .zoom{display:flex;position:absolute;gap:4px;bottom:9px;right:9px}

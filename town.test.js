@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {houses,blocks,cityBlocked,nearbyHouse} from './src/prypjat.js'
 import {homeDoor,homeAction,homeBlocked,buildHome,crossFlight,homeSpawn,homeLeaves} from './src/homes.js'
-import {study,roomAt,roomNames,roomType,featured,named} from './src/town-plans.js'
+import {study,exitRoute,roomAt,roomNames,roomType,featured,named} from './src/town-plans.js'
 import {outlineLookup} from './src/spatial.js'
 import {advance,spawn} from './src/walk.js'
 
@@ -142,4 +142,20 @@ test('City outline lookup preserves nearby buildings and order across grid edges
    }
  }
  assert.deepEqual(nearby(10000,10000),[])
+})
+
+test('Every indoor route crosses adjoining doors to the exit or floor selector',()=>{
+ for(const b of houses)for(let f=0;f<b.n;f++){
+   const m=study(b,f)
+   for(const c of m.rooms){
+     const {doors,end}=exitRoute(m,f,c)
+     let i=c.i
+     for(const e of doors){
+       assert.ok(e.u===i||e.v===i)
+       i=e.u===i?e.v:e.u
+     }
+     assert.equal(i,(f?m.axis:m.gate.c).i)
+     assert.equal(end,f?m.stairs||m.axis:m.gate)
+   }
+ }
 })

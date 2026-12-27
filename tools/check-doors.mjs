@@ -67,6 +67,12 @@ try{
  await page.keyboard.press('u')
  await page.waitForSelector('#catalogue')
  assert.equal(await page.isVisible('#markEntrance'),false)
+ assert.equal(await page.textContent('#showExit'),'Zur Treppe')
+ for(const visible of [true,false]){
+   await page.click('#showExit')
+   assert.equal(await page.isVisible('#exitRoute polyline'),visible)
+   assert.equal(await page.getAttribute('#showExit','aria-pressed'),String(visible))
+ }
  const scroll=await page.evaluate(async()=>{
    const list=document.querySelector('#catalogue')
    await new Promise(requestAnimationFrame)
@@ -75,6 +81,7 @@ try{
    document.querySelector('[data-storey="1"]').click()
    return [before,document.querySelector('#catalogue').scrollTop]
  })
+ assert.equal(await page.isVisible('#showExit'),false)
  assert.ok(scroll[0]>0)
  assert.equal(scroll[0],scroll[1])
  async function checkKeys(input,results,word){
