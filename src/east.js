@@ -192,7 +192,8 @@ export function appendEast(b,barriers,era){
         S(0,1.225,.89,.99,.91,27,rot(0,-H+.24))
         for(let t=-3;t<=3;t++){
           C(t*.13,1.13,1.28,.04,.093,t===2?red:black)
-          B(t*.132,3.24,.42,.09,.11,.068,late||rand()<.76?dark:lit(0xffb64b,1.91))
+          const alertLamp=era===1&&i>=5&&t>=-1?lit(t%2?0xffa428:0xff3814,3.8):late||rand()<.76?dark:lit(0xffb64b,1.91)
+          B(t*.132,3.24,.42,.09,.11,.068,alertLamp)
         }
        })
        block(x+u+.63*sin(a),z+.63*cos(a),1.61,1.74)
@@ -201,6 +202,27 @@ export function appendEast(b,barriers,era){
        B(i*2.25,.91,38.84,3.05,.16,1.32,ivory)
        for(let j of [-1,1])B(i*2.25+j,.42,38.84,.48,.84,1.21,green)
        S(i*2.25,1.01,38.86,2.35,.96,6,rot(0,-H))
+       if(era===0){
+        B(i*2.25+.7,1.005,39.18,.42,.018,.3,paper,rot(.12))
+        B(i*2.25-.6,1.005,38.34,.68,.02,.06,lit(0x5eea83,2.2))
+       }else if(era===1&&i===-1){
+        // 26 April 1986: Unit 3 chief operator desk with HF gov phone (ВЧ), ДП-5В dosimeter & open logs.
+        B(-2.85,1.07,38.82,.26,.16,.24,red)
+        B(-2.85,1.18,38.82,.28,.06,.07,red,rot(.22))
+        B(-1.62,1.09,38.88,.32,.18,.22,s(0xd8a82e,3,.48,.12,.4))
+        L([-1.46,1.09,38.88],[-1.12,1.02,38.68],.018,black)
+        B(-2.22,1.005,39.18,.46,.016,.32,paper,rot(-.18))
+        B(-1.95,1.01,39.26,.34,.014,.26,paper,rot(.25))
+       }else if(era===2){
+        // 2019 (Unit 3 shut down 15 Dec 2000): canvas dust covers & commemorative shutdown plaque.
+        const tarp=s(0x8e8672,28,.92,0,.5)
+        B(i*2.25,1.015,38.82,2.85,.035,1.12,tarp,rot(.02*i))
+        if(i===-1){
+         B(-2.25,.72,39.52,.94,.42,.05,black)
+         B(-2.25,.72,39.54,.86,.34,.02,rail)
+         S(-2.25,.72,39.56,.3,.3,2)
+        }
+       }
        seat(i*2.25,40.18)
        block(x+i*2.25,39.4,3.07,2.67)
      }

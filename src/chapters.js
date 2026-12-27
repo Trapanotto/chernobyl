@@ -32,6 +32,11 @@ export const chapters=[
   slug:'filterstation-1986',era:1,day:false
  },
  {
+  id:'verteiler-1986',group:'Kraftwerk Block 4',title:'Verteilerraum РГК +12,50 m (404/4)',eraLabel:'26. April 1986 · Nacht',
+  summary:'Gruppen-Verteilerkollektoren mit 22 Steigrohren, Antrieben und НВК-Zuleitungen.',
+  slug:'verteiler-1986',era:1,day:false
+ },
+ {
   id:'leitwarte-1986',group:'Kraftwerk Block 4',title:'Leitwarte 4 · Unfallnacht',eraLabel:'26. April 1986 · Nacht',
   summary:'Instrumentenwand mit offener АЗ-5-Klappe, abgerollten Schreiberstreifen und Warnleuchten.',
   slug:'leitwarte-1986',era:1,day:false
@@ -140,6 +145,11 @@ export const chapters=[
   id:'hochhaus',group:'Prypjat & Unfallfolgen',title:'Hochhaus „Fujiyama“ · 15. OG',eraLabel:'25. April 1986',
   summary:'Panoramawohnung im 16-Geschosser mit Schrankwand, Samowar und Kalender vom 26. April.',
   slug:'hochhaus',era:0,day:true
+ },
+ {
+  id:'sprecherkabine',group:'Prypjat & Unfallfolgen',title:'Stadion Awanhard · Sprecherkabine',eraLabel:'25. April 1986',
+  summary:'Presse- und Ansagertribüne mit Mikrofonen, Bandgerät und Anzeigetafel-Konsole.',
+  slug:'sprecherkabine',era:0,day:true
  },
  {
   id:'schutzhuelle',group:'33 Jahre später',title:'Neue Schutzhülle (NSC 2019)',eraLabel:'2019',

@@ -51,11 +51,11 @@ const canvas=$('#view'),hud=$('#hud'),guide=$('#guide'),loading=$('#loading')
 const dates=[['25. APR 1986','Vor dem Unfall'],['26. APR 1986','Nach dem Unfall'],['2019','Neue Schutzhülle']]
 
 // Rooms with an address of their own: building, storey, kind of room.
-const homes={schwimmbad:[0,0,'pool'],sprungturm:[0,0,'pool'],fensterfront:[0,0,'pool'],badegalerie:[0,1,'pool'],lehrbecken:[0,0,'learner'],turnhalle:[0,0,'gym'],duschen:[0,0,'showers'],energetik:[1,0,'cinema'],palastfoyer:[1,0,'foyer'],kasse:[1,0,'tickets'],tanzsaal:[1,1,'dance'],sporthalle:[1,1,'court'],tribuene:[1,2,'stand'],kleinbecken:[1,0,'plunge'],boxen:[1,0,'boxing'],bibliothek:[1,0,'reading'],polissja:[2,0,'foyer'],hotelzimmer:[2,4,'hotel'],hotelflur:[2,4,'stair'],dachterrasse:[2,7,'stair'],restaurant:[2,0,'cafe'],wohnung:[3,3,'flat'],fernseher:[3,3,'flat'],kino:[4,0,'cinema'],vorfuehrraum:[4,1,'projection'],cafe:[5,0,'cafe'],cafegalerie:[5,1,'cafe'],klinik:[6,1,'ward'],station:[6,1,'ward'],klinikfoyer:[6,0,'foyer'],behandlung:[6,0,'surgery'],roentgen:[6,0,'xray'],empfang:[12,0,'triage'],schleuse:[12,0,'sluice'],konzertsaal:[14,1,'rehearsal'],fahrzeughalle:[15,0,'work'],schule:[7,1,'class'],aula:[7,1,'rehearsal'],chemieraum:[7,1,'class'],wartehalle:[8,0,'station'],schalterhalle:[9,0,'post'],vermittlung:[9,1,'work'],verkaufshalle:[11,0,'shop'],werkhalle:[10,0,'work'],dosimetrie:[10,2,'pharmacy'],krisenstab:[16,2,'rehearsal'],awanhard:[17,0,'gym'],gastronom:[18,0,'shop'],apotheke:[19,0,'shop'],olympia:[20,0,'cafe'],bahnhofshalle:[21,0,'station'],kindergarten:[22,0,'nursery'],gewaechshaus:[23,0,'garden'],entbindung:[24,1,'ward'],kinderklinik:[25,1,'clinic'],bootshaushalle:[26,0,'work'],zivilschutz:[27,0,'class'],physikraum:[27,0,'class'],labor:[28,0,'class'],radugahalle:[29,0,'shop'],buchhandlung:[31,0,'shop'],baeckerei:[32,0,'shop'],kinderwelthalle:[33,0,'shop'],gesundheitsamt:[34,0,'ward'],infektion:[35,0,'ward'],wohnheimkueche:[36,0,'hotel'],wohnheim:[36,0,'hotel'],miliz:[37,0,'office'],moebelhaus:[38,0,'shop'],schulbibliothek:[39,0,'class'],werkunterricht:[40,0,'class'],biologieraum:[41,0,'class'],speisekombinat:[42,0,'cafe'],autowerkstatt:[43,0,'work'],spezialisten:[44,0,'hotel'],hochhaus:[45,15,'flat'],aufzugshalle:[45,0,'stair'],grossgewaechshaus:[46,0,'garden'],garagen:[47,0,'work']}
+const homes={schwimmbad:[0,0,'pool'],sprungturm:[0,0,'pool'],fensterfront:[0,0,'pool'],badegalerie:[0,1,'pool'],lehrbecken:[0,0,'learner'],turnhalle:[0,0,'gym'],duschen:[0,0,'showers'],energetik:[1,0,'cinema'],palastfoyer:[1,0,'foyer'],kasse:[1,0,'tickets'],tanzsaal:[1,1,'dance'],sporthalle:[1,1,'court'],tribuene:[1,2,'stand'],kleinbecken:[1,0,'plunge'],boxen:[1,0,'boxing'],bibliothek:[1,0,'reading'],polissja:[2,0,'foyer'],hotelzimmer:[2,4,'hotel'],hotelflur:[2,4,'stair'],dachterrasse:[2,7,'stair'],restaurant:[2,0,'cafe'],wohnung:[3,3,'flat'],fernseher:[3,3,'flat'],kino:[4,0,'cinema'],vorfuehrraum:[4,1,'projection'],cafe:[5,0,'cafe'],cafegalerie:[5,1,'cafe'],klinik:[6,1,'ward'],station:[6,1,'ward'],klinikfoyer:[6,0,'foyer'],behandlung:[6,0,'surgery'],roentgen:[6,0,'xray'],empfang:[12,0,'triage'],schleuse:[12,0,'sluice'],konzertsaal:[14,1,'rehearsal'],fahrzeughalle:[15,0,'work'],schule:[7,1,'class'],aula:[7,1,'rehearsal'],chemieraum:[7,1,'class'],wartehalle:[8,0,'station'],schalterhalle:[9,0,'post'],vermittlung:[9,1,'work'],verkaufshalle:[11,0,'shop'],werkhalle:[10,0,'work'],dosimetrie:[10,2,'pharmacy'],krisenstab:[16,2,'rehearsal'],awanhard:[17,0,'gym'],gastronom:[18,0,'shop'],apotheke:[19,0,'shop'],olympia:[20,0,'cafe'],bahnhofshalle:[21,0,'station'],kindergarten:[22,0,'nursery'],gewaechshaus:[23,0,'garden'],entbindung:[24,1,'ward'],kinderklinik:[25,1,'clinic'],bootshaushalle:[26,0,'work'],zivilschutz:[27,0,'class'],physikraum:[27,0,'class'],labor:[28,0,'class'],radugahalle:[29,0,'shop'],buchhandlung:[31,0,'shop'],baeckerei:[32,0,'shop'],kinderwelthalle:[33,0,'shop'],gesundheitsamt:[34,0,'ward'],infektion:[35,0,'ward'],wohnheimkueche:[36,0,'hotel'],wohnheim:[36,0,'hotel'],miliz:[37,0,'office'],moebelhaus:[38,0,'shop'],schulbibliothek:[39,0,'class'],werkunterricht:[40,0,'class'],biologieraum:[41,0,'class'],speisekombinat:[42,0,'cafe'],autowerkstatt:[43,0,'work'],spezialisten:[44,0,'hotel'],hochhaus:[45,15,'flat'],aufzugshalle:[45,0,'stair'],grossgewaechshaus:[46,0,'garden'],garagen:[47,0,'work'],trainingshalle:[48,0,'station'],sprecherkabine:[48,1,'station'],elektrowaren:[49,0,'shop'],zahnklinik:[50,0,'clinic'],milchbar:[51,0,'shop']}
 /** The kind of area the address leads to, so its shader can be prepared first. */
 function openingArea(slug=location.hash.slice(1).replace(/-2019$/,'')){
  const baseSlug=slug==='autowerkstatt-1986'?'autowerkstatt':slug
- if(!baseSlug||baseSlug==='pumpensaal'||baseSlug==='barboter'||baseSlug==='barboter-1986'||baseSlug==='unterreaktor'||baseSlug==='korium'||baseSlug==='separatoren'||baseSlug==='filterstation'||baseSlug==='filterstation-1986'||baseSlug==='messraum'||baseSlug==='messraum-1986'||baseSlug==='schaltanlage'||baseSlug.startsWith('leitwarte')||baseSlug.startsWith('maschinenhalle')||baseSlug==='unfallnacht'||baseSlug==='ruine'||baseSlug==='schutzhuelle'||baseSlug==='roter-wald'||baseSlug==='korridor'||baseSlug==='kuehlturm')return [false,+!!baseSlug&&(baseSlug==='pumpensaal'||baseSlug.startsWith('barboter')||baseSlug==='unterreaktor'||baseSlug==='korium'||baseSlug==='separatoren'||baseSlug.startsWith('filterstation')||baseSlug.startsWith('messraum'))]
+ if(!baseSlug||baseSlug==='pumpensaal'||baseSlug==='barboter'||baseSlug==='barboter-1986'||baseSlug==='unterreaktor'||baseSlug==='korium'||baseSlug==='separatoren'||baseSlug==='filterstation'||baseSlug==='filterstation-1986'||baseSlug==='messraum'||baseSlug==='messraum-1986'||baseSlug==='verteiler'||baseSlug==='verteiler-1986'||baseSlug==='geblaesehalle'||baseSlug==='geblaesehalle-1986'||baseSlug==='schaltanlage'||baseSlug.startsWith('leitwarte')||baseSlug.startsWith('maschinenhalle')||baseSlug==='unfallnacht'||baseSlug==='ruine'||baseSlug==='schutzhuelle'||baseSlug==='roter-wald'||baseSlug==='korridor'||baseSlug==='kuehlturm')return [false,+!!baseSlug&&(baseSlug==='pumpensaal'||baseSlug.startsWith('barboter')||baseSlug==='unterreaktor'||baseSlug==='korium'||baseSlug==='separatoren'||baseSlug.startsWith('filterstation')||baseSlug.startsWith('messraum')||baseSlug.startsWith('verteiler')||baseSlug.startsWith('geblaesehalle'))]
  if(Object.hasOwn(homes,baseSlug))return [false,3]
  const town=Object.hasOwn(parkViews,slug)||Object.hasOwn(outsideViews,slug)||Object.hasOwn(hospitalViews,slug)||Object.hasOwn(cafeViews,slug)||Object.hasOwn(cinemaViews,slug)||Object.hasOwn(fireViews,slug)||Object.hasOwn(schoolViews,slug)||Object.hasOwn(commerceViews,slug)||Object.hasOwn(civicViews,slug)||Object.hasOwn(yanivViews,slug)||Object.hasOwn(skylineViews,slug)||Object.hasOwn(districtsViews,slug)||Object.hasOwn(mosaicsViews,slug)||Object.hasOwn(civicSchoolsViews,slug)||/^(hotelplatz|kolonnade|zentrum|busbahnhof|stadion|ortseinfahrt|evakuierung|wachschicht)$/.test(slug)
  return town?[true,2]:[false,0]
@@ -421,7 +421,7 @@ async function start(){
   if(Array.isArray(room)){
     const b=named(featured[room[0]])
     const list=study(b,room[1]).rooms.filter(c=>c.k===room[2])
-    const c=view==='hotelzimmer'?list.find(q=>q.guest===14):view==='werkhalle'?list.find(q=>q.w>30)||list[0]:view==='zivilschutz'?study(b,0).rooms[27]:view==='physikraum'?study(b,0).rooms[28]:view==='labor'?study(b,0).rooms[16]:view==='gesundheitsamt'||view==='infektion'||view==='miliz'?study(b,0).rooms[11]:view==='wohnheimkueche'?study(b,0).rooms[25]:view==='wohnheim'?study(b,0).rooms[27]:view==='schulbibliothek'?study(b,0).rooms[9]:view==='werkunterricht'?study(b,0).rooms[3]:view==='biologieraum'?study(b,0).rooms[6]:view==='spezialisten'?study(b,0).rooms[3]:view==='hochhaus'?study(b,15).rooms[2]:view==='aufzugshalle'?study(b,0).rooms[0]:view==='chemieraum'||view==='verkaufshalle'?list[1]:room[2]==='flat'?list[1]:list[0]
+    const c=view==='hotelzimmer'?list.find(q=>q.guest===14):view==='werkhalle'?list.find(q=>q.w>30)||list[0]:view==='zivilschutz'?study(b,0).rooms[27]:view==='physikraum'?study(b,0).rooms[28]:view==='labor'?study(b,0).rooms[16]:view==='gesundheitsamt'||view==='infektion'||view==='miliz'?study(b,0).rooms[11]:view==='wohnheimkueche'?study(b,0).rooms[25]:view==='wohnheim'?study(b,0).rooms[27]:view==='schulbibliothek'?study(b,0).rooms[9]:view==='werkunterricht'?study(b,0).rooms[3]:view==='biologieraum'?study(b,0).rooms[6]:view==='spezialisten'?study(b,0).rooms[3]:view==='hochhaus'?study(b,15).rooms[2]:view==='aufzugshalle'?study(b,0).rooms[0]:view==='trainingshalle'?study(b,0).rooms[0]:view==='sprecherkabine'?study(b,1).rooms[0]:view==='zahnklinik'?study(b,0).rooms[8]:view==='chemieraum'||view==='verkaufshalle'?list[1]:room[2]==='flat'?list[1]:list[0]
     Object.assign(player,homeSpawn(b,room[1],c))
     if(c?.k==='pool'&&slug.startsWith('sprungturm'))Object.assign(player,{x:c.r-1.37,z:c.z-4.88,yaw:-1.84,pitch:-.09})
     if(c?.k==='pool'&&slug.startsWith('fensterfront'))Object.assign(player,{x:c.l+1.57,z:c.z+3.45,yaw:1.313,pitch:-.084})
@@ -456,6 +456,11 @@ async function start(){
     if(view==='aufzugshalle')Object.assign(player,{x:3.6,z:.4,yaw:1.25,pitch:-.04})
     if(view==='grossgewaechshaus')Object.assign(player,{x:0,z:0,yaw:.7,pitch:-.06})
     if(view==='garagen')Object.assign(player,{x:-47.5,z:-47.6,yaw:0,pitch:-.08})
+    if(view==='trainingshalle')Object.assign(player,{x:-33.0,z:4.2,yaw:1.33,pitch:-.07})
+    if(view==='sprecherkabine')Object.assign(player,{x:-1.5,z:5.8,yaw:1.98,pitch:-.09})
+    if(view==='elektrowaren')Object.assign(player,{x:-2.0,z:15.8,yaw:1.23,pitch:-.07})
+    if(view==='zahnklinik')Object.assign(player,{x:-21.07,z:5.65,yaw:Math.PI,pitch:-.1})
+    if(view==='milchbar')Object.assign(player,{x:-1.2,z:-3.4,yaw:2.82,pitch:-.08})
     if(slug==='fernseher')Object.assign(player,{yaw:-2.045,pitch:-.4})
     else if(c?.k==='flat'&&view!=='hochhaus')Object.assign(player,{x:c.l+.72,z:c.t+.72,yaw:2.17,pitch:-.208})
   }else if(dest)Object.assign(player,dest)
@@ -492,6 +497,15 @@ async function start(){
   else if(view==='schaltanlage'){
    Object.assign(player,{site:true,x:18,y:0,z:498,yaw:Math.PI-.25,pitch:.08})
   }
+  else if(view==='verteiler'||slug==='verteiler-1986'){
+   Object.assign(player,{plan:4,site:false,x:-9.8,y:0,z:-15.5,yaw:Math.PI/2,pitch:.05})
+  }
+  else if(view==='geblaesehalle'||slug==='geblaesehalle-1986'){
+   Object.assign(player,{plan:15,site:false,x:48.0,y:0,z:-3.2,yaw:0,pitch:-.03})
+  }
+  else if(view==='leitwarte3'||slug==='leitwarte3-1986'){
+   Object.assign(player,{x:104,z:43.2,y:controlY,yaw:0,pitch:-.04})
+  }
   else if(slug==='maschinenhalle-2019'){
    Object.assign(player,{site:true,x:76,z:92.5,y:12,yaw:-1.48,pitch:.06})
   }
@@ -503,10 +517,10 @@ async function start(){
   }
   keys.clear()
   map.hidden=guide.hidden=panel.hidden=true
-  const nextEra=slug.endsWith('-2019')||view==='schutzhuelle'?2:(view==='unfallnacht'||view==='ruine'||view==='notaufnahme'||view==='evakuierung'||view==='wachschicht'||view==='krisenstab'||slug==='leitwarte-1986'||slug==='barboter-1986'||slug==='maschinenhalle-1986'||slug==='autowerkstatt-1986'||slug==='filterstation-1986'||slug==='messraum-1986'||view==='roter-wald')?1:0
+  const nextEra=slug.endsWith('-2019')||view==='schutzhuelle'?2:(view==='unfallnacht'||view==='ruine'||view==='notaufnahme'||view==='evakuierung'||view==='wachschicht'||view==='krisenstab'||slug==='leitwarte-1986'||slug==='barboter-1986'||slug==='maschinenhalle-1986'||slug==='autowerkstatt-1986'||slug==='filterstation-1986'||slug==='messraum-1986'||slug==='verteiler-1986'||slug==='geblaesehalle-1986'||slug==='leitwarte3-1986'||view==='roter-wald')?1:0
   change(nextEra)
   if(view==='evakuierung'||view==='krisenstab'||view==='roter-wald'||slug==='autowerkstatt-1986'){day=true;dateline()}
-  if(view==='unfallnacht'||view==='ruine'||view==='notaufnahme'||view==='wachschicht'||slug==='leitwarte-1986'||slug==='barboter-1986'||slug==='maschinenhalle-1986'||slug==='filterstation-1986'||slug==='messraum-1986'){day=false;dateline()}
+  if(view==='unfallnacht'||view==='ruine'||view==='notaufnahme'||view==='wachschicht'||slug==='leitwarte-1986'||slug==='barboter-1986'||slug==='maschinenhalle-1986'||slug==='filterstation-1986'||slug==='messraum-1986'||slug==='verteiler-1986'||slug==='geblaesehalle-1986'||slug==='leitwarte3-1986'){day=false;dateline()}
   if(slug==='gebaeude')showAtlas('homes')
   if(slug==='block-4')showAtlas('block')
   if(slug==='stadtplan')showAtlas('city')

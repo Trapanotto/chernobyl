@@ -236,7 +236,7 @@ export function towersGaragesRoom(spec,c,k){
     // Bay 3: Workbench, spare tires & upside-down overhead aluminium dinghy (y = 2.45).
     B(bay.x,.44,-54.0,3.2,.88,.76,late?rust:oak)
     B(bay.x-1.0,.96,-54.0,.28,.16,.24,dark)
-    for(const sy of [.24,.64])C(bay.x+2.35,sy,-53.75,.38,.22,dark)
+    for(const sy of [.11,.33])C(bay.x+2.35,sy,-53.75,.38,.22,dark)
     addObs(obstacles,bay.x,-53.95,5.4,1.2)
     // Upside-down aluminium fishing dinghy suspended from ceiling on 4 chains.
     b.group(bay.x,2.35,-52.2,rot(),()=>{

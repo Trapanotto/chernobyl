@@ -116,7 +116,7 @@ export function buildBlock(index,era){
     for(let a=-len/2+1.8;a<len/2-1;a+=3.7)B(0,Y-.09,a,breadth,.18,.24,plaster)
    })
   if(!primary&&!main&&k!=='b'&&k!=='h'&&k!=='s')b.group(x,0,z,rot(),()=>fit.floor(w,d,c.idx))
-  if(!primary&&!main&&!'bhqs'.includes(k)&&Math.min(w,d)>=8.5&&!/^Separatoren/.test(c.name)&&c.id!=='7001'){
+  if(!primary&&!main&&!'bhqs'.includes(k)&&Math.min(w,d)>=8.5&&!/^Separatoren/.test(c.name)&&c.id!=='7001'&&c.id!=='404/4'&&c.id!=='404/3'&&c.id!=='5004'){
     const n=2*Math.floor((Math.max(w,d)/2-2.2)/4.55) // the centre stays free
     for(let j=0;j<n;j++){const u=(j<n/2?j-n/2+.5-.1:j-n/2+.6)*4.55;b.group(x+(long?0:u),0,z+(long?u:0),rot(long?H:0),()=>{const [a,e]=fit.island(k,3.7,Math.min(Y,3.6));const X=x+(long?0:u),Z=z+(long?u:0);obstacles.push(long?[X-e,Z-a,X+e,Z+a]:[X-a,Z-e,X+a,Z+e])})}
   }
@@ -198,6 +198,75 @@ export function buildBlock(index,era){
     })
    }
   }
+  if(c.id==='404/4'||c.id==='404/3'){
+   // Group Distribution Header Halls (РГК, +12.50 m, Level 4): twin 19.2 m manifolds with 11 riser stations each.
+   const pipeMat=era===2?s(0x7c7061,4,.62,.42,.4):steel
+   const frameMat=era===2?board:black
+   const nvkMat=era===2?s(0x746b60,4,.58,.38,.4):metal
+   for(const side of [-1,1]){
+    const hz=c.z+side*2.75
+    obstacles.push([-9.6,hz-.68,9.6,hz+.68])
+    // Steel support trestles & Ø325 mm horizontal РГК manifold with flanged end caps.
+    for(const sx of [-8.8,-4.4,0,4.4,8.8]){
+     B(sx,.55,hz,.28,1.1,.52,base)
+     B(sx,.96,hz,.36,.08,.56,frameMat)
+    }
+    L([-9.4,1.15,hz],[9.4,1.15,hz],.24,pipeMat)
+    for(const ex of [-9.48,9.48])C(ex,1.15,hz,.32,.14,frameMat,rot(0,0,H))
+    // 11 vertical riser stations with motorized isolation valves, ШТОРМ flowmeters & НВК feeder pipes.
+    for(let i=0;i<11;i++){
+     const vx=-8.5+i*1.7
+     C(vx,1.52,hz,.11,.55,pipeMat)
+     B(vx,1.82,hz,.28,.34,.28,frameMat)
+     valve(vx,1.52,hz-side*.28,.17)
+     C(vx,2.45,hz,.11,.36,era===2?board:ochre)
+     B(vx,2.45,hz-side*.12,.14,.14,.06,white)
+     for(const dx of [-.18,0,.18]){
+      L([vx+dx,2.6,hz],[vx+dx,Y,hz+side*.35],.036,nvkMat)
+      C(vx+dx,Y-.08,hz+side*.35,.065,.12,frameMat)
+     }
+    }
+    if(era>=1&&c.id==='404/4'){
+     for(const [dx,a] of [[-5.6,.22],[2.4,-.18],[6.2,.3]]){
+      M('torn0',dx,.26,hz-side*.22,.9,.32,.72,era===2?board:metal,rot(a,.15))
+     }
+    }
+   }
+   if(era===1){
+    // 1986 emergency beacon on mid-header gauge post.
+    C(0,1.08,c.z+2.55,.04,2.14,frameMat)
+    M('globe',0,2.18,c.z+2.55,.22,.22,.22,lit(0xff4a18,14))
+    lamps.push([0,2.2,c.z+2.1])
+   }else if(era===2){
+    L([-4.0,Y,c.z],[-4.0,2.68,c.z],.008,black)
+    M('globe',-4.0,2.6,c.z,.13,.15,.13,lit(0xfff0c8,10))
+    lamps.push([-4.0,2.6,c.z])
+   }
+  }
+  if(c.id==='5004'){
+   // Exhaust Blower Hall ВЦ-2 (+55.00 m, Level 15): 4 centrifugal ВДН-26 blowers feeding collector to 7001.
+   const fanMat=era===2?s(0x6d5d4e,4,.74,.28,.4):jade
+   const ductMat=era===2?s(0x7c7061,4,.62,.42,.4):steel
+   const frameMat=era===2?board:black
+   for(const X of [41.5,54.5])for(const Z of [-22.5,-7.5]){
+    obstacles.push([X-2.3,Z-1.55,X+2.3,Z+1.55])
+    B(X,.16,Z,4.4,.32,2.9,base)
+    // Snail-scroll volute casing & vertical discharge throat.
+    C(X-.65,1.55,Z,1.18,.92,fanMat,rot(0,0,H))
+    B(X-.65,2.98,Z,1.04,2.95,.96,ductMat)
+    // 250 kW drive motor & shaft coupling guard.
+    C(X+1.05,1.15,Z,.54,1.45,era===2?board:blue,rot(0,0,H))
+    B(X+1.05,.52,Z,1.3,.42,.92,frameMat)
+    C(X+.18,1.15,Z,.22,.48,era===2?board:ochre,rot(0,0,H))
+    // Lateral overhead exhaust duct into central collector trunk at x=48.
+    L([X-.65,4.45,Z],[48,4.45,Z],.52,ductMat)
+   }
+   L([48,4.45,-22.5],[48,4.45,-7.5],.64,ductMat)
+   for(const ez of [-22.6,-7.4])C(48,4.45,ez,.72,.18,frameMat,rot(0,H))
+   C(48,5.05,-15.0,.78,1.2,ductMat)
+   C(48,4.45,-15.0,.88,.24,frameMat)
+   if(era===1)lamps.push([48,3.6,-15.0])
+  }
   if(drums){
    // Central flat inspection catwalk runner & yellow floor lines between the two 30.4 m drums.
    B(x,.016,z,31.6,.03,1.5,black)
@@ -248,7 +317,7 @@ export function buildBlock(index,era){
     }
     if(!primary&&k!=='b'&&Y>4.2)fit.upper(-len/2,len/2,Y)
     function machinery(start,end,n,taken){
-     if(primary||drums||c.id==='7001'||c.id==='304/4'||main&&k!=='l'||!main&&Math.min(d,w)<3.5&&Math.max(d,w)<5)return
+     if(primary||drums||c.id==='7001'||c.id==='304/4'||c.id==='404/4'||c.id==='404/3'||c.id==='5004'||main&&k!=='l'||!main&&Math.min(d,w)<3.5&&Math.max(d,w)<5)return
      const depth=A===0||A===PI?d:w
      if(depth<4.46||n<2.86)return
      const count=k==='l'?1:Math.min(9,Math.max(1,Math.floor((n-1)/('eik'.includes(k)?1.58:3.4))))
@@ -522,7 +591,7 @@ export function buildBlock(index,era){
   if(k==='l'&&!primary)lobby(c,index,f,obstacles)
   if('sgt'.includes(k)&&!primary&&Math.min(w,d)>=3)passageStores(c,index,f,obstacles)
   // The open floor between the rows: tables, spare machines, stores. Everything keeps a passage around it.
-  if(!primary&&!drums&&!'lsb'.includes(k)&&Math.min(w,d)>=5.2){
+  if(!primary&&!drums&&!'lsb'.includes(k)&&c.id!=='404/4'&&c.id!=='404/3'&&Math.min(w,d)>=5.2){
    const own=rng(6100+index*97+c.idx*13),gap=main||w*d>120?.95:.6,start=visit(index,c.idx),doors=f.openings.filter(e=>e.u===c.idx||e.v===c.idx),mine=obstacles.filter(o=>o[2]>l-.3&&o[0]<r+.3&&o[3]>t-.3&&o[1]<bot+.3)
    const list={h:['barrier','chest','drums','stand2','barrier','parts','bin','crates'],o:['table','stand2','chest','table'],i:['table','stand2','table','chest'],d:['table','stand2','bin'],e:['table','spool','chest','lathe','stand2'],w:['lathe','table','rack','chest','welder','parts','crates'],k:['spool','crates','spool','barrier'],g:['crates','spool','barrier','bin','chest'],t:['crates','rack','pallet','spool','barrier','drums','chest'],u:['crates','rack','table']}[k]||['pumps','tanks','crates','chest','stand2','drums','rack','spool','table','pallet','parts','tanks']
    const want=Math.min(26,Math.floor(w*d/(main?34:17)));let put=0

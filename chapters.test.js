@@ -15,7 +15,7 @@ import {blocked} from './src/walk.js'
 
 test('Curated chapters have unique IDs, valid eras and clear target positions',()=>{
  const ids=new Set()
- assert.equal(chapters.length,36)
+ assert.equal(chapters.length,38)
  for(const c of chapters){
   assert.ok(!ids.has(c.id),'Duplicate chapter id '+c.id)
   ids.add(c.id)
