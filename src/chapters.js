@@ -391,3 +391,18 @@ export function createHints(show){
   has:key=>seen.has(key)
  }
 }
+
+// Shared by startup, deep links and visits from the source archive.
+const accidentViews=new Set(['unfallnacht','ruine','notaufnahme','evakuierung','wachschicht','krisenstab','roter-wald'])
+export function arrivalEra(slug){
+ if(slug.endsWith('-2019')||slug==='schutzhuelle')return 2
+ return slug.endsWith('-1986')||accidentViews.has(slug)?1:0
+}
+export function recordDestination(id,current){
+ // Dated captions take precedence. Undated places retain the current era.
+ if(id==='fensterfront')return {slug:'fensterfront-2019',at:2}
+ const explicit=arrivalEra(id)
+ if(explicit)return {slug:id,at:explicit}
+ const at=['leitwarte3','prometej','feuerwache'].includes(id)?0:current
+ return {slug:at===2?id+'-2019':id,at}
+}

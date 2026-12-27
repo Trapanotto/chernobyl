@@ -17,7 +17,7 @@ import {districtsViews,inDistrictsArea} from './districts.js'
 import {mosaicsViews,inMosaicsArea} from './mosaics.js'
 import {civicSchoolsViews,inCivicSchoolsArea} from './civic-schools.js'
 import {inSchoolsIndustryArea} from './schools-industry.js'
-import {chapters,chapterMenu,createHints} from './chapters.js'
+import {chapters,chapterMenu,createHints,arrivalEra,recordDestination} from './chapters.js'
 import {fieldbook,recordAt} from './fieldbook.js'
 import {createComparison} from './comparison.js'
 import {buildHome,homeSpawn,homeLeaves,homeAction,crossFlight,receiverInView} from './homes.js'
@@ -71,12 +71,6 @@ function openingArea(slug=location.hash.slice(1).replace(/-2019$/,'')){
  if(Object.hasOwn(homes,baseSlug))return [false,3]
  const town=Object.hasOwn(parkViews,slug)||Object.hasOwn(outsideViews,slug)||Object.hasOwn(hospitalViews,slug)||Object.hasOwn(cafeViews,slug)||Object.hasOwn(cinemaViews,slug)||Object.hasOwn(fireViews,slug)||Object.hasOwn(schoolViews,slug)||Object.hasOwn(commerceViews,slug)||Object.hasOwn(civicViews,slug)||Object.hasOwn(yanivViews,slug)||Object.hasOwn(skylineViews,slug)||Object.hasOwn(districtsViews,slug)||Object.hasOwn(mosaicsViews,slug)||Object.hasOwn(civicSchoolsViews,slug)||/^(hotelplatz|kolonnade|zentrum|busbahnhof|stadion|ortseinfahrt|evakuierung|wachschicht)$/.test(slug)
  return town?[true,2]:[false,0]
-}
-// Startup and the eventual arrival must prepare the same date, including
-// April 26/27 links whose names do not contain a year.
-function arrivalEra(slug){
- const view=slug.replace(/-2019$/,'')
- return slug.endsWith('-2019')||view==='schutzhuelle'?2:(view==='unfallnacht'||view==='ruine'||view==='notaufnahme'||view==='evakuierung'||view==='wachschicht'||view==='krisenstab'||slug==='leitwarte-1986'||slug==='barboter-1986'||slug==='maschinenhalle-1986'||slug==='autowerkstatt-1986'||slug==='filterstation-1986'||slug==='messraum-1986'||slug==='verteiler-1986'||slug==='geblaesehalle-1986'||slug==='leitwarte3-1986'||slug==='saor-1986'||slug==='kranantrieb-1986'||slug==='schaltwarte-1986'||slug==='deaerator-1986'||slug==='armaturen-1986'||slug==='blockdosimetrie-1986'||slug==='wartungshalle-1986'||slug==='zuluft-1986'||slug==='motorensaal-1986'||slug==='filterhalle-1986'||slug==='kanalpruefung-1986'||slug==='antriebssaal-1986'||slug==='drainage-1986'||slug==='mechanik-1986'||slug==='filtergang-1986'||slug==='luftkanaele-1986'||slug==='elektrowerkstatt-1986'||slug==='telemetrie-1986'||slug==='zuluft43-1986'||slug==='speisewassermess-1986'||slug==='dekonwerkstatt-1986'||slug==='sanitaerschleuse-1986'||slug==='messraum-sued-1986'||slug==='kranwerkstatt-1986'||slug==='zuluft-sued-1986'||slug==='abluft55-1986'||slug==='pumpenschicht-1986'||slug==='armaturenwerkstatt-1986'||slug==='entgaserwarte-1986'||slug==='filter50-1986'||slug==='elektro43-1986'||slug==='antrieb50-1986'||slug==='barbotermess-1986'||slug==='abluft0-1986'||slug==='pumpen6-1986'||slug==='dachmess-1986'||slug==='kabelraum-1986'||slug==='tankkammer-1986'||slug==='schlotgalerie-1986'||view==='roter-wald')?1:0
 }
 async function start(){
  if(handheld){
@@ -201,16 +195,12 @@ async function start(){
  const dialog=$('#compare'),archive=$('#archive'),chaptersDialog=$('#chapters')
  const hints=createHints(text=>note(text))
  const showRecord=fieldbook(archive,id=>{
-   const at=id==='fensterfront'?2:id==='notaufnahme'?1:era,slug=id+(at===2?'-2019':'')
-   arrival(slug)
-   if(era!==at)change(at)
-   if(id==='notaufnahme'){day=false;dateline()}
+   const {slug,at}=recordDestination(id,era)
+   arrival(slug,at)
    try{history.replaceState(null,'','#'+slug)}catch{}
  })
  const showChapters=chapterMenu(chaptersDialog,chapter=>{
-   arrival(chapter.slug)
-   if(chapter.era!==era)change(chapter.era)
-   day=chapter.day;dateline()
+   arrival(chapter.slug,chapter.era,chapter.day)
    try{history.replaceState(null,'',chapter.slug?'#'+chapter.slug:'#galerie')}catch{}
  },compare)
  function openChapters(){
@@ -491,7 +481,7 @@ async function start(){
    showAtlas(indoors()?'homes':player.city?'city':player.plan!=null?'block':'yard')
  }
  // Share a viewpoint without overriding camera preferences or acquiring the mouse.
- function arrival(slug=location.hash.slice(1)){
+ function arrival(slug=location.hash.slice(1),at=arrivalEra(slug),sunlight){
   closePassage();releaseControls()
   if(dialog.open)comparison.close()
   if(archive.open)archive.close()
@@ -598,7 +588,7 @@ async function start(){
     if(view==='jugendklub')Object.assign(player,{x:-3.0,z:-4.2,yaw:-2.25,pitch:-.06})
     if(view==='volksgericht')Object.assign(player,{x:-11.69,z:-1.15,yaw:Math.PI,pitch:-.07})
     if(view==='bauleitung')Object.assign(player,{x:0,z:-11.2,yaw:2.96,pitch:-.07})
-    if(slug==='fernseher')Object.assign(player,{yaw:-2.045,pitch:-.4})
+    if(view==='fernseher')Object.assign(player,{yaw:-2.045,pitch:-.4})
     else if(c?.k==='flat'&&view!=='hochhaus')Object.assign(player,{x:c.l+.72,z:c.t+.72,yaw:2.17,pitch:-.208})
   }else if(dest)Object.assign(player,dest)
   else if(view==='leitwarte'||view==='leitwarte-1986')Object.assign(player,{x:7.2,z:38,y:controlY,yaw:Math.PI/2,pitch:-.04})
@@ -609,7 +599,7 @@ async function start(){
   else if(view==='roter-wald')Object.assign(player,{site:true,x:-218,z:8,yaw:-1.48,pitch:.06})
   else if(view==='korridor')Object.assign(player,{x:54.4,z:49.4,y:controlY,yaw:-1.02,pitch:-.03})
   else if(view==='kuehlturm')Object.assign(player,{site:true,x:2144,z:-8,yaw:Math.atan2(2188-2144,-8+44),pitch:.24})
-  else if(slug==='pumpensaal'){
+  else if(view==='pumpensaal'){
    const deck=levels.findIndex(f=>f.h===12.5)
    Object.assign(player,visit(deck,levels[deck].cells.find(c=>c.id==='402/4').idx))
   }
@@ -770,14 +760,13 @@ async function start(){
    Object.assign(player,{site:true,x:54,z:93.2,y:12,yaw:-1.22,pitch:.05})
   }
   map.hidden=guide.hidden=panel.hidden=true
-  const nextEra=arrivalEra(slug)
-  change(nextEra)
-  if(view==='evakuierung'||view==='krisenstab'||view==='roter-wald'||slug==='autowerkstatt-1986'){day=true;dateline()}
-  if(view==='unfallnacht'||view==='ruine'||view==='notaufnahme'||view==='wachschicht'||slug==='leitwarte-1986'||slug==='barboter-1986'||slug==='maschinenhalle-1986'||slug==='filterstation-1986'||slug==='messraum-1986'||slug==='verteiler-1986'||slug==='geblaesehalle-1986'||slug==='leitwarte3-1986'||slug==='saor-1986'||slug==='kranantrieb-1986'||slug==='schaltwarte-1986'||slug==='deaerator-1986'||slug==='armaturen-1986'||slug==='blockdosimetrie-1986'||slug==='wartungshalle-1986'||slug==='zuluft-1986'||slug==='motorensaal-1986'||slug==='filterhalle-1986'||slug==='kanalpruefung-1986'||slug==='antriebssaal-1986'||slug==='drainage-1986'||slug==='mechanik-1986'||slug==='filtergang-1986'||slug==='luftkanaele-1986'||slug==='elektrowerkstatt-1986'||slug==='telemetrie-1986'||slug==='zuluft43-1986'||slug==='speisewassermess-1986'||slug==='dekonwerkstatt-1986'||slug==='sanitaerschleuse-1986'||slug==='messraum-sued-1986'||slug==='kranwerkstatt-1986'||slug==='zuluft-sued-1986'||slug==='abluft55-1986'||slug==='pumpenschicht-1986'||slug==='armaturenwerkstatt-1986'||slug==='entgaserwarte-1986'||slug==='filter50-1986'){day=false;dateline()}
-  if(slug==='gebaeude')showAtlas('homes')
-  if(slug==='block-4')showAtlas('block')
-  if(slug==='stadtplan')showAtlas('city')
-  if(slug==='gelaende')showAtlas('yard')
+  // Resolve date and daylight before staging geometry, audio and traffic.
+  day=sunlight??(at!==1||['evakuierung','krisenstab','roter-wald','autowerkstatt-1986'].includes(slug))
+  change(at,false)
+  if(view==='gebaeude')showAtlas('homes')
+  if(view==='block-4')showAtlas('block')
+  if(view==='stadtplan')showAtlas('city')
+  if(view==='gelaende')showAtlas('yard')
  }
  arrival()
  prepared=null // A changed hash during startup may have led elsewhere.

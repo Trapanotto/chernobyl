@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {chapters,createHints} from './src/chapters.js'
+import {files} from './src/fieldbook.js'
+import {chapters,createHints,arrivalEra,recordDestination} from './src/chapters.js'
 import {parkViews} from './src/park.js'
 import {hospitalViews} from './src/hospital.js'
 import {cafeViews} from './src/cafe.js'
@@ -54,4 +55,21 @@ test('Discovery hints fire at most once per key per session',()=>{
  assert.equal(h.has('welcome'),true)
  assert.equal(h.has('other'),false)
  assert.deepEqual(shown,['First','Q'])
+})
+
+test('Direct links and dated archive entries open the advertised era exactly once',()=>{
+ for(const chapter of chapters)assert.equal(arrivalEra(chapter.slug),chapter.era,chapter.slug)
+ for(const current of [0,1,2]){
+   for(const file of files)for(const [id] of file.places){
+     const {slug,at}=recordDestination(id,current)
+     assert.doesNotMatch(slug,/-(1986|2019)-2019/)
+     if(id.endsWith('-2019'))assert.deepEqual({slug,at},{slug:id,at:2})
+     if(id.endsWith('-1986'))assert.deepEqual({slug,at},{slug:id,at:1})
+   }
+   assert.equal(recordDestination('unfallnacht',current).at,1)
+   assert.equal(recordDestination('schutzhuelle',current).at,2)
+   assert.equal(recordDestination('fensterfront',current).at,2)
+   assert.equal(recordDestination('prometej',current).at,0)
+   assert.equal(recordDestination('hotelzimmer',current).at,current)
+ }
 })

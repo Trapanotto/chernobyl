@@ -162,6 +162,23 @@ try{
    return [blocked,lab.player().fly]
  },{x:bus.x,z:bus.z})
  assert.deepEqual(flight,[true,false])
+ // Visiting a dated source from another era should stage just one scene.
+ await page.evaluate(()=>{
+   lab.arrival('unterreaktor')
+   const world=lab.renderer.world
+   lab.visits=0
+   lab.renderer.world=(...args)=>{lab.visits++;return world(...args)}
+ })
+ for(const [slug,plan,date] of [['korium-2019',2,'2019'],['korium-2019',2,'2019'],['barboter-1986',0,'26. APR 1986'],['unterreaktor',3,'26. APR 1986']]){
+   await page.keyboard.press('q')
+   await page.click('[data-visit="'+slug+'"]')
+   const result=await page.evaluate(()=>{
+     const info=[lab.visits,lab.player().plan,document.querySelector('#date').textContent,location.hash]
+     lab.visits=0
+     return info
+   })
+   assert.deepEqual(result,[1,plan,date,'#'+slug])
+ }
  assert.deepEqual(errors,[])
  console.log('Türstellungen in Block 4, Gebäudekatalog und Etagenwechsel im Hotel sowie Eingangsmarkierungen geprüft.')
 }finally{await browser.close()}
