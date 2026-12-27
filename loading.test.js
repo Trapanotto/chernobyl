@@ -53,3 +53,34 @@ test('Compact offline edition embeds the complete mobile texture set and smaller
  const sky='evening_road_01_puresky_2k.hdr'
  assert.ok(gunzipSync(Buffer.from(images[sky].split(',')[1],'base64')).equals(readFileSync('assets/mobile/'+sky)))
 })
+
+test('A missing or unreadable packed map falls back once and resizes the original',async t=>{
+ const {picture}=await import('./src/assets.js')
+ const file='blue_metal_plate_Diffuse.jpg',urls=[]
+ let closed=0
+ t.mock.method(globalThis,'fetch',async url=>{
+  urls.push(url)
+  if(url.endsWith('.jpg'))return new Response('original')
+  return urls.length===1?new Response(null,{status:404}):new Response('broken')
+ })
+ t.after(()=>{delete globalThis.createImageBitmap})
+ globalThis.createImageBitmap=async (source,options)=>{
+  if(options)return [options.resizeWidth,options.resizeHeight]
+  if(await source.text()!=='original')throw Error('decode')
+  return {width:1024,height:1024,close(){closed++}}
+ }
+ for(let i=0;i<2;i++)assert.deepEqual(await picture(file,512),[512,512])
+ assert.equal(closed,2)
+ assert.deepEqual(urls,Array(2).fill(['assets/offline/blue_metal_plate_Diffuse.webp','assets/'+file]).flat())
+})
+
+test('Missing or damaged embedded assets never trigger external requests',async t=>{
+ const {picture,panoramaBytes}=await import('./src/assets.js')
+ const urls=[]
+ t.mock.method(globalThis,'fetch',async url=>{urls.push(url);throw Error('damaged')})
+ globalThis.embeddedTextures={'blue_metal_plate_Diffuse.jpg':'data:image/webp;base64,AA=='}
+ t.after(()=>{delete globalThis.embeddedTextures})
+ await assert.rejects(panoramaBytes('sky.hdr'),/Offline-Ausgabe/)
+ await assert.rejects(picture('blue_metal_plate_Diffuse.jpg',512),/damaged/)
+ assert.deepEqual(urls,['data:image/webp;base64,AA=='])
+})
