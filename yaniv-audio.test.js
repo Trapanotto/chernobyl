@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {yaniv,trainPos,yanivViews,yanivExterior,yanivBlock,inYanivArea} from './src/yaniv.js'
-import {radiationLevel} from './src/audio.js'
+import {radiationLevel,Soundscape} from './src/audio.js'
 import {named,study,featured} from './src/town-plans.js'
 import {homeSpawn,homeBlocked,buildHome} from './src/homes.js'
 import {cityBlocked,nearbyHouse} from './src/prypjat.js'
@@ -71,4 +71,33 @@ test('Yaniv exterior is deterministic and fieldbook tab 14 has valid SVG',()=>{
  assert.ok(files.length>=15)
  const svg=drawingFor(14)
  assert.ok(svg.startsWith('<svg')&&svg.includes('Janow')&&svg.includes('ДР1А'))
+})
+
+test('Sound startup skips muted sessions and cleans up failed graphs before retry',async t=>{
+ const saved=globalThis.AudioContext
+ t.after(()=>{if(saved)globalThis.AudioContext=saved;else delete globalThis.AudioContext})
+ let created=0,closed=0
+ globalThis.AudioContext=class{
+   constructor(){created++}
+   async resume(){throw Error('blocked')}
+   async close(){closed++}
+ }
+ const sound=new Soundscape()
+ sound.muted=true
+ await sound.start()
+ assert.equal(created,0)
+ sound.muted=false
+ await assert.rejects(sound.start(),/createGain/)
+ assert.equal(sound.ctx,null)
+ assert.equal(sound.muted,true)
+ assert.equal(closed,1)
+ sound.initialize=()=>{}
+ sound.muted=false
+ await assert.rejects(sound.start(),/blocked/)
+ assert.equal(closed,2)
+ assert.equal(sound.ctx,null)
+ globalThis.AudioContext=class{state='running'}
+ sound.muted=false
+ await sound.start()
+ assert.equal(sound.ctx.state,'running')
 })

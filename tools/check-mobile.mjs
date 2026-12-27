@@ -29,8 +29,7 @@ try{
  await page.tap('#touchSound')
  assert.equal(await pressed('#touchSound'),'false')
  assert.equal(await page.evaluate(()=>lab.sound.muted),true)
- await page.keyboard.press('k')
- assert.equal(await pressed('#touchSound'),'true')
+ assert.equal(await page.evaluate(()=>!!lab.sound.ctx),false)
  await page.tap('#touchZoom')
  assert.equal(await pressed('#touchZoom'),'true')
  assert.ok(await page.isDisabled('#touchNight'))
@@ -44,7 +43,21 @@ try{
  assert.equal(await pressed('#touchZoom'),'false')
  await page.tap('#touchNight')
  assert.equal(await pressed('#touchNight'),'true')
+ // Starting muted should work with the entire Web Audio API unavailable.
+ await page.evaluate(()=>{
+   window.savedAudioContext=window.AudioContext
+   window.AudioContext=class{constructor(){throw Error('Audio disabled')}}
+ })
  await page.tap('#enter')
+ await page.waitForSelector('#touch')
+ assert.equal(await page.evaluate(()=>!!lab.sound.ctx),false)
+ await page.keyboard.press('k')
+ await page.waitForFunction(()=>lab.sound.muted&&!lab.sound.ctx)
+ assert.equal(await pressed('#touchSound'),'false')
+ await page.evaluate(()=>{window.AudioContext=window.savedAudioContext})
+ await page.keyboard.press('k')
+ await page.waitForFunction(()=>!lab.sound.muted&&lab.sound.ctx?.state==='running')
+ assert.equal(await pressed('#touchSound'),'true')
  // A touch stick must neither emulate nor release a physical Shift key.
  const client=await page.context().newCDPSession(page)
  const stick=(type,x)=>client.send('Input.dispatchTouchEvent',{type,touchPoints:x?[{x,y:510}]:[]})

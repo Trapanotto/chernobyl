@@ -17,9 +17,29 @@ export function radiationLevel(p,era,homeId=0,roomKind=''){
 // Synthesized mechanical sources. All distances are relative to the listener in metres.
 export class Soundscape {
  constructor(){this.muted=false;this.era=0}
- start(){
-   if(this.ctx){this.ctx.resume();return}
-   const c=this.ctx=new AudioContext()
+ async start(){
+   if(this.muted)return
+   // Audio can be unavailable even on devices with a working WebGL context.
+   // Only publish a usable graph to the frame loop and allow a later retry.
+   let context=this.ctx
+   try{
+     if(!context){
+       context=this.ctx=new AudioContext()
+       this.initialize()
+     }
+     if(context.state!=='running')await context.resume()
+   }catch(error){
+     if(this.ctx!==context)return
+     this.ctx=null
+     this.people=null
+     this.rainLevel=0
+     this.muted=true
+     try{await context?.close()}catch{}
+     throw error
+   }
+ }
+ initialize(){
+   const c=this.ctx
    const bus=this.bus=c.createGain()
    const limiter=c.createDynamicsCompressor()
    bus.connect(limiter).connect(c.destination)
@@ -202,7 +222,7 @@ export class Soundscape {
    noise.connect(filter).connect(this.node(out,amount,at));noise.start(0,Math.random()*3)
  }
  update(eye,dir,site,rainfall=0){
-  const c=this.ctx;if(!c)return
+  const c=this.ctx;if(this.muted||!c||c.state!=='running')return
   const sheltered=this.scene==='yard'&&eye[2]>53&&eye[2]<104&&eye[0]>-124&&eye[0]<626
   const mix=rainfall*(sheltered?.22:site?1:this.scene.startsWith('house')?.29:0)
   if(Math.abs(mix-(this.rainLevel||0))>.004||(!mix&&this.rainLevel)){
@@ -242,7 +262,7 @@ export class Soundscape {
   this.layers.forEach((g,i)=>g.gain.setTargetAtTime(i===era&&!city&&!home?(site?.22:1):0,this.ctx.currentTime,.22))
  }
  burst(freq,duration,volume,delay=0,at){
-   const c=this.ctx;if(!c)return
+   const c=this.ctx;if(this.muted||!c)return
    const src=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain()
    src.buffer=this.noise
    f.type='lowpass';f.frequency.value=freq;f.Q.value=1.4
@@ -261,7 +281,7 @@ export class Soundscape {
  }
  bell(position){
    const c=this.ctx
-   if(!c)return
+   if(this.muted||!c)return
    const out=this.spatial(position)
    out.connect(this.bus);out.connect(this.reverb)
    for(const [freq,gain,fall] of [[1175,.119,.33],[1859,.058,.24],[2513,.026,.13],[3540,.037,.18]]){

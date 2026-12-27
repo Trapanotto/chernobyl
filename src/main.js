@@ -796,9 +796,17 @@ async function start(){
   // Fullscreen hides the address bar. Browsers without it simply stay as they are.
   if(!document.fullscreenElement)document.documentElement.requestFullscreen?.().then(()=>screen.orientation?.lock?.('landscape')).catch(()=>{})
  }
+ function startSound(){
+   sound.start().catch(error=>{
+     console.warn('Audio nicht verfügbar',error)
+     if(!sound.muted)return
+     quickSettings()
+     note('Ton nicht verfügbar · Später erneut einschalten')
+   })
+ }
  async function enter(){
    guide.hidden=map.hidden=panel.hidden=true
-   sound.start()
+   startSound()
    if(handheld){beginTouch();return}
    // Raw movement avoids the pointer acceleration of the system where the browser allows it.
    try{await canvas.requestPointerLock({unadjustedMovement:true})}
@@ -862,6 +870,7 @@ async function start(){
  }
  function toggleSound(){
    sound.muted=!sound.muted
+   if(!sound.muted)startSound()
    sound.volume()
    quickSettings()
    note(sound.muted?'Ton aus':'Ton an')
@@ -1002,7 +1011,7 @@ async function start(){
  })
  document.addEventListener('visibilitychange',()=>{
    if(document.hidden)sound.ctx?.suspend()
-   else if(!failure.open)sound.ctx?.resume()
+   else if(!failure.open&&sound.ctx)startSound()
  })
  document.addEventListener('keyup',e=>{
   // Otherwise the last clicked button would react to the space bar.
