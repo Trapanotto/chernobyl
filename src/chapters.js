@@ -57,6 +57,11 @@ export const chapters=[
   slug:'filterhalle-1986',era:1,day:false
  },
  {
+  id:'drainage-1986',group:'Kraftwerk Block 4',title:'Drainage-Pumpenraum +3,00 m (105/2)',eraLabel:'26. April 1986 · Nacht',
+  summary:'Drei ЦНС-60-Sumpfpumpen unter dem Sammelrohr samt Bodenrost und Notbeleuchtung.',
+  slug:'drainage-1986',era:1,day:false
+ },
+ {
   id:'leitwarte-1986',group:'Kraftwerk Block 4',title:'Leitwarte 4 · Unfallnacht',eraLabel:'26. April 1986 · Nacht',
   summary:'Instrumentenwand mit offener АЗ-5-Klappe, abgerollten Schreiberstreifen und Warnleuchten.',
   slug:'leitwarte-1986',era:1,day:false
@@ -190,6 +195,11 @@ export const chapters=[
   id:'druckerei',group:'Prypjat & Unfallfolgen',title:'Stadtdruckerei „Tribuna Energetika“',eraLabel:'25. April 1986',
   summary:'Offsetdruckmaschine ПОЛ-54, Zeitungsrollen und Setzer-Pult an der Kurtschatowa-Straße.',
   slug:'druckerei',era:0,day:true
+ },
+ {
+  id:'melodija',group:'Prypjat & Unfallfolgen',title:'Schallplatten- & Fotohaus „Melodija“',eraLabel:'25. April 1986',
+  summary:'Vinyl-Stöbertröge, Hörkabinen und offene Theke mit Зеніт-Kameras und Вега-Spielern.',
+  slug:'melodija',era:0,day:true
  },
  {
   id:'schutzhuelle',group:'33 Jahre später',title:'Neue Schutzhülle (NSC 2019)',eraLabel:'2019',
