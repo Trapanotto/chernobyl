@@ -1,7 +1,7 @@
 import {searchIndex,searchKeys} from './search.js'
 import {rideOutlines,promenade} from './park.js'
 import {levels,accessible,visit,title,count,roomAt} from './blueprints.js'
-import {places,blocks,houses,cityBlocked} from './prypjat.js'
+import {places,blocks,houses,cityDestinationBlocked} from './prypjat.js'
 import {roads,rail,water,woods,fields,paving} from './city-data.js'
 import {levelText} from './levels.js'
 const pin=(x,z,a,scale=1)=>`<g pointer-events="none" transform="translate(${x} ${z}) rotate(${a*180/Math.PI}) scale(${scale})"><circle r="1.64" fill="#151e23" stroke="#ffd385" stroke-width=".17"/><path d="M0 -1.47 L1 1 L0 .52 L-1 1Z" fill="#ffb447"/></g>`
@@ -234,7 +234,7 @@ function cityGeometry(){
  rail.map(q=>`<path d="M${q.join(' ')}" stroke="#9b8e78" fill="none" stroke-dasharray="10 6" stroke-width="4"/>`).join('')
  return layer
 }
-export function drawCity(root,p,era,travel,inspect,mark){
+export function drawCity(root,p,era,travel,inspect,mark,day){
  const canMark=p.city&&p.house==null&&mark
  const goal=canMark&&p.waypoint
  let marking=false
@@ -292,7 +292,7 @@ export function drawCity(root,p,era,travel,inspect,mark){
      const b=blocks[el.dataset.house]
      return marking?mark({...b.entry.out,name:b.title}):inspect(b)
    }
-   if(cityBlocked(null,x,z,era)){root.querySelector('#cityHint').textContent='Bitte eine freie Fläche oder eine Straße wählen.';return}
+   if(cityDestinationBlocked(x,z,era,day)){root.querySelector('#cityHint').textContent='Bitte eine freie Fläche oder eine Straße wählen.';return}
    if(marking)return mark({x,z,name:'Markierung'})
    travel({x,z,y:0,yaw:0,pitch:.043,site:true,city:true},'Prypjat')
  },initial,p.city?{x:p.x,z:p.z,zoom:6}:null)

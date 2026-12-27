@@ -91,3 +91,10 @@ test('A continuous walk from the entrance reaches a seat in every bumper car',()
  assert.equal(reached.size,12)
  for(const car of cars)assert.equal(cityBlocked(null,...toPark(track,car.x,car.z)),true)
 })
+
+test('The shared 1986 park scene blocks the same equipment on both dates',()=>{
+ for(const [u,v] of [[-15.5,14.5],[-11.4,9.2],[10.9,14.2],[2.6,8.2]]){
+   const [x,z]=toPark(wheel,u,v)
+   assert.deepEqual([0,1,2].map(era=>cityBlocked(null,x,z,era)),[true,true,false])
+ }
+})

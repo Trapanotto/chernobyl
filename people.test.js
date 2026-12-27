@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {buildSite} from './src/site.js'
 import {buildHome,homeBlocked} from './src/homes.js'
-import {blocks,inhabitants,evacuation,trails,cityBlocked} from './src/prypjat.js'
+import {blocks,inhabitants,evacuation,trails,cityBlocked,cityDestinationBlocked} from './src/prypjat.js'
 import {onDuty} from './src/staff.js'
 import {height} from './src/walk.js'
 import {guests} from './src/guests.js'
@@ -58,6 +58,9 @@ test('The buses of 27 April leave each other and the houses room, and nobody sta
  assert.ok(buses.length>60&&luggage.length>100&&town.still.length>300)
  for(const [i,q] of buses.entries()){
   assert.ok(!cityBlocked(null,q.x,q.z),q.x+', '+q.z)
+  assert.equal(cityDestinationBlocked(q.x,q.z,1,true),true)
+  assert.equal(cityDestinationBlocked(q.x,q.z,1,false),false)
+  assert.equal(cityDestinationBlocked(q.x,q.z,0,true),false)
   for(const r of buses.slice(i+1))assert.ok(Math.hypot(q.x-r.x,q.z-r.z)>3,q.x+', '+q.z)
  }
  for(const q of town.still)if(q.mode==='stand')assert.ok(!blocked(q.x,q.z)&&!cityBlocked(null,q.x,q.z),q.x+', '+q.z)

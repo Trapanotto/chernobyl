@@ -81,7 +81,8 @@ function furniture(x,z,era,hop=0){
  if(boathouseBlock(x,z))return true
  if(districtsBlock(x,z,era))return true
  if(civicSchoolsBlock(x,z))return true
- if(parkBlocked(x,z,hop)||era===0&&fairBlocked(x,z))return true
+ // The cached 1986 scene includes the construction equipment on both dates.
+ if(parkBlocked(x,z,hop)||era!==2&&fairBlocked(x,z))return true
  if(Math.abs(x+79)<75&&Math.abs(z+498)<65){
    const [u,v]=local(x+79,z+498,.072)
    if(Math.abs(u)<59.17&&v< -37.41&&v> -47.9)return true
@@ -118,6 +119,10 @@ let town=null,evac=null,leaving=false
 const standAt=(x,z)=>cityGround(x,z)+(Math.hypot(x-50,z+71)<36||inPark(x,z)?.01:.055)
 /** The afternoon of 27 April 1986. */
 export const evacuation=()=>evac??=planEvacuation({houses,roads,items:life.items,free:(x,z)=>!cityBlocked(null,x,z),groundAt:standAt})
+// A map jump can start indoors, before the outdoor convoy is active.
+export function cityDestinationBlocked(x,z,era,day){
+ return cityBlocked(null,x,z,era)||era===1&&day&&evacuation().blocked(x,z)
+}
 export function setEvacuation(on){leaving=on;return on?evacuation().town:null}
 /** The inhabitants of 1986, planned at the first visit. */
 export function inhabitants(){

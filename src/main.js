@@ -406,7 +406,12 @@ async function start(){
    night.disabled=!player.site&&!indoors()
    night.setAttribute('aria-pressed',String(!night.disabled&&!day))
  }
+ let column=null
  function dateline(){
+  // Update collisions immediately, before the next movement or landing test.
+  const leaving=!!(openAir()&&(player.city||onTerrace())&&era===1&&day)
+  column=setEvacuation(leaving)
+  renderer.evacuate(leaving)
   quickSettings()
   $('#date').textContent=parting()?'27. APR 1986':dates[era][0]
   $('#state').textContent=parting()?'Tag der Evakuierung':crisisRoom()&&era===1?'Krisenstab · Stadtverwaltung':era===2&&(indoors()||player.city)?'Prypjat · 33 Jahre später':dates[era][1]
@@ -470,7 +475,7 @@ async function start(){
   if(page==='route')return directory()
   if(page==='homes'){
     showHomes(map,player,travel,(b,f)=>showAtlas('homes',{b,f}),index,markGoal)
-  }else if(page==='city')drawCity(map,player,era,travel,b=>showAtlas('homes',{b,f:0}),markGoal)
+  }else if(page==='city')drawCity(map,player,era,travel,b=>showAtlas('homes',{b,f:0}),markGoal,day)
   else if(page==='block'){
     drawBlock(map,player,era,travel,(i,r)=>showAtlas('block',i,r),index??player.plan??9,ride)
   }else{
@@ -1119,7 +1124,6 @@ async function start(){
   if(lab)Object.assign(renderer.stats,{near:0,mid:0,far:0,calls:0})
   // On 26 April the town knew little: daily life went on, the evacuation came on the 27th.
   const lively=openAir()&&(player.city||onTerrace())&&era!==2
-  const leaving=lively&&era===1&&day,column=setEvacuation(leaving);renderer.evacuate(leaving)
   if(lively){const b=column||inhabitants(),{sets,capsules}=live(b,eye,lab?.step||dt,elapsed,{day,dir,range:renderer.quality.prepass===false?70:150});renderer.crowd(sets,day||!barriers.lanterns?capsules:shining(barriers.lanterns,eye,dir))}else{
    // The day shift at the plant.
    const place=indoors()&&era<2?'house'+player.house+'-'+player.floor+(era===1?'n':'')+(barriers.plan?'':'?'):era===1&&player.site&&!player.city&&!indoors()?'night':era===0&&!player.city&&!indoors()?player.plan!=null?player.plan:player.site?'yard':'route':null
@@ -1130,7 +1134,7 @@ async function start(){
     const around=lively?column||inhabitants():indoors()||player.site||player.plan!=null||!player.city?duty:null
     const rad=radiationLevel(player,era,indoors()?home().id:0,indoors()&&barriers.plan?homeRoomAt(barriers.plan,player)?.k:'')
     const water=player.city&&!indoors()&&Math.hypot(player.x-612,player.z+266)<42
-    sound.life(around?heard(around,eye):null,eye,{birds:openAir()&&day!==false&&era!==1||lively?(rainfall>.3?.3:era===2?1.4:1):0,music:lively&&!leaving&&Math.hypot(eye[0]-62,eye[2]+42)<190?[62,6,-42]:null,clink:cast.shown&&indoors()&&era!==2&&/Speisesaal|Küche|Café/.test(lastLocation),radiation:rad,water})
+    sound.life(around?heard(around,eye):null,eye,{birds:openAir()&&day!==false&&era!==1||lively?(rainfall>.3?.3:era===2?1.4:1):0,music:lively&&!column&&Math.hypot(eye[0]-62,eye[2]+42)<190?[62,6,-42]:null,clink:cast.shown&&indoors()&&era!==2&&/Speisesaal|Küche|Café/.test(lastLocation),radiation:rad,water})
   }
   const cell=!indoors()&&!player.city&&!player.site&&player.plan!=null?roomAt(player):null
   renderer.limit(cell?roomsInView(levels[player.plan],cell.idx,open):null)

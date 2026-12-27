@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import {createRequire} from 'node:module'
 import {searchHouses} from '../src/house-map.js'
+import {evacuation} from '../src/prypjat.js'
 const {chromium}=createRequire(import.meta.url)('playwright')
 const browser=await chromium.launch({channel:process.argv.includes('--edge')?'msedge':undefined})
 try{
@@ -139,6 +140,21 @@ try{
    assert.deepEqual(await page.evaluate(()=>lab.player().waypoint),marked?null:{x,z,name:shop.title})
    await page.waitForSelector('#destination',{state:marked?'hidden':'visible'})
  }
+ // Switch dates and attempt landing within one animation frame. The bus
+ // must block landing on April 27 and disappear on the night of April 26.
+ const bus=evacuation().parked.find(q=>q.kind==='bus')
+ const flight=await page.evaluate(({x,z})=>{
+   const press=key=>document.dispatchEvent(new KeyboardEvent('keydown',{key,code:'Key'+key.toUpperCase()}))
+   lab.arrival('evakuierung')
+   press('f')
+   Object.assign(lab.player(),{x,z})
+   press('f')
+   const blocked=lab.player().fly
+   press('l')
+   press('f')
+   return [blocked,lab.player().fly]
+ },{x:bus.x,z:bus.z})
+ assert.deepEqual(flight,[true,false])
  assert.deepEqual(errors,[])
  console.log('Türstellungen in Block 4, Gebäudekatalog und Etagenwechsel im Hotel sowie Eingangsmarkierungen geprüft.')
 }finally{await browser.close()}
