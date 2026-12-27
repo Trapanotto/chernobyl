@@ -202,3 +202,25 @@ test('Door prompts match a full scan on both sides of passages and at the reach 
    }
  }
 })
+
+test('Window views preserve road order, geometry and nearby planting exclusions across districts',async()=>{
+ const {districtRoads}=await import('./src/district-roads.js')
+ const {roads}=await import('./src/city-data.js')
+ const {segments}=await import('./src/prypjat.js')
+ for(const b of houses.filter((_,i)=>i%57===0)){
+   const {x,z}=study(b).E,draw=[],avoid=[]
+   for(const [w,p] of roads){
+     segments(p,(l,t,r,u,length,angle)=>{
+       const mx=(l+r)/2,mz=(t+u)/2
+       if(Math.hypot(mx-x,mz-z)<430)draw.push([mx,mz,length,w,angle])
+     })
+     for(let i=2;i<p.length;i+=2){
+       const [l,t,r,u]=p.slice(i-2,i+2)
+       if(Math.max(l,r)>x-95&&Math.min(l,r)<x+95&&Math.max(t,u)>z-95&&Math.min(t,u)<z+95)avoid.push([l,t,r-l,u-t,w])
+     }
+   }
+   const {visible,near}=districtRoads(x,z)
+   assert.deepEqual(visible.map(q=>[q.mx,q.mz,q.length,q.width,q.angle]),draw)
+   assert.deepEqual(near.map(q=>[q.x,q.z,q.dx,q.dz,q.width]),avoid)
+ }
+})

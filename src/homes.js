@@ -43,7 +43,7 @@ import {sin,cos,PI,rot,rng,norm,clamp} from './math.js'
 import {blocks,segments,cityBlocked,life} from './prypjat.js'
 import {furnishStreets} from './streetlife.js'
 import {tile as cellKey,indexBounds} from './spatial.js'
-import {roads} from './city-data.js'
+import {districtRoads} from './district-roads.js'
 import {study,roomType,roomAt,visitHome} from './town-plans.js'
 import {bathhouse,learnerPool,showers} from './azure.js'
 import {furnish,auditorium} from './town-objects.js'
@@ -192,15 +192,28 @@ function sight(m,late){
  const key=m.b.id+(late?'l':'')+m.E.x;if(sights.has(key))return sights.get(key)
  const R=rng(m.b.id+5),{x,z}=m.E,shrubs=[],trees=[]
  const items=life.items.filter(o=>{const u=o.x-x,v=o.z-z;return Math.abs(u)<150&&Math.abs(v)<150&&Math.hypot(u,v)<(o.kind==='car'?150:75)&&!(o.x>m.b.l-1&&o.x<m.b.r+1&&o.z>m.b.t-1&&o.z<m.b.b+1)})
- const near=roads.flatMap(([w,p])=>{const list=[];for(let i=2;i<p.length;i+=2){const [a,c,d,e]=p.slice(i-2,i+2);if(Math.max(a,d)>x-95&&Math.min(a,d)<x+95&&Math.max(c,e)>z-95&&Math.min(c,e)<z+95)list.push([a,c,d-a,e-c,w/2+1.6])}return list})
- for(let j=0;j<700&&shrubs.length<90;j++){const X=x+(R()-.5)*170,Z=z+(R()-.5)*170;if(X>m.b.l-3&&X<m.b.r+3&&Z>m.b.t-3&&Z<m.b.b+3||near.some(([a,c,u,v,q])=>{const t=Math.max(0,Math.min(1,((X-a)*u+(Z-c)*v)/(u*u+v*v||1)));return Math.hypot(X-a-t*u,Z-c-t*v)<q})||cityBlocked(null,X,Z,late?2:0))continue;shrubs.push([X,Z,R()])}
+ const {near,visible}=districtRoads(x,z)
+ function onRoad(X,Z){
+   for(const part of near){
+     const {x:a,z:c,dx:u,dz:v,width}=part,q=width/2+1.6
+     if(X<part.l-q||X>part.r+q||Z<part.t-q||Z>part.b+q)continue
+     const t=Math.max(0,Math.min(1,((X-a)*u+(Z-c)*v)/(u*u+v*v||1)))
+     if(Math.hypot(X-a-t*u,Z-c-t*v)<q)return true
+   }
+   return false
+ }
+ for(let j=0;j<700&&shrubs.length<90;j++){
+   const X=x+(R()-.5)*170,Z=z+(R()-.5)*170
+   if(X>m.b.l-3&&X<m.b.r+3&&Z>m.b.t-3&&Z<m.b.b+3||onRoad(X,Z)||cityBlocked(null,X,Z,late?2:0))continue
+   shrubs.push([X,Z,R()])
+ }
  const wide=late?1150:760
  for(let j=0;j<wide;j++){
   const close=j<(late?710:320),ring=j>wide-230,a0=R()*6.283,r0=ring?470+R()*70:135+R()*330,X=close?x+(R()-.5)*263:x+r0*sin(a0),Z=close?z+(R()-.5)*263:z+r0*cos(a0),h=ring?13+R()*9:4+R()*(late?16:7)
   if(X>m.b.l-4&&X<m.b.r+4&&Z>m.b.t-4&&Z<m.b.b+4||cityBlocked(null,X,Z,late?2:0))continue
   trees.push([X,Z,h,ring,j])
  }
- const seen={items,shrubs,trees};if(sights.size>5)sights.delete(sights.keys().next().value);sights.set(key,seen);return seen
+ const seen={items,shrubs,trees,visible};if(sights.size>5)sights.delete(sights.keys().next().value);sights.set(key,seen);return seen
 }
 function district(b,m,f,late){
  const view=sight(m,late)
@@ -219,9 +232,9 @@ function district(b,m,f,late){
  }
  B(0,Y-.34,(start+550)/2,1100,.65,550-start,lawn)
  b.group(-x*cos(a)+z*sin(a),Y,-x*sin(a)-z*cos(a),rot(-a),()=>{
-  for(const [w,p] of roads)segments(p,(l,t,r,u,L,A)=>{
-   if(Math.hypot((l+r)/2-x,(t+u)/2-z)<430)B((l+r)/2,-.044,(t+u)/2,L,.16,w,w>3?road:stone,rot(A))
-  })
+  for(const {mx,mz,length,width,angle} of view.visible){
+   B(mx,-.044,mz,length,.16,width,width>3?road:stone,rot(angle))
+  }
   if(m.b.id===hotel.id||m.b.id===palace.id){
     square(b,late,true)
     palaceExterior(b,late,m.b.id===palace.id)

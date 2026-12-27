@@ -221,3 +221,9 @@ Für 100.000 kombinierte Abfragen nach einem Aufwärmlauf (5.000 Positionen je E
 Die Minikarte behält beim Drehen und auf kurzen Wegen die umliegenden Räume, Türen und Hindernisse im Speicher. Ein zusätzlicher Rand von fünf Metern deckt vier Meter Bewegung je Achse und die Strichstärken ab. Türfarben folgen weiterhin der aktuellen Öffnung.
 
 Bei 360 Kartenaktualisierungen entlang einer Ellipse mit 12 und 5 m Halbachsen und wechselnder Blickrichtung sank die Anzahl der Canvas-Zeichenaufrufe auf +9,00 m in Block 4 von 269.904 auf 125.869 (−53 %) und auf Etage 4 im Hotel von 198.038 auf 150.908 (−24 %). Gezählt wurden Flächen, Umrisse und Text der Minikarte. Die Werte beschreiben keine Bildraten.
+
+### Straßen vor den Fenstern
+
+Beim ersten Innenraumbesuch werden die 5.192 Straßenabschnitte für den Blick aus den Fenstern räumlich indiziert. Weitere Stockwerke können die ausgewählten Abschnitte desselben Gebäudes übernehmen.
+
+Im lokalen Node-Test sank die Zeit für die Straßenauswahl an allen 702 Gebäuden nach dem Aufwärmen von 177 auf 8,5 ms. Einschließlich Aufbau des Index benötigte der erste Durchlauf 12,4 ms. Die Reihenfolge und Geometrie der sichtbaren Straßen sowie die Auswahl zur Platzierung der Sträucher stimmten an allen Gebäuden überein. Die Messung umfasst nur diese Abfragen, nicht den gesamten Szenenwechsel.
