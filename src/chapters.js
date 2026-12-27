@@ -82,6 +82,11 @@ export const chapters=[
   slug:'pumpenschicht-1986',era:1,day:false
  },
  {
+  id:'filter50-1986',group:'Kraftwerk Block 4',title:'Aerosolfilter +50,80 m (4003/2)',eraLabel:'26. April 1986 · Nacht',
+  summary:'Zwei ФАРТОС-Kassettenkammern samt Sammelkanal und Strahlungswarnung.',
+  slug:'filter50-1986',era:1,day:false
+ },
+ {
   id:'leitwarte-1986',group:'Kraftwerk Block 4',title:'Leitwarte 4 · Unfallnacht',eraLabel:'26. April 1986 · Nacht',
   summary:'Instrumentenwand mit offener АЗ-5-Klappe, abgerollten Schreiberstreifen und Warnleuchten.',
   slug:'leitwarte-1986',era:1,day:false
@@ -240,6 +245,11 @@ export const chapters=[
   id:'wasserwerk',group:'Prypjat & Unfallfolgen',title:'Wasserpumpwerk (Водоканал)',eraLabel:'25. April 1986',
   summary:'Drei Д-320-Druckerhöhungspumpen unter blauer Sammelleitung samt Chlorierungstank.',
   slug:'wasserwerk',era:0,day:true
+ },
+ {
+  id:'rosenhaus',group:'Prypjat & Unfallfolgen',title:'Rosengärtnerei & Blumenhaus',eraLabel:'25. April 1986',
+  summary:'Vier gemauerte Rosenbeete unter Sprührohren mit Pflanztisch.',
+  slug:'rosenhaus',era:0,day:true
  },
  {
   id:'schutzhuelle',group:'33 Jahre später',title:'Neue Schutzhülle (NSC 2019)',eraLabel:'2019',
