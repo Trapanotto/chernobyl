@@ -12,6 +12,8 @@ Mit **0** öffnest du jederzeit die **Stationen und Zeitstände** mit **64 kurat
 
 In der Stationssuche (**0**) und der Gebäudesuche (**U**) kannst du Begriffe kombinieren, etwa `2019 moebelhaus` oder `312 Mebli`. Die Reihenfolge ist egal. **Enter** öffnet bei einer Suche den ersten Treffer. Im Gebäudeplan durchsucht das zweite Feld alle Etagen des ausgewählten Hauses. Suche zum Beispiel im Hotel Polissja nach `301` oder in der Stadtverwaltung nach `Krisenstab`. Ein Klick auf den Treffer bringt dich direkt in den Raum. **Esc** leert zuerst das Suchfeld.
 
+Bei einem Grafikfehler öffnet **Neu laden** die aktuelle Adresse erneut. Verlinkte Stationen bleiben dabei erhalten. Eine frei erlaufene Position wird beim Neustart zurückgesetzt.
+
 [Analyse von Grafik, Bedienung und Leistung](ANALYSE.md)
 
 ## Krankenhaus Nr. 126 (МСЧ-126)
@@ -284,7 +286,7 @@ Die eigene WebGL2-Engine verwendet instanzierte Geometrie, Materialien mit Norma
 
 Für die Entwicklung genügt Node.js. `npm start` startet den lokalen Server auf dem in der Konsole genannten Port. Unter Windows öffnet `Start.cmd` die lokale Fassung im Browser. `npm test` prüft die Instanzdaten, Modellmaße, Kartenebenen und die Laufwege einschließlich Treppen und Brücken in allen drei Zeitständen. `npm run build` erzeugt beide Offline-Dateien neu. Die Standardversion nutzt die WebP-Kopien aus `assets/offline`, die Kompaktversion nutzt die kleineren Karten und den Himmel aus `assets/mobile`. Dieselben Kopien und ein gepackter Himmel verkürzen online den Download. Nach Änderungen an den JPEG-Texturen erneuert `node tools/pack-textures.mjs` diese Kopien, die Liste `src/compact.js` und die kleinen Handytexturen in `assets/mobile`, dafür wird ffmpeg benötigt. Kommt ein Modul hinzu oder fällt eines weg, schreibt `node tools/preload.mjs` die Ladeliste in `index.html` neu. Es sind keine npm-Pakete erforderlich.
 
-**Optionaler Browsertest** · Mit separat installiertem Playwright und Chromium prüft `node tools/check-mobile.mjs` die erzeugte Offline-Datei in fünf Bildschirmgrößen. `node tools/check-mobile.mjs --edge` verwendet ein installiertes Microsoft Edge. Mit `--compact` prüfst du die Kompaktversion. Der Test schaltet den Netzwerkzugang für die Testseite ab und kontrolliert Menügrenzen, Touch-Eingaben, Ton, Zoom und den Wechsel zur Nachtansicht.
+**Optionaler Browsertest** · Mit separat installiertem Playwright und Chromium prüft `node tools/check-mobile.mjs` die erzeugte Offline-Datei in fünf Bildschirmgrößen. `node tools/check-mobile.mjs --edge` verwendet ein installiertes Microsoft Edge. Mit `--compact` prüfst du die Kompaktversion. Der Test schaltet den Netzwerkzugang für die Testseite ab und kontrolliert Menügrenzen, Touch-Eingaben, Ton, Zoom und den Wechsel zur Nachtansicht. Mit `node tools/check-recovery.mjs --edge` kannst du zusätzlich einen fehlgeschlagenen WebGL-Start und den Verlust des Grafikkontexts simulieren. Der Test startet die Kompaktversion in beiden Fällen per Touch neu und prüft, ob die Stationsadresse erhalten bleibt.
 
 ## Materialien
 

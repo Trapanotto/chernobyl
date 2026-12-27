@@ -49,6 +49,17 @@ import {seamlessTransition} from './seamless.js'
 
 const $=q=>document.querySelector(q)
 const canvas=$('#view'),hud=$('#hud'),guide=$('#guide'),loading=$('#loading')
+const failure=$('#failure')
+failure.addEventListener('cancel',event=>event.preventDefault())
+$('#retry').onclick=()=>location.reload()
+function showFailure(error){
+ if(failure.open)return
+ if(document.pointerLockElement)document.exitPointerLock()
+ hud.hidden=loading.hidden=true
+ $('#failure-reason').textContent=error?.message||'Fehler beim Laden von WebGL2.'
+ failure.showModal()
+}
+canvas.addEventListener('webglcontextlost',()=>showFailure(Error('Die Verbindung zur Grafikkarte wurde unterbrochen. Lade die Seite neu, um die Ansicht wiederherzustellen.')))
 const dates=[['25. APR 1986','Vor dem Unfall'],['26. APR 1986','Nach dem Unfall'],['2019','Neue Schutzhülle']]
 
 // Rooms with an address of their own: building, storey, kind of room.
@@ -86,6 +97,7 @@ async function start(){
   if(!late)inhabitants()
   progress.set('world',.8)
  })
+ if(failure.open)return
  progress.set('setup',1);progress.say('Gebäude und Gelände');await progress.breathe()
  const instruments=$('#instruments'),destination=$('#destination')
  function markGoal(goal){
@@ -749,7 +761,7 @@ async function start(){
   if(slug==='gelaende')showAtlas('yard')
  }
  arrival()
- window.addEventListener('hashchange',()=>arrival())
+ window.addEventListener('hashchange',()=>{if(!failure.open)arrival()})
  function toggleFlight(){
    if(player.seated)stand()
    if(!player.fly){
@@ -892,6 +904,7 @@ async function start(){
   player.pitch=clamp(player.pitch-my*.002,-1.5,1.5)
  })
  document.addEventListener('keydown',e=>{
+  if(failure.open)return
   if(chaptersDialog.open){
     if(e.code==='Digit0'&&!e.repeat&&e.target.type!=='search')chaptersDialog.close()
     return
@@ -978,9 +991,13 @@ async function start(){
    player.vx=player.vz=player.vy=player.wish=0
  }
  window.addEventListener('blur',releaseControls)
+ canvas.addEventListener('webglcontextlost',()=>{
+   releaseControls()
+   sound.ctx?.suspend()
+ })
  document.addEventListener('visibilitychange',()=>{
    if(document.hidden)sound.ctx?.suspend()
-   else sound.ctx?.resume()
+   else if(!failure.open)sound.ctx?.resume()
  })
  document.addEventListener('keyup',e=>{
   // Otherwise the last clicked button would react to the space bar.
@@ -991,6 +1008,7 @@ async function start(){
  const lab=new URLSearchParams(location.search).has('lab')?globalThis.lab={renderer,sound,duty:()=>duty,folk:()=>inhabitants(),look,arrival,jump,change,player:()=>player,view:null,step:0,walk:null,times:[]}:null
  let lastMapFrame=-Infinity
  function tick(now){
+  if(failure.open)return
   if(dialog.open||archive.open||chaptersDialog.open){last=now;requestAnimationFrame(tick);return}
   // No active controls behind a modal. Only refresh the obscured view at 8 Hz.
   if((!map.hidden||!guide.hidden)&&now-lastMapFrame<125){requestAnimationFrame(tick);return}
@@ -1072,6 +1090,7 @@ async function start(){
  progress.set('world',1);progress.say('Licht und Schatten');await progress.breathe()
  await renderer.ready(openAir(),zone())
  progress.set('area',1);await progress.breathe()
+ if(failure.open)return
  tick(performance.now())
  progress.set('frame',1)
  // Let the first scene paint before decoding the 34 optional material maps.
@@ -1079,4 +1098,4 @@ async function start(){
  hud.hidden=false;loading.classList.add('done');setTimeout(()=>{loading.hidden=true},450)
  if(!lab&&!location.hash)setTimeout(()=>hints.hint('welcome','0 Stationen · X Zeitvergleich · H Steuerung'),700)
 }
-start().catch(e=>{console.error(e);loading.className='error';loading.textContent=e.message||'Fehler beim Laden von WebGL2.'})
+start().catch(error=>{console.error(error);showFailure(error)})

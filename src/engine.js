@@ -310,9 +310,9 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  // Start with neutral micro-normals and scalar roughness. Limit simultaneous
  // decodes and publish both complete mip chains atomically.
  async function refine(){
-   let next=0
+   let next=0,failed=false
    async function worker(){
-     while(next<materials.length*2){
+     while(!failed&&next<materials.length*2&&!gl.isContextLost()){
        const i=next++
        await layer(i>>1,1+i%2,mapFile(i>>1,1+i%2))
      }
@@ -321,10 +321,12 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
      await Promise.all(Array.from({length:3},worker))
      for(const tex of loaded.slice(1)){
        await new Promise(requestAnimationFrame)
+       if(gl.isContextLost())return
        gl.activeTexture(gl.TEXTURE0);gl.bindTexture(A,tex);gl.generateMipmap(A)
      }
      mapsReady=true;samples=0;canvas.dataset.detail='ready'
    }catch(error){
+     failed=true
      canvas.dataset.detail='reduced'
      console.warn('Feinstruktur nicht verfügbar',error)
    }

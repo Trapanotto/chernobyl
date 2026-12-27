@@ -11,7 +11,12 @@
 #loading div{height:3px;width:min(320px,70vw);background:#ffffff1f;border-radius:2px;overflow:hidden}
 #loading i{display:block;width:100%;height:100%;background:#dfb65e;transform:scaleX(var(--done));transform-origin:left;transition:transform .18s}
 #loading small{margin-top:13px}
-#loading.error{padding:0 8vw;text-align:center;line-height:1.6}
+#failure{width:min(390px,90vw);padding:24px;background:#141c20;color:#f5f3ec;border:1px solid #ffffff30;border-radius:12px}
+#failure::backdrop{background:#0b1012ed}
+#failure h2{margin:0;font-size:20px}
+#failure p{line-height:1.6;overflow-wrap:anywhere;user-select:text}
+#failure button{margin-top:20px;min-height:46px;padding:0 20px;border-radius:6px;background:#efbe6c;color:#101518;font-weight:600}
+#failure button:focus-visible{outline:2px solid white;outline-offset:4px}
 header,.site,#buttons,button,.title,p{display:flex;align-items:center}
 header{justify-content:space-between;position:absolute;top:clamp(20px,4vh,45px);left:3vw;right:3vw;transition:opacity .65s}
 .site svg{width:36px;fill:#f2bd56;filter:drop-shadow(1px 2px 4px #0008);margin-right:14px}
