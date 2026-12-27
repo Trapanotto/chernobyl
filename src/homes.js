@@ -33,6 +33,7 @@ import {civicShopsRoom} from './civic-shops.js'
 import {workshopsRetailRoom} from './workshops-retail.js'
 import {industryPublicRoom} from './industry-public.js'
 import {everydayServicesRoom} from './everyday-services.js'
+import {civicAnnexesRoom} from './civic-annexes.js'
 import {Batch,surface as s,lit,tint} from './geometry.js'
 import {sin,cos,PI,rot,rng,norm,clamp} from './math.js'
 import {blocks,segments,cityBlocked,life} from './prypjat.js'
@@ -526,6 +527,7 @@ export function buildHome(key,f,era){
    if(workshopsRetailRoom(spec,c,k))continue
    if(industryPublicRoom(spec,c,k))continue
    if(everydayServicesRoom(spec,c,k))continue
+   if(civicAnnexesRoom(spec,c,k))continue
    if(k==='cinema')lamps.stage=[c.x,base,c.t+4.11,c.w*.345]
    if(k==='pool')bathhouse(spec,c,Y,base)
    else if(k==='learner')learnerPool(spec,c)

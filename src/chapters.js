@@ -77,6 +77,11 @@ export const chapters=[
   slug:'sanitaerschleuse-1986',era:1,day:false
  },
  {
+  id:'pumpenschicht-1986',group:'Kraftwerk Block 4',title:'Schichtleitstelle ГЦН +12,50 m (431)',eraLabel:'26. April 1986 · Nacht',
+  summary:'Überwachungstafel für Hauptumwälzpumpen-Lager und Schichtbuchpult.',
+  slug:'pumpenschicht-1986',era:1,day:false
+ },
+ {
   id:'leitwarte-1986',group:'Kraftwerk Block 4',title:'Leitwarte 4 · Unfallnacht',eraLabel:'26. April 1986 · Nacht',
   summary:'Instrumentenwand mit offener АЗ-5-Klappe, abgerollten Schreiberstreifen und Warnleuchten.',
   slug:'leitwarte-1986',era:1,day:false
@@ -230,6 +235,11 @@ export const chapters=[
   id:'kesselhaus',group:'Prypjat & Unfallfolgen',title:'Stadtkesselhaus & Fernheizwerk',eraLabel:'25. April 1986',
   summary:'Zwei ДКВР-10-Heizkessel mit Feuerung, Speisewasserpumpen und Enthärtungstanks.',
   slug:'kesselhaus',era:0,day:true
+ },
+ {
+  id:'wasserwerk',group:'Prypjat & Unfallfolgen',title:'Wasserpumpwerk (Водоканал)',eraLabel:'25. April 1986',
+  summary:'Drei Д-320-Druckerhöhungspumpen unter blauer Sammelleitung samt Chlorierungstank.',
+  slug:'wasserwerk',era:0,day:true
  },
  {
   id:'schutzhuelle',group:'33 Jahre später',title:'Neue Schutzhülle (NSC 2019)',eraLabel:'2019',

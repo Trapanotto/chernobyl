@@ -47,16 +47,16 @@ test('Stationery, boiler house, cold storage and blood pavilion keep invariants,
  }
 })
 
-test('Global integrity audit: 84 unique featured buildings, 54 unique chapters, no opaque showcase glass',()=>{
- assert.equal(featured.length,84)
+test('Global integrity audit: 88 unique featured buildings, 56 unique chapters, no opaque showcase glass',()=>{
+ assert.equal(featured.length,88)
  const fIds=new Set(featured)
- assert.equal(fIds.size,84,'Duplicate featured ID')
+ assert.equal(fIds.size,88,'Duplicate featured ID')
  for(const id of featured){
   const b=named(id)
   assert.ok(b,'Missing featured building '+id)
   assert.ok(!/^(Nebengebäude|Wohnhaus) · \d+$/.test(b.title),'Fallback title on featured building '+id+': '+b.title)
  }
- assert.equal(chapters.length,54)
+ assert.equal(chapters.length,56)
  const cIds=new Set()
  for(const c of chapters){
   assert.ok(!cIds.has(c.id),'Duplicate chapter '+c.id)
@@ -71,7 +71,8 @@ test('Global integrity audit: 84 unique featured buildings, 54 unique chapters, 
   'src/civic-shops.js',
   'src/workshops-retail.js',
   'src/industry-public.js',
-  'src/everyday-services.js'
+  'src/everyday-services.js',
+  'src/civic-annexes.js'
  ]
  for(const m of modules){
   const src=readFileSync(m,'utf8')
@@ -81,5 +82,45 @@ test('Global integrity audit: 84 unique featured buildings, 54 unique chapters, 
  assert.equal(files.length,17)
  for(const tab of files){
   assert.ok(tab.title&&tab.places.length>0&&tab.links.length>0,'Incomplete fieldbook tab: '+tab.title)
+ }
+})
+
+test('Unit 4 south supply (915/3), exhaust (5001) and shift control (431) keep invariants and clear sightlines',()=>{
+ const views=[
+  [9,-15.2,29.4,1.76],
+  [15,58.2,33.5,-1.42],
+  [4,25.8,-17.6,.12]
+ ]
+ for(const [lvl,x,z,yaw] of views){
+  const b0=buildBlock(lvl,0).barriers,b1=buildBlock(lvl,1).barriers,b2=buildBlock(lvl,2).barriers
+  assert.deepEqual(b0.obstacles,b1.obstacles,'Level '+lvl+' obstacles differ 0 vs 1')
+  assert.deepEqual(b0.obstacles,b2.obstacles,'Level '+lvl+' obstacles differ 0 vs 2')
+  assert.ok(!blockWall(b0,x,z,[]),'Spawn blocked on level '+lvl)
+  for(const dist of [.6,1.2,1.5]){
+   const px=x+Math.sin(yaw)*dist,pz=z-Math.cos(yaw)*dist
+   assert.ok(!blockWall(b0,px,pz,[]),'Sightline blocked at '+dist+'m on level '+lvl)
+  }
+ }
+})
+
+test('Supply base, dry cleaner, repair shop and water works keep invariants, finite transforms and clear sightlines',()=>{
+ const checks=[
+  [84,0,-3.0,-7.2,3.32],
+  [85,0,0,3.2,.25],
+  [86,0,-3.0,3.6,-.45],
+  [87,0,-2.3,3.8,-.18]
+ ]
+ for(const [fi,f,x,z,yaw] of checks){
+  const b=named(featured[fi]),r=study(b,f).rooms[0]
+  assert.ok(x>r.l+.3&&x<r.r-.3&&z>r.t+.3&&z<r.b-.3,'Spawn outside room 0 for '+fi)
+  const e0=buildHome(b.key,f,0),e1=buildHome(b.key,f,1),e2=buildHome(b.key,f,2)
+  assert.deepEqual(e0.barriers.obstacles,e1.barriers.obstacles,'Obstacles differ 0 vs 1 for '+fi)
+  assert.deepEqual(e0.barriers.obstacles,e2.barriers.obstacles,'Obstacles differ 0 vs 2 for '+fi)
+  assert.ok(!homeBlocked(e0.barriers,x,z,[],{floor:f,x,z}),'Spawn blocked for '+fi)
+  for(const dist of [.6,1.2,1.5]){
+   const px=x+Math.sin(yaw)*dist,pz=z-Math.cos(yaw)*dist
+   assert.ok(!homeBlocked(e0.barriers,px,pz,[],{floor:f,x:px,z:pz}),'Sightline blocked at '+dist+'m for '+fi)
+  }
+  for(const arr of Object.values(e0.batch.sets))assert.ok(arr.length%20===0&&arr.every(Number.isFinite),'Non-finite batch in '+fi)
  }
 })
