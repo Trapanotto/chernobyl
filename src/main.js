@@ -1,3 +1,4 @@
+import {createGuidance} from './guidance.js'
 import {homes,arrivalView,cityView,blockView,openingArea} from './arrivals.js'
 import {handheld} from './device.js'
 import {createProgress} from './assets.js'
@@ -102,7 +103,13 @@ async function start(){
    if(goal)mini.hidden=false
    note(goal?'Ziel · '+goal.name:'Ziel gelöscht')
  }
- function showGoal(){
+ const guidance=createGuidance(()=>{mini.hidden=false})
+ function showGoal(route){
+   if(route){
+     if(destination.textContent!==route.label)destination.textContent=route.label
+     if(destination.hidden)destination.hidden=false
+     return
+   }
    const goal=player.city&&player.waypoint
    if(goal){
      const distance=Math.hypot(player.x-goal.x,player.z-goal.z)
@@ -407,6 +414,7 @@ async function start(){
   era=n
   if(resetLight)day=era!==1
   const world=stage(n)
+  guidance.enter(player)
   if(scene()!==previous){
     movingDoors.clear()
     previous=scene()
@@ -458,10 +466,10 @@ async function start(){
   if(page!=='homes')map.hidden=true
   if(page==='route')return directory()
   if(page==='homes'){
-    showHomes(map,player,travel,(b,f)=>showAtlas('homes',{b,f}),index,markGoal)
+    showHomes(map,player,travel,(b,f)=>showAtlas('homes',{b,f}),index,markGoal,guidance)
   }else if(page==='city')drawCity(map,player,era,travel,b=>showAtlas('homes',{b,f:0}),markGoal,day)
   else if(page==='block'){
-    drawBlock(map,player,era,travel,(i,r)=>showAtlas('block',i,r),index??player.plan??9,ride)
+    drawBlock(map,player,era,travel,(i,r)=>showAtlas('block',i,r),index??player.plan??9,ride,guidance)
   }else{
     drawPlan(map,player,sitePlots,era,jump,()=>directory())
   }
@@ -476,7 +484,9 @@ async function start(){
  }
  // Share a viewpoint without overriding camera preferences or acquiring the mouse.
  function arrival(slug=location.hash.slice(1),at=arrivalEra(slug),sunlight){
-  closePassage();releaseControls()
+  closePassage();releaseControls();guidance.clear()
+  clearTimeout(noticeTimer)
+  $('#notice').classList.remove('show')
   if(dialog.open)comparison.close()
   if(archive.open)archive.close()
   if(chaptersDialog.open)chaptersDialog.close()
@@ -971,8 +981,10 @@ async function start(){
   if(!lab&&loading.hidden&&era===1&&!day&&(player.city||indoors()))hints.hint('evac-tip','26. April 1986 · Taste L zeigt die Evakuierung am 27. April')
   showInteraction(dir)
   showFlight(now)
-  showGoal()
-  if(!mini.hidden&&map.hidden&&guide.hidden)updateMini(player,barriers,open,plots,era,now)
+  const radarVisible=!mini.hidden&&map.hidden&&guide.hidden
+  const route=radarVisible&&panel.hidden?guidance.read(player,barriers):null
+  showGoal(route)
+  if(radarVisible)updateMini(player,barriers,open,plots,era,now,route)
   if(map.hidden&&guide.hidden&&!lab?.hold)renderer.pace(gap,now-turned<250||keys.has('ArrowLeft')||keys.has('ArrowRight'))
   if(lab)Object.assign(renderer.stats,{near:0,mid:0,far:0,calls:0})
   // On 26 April the town knew little: daily life went on, the evacuation came on the 27th.

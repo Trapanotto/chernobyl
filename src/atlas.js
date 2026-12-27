@@ -115,22 +115,27 @@ export function routeLayer(route,p,scale=1){
    <circle cx="${route.end.x}" cy="${route.end.z}" r="${.74*scale}" stroke-width="${.17*scale}"/>
  </g>`
 }
-export function routeToggle(root,label){
+export function routeToggle(root,label,guidance){
  const layer=root.querySelector('#exitRoute')
  if(!layer)return
  const button=document.createElement('button')
  button.id='showExit'
  button.textContent=label
  button.setAttribute('aria-controls','exitRoute')
- button.setAttribute('aria-pressed','false')
- button.onclick=()=>{
-   const show=button.getAttribute('aria-pressed')!=='true'
+ button.title='Weg im Plan und auf der Minikarte anzeigen oder ausblenden'
+ function display(show){
    button.setAttribute('aria-pressed',String(show))
    layer.setAttribute('visibility',show?'visible':'hidden')
  }
+ display(!!guidance?.enabled)
+ button.onclick=()=>{
+   const show=button.getAttribute('aria-pressed')!=='true'
+   if(guidance)guidance.enabled=show
+   display(show)
+ }
  root.querySelector('.drawing').append(button)
 }
-export function drawBlock(root,p,era,travel,select,index,ride=false){
+export function drawBlock(root,p,era,travel,select,index,ride=false,guidance){
  const floor=levels[index]
  const current=p.plan===index?roomAt(p):null
  const bridge=floor.h>43&&floor.h!==49.95
@@ -164,7 +169,7 @@ export function drawBlock(root,p,era,travel,select,index,ride=false){
  <button class="primary" id="arrive">${ride?'Zur Etage fahren':'Am Aufzug starten'} →</button></div></div>
  <div class="detail"><strong id="hoverRoom">${current?title(current):'Raum wählen oder Grundriss anklicken'}</strong><span>Schraffiert · Luftraum &nbsp; / &nbsp; Gold · Tür</span></div>
  <div class="atlas-foot">Planstudie · ${count} begehbare Bereiche einschließlich Gängen. Wandverlauf, Raumlesungen, Zugänge und Einrichtung angenähert. <a href="https://imgur.com/a/chernobyl-series-2-blocks-b-v-1981-zkPIzIk" target="_blank" rel="noopener">Planserie ↗</a></div>`
- routeToggle(root,'Zum Aufzug')
+ routeToggle(root,'Zum Aufzug',guidance)
  const enter=(i,plan=index)=>{
   const c=levels[plan].cells[i]
   if(!c||c.kind==='q')return

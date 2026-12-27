@@ -409,7 +409,7 @@ p.touch{display:none}
 }
 
 @media(max-width:940px){#plan #blockResults small{display:block}#blockSearch{padding:8px 5px;font-size:12px}}
-@media(pointer:coarse){.drawing .zoom button{width:40px;height:40px}}
+@media(pointer:coarse){.drawing .zoom button{width:40px;height:40px}#showExit{min-height:44px}}
 
 .handheld .playing #use{
  pointer-events:auto;touch-action:manipulation;min-height:44px;min-width:128px;

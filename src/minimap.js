@@ -69,7 +69,7 @@ export function createMinimap(canvas){
    g.fillStyle=color;g.font='bold '+size+'px "Segoe UI",sans-serif'
    g.textAlign='center';g.textBaseline='middle';g.fillText(s,x,y)
  }
- return function update(p,barriers,open,plots,era,now){
+ return function update(p,barriers,open,plots,era,now,route=null){
    if(now-last<32)return
    // Only changes of floor affect the map during vertical motion. Compare the
    // last rendered values directly instead of serialising every door each frame.
@@ -77,10 +77,10 @@ export function createMinimap(canvas){
    const xGoal=p.waypoint?.x,zGoal=p.waypoint?.z
    if(previous&&previous.x===p.x&&previous.z===p.z&&previous.yaw===p.yaw&&
       previous.h===h&&previous.radius===radius&&previous.era===era&&
-      previous.barriers===barriers&&previous.xGoal===xGoal&&previous.zGoal===zGoal&&
+      previous.barriers===barriers&&previous.route===route&&previous.xGoal===xGoal&&previous.zGoal===zGoal&&
       previous.open.length===open.length&&open.every((v,i)=>v===previous.open[i]))return
    last=now
-   previous={x:p.x,z:p.z,yaw:p.yaw,h,radius,era,barriers,xGoal,zGoal,open:open.slice()}
+   previous={x:p.x,z:p.z,yaw:p.yaw,h,radius,era,barriers,route,xGoal,zGoal,open:open.slice()}
    if(local&&local.barriers!==barriers)local=null
    const scale=88/radius,px=1/scale,tags=[]
    function mark(x,z,label,color=mint){
@@ -204,6 +204,28 @@ export function createMinimap(canvas){
       const x=d.a?0:1.34,z=d.a?1.34:0
       segment(d.x-x,d.z-z,d.x+x,d.z+z,Math.abs(open[i])>.85?mint:gold,3.2*px)
     }
+   }
+   if(route){
+     g.beginPath();g.moveTo(p.x,p.z)
+     for(const q of route.points)g.lineTo(q.x,q.z)
+     g.lineJoin='round'
+     g.strokeStyle='#091b20';g.lineWidth=5*px;g.stroke()
+     g.setLineDash([6*px,3*px])
+     g.strokeStyle='#87ffea';g.lineWidth=2.8*px;g.stroke()
+     g.setLineDash([])
+     const next=route.points[0]
+     const dx=next.x-p.x,dz=next.z-p.z,length=Math.hypot(dx,dz)
+     if(length>82*px){
+       // Keep a bearing even when the next doorway lies beyond the radar.
+       const u=dx*px/length,v=dz*px/length
+       g.beginPath()
+       g.moveTo(p.x+81*u,p.z+81*v)
+       g.lineTo(p.x+67*u-7*v,p.z+67*v+7*u)
+       g.lineTo(p.x+67*u+7*v,p.z+67*v-7*u)
+       g.closePath()
+       g.strokeStyle='#091b20';g.lineWidth=2*px;g.stroke()
+       g.fillStyle='#87ffea';g.fill()
+     }else circle(next.x,next.z,4.4*px,'#0b171b','#87ffea',2*px)
    }
    g.restore()
    const beam=g.createRadialGradient(0,0,0,0,0,81)

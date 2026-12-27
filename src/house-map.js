@@ -239,7 +239,7 @@ function landmarkDetails(b,c,f){
  }
  return svg?`<g pointer-events="none" opacity=".55" transform="translate(${c.x} ${c.z})">${svg}</g>`:''
 }
-export function showHomes(root,p,travel,open,state,mark){
+export function showHomes(root,p,travel,open,state,mark,guidance){
  const b=state?.b||blocks[p.house]||(p.city&&nearbyHouse(p))||sorted[0]
  const old=root.querySelector('#houseSearch')
  const f=state?.f??(p.house===b.key?p.floor:0),m=study(b,f)
@@ -284,7 +284,7 @@ export function showHomes(root,p,travel,open,state,mark){
    }
    root.querySelector('.atlas-nav')?.remove()
  }else root.innerHTML=html
- routeToggle(root,!f?'Zum Ausgang':t?'Zur Treppe':'Zur Etagenwahl')
+ routeToggle(root,!f?'Zum Ausgang':t?'Zur Treppe':'Zur Etagenwahl',guidance)
  const query=root.querySelector('#houseSearch'),list=root.querySelector('#catalogue')
  const count=root.querySelector('#houseCount')
  function entries(){

@@ -85,7 +85,16 @@ try{
    }
    await page.keyboard.press('Escape')
  }
+ await page.keyboard.press('n')
  await checkCenter('o')
+ await page.waitForSelector('#mini')
+ await page.waitForSelector('#destination')
+ assert.match(await page.innerText('#destination'),/m · Aufzug$/)
+ await page.keyboard.press('m')
+ assert.equal(await page.getAttribute('#showExit','aria-pressed'),'true')
+ await page.tap('#showExit')
+ await page.keyboard.press('Escape')
+ await page.waitForSelector('#destination',{state:'hidden'})
  await page.evaluate(()=>{lab.arrival('hotelzimmer')})
  await checkCenter('u')
  await page.keyboard.press('u')
@@ -97,6 +106,12 @@ try{
    assert.equal(await page.isVisible('#exitRoute polyline'),visible)
    assert.equal(await page.getAttribute('#showExit','aria-pressed'),String(visible))
  }
+ await page.tap('#showExit')
+ await page.keyboard.press('Escape')
+ await page.waitForSelector('#destination')
+ assert.match(await page.innerText('#destination'),/m · Treppe$/)
+ await page.keyboard.press('u')
+ assert.equal(await page.getAttribute('#showExit','aria-pressed'),'true')
  const scroll=await page.evaluate(async()=>{
    const list=document.querySelector('#catalogue')
    await new Promise(requestAnimationFrame)
@@ -135,6 +150,7 @@ try{
  await page.keyboard.press('ArrowDown')
  await page.keyboard.press('Enter')
  await page.waitForFunction(()=>lab.player().floor===3&&document.querySelector('#location').textContent.includes('Gästezimmer 301'))
+ await page.waitForFunction(()=>document.querySelector('#destination:not([hidden])')?.textContent.includes('Treppe'))
  await page.keyboard.press('o')
  await checkKeys('#blockSearch','#blockResults','raum')
  await page.keyboard.press('Escape')
