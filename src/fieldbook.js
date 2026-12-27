@@ -71,9 +71,9 @@ const files=[
  },
  {
   title:'Block 4 · Reaktorhalle & Ruine',tab:'Block 4',
-  places:[['galerie','Reaktorhalle'],['unfallnacht','Ruine 26. April'],['roter-wald','Roter Wald'],['schutzhuelle','Schutzhülle 2019'],['pumpensaal','Pumpensaal +12,5 m'],['block-4','Grundrisse (O)']],
+  places:[['galerie','Reaktorhalle'],['unfallnacht','Ruine 26. April'],['roter-wald','Roter Wald'],['schutzhuelle','Schutzhülle 2019'],['kuehlturm-2019','Kühlturm 2019'],['pumpensaal','Pumpensaal +12,5 m'],['block-4','Grundrisse (O)']],
   known:'NRC NUREG-1250 nennt rund 24 × 80 × 35 m lichte Größe der Reaktorhalle und ca. 160 × 72 m für den Doppelblock. IAEA INSAG-7 (Abb. 6) belegt Hallenboden +35,50 m, Dach +71,50 m, Maschinenebene +12,00 m und Schornstein +150 m. Westlich des Werks erstreckte sich der vom Fallout verfärbte Rote Wald (Рудий ліс). Die Neue Schutzhülle (2019) misst 257 m Spannweite, 162 m Länge und 108 m Höhe.',
-  model:'Lage von Besuchergalerie, Treppe, Einbauten, gekippter Reaktorplatte und Dachbruch folgen Vergleichsfotos als Annäherung. Im Stand April 1986 färbt die westliche Fallout-Fahne Kiefern und Birken rostrot; Scheinwerfermasten und Sandsackpaletten sind Modellergänzungen.',
+  model:'Lage von Besuchergalerie, Treppe, Einbauten, gekippter Reaktorplatte und Dachbruch folgen Vergleichsfotos als Annäherung. Im Stand April 1986 färbt die westliche Fallout-Fahne Kiefern und Birken rostrot. Die Baukräne an Block 5/6 sowie der 72-m-Kran БК-1000, Ringleitung, Wandbild und Bewuchs im Kühlturm 1 sind Modellergänzungen.',
   links:[['NRC NUREG-1250','https://www.govinfo.gov/content/pkg/GOVPUB-Y3_N88-PURL-gpo80236/pdf/GOVPUB-Y3_N88-PURL-gpo80236.pdf#page=28'],['IAEA INSAG-7','https://www.ilankelman.org/miscellany/chernobyl.pdf#page=95'],['CHNPP · Schutzhülle','https://chnpp.gov.ua/en/activity/shelter-object-transformation/project-nsc-construction'],['EBRD Übergabe 2019','https://www.ebrd.com/home/news-and-events/news/2021/chernobyl-the-next-phase.html'],['Luftbilder 1986','https://rarehistoricalphotos.com/chernobyl-disaster-pictures-1986/']]
  },
  {
@@ -98,11 +98,11 @@ const files=[
   links:[['Feuerwache (OSM)','https://www.openstreetmap.org/way/84141514'],['Mittelschule Nr. 3 (OSM)','https://www.openstreetmap.org/way/3864267'],['Wikimedia · Schule Nr. 3','https://commons.wikimedia.org/wiki/Category:Secondary_school_no._3_(Pripyat)']]
  },
  {
-  title:'Busbahnhof, Postamt & Kaufhaus',tab:'Handel & Verkehr',
-  places:[['busbahnhof','Busbahnhof'],['wartehalle','Wartehalle'],['postamt','Postamt'],['schalterhalle','Schalterhalle'],['vermittlung','Vermittlung (АТС)'],['kaufhaus','Kaufhaus'],['verkaufshalle','Verkaufshalle'],['gastronom','Gastronom'],['apotheke','Stadtapotheke'],['olympia','Café Olympia']],
-  known:'Busbahnhof (OSM 84141949), Postamt (OSM 84141435), Kaufhaus „Uniwermag“ (OSM 84141651), Handelszentrum & Gastronom am Zentralplatz (OSM 4122139), Stadtapotheke (OSM 279251230) und Café Olympia (OSM 84141584) folgen heutigen OpenStreetMap-Umrissen.',
-  model:'Bahnsteigdach, Wartebänke, Fahrpläne, Postschalter, Telefonzellen, АТС-Relaisräume, Kühltheken, Einkaufswagen, Apothekenschrank und Sportbuffet sind rekonstruierte Modellergänzungen.',
-  links:[['Busbahnhof (OSM)','https://www.openstreetmap.org/way/84141949'],['Postamt (OSM)','https://www.openstreetmap.org/way/84141435'],['Kaufhaus (OSM)','https://www.openstreetmap.org/way/84141651']]
+  title:'Busbahnhof, Postamt, Kaufhaus & Prospekt Lenina',tab:'Handel & Verkehr',
+  places:[['busbahnhof','Busbahnhof'],['wartehalle','Wartehalle'],['postamt','Postamt'],['schalterhalle','Schalterhalle'],['vermittlung','Vermittlung (АТС)'],['kaufhaus','Kaufhaus'],['verkaufshalle','Verkaufshalle'],['gastronom','Gastronom'],['apotheke','Stadtapotheke'],['olympia','Café Olympia'],['mosaik','Lenina-Mosaike'],['buchhandlung','Buchhandlung'],['baeckerei','Bäckerei Kolosok'],['kinderwelthalle','Kinderwelt']],
+  known:'Busbahnhof (OSM 84141949), Postamt (OSM 84141435), Kaufhaus „Uniwermag“ (OSM 84141651), Handelszentrum & Gastronom (OSM 4122139), Stadtapotheke (OSM 279251230), Café Olympia (OSM 84141584), die sechs Pavillons am Prospekt Lenina (u. a. Buchhandlung 231386602, Bäckerei 231386601) und Kaufhaus „Kinderwelt“ (OSM 84141649) folgen heutigen OpenStreetMap-Umrissen.',
+  model:'Bahnsteigdach, Wartebänke, Postschalter, АТС-Relaisräume, Kühltheken, monumentale Keramikmosaike auf den Attiken am Prospekt Lenina, Bücherregale, Brotrutschen („Kolosok“) und Spielzeugpodeste („Kinderwelt“) sind rekonstruierte Modellergänzungen.',
+  links:[['Busbahnhof (OSM)','https://www.openstreetmap.org/way/84141949'],['Postamt (OSM)','https://www.openstreetmap.org/way/84141435'],['Kaufhaus (OSM)','https://www.openstreetmap.org/way/84141651'],['Soviet Mosaics in Ukraine','https://sovietmosaicsinukraine.org/']]
  },
  {
   title:'Werk Jupiter, Stadtverwaltung & Awanhard',tab:'Industrie & Stadt',
@@ -301,7 +301,7 @@ export function recordAt(player,plan){
  if(plan.b.id===hospital.id||plan.b.id===reception.id)return 7
  if(plan.b.id===cinema.id||plan.b.id===musicSchool.id)return 10
  if(plan.b.id===firehouse.id||plan.b.id===school.id)return 11
- if([busStation.id,postOffice.id,departmentStore.id,gastronom.id,pharmacy.id,olympia.id].includes(plan.b.id))return 12
+ if([busStation.id,postOffice.id,departmentStore.id,gastronom.id,pharmacy.id,olympia.id,231386602,231386601,84141649,84141367,443441969,443441970,231386600].includes(plan.b.id))return 12
  if(plan.b.id===jupiter.id||plan.b.id===council.id||plan.b.id===avanhard.id)return 13
  if([yaniv.id,84141641,84141661,84141285,84141463].includes(plan.b.id))return 14
  if([school1.id,college.id,raduga.id,constructionBlock.id].includes(plan.b.id))return 15

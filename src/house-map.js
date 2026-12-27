@@ -55,6 +55,15 @@ function landmarkDetails(b,c,f){
  }else if(k==='shop'&&w>16){
   const span=Math.min(12,w*.22)
   svg=`<path d="M${-span*1.1} ${-d*.22}h${span*.7}M${span*.4} ${-d*.22}h${span*.7}M${-span*1.1} ${d*.22}h${span*.7}M${span*.4} ${d*.22}h${span*.7}" stroke="#9dd1cf" stroke-width=".75"/>`
+  if(b.id===84141360)svg+=[-4.2,4.2].flatMap(u=>[-9.5,0,9.5].map(v=>`<circle cx="${u}" cy="${v}" r=".7" fill="#ffd094"/>`)).join('')
+ }else if(b.id===279285777&&c.i===0){
+  svg=`<path d="M1.1 -1.0 L3.4 -2.2 L5.7 -1.0 L5.7 1.0 L3.4 2.2 L1.1 1.0Z" fill="#77b5d4" stroke="#f0ead6" stroke-width=".18"/>`
+ }else if(b.id===291269234&&c.i===27){
+  svg=`<rect x="${-w*.44}" y="-2.8" width="1.2" height="5.6" fill="#7a8b5d"/>`
+ }else if(b.id===291269234&&c.i===28){
+  svg=`<circle cx="${-w*.36}" cy="-.6" r=".55" fill="#77b5d4"/><circle cx="${w*.36}" cy="0" r=".42" fill="#f0ead6"/>`
+ }else if(b.id===84141921&&c.i===16){
+  svg=`<rect x="${w*.38}" y="-2.4" width=".75" height="4.8" fill="#4f8c91"/><rect x="${-w*.32}" y="-2.6" width="1.6" height=".8" fill="#d9ac72"/><rect x="${-w*.32}" y="1.8" width="1.6" height=".8" fill="#d9ac72"/>`
  }
  return svg?`<g pointer-events="none" opacity=".55" transform="translate(${c.x} ${c.z})">${svg}</g>`:''
 }

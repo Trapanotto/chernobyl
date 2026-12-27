@@ -15,6 +15,7 @@ import {jupiter,council,avanhard,civicExterior} from './civic.js'
 import {yaniv,yanivExterior,yanivBlock,inYanivArea} from './yaniv.js'
 import {skylineExterior,boathouseBlock,inBoathouseArea} from './skyline.js'
 import {districtsExterior,districtsBlock} from './districts.js'
+import {mosaicsExterior} from './mosaics.js'
 import {layPavement} from './pavement.js'
 import {buildings,roads,rail,fields,paving,water,woods} from './city-data.js'
 import {Batch,surface as s,lit,tint} from './geometry.js'
@@ -149,6 +150,8 @@ export function cityName(p){
  if(Math.hypot(p.x+116,p.z+96)<58)return 'Berufsfachschule СПТУ-25'
  if(Math.hypot(p.x+562,p.z+154)<58)return 'Kaufhalle „Raduga“'
  if(Math.hypot(p.x+865,p.z+370)<58)return '6. Wohnviertel · Neubaugebiet'
+ if(Math.hypot(p.x-84,p.z-252)<38)return 'Prospekt Lenina · Ladenmosaike'
+ if(Math.hypot(p.x+491,p.z+449)<48)return 'Kaufhaus „Kinderwelt“'
  const a=nearestCity(p)
  return Math.hypot(p.x-a.x,p.z-a.z)<110?a.name:'Prypjat · Stadtgebiet'
 }
@@ -440,6 +443,7 @@ export function* cityInParts(era){
  yanivExterior(b,late)
  skylineExterior(b,late,{houses,inside,segments})
  districtsExterior(b,late)
+ mosaicsExterior(b,late,{houses,inside,segments})
  if(!late)fairground(b.small);yield;furnishStreets(b.small,life,late);palaceWalls(b,b.small,late)
  yield
  dressTown(b.small,{houses,roads,segments,inside,blocked:(x,z)=>cityBlocked(null,x,z,era),paved:(x,z)=>grounds.some(a=>x>a.l-1&&x<a.r+1&&z>a.t-1&&z<a.b+1&&inside(a,x,z))||inPark(x,z),glass:[9198635,357266685,84141486,84141808,209878496,84141949,4122139],fronts,special:[hotel.id,palace.id,hospital.id,reception.id,cafe.id,riverPort.id,cinema.id,musicSchool.id,firehouse.id,school.id,busStation.id,postOffice.id,departmentStore.id,jupiter.id,council.id,avanhard.id,yaniv.id,769145670,769145671,776372948,776615158]},late)

@@ -26,7 +26,10 @@ const labels={
  279285777:'Bootshaus & Jachtklub',
  291269234:'Mittelschule Nr. 1',2815251:'Mittelschule Nr. 2',2815667:'Mittelschule Nr. 4',7618286:'Mittelschule Nr. 5',
  84141921:'Berufsfachschule СПТУ-25',84141360:'Kaufhalle „Raduga“',
- 84141709:'Wohnblock im Bau · 6. Mikrodistrikt',84141762:'Krankenhaus · Infektionsabteilung'
+ 84141709:'Wohnblock im Bau · 6. Mikrodistrikt',84141762:'Krankenhaus · Infektionsabteilung',
+ 231386602:'Buchhandlung „Druschba“',231386601:'Bäckerei „Kolosok“',84141649:'Kaufhaus „Kinderwelt“',
+ 84141367:'Lebensmittel „Berjoska“',443441969:'Milchbar & Feinkost',443441970:'Haushaltswaren · Lenina 29A',
+ 231386600:'Blumen & Geschenke · Lenina 12A',84141224:'Arbeiterwohnheim · Lasarewa 8'
 }
 const kinds={
  apartments:['flat','Wohnblock'],residential:['flat','Wohnhaus'],dormitory:['hotel','Wohnheim'],hotel:['hotel','Hotel'],
@@ -49,7 +52,7 @@ for(const b of houses){
  b.title=labels[b.id]||title+' · '+String(b.key+1).padStart(3,'0')
  b.address=book.get(b.id)||''
 }
-export const featured=[84141808,9198635,357266685,84141647,84141486,209878496,776890387,3864267,84141949,84141435,11578989,84141651,783440881,531017927,84141772,84141514,84141252,84141824,4122139,279251230,84141584,84141636,84141641,84141661,84141285,84141463,279285777,291269234,84141921,84141360,84141709]
+export const featured=[84141808,9198635,357266685,84141647,84141486,209878496,776890387,3864267,84141949,84141435,11578989,84141651,783440881,531017927,84141772,84141514,84141252,84141824,4122139,279251230,84141584,84141636,84141641,84141661,84141285,84141463,279285777,291269234,84141921,84141360,84141709,231386602,231386601,84141649]
 export const named=id=>houses.find(b=>b.id===id)
 export const roomNames={tickets:'Kasse',court:'Sporthalle',stand:'Sporttribüne',dance:'Tanzsaal',plunge:'Kleinschwimmbecken',boxing:'Boxraum',props:'Requisite',studio:'Atelier',projection:'Vorführraum',rehearsal:'Probensaal',terrace:'Dachterrasse',study:'Schreibplatz',linen:'Wäschekammer',host:'Etagenzimmer',aisle:'Flur',stair:'Treppenhaus',foyer:'Foyer',flat:'Wohnzimmer',bed:'Schlafzimmer',bath:'Bad',kitchen:'Küche',hall:'Diele',
  class:'Klassenraum',nursery:'Gruppenraum',gym:'Turnhalle',ward:'Krankenzimmer',clinic:'Sprechzimmer',office:'Büro',cafe:'Speisesaal',hotel:'Gästezimmer',

@@ -9,6 +9,7 @@ import {dressWorks} from './works.js'
 import {transformer} from './transformers.js'
 import {bus,lorry,sedan} from './palace-exterior.js'
 import {prometheusMonument} from './cinema.js'
+import {art} from './murals.js'
 const H=PI/2, north=rot(PI), right=rot(H), left=rot(-H), horiz=rot(0,0,H)
 const ivory=s(0xd4d3c5,0,.75,.04,.103), grey=s(0x999b96,0,.76,.07,.13), base=s(0x756f65,11,.79,.05,.092)
 const dark=s(0x41484b,9,.53,.48,.27),black=s(0x24292c,3,.57,.44,.42),steel=s(0x858d8e,3,.42,.61,.5)
@@ -595,23 +596,40 @@ export function buildSite(era){
    }
  }
  // Unfinished third construction phase. Schematic elevations rather than completed power blocks.
+ const cranePaint=late?rust:yellow
  for(let j=0;j<2;j++){
    const x=1640+121*j,h=j===0?52:28
    B(x,h*.32,0,91,h*.64,72,base)
    footprint(x,0,91,72)
    for(let i=-5;i<=5;i++)for(let f of [-1,1])B(x+i*9,h*.5,f*35,1.1,h,1.03,grey)
    for(let y=10;y<=h;y+=6.3)B(x,y,0,92,.61,72,grey)
-   if(!late){
-    const a=x+48
-    for(let u of [-1,1])for(let v of [-1,1])B(a+u,38,-45+v,.23,76,.25,yellow)
-    for(let y=2;y<76;y+=3)L([a-1,y,-46],[a+1,y+3,-46],.21,yellow,.21)
-    B(a-12,75.37,-45,73,1.55,2.44,yellow)
-    B(a+15,74,-45,8,3.8,3.04,base)
-    W([a-47,76,-45],[a,84,-45],.44,.13,black)
-    L([a,74,-45],[a,84,-45],.66,yellow,.66)
-    obstacle(a,-45,2.3,2.3)
+   if(j===0){
+    // Exposed steel rebar columns & open reactor-hall crane-beam stubs on Unit 5.
+    for(const rx of [-36,-18,0,18,36])for(const rz of [-22,22]){
+     B(x+rx,43.5,rz,.9,21,.9,late?rust:steel)
+    }
+    B(x,44,-22,74,1.2,1.1,cranePaint)
+    B(x,44,22,74,1.2,1.1,cranePaint)
    }
+   // Tower cranes stay standing as rusted Exclusion Zone landmarks in 2019.
+   const a=x+48
+   for(let u of [-1,1])for(let v of [-1,1])B(a+u,38,-45+v,.23,76,.25,cranePaint)
+   for(let y=2;y<76;y+=3)L([a-1,y,-46],[a+1,y+3,-46],.21,cranePaint,.21)
+   B(a-12,75.37,-45,73,1.55,2.44,cranePaint)
+   B(a+15,74,-45,8,3.8,3.04,base)
+   W([a-47,76,-45],[a,84,-45],.44,.13,black)
+   L([a,74,-45],[a,84,-45],.66,cranePaint,.66)
+   obstacle(a,-45,2.3,2.3)
  }
+ // Construction staging yard west of Unit 5 with two horizontal RBMK steam-drum separators.
+ G(1582,0,-56,rot(),()=>{
+  for(const sz of [-2.0,2.0]){
+   for(const sx of [-4.2,4.2])B(sx,.75,sz,1.1,1.5,2.6,base)
+   C(0,2.15,sz,1.35,13,late?rust:steel,horiz,tube)
+   for(const fx of [-4.5,0,4.5])C(fx,2.15,sz,1.42,.18,dark,horiz,tube)
+  }
+ })
+ obstacle(1582,-56,14,7)
  shell(1700,79,306,44,18)
  // Incomplete cooling towers, open at the top. Tapered annuli avoid closed cylinder caps.
  for(let i=0;i<2;i++){
@@ -626,7 +644,56 @@ export function buildSite(era){
      B(x+u*r,y+1,z+v*r,r*TAU/72+.13,2.17,1.01,grey,rot(a,Math.atan((radius(y+2)-radius(y))/2)))
     }
     L(pt(radius(h),h),pt(radius(h),h,TAU/72),.52,dark,.83)
+    if(i===1&&j%6===0){
+     // Climbing scaffold brackets clamped around upper rim of Cooling Tower 1.
+     const r=radius(h)
+     B(x+u*(r+.7),h-.4,z+v*(r+.7),2.1,.16,1.3,cranePaint,rot(a))
+     B(x+u*(r+1.1),h+.35,z+v*(r+1.1),2.1,1.35,.08,dark,rot(a))
+    }
    }
+ }
+ // Cooling Tower 1 (2188, -44): 72 m freestanding БК-1000 crane, aqueduct ring & 2019 interior mural/forest.
+ G(2188,0,-44,rot(),()=>{
+  for(const [u,v] of [[-1.1,-1.1],[1.1,-1.1],[-1.1,1.1],[1.1,1.1]])B(u,35,v,.24,68,.24,cranePaint)
+  for(let y=3;y<67;y+=4){
+   L([-1.1,y,-1.1],[1.1,y+4,-1.1],.14,cranePaint,.14)
+   L([1.1,y,1.1],[-1.1,y+4,1.1],.14,cranePaint,.14)
+   L([-1.1,y,1.1],[-1.1,y+4,-1.1],.14,cranePaint,.14)
+   L([1.1,y,-1.1],[1.1,y+4,1.1],.14,cranePaint,.14)
+  }
+  B(0,1.4,0,3.8,2.8,3.8,base)
+  B(1.8,58,0,2.2,2.8,2.4,cranePaint)
+  G(0,66,0,rot(.75),()=>{
+   B(0,0,14.5,1.8,1.5,44,cranePaint)
+   B(0,0,-8.5,1.8,1.3,15,cranePaint)
+   B(0,-.2,-14.5,2.4,2.2,3.2,base)
+   for(const sgn of [-1,1])L([sgn*.9,0,0],[0,6,0],.16,cranePaint,.16)
+   L([0,6,0],[0,.8,34],.08,black)
+   L([0,6,0],[0,.8,-14],.08,black)
+   C(0,6.3,0,.28,.45,late?black:alarm,undefined,rod)
+   L([0,-.8,22],[0,-24,22],.05,black)
+   B(0,-24.6,22,1.1,1.2,.8,cranePaint)
+  })
+  // Inner concrete water-distribution aqueduct ring & piers (wide 18 m walkable gaps).
+  for(let k=0;k<8;k++){
+   const a=k*TAU/8,px=26*sin(a),pz=26*cos(a)
+   const na=(k+1)*TAU/8,nx=26*sin(na),nz=26*cos(na)
+   B(px,2.2,pz,1.4,4.4,1.4,grey)
+   L([px,4.4,pz],[nx,4.4,nz],.9,grey,1.0)
+   obstacle(2188+px,-44+pz,1.4,1.4)
+  }
+ })
+ obstacle(2188,-44,4.2,4.2)
+ if(late){
+  // Commemorative mural wall inside Cooling Tower 1 & self-sown birch/pine/shrub trees.
+  G(2203,2.1,-59,rot(-.78),()=>{
+   B(0,0,0,8.2,3.8,.28,base)
+   b.shape('sheet',0,0,.15,7.6,3.2,.001,art(0,.34,0,.28,400/1024,.55,.35))
+  })
+  obstacle(2203,-59,6.0,4.0)
+  for(const [k,r,a,kind,h] of [[0,14,.2,'birch',9.5],[1,19,.8,'pine',11],[2,23,1.5,'birch',8.5],[3,12,2.1,'shrub',2.4],[4,29,2.7,'poplar',12],[5,16,3.3,'birch',10],[6,32,3.8,'pine',13],[7,21,4.3,'shrub',2.8],[8,14,4.9,'birch',8.8],[9,30,5.3,'birch',11.5],[10,20,5.8,'shrub',2.2],[11,35,1.1,'poplar',10.5],[12,25,2.4,'pine',9.2],[13,18,4.0,'birch',9.8]]){
+   b.tree(kind,2188+r*sin(a),-.1,-44+r*cos(a),h,{seed:2188+k*19,autumn:.25+(k%4)*.18,full:.9})
+  }
  }
  // Peripheral woodland, birches along the canals and occasional clusters on the hardstand.
  function tree(x,z,h){

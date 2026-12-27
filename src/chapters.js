@@ -107,6 +107,11 @@ export const chapters=[
   slug:'neubau',era:0,day:true
  },
  {
+  id:'mosaik',group:'Prypjat & Unfallfolgen',title:'Prospekt Lenina · Ladenmosaike',eraLabel:'25. April 1986',
+  summary:'Monumentale Keramikmosaike auf sechs Ladenpavillons samt Buchhandlung und Bäckerei.',
+  slug:'mosaik',era:0,day:true
+ },
+ {
   id:'schutzhuelle',group:'33 Jahre später',title:'Neue Schutzhülle (NSC 2019)',eraLabel:'2019',
   summary:'Die 108 Meter hohe Bogenhalle über Block 4 mit dem neuen Schornstein.',
   slug:'schutzhuelle',era:2,day:true
@@ -120,6 +125,11 @@ export const chapters=[
   id:'schule1-2019',group:'33 Jahre später',title:'Mittelschule Nr. 1 · Teileinsturz',eraLabel:'2019',
   summary:'Eingestürzte Außenwand des Westflügels mit Schuttberg und Zivilschutzraum.',
   slug:'schule1-2019',era:2,day:true
+ },
+ {
+  id:'kuehlturm-2019',group:'33 Jahre später',title:'Kühlturm · Bauabschnitt 3',eraLabel:'2019',
+  summary:'Unvollendeter Kühlturm 1 mit 72-m-Kran БК-1000, Ringleitung, Wandbild und Innenwald.',
+  slug:'kuehlturm-2019',era:2,day:true
  },
  {
   id:'stadion-2019',group:'33 Jahre später',title:'Überwachsenes Stadion Awanhard',eraLabel:'2019',
