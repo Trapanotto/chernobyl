@@ -116,3 +116,14 @@ test('The walk shows nobody: cars and pigeons stay, voices and steps are silent'
  try{for(const town of [inhabitants(),evacuation().town]){const {sets}=live(town,[62,1.65,-30],1/30,1,{range:150}),{voices,steps}=heard(town,[62,1.65,-30])
   for(const [name,{size}] of sets)if(size)assert.ok(!name.includes('@'),name);assert.ok([...sets].some(([name,{size}])=>name.includes('bird')&&size));assert.equal(voices.length+steps.length,0)}}finally{cast.shown=true}
 })
+
+test('Nearby engines keep stable ties, strict range and evacuation priority',()=>{
+ const eye=[0,1.6,0],cars=[69,70,45,3,-3,12,4,-4].map(x=>({x,z:0,kind:'cars'}))
+ const town={cars,still:[],walkers:[]}
+ const pick=()=>heard(town,eye).cars.map(c=>c.x)
+ assert.deepEqual(pick(),[3,-3,4])
+ town.idling=[cars[1],cars[0],{x:null,z:0}]
+ assert.deepEqual(pick(),[69])
+ town.dark=true
+ assert.deepEqual(pick(),[])
+})

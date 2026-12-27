@@ -251,8 +251,41 @@ export function shining(list,eye,dir){
  near.sort((a,b)=>a[0]-b[0]);const edge=near[most]?.[0]??110
  return near.slice(0,most).map(([d,l])=>[l[0],l[1],l[2],l[3]*clamp((edge-d)/9,0,1)])
 }
+// Only two to four sources can play at once. Keep a small ordered list
+// instead of allocating and sorting distances for the entire district.
+function closestSources(list,eye,count,radius,eligible){
+ const found=[],distances=[]
+ for(const source of list){
+   if(source.x==null||eligible&&!eligible(source))continue
+   const d=hyp(source.x-eye[0],source.z-eye[2])
+   if(!(d<radius)||found.length===count&&d>=distances[count-1])continue
+   let i=Math.min(found.length,count-1)
+   while(i>0&&distances[i-1]>d){
+     distances[i]=distances[i-1]
+     found[i]=found[i-1]
+     i--
+   }
+   distances[i]=d
+   found[i]=source
+ }
+ return found
+}
+const speaking=q=>q.talk!=null&&!q.off
+const walking=w=>!w.hidden&&w.v>.2
 /** Where a voice or an engine should be heard: the nearest few sources. */
 export function heard(town,eye){
- const by=(list,n)=>list.filter(o=>o.x!=null).map(o=>[hyp(o.x-eye[0],o.z-eye[2]),o]).filter(([d])=>d<70).sort((a,b)=>a[0]-b[0]).slice(0,n)
- return {cars:by(town.dark?[]:town.idling||town.cars,3).map(([d,c])=>({x:c.x,z:c.z,v:c.v||0,big:c.kind!=='cars'})),voices:by(company.shown?town.still.filter(q=>q.talk!=null&&!q.off):[],4).map(([d,q])=>({id:q.p.seed,x:q.x,y:(q.h||0)+1.45,z:q.z,child:q.p.child,woman:q.p.kind==='woman'||q.p.kind==='gran'})),steps:by((company.shown?town.walkers:[]).filter(w=>!w.hidden&&w.v>.2),2).filter(([d])=>d<11).filter(([,w])=>{const k=Math.floor(w.phase/Math.PI),hit=w.step!==k;w.step=k;return hit}).map(([,w])=>({x:w.x,y:w.h,z:w.z,hard:w.p.pump}))}
+ const cars=town.dark?[]:closestSources(town.idling||town.cars,eye,3,70)
+   .map(c=>({x:c.x,z:c.z,v:c.v||0,big:c.kind!=='cars'}))
+ const voices=[],steps=[]
+ if(company.shown){
+   for(const q of closestSources(town.still,eye,4,70,speaking)){
+     voices.push({id:q.p.seed,x:q.x,y:(q.h||0)+1.45,z:q.z,child:q.p.child,woman:q.p.kind==='woman'||q.p.kind==='gran'})
+   }
+   for(const w of closestSources(town.walkers,eye,2,11,walking)){
+     const k=Math.floor(w.phase/Math.PI)
+     if(w.step!==k)steps.push({x:w.x,y:w.h,z:w.z,hard:w.p.pump})
+     w.step=k
+   }
+ }
+ return {cars,voices,steps}
 }
