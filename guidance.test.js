@@ -146,7 +146,8 @@ test('Passing through another house does not activate the wrong floor plan',()=>
  guide.enter(p)
  Object.assign(p,{city:false,house:named(9198635).key,floor:0})
  guide.enter(p)
- assert.equal(guide.enabled,false)
+ assert.equal(guide.enabled,true)
+ assert.equal(guide.target,null)
  assert.equal(p.waypoint.roomGoal.house,b.key)
  Object.assign(p,{city:true,house:null})
  guide.enter(p)
@@ -154,4 +155,30 @@ test('Passing through another house does not activate the wrong floor plan',()=>
  p.city=false
  guide.enter(p)
  assert.equal(p.waypoint,null)
+})
+
+test('A room in another building guides down to the street before switching to the new interior',()=>{
+ for(const b of houses){
+   const dest=named(b.id===357266685?9198635:357266685)
+   const room=study(dest,1).rooms.at(-1)
+   const goal=roomWaypoint(dest,1,room,'Testzimmer',room)
+   const guide=createGuidance(()=>{})
+   for(const floor of new Set([b.n-1,0])){
+     const plan=study(b,floor)
+     const p={house:b.key,waypoint:goal,floor,x:plan.axis.x,z:plan.axis.z}
+     guide.enter(p)
+     const route=guide.read(p,{plan})
+     assert.equal(route.points.at(-1),floor?plan.stairs||plan.axis:plan.gate,b.title)
+     assert.match(route.name,floor?/↓ EG · .*Testzimmer$/:/^Ausgang · .*Testzimmer$/)
+     assert.equal(p.waypoint,goal)
+   }
+   const street={city:true,waypoint:goal}
+   guide.enter(street)
+   assert.equal(guide.enabled,false)
+   assert.equal(street.waypoint,goal)
+   const arrival={house:dest.key,floor:0,waypoint:goal}
+   guide.enter(arrival)
+   assert.equal(arrival.waypoint,null)
+   assert.equal(guide.target.room,room)
+ }
 })

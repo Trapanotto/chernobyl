@@ -52,6 +52,30 @@ try{
  await page.tap('#roomList .routeGoal')
  await page.waitForFunction(()=>document.querySelector('#notice').textContent.includes('Ziel erreicht · Gästezimmer 301'))
  await page.waitForSelector('#destination',{state:'hidden'})
+ async function palace(){
+   const before=await position()
+   await page.keyboard.press('u')
+   await page.fill('#houseSearch','kulturpalast energetik')
+   await page.keyboard.press('Enter')
+   assert.equal(await page.locator('.routeGoal').count(),0)
+   await page.tap('#pickRoom')
+   await page.fill('#roomSearch','Lesesaal')
+   await page.keyboard.press('Enter')
+   await destination('Lesesaal')
+   assert.deepEqual(await position(),before)
+ }
+ // Start in room 301 and carry the destination through the hotel floors.
+ await palace()
+ await destination('Treppe ↓ EG')
+ await page.tap('#openPlan')
+ await page.tap('[data-storey="0"]')
+ await page.tap('#enterHome')
+ await destination('Ausgang · Kulturpalast')
+ await page.tap('#openPlan')
+ await page.tap('#showExit')
+ assert.equal(await page.evaluate(()=>lab.player().waypoint),null)
+ await page.tap('#closeMap')
+ await page.waitForSelector('#destination',{state:'hidden'})
  // Select a room from the city, visit the street entrance and actually
  // walk across the open portal. The eight-metre city threshold must not
  // consume a destination that is still three floors away.
@@ -82,6 +106,18 @@ try{
  }
  await destination('Treppe ↑ 3. OG')
  assert.equal(await page.evaluate(()=>lab.player().waypoint),null)
+ // Replace the hotel destination and back out through the same portal.
+ await palace()
+ await destination('Ausgang · Kulturpalast')
+ await page.keyboard.down('s')
+ try{
+   await page.waitForFunction(()=>lab.player().city)
+ }finally{
+   await page.keyboard.up('s')
+ }
+ await destination('Lesesaal')
+ await page.keyboard.press('u')
+ assert.equal(await page.locator('#roomList .routeGoal').count(),1)
  assert.deepEqual(errors,[])
  console.log(file+' · Raumziele, Aufzug, Treppe, Abbruch und Ankunft geprüft.')
 }finally{await browser.close()}

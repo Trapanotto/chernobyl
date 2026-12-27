@@ -100,6 +100,10 @@ async function start(){
  const instruments=$('#instruments'),destination=$('#destination')
  function markGoal(goal){
    player.waypoint=goal?.roomGoal?goal:goal&&{x:goal.x,z:goal.z,name:goal.name}
+   if(player.house!=null){
+     guidance.clear()
+     guidance.enter(player)
+   }
    map.hidden=true
    if(goal)mini.hidden=false
    note(goal?'Ziel · '+goal.name:'Ziel gelöscht')
@@ -449,7 +453,7 @@ async function start(){
    zoom=1
    const prevSite=scene()
    const pending=player.waypoint?.roomGoal
-   const keep=pending&&(dest.city||dest.house===pending.house)
+   const keep=pending&&(dest.city||dest.house!=null)
    player={...spawn(),...dest,...(keep?{waypoint:player.waypoint}:{})}
    if(prevSite!==scene())change(era,false)
    else player.y=height(player,era)

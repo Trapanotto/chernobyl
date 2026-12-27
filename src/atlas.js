@@ -141,21 +141,23 @@ export function roomPicker(root,guidance,floor,target=guidance.target){
  display()
  root.querySelector('.drawing').append(button)
 }
-export function routeToggle(root,label,guidance,refresh){
+export function routeToggle(root,label,guidance,refresh,traveller){
  const layer=root.querySelector('#exitRoute')
  if(!layer)return
  const button=document.createElement('button')
  button.id='showExit'
- button.textContent=guidance?.target?'Ziel löschen':label
+ const goal=traveller?.waypoint||guidance?.target
+ button.textContent=goal?'Ziel löschen':label
  button.setAttribute('aria-controls','exitRoute')
- button.title=guidance?.target?'Ziel löschen · '+guidance.target.name:'Weg im Plan und auf der Minikarte anzeigen oder ausblenden'
+ button.title=goal?'Ziel löschen · '+goal.name:'Weg im Plan und auf der Minikarte anzeigen oder ausblenden'
  function display(show){
    button.setAttribute('aria-pressed',String(show))
    layer.setAttribute('visibility',show?'visible':'hidden')
  }
  display(!!guidance?.enabled)
  button.onclick=()=>{
-   if(guidance?.target){
+   if(goal){
+     if(traveller)traveller.waypoint=null
      guidance.clear()
      guidance.picking=false
      refresh()

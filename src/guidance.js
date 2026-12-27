@@ -65,6 +65,7 @@ export function createGuidance(reveal,notify=()=>{}){
          p.waypoint=null
          this.choose(goal.floor,goal.room,goal.name,goal.end)
        }else if(p.house==null)p.waypoint=null
+       else if(!enabled)this.enabled=true // Leave this building before routing outdoors.
      }
    },
    read(p,barriers){
@@ -85,7 +86,11 @@ export function createGuidance(reveal,notify=()=>{}){
      if(previous?.plan!==plan||previous.floor!==floor||previous.room!==room){
        const route=planRoute(p,plan,room,target)
        if(!route){previous=null;return null}
-       const name=nextLabel(home,plan,floor,target)
+       let name=nextLabel(home,plan,floor,target)
+       if(home&&!target&&p.waypoint?.roomGoal){
+         if(floor)name+=' ↓ '+storey(plan.b,0)
+         name+=' · '+p.waypoint.name
+       }
        const points=[...route.doors,route.end]
        let tail=0
        for(let i=1;i<points.length;i++)tail+=distance(points[i-1],points[i])

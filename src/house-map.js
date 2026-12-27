@@ -241,10 +241,11 @@ function landmarkDetails(b,c,f){
  return svg?`<g pointer-events="none" opacity=".55" transform="translate(${c.x} ${c.z})">${svg}</g>`:''
 }
 export function showHomes(root,p,travel,open,state,mark,guidance){
- const pending=p.city?p.waypoint?.roomGoal:null
+ const pending=p.waypoint?.roomGoal
  const b=state?.b||blocks[p.house]||blocks[pending?.house]||(p.city&&nearbyHouse(p))||sorted[0]
  const outside=!!(p.city&&p.house==null&&mark)
- const target=pending?.house===b.key?pending:guidance?.target
+ const selectable=outside||p.house!=null
+ const target=pending?.house===b.key?pending:p.house===b.key?guidance?.target:null
  const old=root.querySelector('#houseSearch')
  const f=state?.f??(p.house===b.key?p.floor:pending?.house===b.key?pending.floor:0),m=study(b,f)
  const initial=[-m.E.w*.5-1.1,-m.E.d*.5-1.1,m.E.w+2.2,m.E.d+2.2].join(' ')
@@ -288,9 +289,9 @@ export function showHomes(root,p,travel,open,state,mark,guidance){
    }
    root.querySelector('.atlas-nav')?.remove()
  }else root.innerHTML=html
- if(guidance&&(outside||p.house===b.key))roomPicker(root,guidance,f,target)
+ if(guidance&&selectable)roomPicker(root,guidance,f,target)
  else if(guidance)guidance.picking=false
- routeToggle(root,!f?'Zum Ausgang':t?'Zur Treppe':'Zur Etagenwahl',guidance,()=>open(b,f))
+ routeToggle(root,!f?'Zum Ausgang':t?'Zur Treppe':'Zur Etagenwahl',guidance,()=>open(b,f),pending?p:null)
  const query=root.querySelector('#houseSearch'),list=root.querySelector('#catalogue')
  const count=root.querySelector('#houseCount')
  function entries(){
@@ -324,10 +325,10 @@ export function showHomes(root,p,travel,open,state,mark,guidance){
  root.querySelectorAll('[data-storey]').forEach(el=>el.onclick=()=>open(b,+el.dataset.storey))
  function enter(c,floor=f){
    const destination=homeSpawn(b,floor,c)
-   if(guidance?.picking&&c&&(outside||p.house===b.key)){
+   if(guidance?.picking&&c&&selectable){
      const name=label(study(b,floor),c,floor)
      guidance.picking=false
-     if(outside)return mark(roomWaypoint(b,floor,c,name,destination))
+     if(p.house!==b.key)return mark(roomWaypoint(b,floor,c,name,destination))
      if(p.waypoint?.roomGoal)p.waypoint=null
      guidance.choose(floor,c,name,destination)
      root.hidden=true
