@@ -5,6 +5,13 @@ import {roomAt as homeRoom,exitRoute,storey} from './town-plans.js'
 
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 
+// Outside, navigate to the building entrance. Keep the room separate from
+// the street coordinates until the visitor crosses the correct threshold.
+export function roomWaypoint(b,floor,room,name,end){
+ const {x,z}=b.entry.out
+ return {x,z,name:b.title+' · '+name,roomGoal:{house:b.key,floor,room,name,end}}
+}
+
 // A room on another storey needs a route to the lift or stairs first.
 // Floor zero normally points to the street, so handle upward trips here too.
 export function planRoute(p,plan,room,target){
@@ -52,6 +59,13 @@ export function createGuidance(reveal,notify=()=>{}){
      const next=p.house??(p.plan!=null?'block':null)
      if(next!==scope||next===null)clear()
      scope=next
+     const goal=p.waypoint?.roomGoal
+     if(goal&&!p.city){
+       if(p.house===goal.house){
+         p.waypoint=null
+         this.choose(goal.floor,goal.room,goal.name,goal.end)
+       }else if(p.house==null)p.waypoint=null
+     }
    },
    read(p,barriers){
      if(!enabled)return null

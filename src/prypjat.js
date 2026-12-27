@@ -204,7 +204,7 @@ function entrance(b){
    const rank=Math.min(len,190)-d*14
    if(rank>score){
     score=rank
-    door={x,z,a,out:{x:u,z:v,y:0,yaw:PI-a,pitch:.015,city:true,site:true}}
+    door={x,z,a,out:{x:u,z:v,y:0,yaw:-a,pitch:.015,city:true,site:true}}
    }
    break
   }
@@ -232,7 +232,6 @@ function entrance(b){
 for(const [key,b] of blocks.entries()){
  b.key=key
  if(enclosed(b))b.entry=entrance(b)
- if(b.id===357266685||b.id===palace.id)b.entry.out.yaw=-b.entry.a
 }
 export const houses=blocks.filter(enclosed)
 life=layout({houses:houses.filter(b=>b.id!==hotel.id&&b.id!==hospital.id&&b.id!==reception.id&&b.id!==cafe.id&&b.id!==riverPort.id),roads,free:(x,z)=>!cityBlocked(null,x,z)&&!cityBlocked(null,x,z,2)&&!inPark(x,z)&&!places.some(q=>Math.abs(q.x-x)+Math.abs(q.z-z)<30&&[0,2,4,6].some(j=>Math.hypot(q.x+j*sin(q.yaw)-x,q.z-j*cos(q.yaw)-z)<2.2))&&Math.hypot(x-60,z+30)>95})

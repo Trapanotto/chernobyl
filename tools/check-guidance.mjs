@@ -52,6 +52,36 @@ try{
  await page.tap('#roomList .routeGoal')
  await page.waitForFunction(()=>document.querySelector('#notice').textContent.includes('Ziel erreicht · Gästezimmer 301'))
  await page.waitForSelector('#destination',{state:'hidden'})
+ // Select a room from the city, visit the street entrance and actually
+ // walk across the open portal. The eight-metre city threshold must not
+ // consume a destination that is still three floors away.
+ await page.evaluate(()=>lab.arrival('zentrum'))
+ const cityStart=await position()
+ await page.keyboard.press('u')
+ await page.fill('#houseSearch','hotel polissja')
+ await page.keyboard.press('Enter')
+ await page.tap('#pickRoom')
+ await page.fill('#roomSearch','301')
+ await page.keyboard.press('Enter')
+ await destination('Gästezimmer 301')
+ assert.deepEqual(await position(),cityStart)
+ await page.keyboard.press('u')
+ assert.equal(await page.locator('#roomList .routeGoal').count(),1)
+ assert.equal(await page.textContent('#markEntrance'),'Ziel löschen')
+ await page.tap('#street')
+ await destination('Eingang · Gästezimmer 301')
+ await page.tap('#enter')
+ await page.waitForSelector('#use')
+ await page.tap('#use')
+ await page.waitForFunction(()=>lab.player().gate)
+ await page.keyboard.down('w')
+ try{
+   await page.waitForFunction(()=>lab.player().house!=null)
+ }finally{
+   await page.keyboard.up('w')
+ }
+ await destination('Treppe ↑ 3. OG')
+ assert.equal(await page.evaluate(()=>lab.player().waypoint),null)
  assert.deepEqual(errors,[])
  console.log(file+' · Raumziele, Aufzug, Treppe, Abbruch und Ankunft geprüft.')
 }finally{await browser.close()}

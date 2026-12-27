@@ -116,8 +116,7 @@ export function routeLayer(route,p,scale=1){
    <circle cx="${route.end.x}" cy="${route.end.z}" r="${.74*scale}" stroke-width="${.17*scale}"/>
  </g>`
 }
-export function roomPicker(root,guidance,floor){
- const target=guidance.target
+export function roomPicker(root,guidance,floor,target=guidance.target){
  if(target){
    const home=target.room.idx==null
    const deck=home?'data-storey':'data-deck'

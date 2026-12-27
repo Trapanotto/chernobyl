@@ -1,4 +1,4 @@
-import {planRoute} from './guidance.js'
+import {planRoute,roomWaypoint} from './guidance.js'
 import {searchIndex,searchKeys} from './search.js'
 import {header,viewing,routeLayer,routeToggle,roomPicker} from './atlas.js'
 import {blocks,houses,nearbyHouse} from './prypjat.js'
@@ -241,9 +241,12 @@ function landmarkDetails(b,c,f){
  return svg?`<g pointer-events="none" opacity=".55" transform="translate(${c.x} ${c.z})">${svg}</g>`:''
 }
 export function showHomes(root,p,travel,open,state,mark,guidance){
- const b=state?.b||blocks[p.house]||(p.city&&nearbyHouse(p))||sorted[0]
+ const pending=p.city?p.waypoint?.roomGoal:null
+ const b=state?.b||blocks[p.house]||blocks[pending?.house]||(p.city&&nearbyHouse(p))||sorted[0]
+ const outside=!!(p.city&&p.house==null&&mark)
+ const target=pending?.house===b.key?pending:guidance?.target
  const old=root.querySelector('#houseSearch')
- const f=state?.f??(p.house===b.key?p.floor:0),m=study(b,f)
+ const f=state?.f??(p.house===b.key?p.floor:pending?.house===b.key?pending.floor:0),m=study(b,f)
  const initial=[-m.E.w*.5-1.1,-m.E.d*.5-1.1,m.E.w+2.2,m.E.d+2.2].join(' ')
  const current=p.house===b.key&&p.floor===f
  const rects=m.rooms.map(c=>{
@@ -285,7 +288,7 @@ export function showHomes(root,p,travel,open,state,mark,guidance){
    }
    root.querySelector('.atlas-nav')?.remove()
  }else root.innerHTML=html
- if(guidance&&p.house===b.key)roomPicker(root,guidance,f)
+ if(guidance&&(outside||p.house===b.key))roomPicker(root,guidance,f,target)
  else if(guidance)guidance.picking=false
  routeToggle(root,!f?'Zum Ausgang':t?'Zur Treppe':'Zur Etagenwahl',guidance,()=>open(b,f))
  const query=root.querySelector('#houseSearch'),list=root.querySelector('#catalogue')
@@ -309,10 +312,10 @@ export function showHomes(root,p,travel,open,state,mark,guidance){
  }
  root.querySelector('#street').onclick=()=>travel(b.entry.out,b.title+' · Eingang')
  const marker=root.querySelector('#markEntrance')
- marker.hidden=!(p.city&&p.house==null&&mark)
+ marker.hidden=!outside
  if(!marker.hidden){
    const {x,z}=b.entry.out
-   const selected=p.waypoint?.x===x&&p.waypoint?.z===z
+   const selected=pending?pending.house===b.key:p.waypoint?.x===x&&p.waypoint?.z===z
    const distance=Math.round(Math.hypot(p.x-x,p.z-z))
    marker.textContent=selected?'Ziel löschen':'Ziel markieren · '+distance+' m'
    marker.setAttribute('aria-label',marker.textContent+' · Eingang '+b.title)
@@ -321,8 +324,12 @@ export function showHomes(root,p,travel,open,state,mark,guidance){
  root.querySelectorAll('[data-storey]').forEach(el=>el.onclick=()=>open(b,+el.dataset.storey))
  function enter(c,floor=f){
    const destination=homeSpawn(b,floor,c)
-   if(guidance?.picking&&p.house===b.key&&c){
-     guidance.choose(floor,c,label(study(b,floor),c,floor),destination)
+   if(guidance?.picking&&c&&(outside||p.house===b.key)){
+     const name=label(study(b,floor),c,floor)
+     guidance.picking=false
+     if(outside)return mark(roomWaypoint(b,floor,c,name,destination))
+     if(p.waypoint?.roomGoal)p.waypoint=null
+     guidance.choose(floor,c,name,destination)
      root.hidden=true
      return
    }

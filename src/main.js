@@ -98,7 +98,7 @@ async function start(){
  progress.set('setup',1);progress.say('Gebäude und Gelände');await progress.breathe()
  const instruments=$('#instruments'),destination=$('#destination')
  function markGoal(goal){
-   player.waypoint=goal&&{x:goal.x,z:goal.z,name:goal.name}
+   player.waypoint=goal?.roomGoal?goal:goal&&{x:goal.x,z:goal.z,name:goal.name}
    map.hidden=true
    if(goal)mini.hidden=false
    note(goal?'Ziel · '+goal.name:'Ziel gelöscht')
@@ -113,11 +113,12 @@ async function start(){
    const goal=player.city&&player.waypoint
    if(goal){
      const distance=Math.hypot(player.x-goal.x,player.z-goal.z)
-     if(distance<8){
+     if(distance<8&&!goal.roomGoal){
        player.waypoint=null
        note('Ziel erreicht · '+goal.name)
      }else if(map.hidden&&guide.hidden&&panel.hidden&&!mini.hidden){
-       const label=Math.round(distance)+' m · '+goal.name
+       const atEntry=goal.roomGoal&&distance<8&&nearbyHouse(player)?.key===goal.roomGoal.house
+       const label=atEntry?'Eingang · '+goal.roomGoal.name:Math.round(distance)+' m · '+goal.name
        if(destination.textContent!==label)destination.textContent=label
        if(destination.hidden)destination.hidden=false
        return
@@ -443,7 +444,9 @@ async function start(){
    closePassage()
    zoom=1
    const prevSite=scene()
-   player={...spawn(),...dest}
+   const pending=player.waypoint?.roomGoal
+   const keep=pending&&(dest.city||dest.house===pending.house)
+   player={...spawn(),...dest,...(keep?{waypoint:player.waypoint}:{})}
    if(prevSite!==scene())change(era,false)
    else player.y=height(player,era)
    releaseControls();quickSettings();map.hidden=guide.hidden=true

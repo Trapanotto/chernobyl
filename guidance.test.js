@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {createGuidance} from './src/guidance.js'
+import {createGuidance,roomWaypoint} from './src/guidance.js'
 import {levels,visit} from './src/blueprints.js'
 import {houses} from './src/prypjat.js'
 import {study,named} from './src/town-plans.js'
@@ -117,4 +117,41 @@ test('A destination across Block 4 levels first visits the lift and can be cance
  guide.clear()
  assert.equal(guide.read(floor,{}),null)
  assert.equal(guide.target,null)
+})
+
+test('All 702 street arrivals face the selected door and keep the room goal until entry',()=>{
+ for(const b of houses){
+   const guide=createGuidance(()=>{})
+   const {x,z,out}=b.entry
+   const approach=(x-out.x)*Math.sin(out.yaw)-(z-out.z)*Math.cos(out.yaw)
+   assert.ok(Math.abs(approach-Math.hypot(x-out.x,z-out.z))<1e-6,b.id)
+   const floor=b.n-1,room=study(b,floor).rooms.at(-1)
+   const p={...out,waypoint:roomWaypoint(b,floor,room,'Ziel',room)}
+   guide.enter(p)
+   assert.equal(guide.enabled,false)
+   assert.equal(p.waypoint.x,out.x)
+   assert.equal(p.waypoint.z,out.z)
+   Object.assign(p,{house:b.key,city:false,floor:0})
+   guide.enter(p)
+   assert.equal(p.waypoint,null)
+   assert.equal(guide.target.floor,floor)
+   assert.equal(guide.target.room,room)
+ }
+})
+
+test('Passing through another house does not activate the wrong floor plan',()=>{
+ const guide=createGuidance(()=>{}),b=named(357266685)
+ const c=study(b,4).rooms.at(-1)
+ const p={city:true,waypoint:roomWaypoint(b,4,c,'Hotelzimmer',c)}
+ guide.enter(p)
+ Object.assign(p,{city:false,house:named(9198635).key,floor:0})
+ guide.enter(p)
+ assert.equal(guide.enabled,false)
+ assert.equal(p.waypoint.roomGoal.house,b.key)
+ Object.assign(p,{city:true,house:null})
+ guide.enter(p)
+ assert.equal(p.waypoint.roomGoal.room,c)
+ p.city=false
+ guide.enter(p)
+ assert.equal(p.waypoint,null)
 })
