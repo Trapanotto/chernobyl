@@ -47,11 +47,11 @@ export const toCafe=(X,Z)=>[(X-cafe.x)*cCos-(Z-cafe.z)*cSin,(X-cafe.x)*cSin+(Z-c
 
 // Terrace umbrellas and café tables positioned between the pavilion and embankment.
 const terraceTables=[[-5.5,16.5],[-1.0,17.2],[3.5,16.6],[-4.2,20.8],[1.8,21.0]]
-export function cafeBlock(x,z,era=0){
+export function cafeBlock(x,z,era=0,hop=0){
  const [pu,pv]=toPier(x,z)
- // Guardrails along the pier sides and far end over water.
+ // Guardrails along the pier sides and far end over water. Low rails can be vaulted.
  if(pv<=cafePier.start&&pv>=cafePier.end-.6&&Math.abs(pu)<=cafePier.halfW+.5){
-  if(Math.abs(pu)>=cafePier.halfW-.45||pv<=cafePier.end+.55)return true
+  if(Math.abs(pu)>=cafePier.halfW-.45||pv<=cafePier.end+.55)return hop<.35
   return false
  }
  if(!inCafeArea(x,z))return false

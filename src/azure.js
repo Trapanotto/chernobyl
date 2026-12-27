@@ -179,12 +179,12 @@ export function bathhouse(spec,c,Y,base){
  const metal=late?rust:iron,post=late?s(0xbcc4bd,51,.55,.02):white
  const rand=rng(532)
  if(!f){
-   obstacles.push([x-half,z-side,x+half,z+side],[x+half,z-.85,x+14.9,z+.85],[x+half,z+2.54,x+14.5,z+3.26])
+   obstacles.push([x-half,z-side,x+half,z+side,1],[x+half,z-.85,x+14.9,z+.85],[x+half,z+2.54,x+14.5,z+3.26])
    for(let j=-2;j<=2;j++)for(const k of [-1,1]){
      const u=x+k*13.02
      obstacles.push([u-.34,z+j*2.5-.34,u+.34,z+j*2.5+.34])
    }
- }else obstacles.push([c.l,c.t,c.r,z+rim])
+ }else obstacles.push([c.l,c.t,c.r,z+rim,1])
  b.group(x,base,z,rot(),()=>{
    walkway(B,w,d,half,side)
    // Tiled surfaces sit outside the clear 25 m swimming length.
@@ -318,7 +318,7 @@ export function bathhouse(spec,c,Y,base){
 }
 export function learnerPool(spec,c){
  const {b,B,late,obstacles}=spec,{x,z,w,d}=c,a=3.75,r=2.25
- obstacles.push([x-a,z-r,x+a,z+r])
+ obstacles.push([x-a,z-r,x+a,z+r,1])
  b.group(x,0,z,rot(),()=>{
    walkway(B,w,d,a,r)
    B(0,-1.04,0,2*a,.18,2*r,ceramic)

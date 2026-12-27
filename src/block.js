@@ -1620,10 +1620,13 @@ export function roomsInView(f,index,open){
  })
  return seen
 }
-export function blockWall(data,x,z,open){
+export function blockWall(data,x,z,open,hop=0){
  for(const [l,t,r,b] of data.walls)
   if(x>=Math.min(l,r)-.31&&x<=Math.max(l,r)+.31&&z>=Math.min(t,b)-.31&&z<=Math.max(t,b)+.31)return true
- for(const [l,t,r,b] of data.obstacles)if(x>l-.19&&x<r+.19&&z>t-.19&&z<b+.19)return true
+ for(const o of data.obstacles){
+  if(o[4]&&hop>=.35)continue
+  if(x>o[0]-.19&&x<o[2]+.19&&z>o[1]-.19&&z<o[3]+.19)return true
+ }
  for(const [i,e] of data.openings.entries()){
    if(e.free||Math.abs(open[i]||0)>.84)continue
    if(Math.abs(x-e.x)<(e.a?.22:.94)&&Math.abs(z-e.z)<(e.a?.94:.22))return true

@@ -24,7 +24,7 @@ export function nearest(p){
   return Math.abs(p.y-d.y)<.95&&Math.abs(x)<(d.z===29||d.z===23?1.66:2.24)&&Math.abs(z)<2.57
  })
 }
-export function spawn(){return {x:5.78,z:13.27,y:6.4,yaw:-.412,pitch:-.282,pace:0,vx:0,vz:0,bob:0}}
+export function spawn(){return {x:5.78,z:13.27,y:6.4,yaw:-.412,pitch:-.282,pace:0,vx:0,vz:0,vy:0,bob:0,fly:false,hop:0,rise:0,wish:0,dip:0}}
 export function locationName(p,era=0){
  if(p.house!=null)return where(p)
  if(p.plan!=null){
@@ -39,14 +39,17 @@ export function locationName(p,era=0){
  return 'Reaktorhalle'
 }
 export function blocked(p,x,z,barriers,open){
+ if(p.fly)return false
+ const jumping=(p.hop||0)>=.35
  if(p.gate&&inDoorway(p.gate,x,z))return false
  if(p.house!=null)return homeBlocked(barriers,x,z,open,p)
- if(p.plan!=null)return blockWall(barriers,x,z,open)
+ if(p.plan!=null)return blockWall(barriers,x,z,open,p.hop||0)
  if(p.site)return barriers.blocked(p,x,z)
  const below=p.y< -1||isTower(x,z)||isTower(p.x,p.z)
  if(!below){
    if((p.y>5.9&&p.z>=13.24)||onStairs(p.x,p.z)){
      if(box(x,z,-9.15,13.26,10.94,16.28)||onStairs(x,z))return false
+     if(jumping&&box(x,z,-10.8,-56.5,10.8,16.28))return false
      if(!(onStairs(p.x,p.z)&&z<=1&&p.z<1.6))return true
    }
    if(onStairs(x,z))return p.z>1.1
@@ -80,8 +83,8 @@ export function height(p,era){
  if(!era||!lid(p.x,p.z))return lid(p.x,p.z)
  return .1+.5*Math.max(0,hallHeap(p.x,p.z))
 }
-const GRAVITY=9.81,JUMP=2.72 // 38 cm: the eye stays below door frames and ceilings
-/** Hop height above the ground. Walls and floors are still tested at foot level. */
+const GRAVITY=9.81,JUMP=4.85 // ~1.20 m peak: clears 1.0–1.1 m railings cleanly
+/** Hop height above the ground. Low railings are cleared when airborne. */
 export function hop(p,dt){
  p.wish=Math.max(0,(p.wish||0)-dt)
  if(!p.hop&&p.wish>0){p.rise=JUMP;p.wish=0;p.hop=1e-4}
@@ -94,6 +97,22 @@ export function hop(p,dt){
 }
 export function advance(p,keys,dt,barriers,open,era,footstep){
  const [sx,sy]=keys.stick||[0,0],ax=+keys.has('KeyD')-keys.has('KeyA')+sx,az=+keys.has('KeyW')-keys.has('KeyS')+sy
+ if(p.fly){
+  const ay=+keys.has('Space')-(keys.has('ShiftLeft')||keys.has('ShiftRight'))
+  const flySpeed=(p.city||p.site)?16:6.5
+  const k=1-Math.exp(-dt*12)
+  const tx=(ax*cos(p.yaw)+az*sin(p.yaw)*cos(p.pitch))*flySpeed
+  const tz=(ax*sin(p.yaw)-az*cos(p.yaw)*cos(p.pitch))*flySpeed
+  const ty=(az*sin(p.pitch)+ay)*flySpeed
+  p.vx=mix(p.vx||0,tx,k);p.vy=mix(p.vy||0,ty,k);p.vz=mix(p.vz||0,tz,k)
+  p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt
+  p.y=clamp(p.y,-45,260)
+  if(p.city){p.x=clamp(p.x,-2250,2250);p.z=clamp(p.z,-2190,2210)}
+  else if(p.site){p.x=clamp(p.x,-320,2320);p.z=clamp(p.z,-420,735)}
+  else{p.x=clamp(p.x,-180,880);p.z=clamp(p.z,-140,140)}
+  p.hop=p.rise=p.bob=p.dip=0
+  return
+ }
  const speed=(keys.has('ShiftLeft')||keys.has('ShiftRight')?(p.city?8:4.9):2.83)/Math.max(1,Math.hypot(ax,az))
  if(hop(p,dt))footstep(false)
  // In the air the step keeps its direction.
@@ -107,7 +126,19 @@ export function advance(p,keys,dt,barriers,open,era,footstep){
    if(!blocked(p,x,p.z,barriers,open))p.x=x
    if(!blocked(p,p.x,z,barriers,open))p.z=z
  }
- p.y=mix(p.y,height(p,era),1-Math.exp(-dt*24))
+ const groundY=height(p,era)
+ if(p.hop>0||p.y-groundY>.55){
+   const worldY=p.y+(p.hop||0)
+   if(worldY>groundY+.001){
+     p.y=groundY
+     p.hop=worldY-groundY
+     if(!p.rise)p.rise=-.01
+   }else{
+     p.y=mix(p.y,groundY,1-Math.exp(-dt*24))
+   }
+ }else{
+   p.y=mix(p.y,groundY,1-Math.exp(-dt*24))
+ }
  const moved=Math.hypot(p.x-ox,p.z-oz)
  // Steps get longer with speed, not much faster, and the view stays calm:
  // a slight sway while walking, almost none while running.

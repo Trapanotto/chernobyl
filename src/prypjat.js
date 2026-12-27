@@ -65,11 +65,11 @@ for(const poly of barriers){
 const coaches=[[-17.04,15.3,red],[-9.61,16.5,blue],[12.68,15.6,red],[20.11,17.1,blue]]
 export let life=null
 const local=(dx,dz,a)=>[dx*cos(a)-dz*sin(a),dx*sin(a)+dz*cos(a)]
-function furniture(x,z,era){
+function furniture(x,z,era,hop=0){
  if((x-62)*(x-62)+(z+42)*(z+42)<5625&&forecourtBlock(x,z,era))return true
  if(x> -12&&x<183&&z> -116&&z<67&&plazaBlock(x,z,era===2))return true
  if(inHospitalYard(x,z)&&hospitalBlock(x,z,era))return true
- if(cafeBlock(x,z,era))return true
+ if(cafeBlock(x,z,era,hop))return true
  if(cinemaBlock(x,z))return true
  if(firehouseBlock(x,z,era))return true
  if(schoolBlock(x,z))return true
@@ -77,7 +77,7 @@ function furniture(x,z,era){
  if(boathouseBlock(x,z))return true
  if(districtsBlock(x,z,era))return true
  if(civicSchoolsBlock(x,z))return true
- if(parkBlocked(x,z)||era===0&&fairBlocked(x,z))return true
+ if(parkBlocked(x,z,hop)||era===0&&fairBlocked(x,z))return true
  if(Math.abs(x+79)<75&&Math.abs(z+498)<65){
    const [u,v]=local(x+79,z+498,.072)
    if(Math.abs(u)<59.17&&v< -37.41&&v> -47.9)return true
@@ -104,8 +104,9 @@ export function cityBlocked(player,x,z,era=0){
  const here=bins.get(tile(x,z))
  if(here)for(const a of here)if(inside(a,x,z))return true
  if(life&&(!player||!life.blocked(player.x,player.z))&&life.blocked(x,z,era))return true
+ const h=player?.hop||0
  // A vehicle might appear around the viewer after an epoch change.
- return furniture(x,z,era)&&(!player||!furniture(player.x,player.z,era))
+ return furniture(x,z,era,h)&&(!player||!furniture(player.x,player.z,era,h))
 }
 let town=null,evac=null,leaving=false
 const standAt=(x,z)=>cityGround(x,z)+(Math.hypot(x-50,z+71)<36||inPark(x,z)?.01:.055)

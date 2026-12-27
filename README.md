@@ -100,7 +100,7 @@ Probiere auch den [Röhrenfernseher](https://trapanotto.github.io/chernobyl/#fer
 
 1. Drücke **J** und klicke auf einen Gebäudeumriss. **U** öffnet direkt das [Gebäudeverzeichnis](dist/Gebaeude.jpg). Suche nach Name, Modellnummer oder einer erfassten Adresse. Wähle rechts eine Etage und klicke im Grundriss auf einen Raum.
 2. Für den Weg von der Straße wähle **Draußen vor dem Eingang** und drücke **E**. Das Haus lädt als eigene Szene. **E** öffnet Innentüren und bringt dich an der Ausgangstür zurück auf die Straße. **M** zeigt den Grundriss mit deiner Position.
-3. Gehe über die Treppe oder wähle mit **U** direkt ein Geschoss. Mit **1**, **2** und **3** vergleichst du die Zeitstände vom selben Standort. Mit **F** schaltest du die Taschenlampe ein.
+3. Gehe über die Treppe oder wähle mit **U** direkt ein Geschoss. Mit **1**, **2** und **3** vergleichst du die Zeitstände vom selben Standort. Mit **Y** schaltest du die Taschenlampe ein, mit **F** den Flugmodus.
 
 Das Stadtmodell enthält 702 geschlossene Gebäudeumrisse mit insgesamt 1.967 begehbaren Modelletagen einschließlich der Dachterrasse des Hotels. In 257 der 261 mehrgeschossigen Umrisse gibt es begehbare Treppen. Bei vier schmalen Verbindungsbauten erfolgt der Etagenwechsel über den Plan. Die übrigen 53 Umrisse im Kartenausschnitt sind offene Überdachungen und ein Durchgang.
 
@@ -132,7 +132,7 @@ Unter der Galerie führt die mit „КОРИДОР“ beschriftete Tür neben de
 
 ## Rundgang
 
-Beim Laden zeigt ein Balken den Fortschritt in Prozent. **WASD** bewegt dich, **Umschalt** lässt dich rennen, die **Leertaste** hüpfen. **M** öffnet die Karte der aktiven Szene. Türen öffnest du mit **E** und gehst hindurch in den nächsten Bereich. Zwischen Kraftwerk und Stadt sowie am Aufzug bleibt es bei einem Szenenwechsel.
+Beim Laden zeigt ein Balken den Fortschritt in Prozent. **WASD** bewegt dich, **Umschalt** lässt dich rennen, die **Leertaste** hüpfen (auch über Geländer) und **F** schaltet den Flugmodus um (**Leertaste** hoch, **Umschalt** runter). **M** öffnet die Karte der aktiven Szene. Türen öffnest du mit **E** und gehst hindurch in den nächsten Bereich. Zwischen Kraftwerk und Stadt sowie am Aufzug bleibt es bei einem Szenenwechsel.
 
 **Auf dem Handy** · Links bewegt ein Stick die Figur, rechts drehst du den Blick mit dem Finger. Ein Tippen rechts öffnet Türen. Schaltflächen für Hüpfen, Taschenlampe und Menü stehen am Rand. `node serve.mjs --lan` gibt den Server im eigenen WLAN frei und nennt die Adresse fürs Handy. Ohne `--lan` ist er nur auf diesem Rechner erreichbar. `?mobile` und `?desktop` erzwingen die jeweilige Fassung.
 
@@ -170,13 +170,14 @@ Die Minimap oben links dreht sich mit dem Blick. Der gelbe Pfeil zeigt deinen St
 | N | Minimap ein- und ausblenden |
 | G | Zur Nordseite von Block 4 |
 | L | In Prypjat und auf dem Kraftwerksgelände zwischen Tag und Nacht wechseln. In Prypjat zeigt der Tag im zweiten Zeitstand die Evakuierung am 27. April 1986 |
-| Leertaste | Hüpfen |
+| Leertaste | Hüpfen (auch über Geländer) / im Flugmodus hoch |
+| F | Flugmodus ein / aus |
+| Y | Taschenlampe umschalten |
 | W A S D | Gehen |
 | Maus oder Pfeiltasten | Umsehen |
-| Umschalt | Schneller gehen |
+| Umschalt | Schneller gehen / im Flugmodus runter |
 | E | Tür, Aufzug, Gebäudeeingang oder Fernseher bedienen |
 | X | Bildvergleich und Fototour öffnen oder schließen |
-| F | Taschenlampe umschalten |
 | T | Zum nächsten Zeitstand wechseln |
 | 1 · 2 · 3 | 25. April 1986, 26. April 1986 oder 2019 |
 | H | Steuerung einblenden oder schließen |

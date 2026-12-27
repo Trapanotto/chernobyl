@@ -863,7 +863,24 @@ async function start(){
   if(e.code==='KeyR')jump(0)
   if(e.code==='KeyG')jump(1)
   if(e.code==='KeyL'&&(player.site||indoors())){day=!day;dateline();note(parting()?'27. April 1986 · Evakuierung':day?'Tageslicht · Ansicht':'Nacht · Ansicht')}
-  if(e.code==='KeyF'){torch=!torch;sound.burst(2500,.096,.14);note('Taschenlampe '+(torch?'an':'aus'))}
+  if(e.code==='KeyF'){
+    if(player.seated)stand()
+    player.fly=!player.fly
+    if(player.fly){
+      player.y+=(player.hop||0)
+      player.hop=player.rise=player.vx=player.vz=player.vy=player.bob=0
+      sound.burst(520,.08,.12)
+      note('Flugmodus an · Leertaste hoch · Umschalt runter')
+    }else{
+      const g=height(player,era)
+      if(player.y>g){player.hop=player.y-g;player.y=g;player.rise=0}
+      else{player.y=g;player.hop=player.rise=0}
+      player.vy=0
+      sound.burst(340,.08,.12)
+      note('Flugmodus aus')
+    }
+  }
+  if(e.key.toLowerCase()==='y'){torch=!torch;sound.burst(2500,.096,.14);note('Taschenlampe '+(torch?'an':'aus'))}
   if(e.code==='KeyK'){sound.muted=!sound.muted;sound.volume();note(sound.muted?'Ton aus':'Ton an')}
   if(e.code==='KeyV'){
     const p=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
@@ -871,7 +888,7 @@ async function start(){
   }
   if(e.code==='KeyE')door()
   if(e.code==='Enter'&&!playing()){e.preventDefault();enter()}
-  if(e.code==='Space'){e.preventDefault();if(!player.seated)player.wish=.13}
+  if(e.code==='Space'){e.preventDefault();if(player.seated)stand();if(!player.fly)player.wish=.16}
   if(player.seated&&['KeyW','KeyA','KeyS','KeyD'].includes(e.code))stand()
   keys.add(e.code)
  })
@@ -911,7 +928,7 @@ async function start(){
   const oldX=player.x
   if(!player.seated)advance(player,keys,dt,barriers,open,era,m=>sound.step(m))
   followPassage(dt)
-  if(indoors()&&crossFlight(player,oldX)){
+  if(!player.fly&&indoors()&&crossFlight(player,oldX)){
     change(era,false);note(floorTitle(home(),player.floor))
   }
   player.lean=(player.lean||0)*Math.exp(-dt*9)

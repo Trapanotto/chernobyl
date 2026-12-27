@@ -58,7 +58,10 @@ const cold=s(0x7ea3a5,17,.346,.117,.26)
 const inBox=(x,z,[l,t,r,b],m)=>x>Math.min(l,r)-m&&x<Math.max(l,r)+m&&z>Math.min(t,b)-m&&z<Math.max(t,b)+m
 export function homeBlocked(data,x,z,open,p){
  for(const line of data.walls)if(inBox(x,z,line,.217))return true
- for(const item of data.obstacles)if(inBox(x,z,item,.146))return true
+ for(const item of data.obstacles){
+   if(item[4]&&p&&((p.hop||0)>=.35||inBox(p.x,p.z,item,.146)))continue
+   if(inBox(x,z,item,.146))return true
+ }
  for(const [i,d] of data.plan.doors.entries())if(!d.free&&Math.abs(open[i]||0)<.81){
     if(Math.abs(x-d.x)<(d.a?.17:d.half)&&Math.abs(z-d.z)<(d.a?d.half:.17))return true
  }
@@ -69,9 +72,18 @@ export function homeBlocked(data,x,z,open,p){
  return false
 }
 export function homeHeight(p){
- if(!p.flight)return 0
- const {h,stairs:t}=study(blocks[p.house],p.floor)
- return h*(clamp((p.x-t.l)/t.w,0,1)-(p.flight<0?1:0))
+ if(p.flight){
+   const {h,stairs:t}=study(blocks[p.house],p.floor)
+   return h*(clamp((p.x-t.l)/t.w,0,1)-(p.flight<0?1:0))
+ }
+ const m=study(blocks[p.house],p.floor),c=roomAt(m,p)
+ if(c&&c.k==='pool'){
+   const inBasin=Math.abs(p.x-c.x)<12.5&&Math.abs(p.z-c.z)<6.25
+   if(p.floor>0&&p.z<c.z+c.d/2-2.56)return -p.floor*m.h+(inBasin?-1.2:0)
+   if(!p.floor&&inBasin)return -1.2
+ }
+ if(c&&c.k==='cinema'&&p.floor>0&&p.x>c.l+1.7&&p.x<c.r-1.7&&p.z>c.t+1.7&&p.z<c.b-1.7)return -p.floor*m.h
+ return 0
 }
 // The upper run and lower run share a shaft. Rebase the camera only as
 // it reaches the far landing. Reversing part way leaves the floor unchanged.
@@ -279,7 +291,7 @@ export function buildHome(key,f,era){
    if(full&&f){
      const u={l:l+1.7,r:r-1.7,t:top+1.7,b:bottom-1.7}
      around(0,tile,u)
-     obstacles.push([u.l,u.t,u.r,u.b])
+     obstacles.push([u.l,u.t,u.r,u.b,1])
      for(const j of [-1,1]){
       for(let y of [.46,1.01]){
        B(x,y,z+j*(d/2-1.7),w-3.4,.063,.063,iron)

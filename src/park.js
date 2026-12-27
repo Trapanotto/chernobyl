@@ -54,28 +54,28 @@ export function carBlocked(c,x,z){
  const a=Math.max(0,Math.abs(u)-.24),d=Math.max(0,Math.abs(v)-.605)
  return a*a+d*d<.293
 }
-export function parkBlocked(x,z){
+export function parkBlocked(x,z,hop=0){
  if(!inPark(x,z))return false
  const [u,v]=localPark(wheel,x,z),X=Math.abs(u),Z=Math.abs(v)
  if(X<12.46&&Z<1.49||X<5.7&&Z<1.65)return true
  if(Math.abs(X-4.81)<.889&&Math.abs(Z-3.27)<.94)return true
- if(Math.abs(X-1.55)<.21&&v>1.53&&v<6.2||X<5.45&&Z>4.36&&Z<4.75&&(v<0||X>1.45))return true
- if(X<12.35&&Math.abs(Z-1.74)<.21&&X>1.43||Math.abs(X-12.27)<.19&&Z<1.74)return true
+ if(hop<.35&&(Math.abs(X-1.55)<.21&&v>1.53&&v<6.2||X<5.45&&Z>4.36&&Z<4.75&&(v<0||X>1.45)))return true
+ if(hop<.35&&(X<12.35&&Math.abs(Z-1.74)<.21&&X>1.43||Math.abs(X-12.27)<.19&&Z<1.74))return true
  const r=Math.hypot(x-swing.x,z-swing.z)
  if(r<3.23)return true
  if(r<8.63){
    // Fold the eight bench positions and stairs into one octant.
    const a=Math.atan2(x-swing.x,z-swing.z)-swing.a
    const t=a-Math.round(a*4/PI)*PI/4
-   if(r>6.99&&Math.abs(r*sin(t))>1.159)return true
+   if(hop<.35&&r>6.99&&Math.abs(r*sin(t))>1.159)return true
    if(Math.abs(r*sin(t))<.91&&Math.abs(r*cos(t)-5.61)<.87)return true
  }
  const [s,t]=localPark(boat,x,z)
  if(Math.abs(s)<7.2&&Math.abs(t)<3.03)return true
  const [a,b]=localPark(track,x,z),A=Math.abs(a),D=Math.abs(b)
  if(A<5.71&&D<13.32){
-   if(Math.abs(A-4.35)<.205&&D<12.27&&D>1.25)return true
-   if(Math.abs(D-12.075)<.198&&A<4.49&&(A>1.2||b<0))return true
+   if(hop<.35&&Math.abs(A-4.35)<.205&&D<12.27&&D>1.25)return true
+   if(hop<.35&&Math.abs(D-12.075)<.198&&A<4.49&&(A>1.2||b<0))return true
    const [p,q]=localPark(canopy,x,z)
    if(Math.abs(Math.abs(p)-4.96)<.27&&Math.abs(q-4.09*Math.round(q/4.09))<.28)return true
    if(cars.some(c=>carBlocked(c,a,b)))return true
