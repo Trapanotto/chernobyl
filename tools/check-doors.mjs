@@ -46,6 +46,27 @@ try{
  await page.waitForFunction(()=>lab.settled===true)
  await revisit()
  await checkDoor('Tür öffnen')
+ await page.evaluate(()=>{lab.arrival('hotelzimmer')})
+ await page.keyboard.press('u')
+ await page.waitForSelector('#catalogue')
+ const scroll=await page.evaluate(async()=>{
+   const list=document.querySelector('#catalogue')
+   await new Promise(requestAnimationFrame)
+   list.scrollTop=2500
+   const before=list.scrollTop
+   document.querySelector('[data-storey="1"]').click()
+   return [before,document.querySelector('#catalogue').scrollTop]
+ })
+ assert.ok(scroll[0]>0)
+ assert.equal(scroll[0],scroll[1])
+ await page.fill('#houseSearch','hotel polissja')
+ await page.keyboard.press('Enter')
+ assert.equal(await page.inputValue('#houseSearch'),'hotel polissja')
+ assert.equal(await page.locator('#catalogue .chosen').count(),1)
+ assert.equal(await page.locator('#plan .atlas-nav').count(),1)
+ await page.fill('#roomSearch','301')
+ await page.keyboard.press('Enter')
+ await page.waitForFunction(()=>lab.player().floor===3&&document.querySelector('#location').textContent.includes('Gästezimmer 301'))
  assert.deepEqual(errors,[])
- console.log('Türstellungen nach Wechsel zwischen zwei Ebenen von Block 4 geprüft.')
+ console.log('Türstellungen in Block 4, Gebäudekatalog und Etagenwechsel im Hotel geprüft.')
 }finally{await browser.close()}

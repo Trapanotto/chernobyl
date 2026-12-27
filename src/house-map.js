@@ -242,7 +242,6 @@ function landmarkDetails(b,c,f){
 export function showHomes(root,p,travel,open,state){
  const b=state?.b||blocks[p.house]||(p.city&&nearbyHouse(p))||sorted[0]
  const old=root.querySelector('#houseSearch')
- const filter=old?.value||'',scroll=old?root.querySelector('#catalogue').scrollTop:0
  const f=state?.f??(p.house===b.key?p.floor:0),m=study(b,f)
  const initial=[-m.E.w*.5-1.1,-m.E.d*.5-1.1,m.E.w+2.2,m.E.d+2.2].join(' ')
  const current=p.house===b.key&&p.floor===f
@@ -252,7 +251,7 @@ export function showHomes(root,p,travel,open,state){
  }).join('')
  const doors=m.doors.map(e=>`<path d="M${e.x-(e.a?0:e.half)} ${e.z-(e.a?e.half:0)} ${e.a?'v':'h'}${2*e.half}" stroke="${e.free?'#74d7b8':'#ffbf69'}" stroke-width=".23"/>`).join('')
  const g=m.gate,t=m.stairs
- root.innerHTML=header('PRYPJAT &nbsp; / &nbsp; '+floorTitle(b,f))+
+ const html=header('PRYPJAT &nbsp; / &nbsp; '+floorTitle(b,f))+
  `<div class="floorAtlas indoor">
   <div class="deckList"><b id="houseCount" aria-live="polite"></b>
    <input type="search" placeholder="Name, Nr. oder Adresse" id="houseSearch" aria-label="Gebäude suchen">
@@ -272,6 +271,16 @@ export function showHomes(root,p,travel,open,state){
   <button class="primary" id="enterHome">${f?'Etage betreten':'Gebäude betreten'} →</button></div></div>
   <div class="detail"><strong id="houseLabel">${escapeText(b.address)||b.title}</strong><span>Türkis · Eingang &nbsp; / &nbsp; Gold · Tür oder Treppe</span></div>
   <div class="atlas-foot">Die Aufteilung und Einrichtung sind angenähert. Nummern gelten im Modell. Umrisse und Adressen © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap-Mitwirkende</a>.</div>`
+ // Keep the 702 catalogue buttons mounted so a floor change preserves the
+ // current search, keyboard focus and scroll position.
+ if(old){
+   const next=document.createElement('template')
+   next.innerHTML=html
+   for(const selector of ['.title','.drawing','.unitList','.detail']){
+     root.querySelector(selector).replaceWith(next.content.querySelector(selector))
+   }
+   root.querySelector('.atlas-nav')?.remove()
+ }else root.innerHTML=html
  const query=root.querySelector('#houseSearch'),list=root.querySelector('#catalogue')
  const count=root.querySelector('#houseCount')
  function entries(){
@@ -280,9 +289,10 @@ export function showHomes(root,p,travel,open,state){
    list.innerHTML=matches.map(a=>
     `<button data-entry="${a.key}" class="${a===b?'chosen':''}"><strong>${numbers(a)}</strong><span>${escapeText(a.title)}<small>${escapeText(a.address)||a.n+(a.n===1?' Etage':' Etagen')}</small></span></button>`).join('')||'<small>Keine Treffer</small>'
  }
- query.value=filter
- entries()
- if(old)list.scrollTop=scroll
+ if(old){
+   list.querySelector('.chosen')?.classList.remove('chosen')
+   list.querySelector('[data-entry="'+b.key+'"]')?.classList.add('chosen')
+ }else entries()
  query.oninput=()=>{entries();list.scrollTop=0}
  query.onkeydown=e=>{
    if(e.key==='Enter'&&!e.isComposing&&query.value.trim()){

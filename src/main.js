@@ -452,7 +452,7 @@ async function start(){
  function showAtlas(page,index,ride=false){
   panel.hidden=guide.hidden=true;releaseControls()
   if(playing())leave()
-  map.hidden=true
+  if(page!=='homes')map.hidden=true
   if(page==='route')return directory()
   if(page==='homes'){
     showHomes(map,player,travel,(b,f)=>showAtlas('homes',{b,f}),index)
