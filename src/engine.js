@@ -1,4 +1,4 @@
-import {partition,visible,squares,sortOut} from './visibility.js'
+import {partition,visible,tileSize,sortOut} from './visibility.js'
 import * as hall from './survey.js'
 import {radiance,panorama} from './sky.js'
 import {closestFloor} from './levels.js'
@@ -162,7 +162,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
      const grouped=tile&&(sized||arr.length>50000||detailed)&&name!=='patch'&&!name.startsWith('stone')
      // Few pieces share larger tiles: a draw call costs more than some hidden boxes.
      let cell=detailed||name==='litter'?36:tile
-     if((sized||detailed)&&grouped)for(let n;cell<300&&(n=squares(arr,cell))>1&&arr.length/20*count/n<(reach<50?3500:9000);)cell*=2
+     if((sized||detailed)&&grouped)cell=tileSize(arr,cell,count,reach<50?3500:9000)
      const {data,groups}=grouped?partition(arr,cell):{data:arr,groups:[{start:0,size:arr.length/20}]}
      gl.bindBuffer(BUF,buf);gl.bufferData(BUF,data,gl.STATIC_DRAW)
      for(const g of groups){

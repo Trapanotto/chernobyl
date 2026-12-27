@@ -4,7 +4,7 @@ import {existsSync,readFileSync,readdirSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {groups,groupOf,only} from './src/surface-groups.js'
 import {materialFor} from './src/shaders.js'
-import {sortOut,squares,partition} from './src/visibility.js'
+import {sortOut,squares,partition,tileSize} from './src/visibility.js'
 import {compact} from './src/compact.js'
 import {block} from './tools/preload.mjs'
 
@@ -96,4 +96,23 @@ test('The compact offline plant worker can build every model without the page im
  await import(url)
  assert.equal(result.list.length,species.length)
  assert.deepEqual(result.transfer,result.list.flatMap(m=>[m.near.buffer,m.mid.buffer]))
+})
+
+test('Tile selection matches full counts and contiguous batches upload without a copy',()=>{
+ for(const n of [1,2,35,100,500]){
+  const data=new Float32Array(20*n)
+  for(let i=0;i<n;i++)data[20*i+12]=12*i-240
+  assert.equal(partition(data,36).data,data)
+  for(const vertices of [36,100,288,8192])for(const minimum of [3500,9000]){
+   let side=36
+   for(let count;side<300&&(count=squares(data,side))>1&&n*vertices/count<minimum;)side*=2
+   assert.equal(tileSize(data,36,vertices,minimum),side)
+  }
+ }
+ const mixed=new Float32Array(60)
+ mixed[32]=120
+ const packed=partition(mixed,36)
+ assert.notEqual(packed.data,mixed)
+ assert.equal(packed.data[52],120)
+ assert.equal(mixed[32],120)
 })

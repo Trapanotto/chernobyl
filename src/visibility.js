@@ -1,8 +1,19 @@
 /** How many squares of this size hold something. */
-export function squares(data,side){
+export function squares(data,side,stopAt=Infinity){
  const ids=new Set();let last=NaN
- for(let i=12;i<data.length;i+=20){const id=Math.floor(data[i]/side)+65536*Math.floor(data[i+2]/side);if(id!==last)ids.add(last=id)}
+ for(let i=12;i<data.length;i+=20){
+   const id=Math.floor(data[i]/side)+65536*Math.floor(data[i+2]/side)
+   if(id===last)continue
+   ids.add(last=id)
+   if(ids.size>=stopAt)break
+ }
  return ids.size
+}
+/** Stop counting as soon as the average vertex count is too low for this tile size. */
+export function tileSize(data,side,vertices,minimum){
+ const limit=Math.max(2,Math.floor(data.length/20*vertices/minimum)+1)
+ while(side<300&&squares(data,side,limit)>=limit)side*=2
+ return side
 }
 /** Sort instances into lists. choose(data,start) names the list of an instance with a small whole number. */
 export function sortOut(data,choose){
@@ -16,10 +27,10 @@ export function sortOut(data,choose){
 // Pack nearby instances together without changing any vertex positions. A
 // group stays visible until its entire world-space box leaves one clip plane.
 export function partition(data,side){
- const groups=new Map(),slots=new Array(data.length/20);let last=NaN,g=null
+ const groups=new Map(),slots=new Array(data.length/20);let last=NaN,g=null,ordered=true
  for(let i=0;i<data.length;i+=20){
    const x=data[i+12],z=data[i+14],id=Math.floor(x/side)+65536*Math.floor(z/side)
-   if(id!==last){last=id;g=groups.get(id)}
+   if(id!==last){last=id;g=groups.get(id);if(g)ordered=false}
    if(!g){
      g={min:[Infinity,Infinity,Infinity],max:[-Infinity,-Infinity,-Infinity],size:0}
      groups.set(id,g)
@@ -33,11 +44,13 @@ export function partition(data,side){
    g.size++
    slots[i/20]=g
  }
- const out=new Float32Array(data.length)
  let head=0
  for(const g of groups.values()){
     g.start=g.write=head;head+=g.size*20
  }
+ // Already grouped batches can be uploaded directly, including single-tile rooms.
+ if(ordered&&data instanceof Float32Array)return {data,groups:[...groups.values()]}
+ const out=new Float32Array(data.length)
  let i=0
  for(const g of slots){
    for(let j=0;j<20;j++)out[g.write++]=data[i++]
