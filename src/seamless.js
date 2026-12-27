@@ -1,6 +1,7 @@
 // Seamless flight-mode transitions connecting Reactor Hall (route), Unit 4 blueprints
 // (plan), all 702 Prypjat building interiors (house), ChNPP outdoor site (yard) and
 // Prypjat city (city) into one continuous navigable world while flying (F).
+import {eyeHeight} from './walk.js'
 import {datum} from './levels.js'
 import {levels} from './blueprints.js'
 import {blocks} from './prypjat.js'
@@ -35,16 +36,17 @@ function planBounds(plan){
 }
 
 /** When flying across a scene boundary, return `{player, label}` for the connected scene. */
-export function seamlessTransition(p,era=0){
+export function seamlessTransition(p,era=0,bodycam=false){
  if(!p.fly)return null
 
- // C) Any Prypjat building interior -> Prypjat City outdoor airspace
+ // C) Prypjat interiors share a horizontal frame, but each storey has its own vertical origin.
  if(p.house!=null){
   const b=blocks[p.house],m=study(b,p.floor)
-  const hw=m.E.w/2,hd=m.E.d/2,roofY=m.h*Math.max(1,b.n-p.floor)
-  if(Math.abs(p.x)>hw+1.2||Math.abs(p.z)>hd+1.2||p.y<-1.5||p.y>roofY+1.2){
+  const hw=m.E.w/2,hd=m.E.d/2
+  const worldY=p.floor*m.h+p.y,eye=worldY+eyeHeight(bodycam)
+  if(Math.abs(p.x)>hw+1.2||Math.abs(p.z)>hd+1.2||worldY< -1.5||eye>b.n*m.h+.2){
    const [cx,cz]=m.E.world(p.x,p.z)
-   const cy=Math.max(1.2,p.floor*m.h+p.y)
+   const cy=Math.max(1.2,worldY)
    const ca=cos(m.E.a),sa=sin(m.E.a),vx=p.vx||0,vz=p.vz||0
    return {
     player:{
@@ -54,6 +56,13 @@ export function seamlessTransition(p,era=0){
     },
     label:'Prypjat · Luftraum'
    }
+  }
+  // Switch after the camera clears the slab. The overlap prevents bouncing
+  // between floors when hovering or changing between the two camera heights.
+  const level=eye-p.floor*m.h
+  if(level>m.h||level<-.18){
+   const floor=Math.max(0,Math.min(b.n-1,Math.floor(eye/m.h)))
+   if(floor!==p.floor)return {player:{floor,y:worldY-floor*m.h,flight:0}}
   }
   return null
  }

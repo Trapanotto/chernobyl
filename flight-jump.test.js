@@ -1,13 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {spawn,advance,blocked,height,takeOff,land,flightSpeed} from './src/walk.js'
+import {spawn,advance,blocked,height,takeOff,land,flightSpeed,eyeHeight,camera} from './src/walk.js'
 import {buildWorld,doors} from './src/world.js'
 import {parkBlocked,toPark,wheel,track} from './src/park.js'
 import {cafeBlock,fromPier,cafePier} from './src/cafe.js'
 import {buildHome,homeBlocked,homeHeight} from './src/homes.js'
 import {named,featured,study} from './src/town-plans.js'
 import {seamlessTransition,inRouteInterior} from './src/seamless.js'
-import {blocks} from './src/prypjat.js'
+import {blocks,houses} from './src/prypjat.js'
 import {hotel} from './src/polissya.js'
 import {datum} from './src/levels.js'
 
@@ -176,4 +176,51 @@ test('A rejected landing keeps flight state intact, even inside an obstacle allo
  assert.equal(land({...p,plan:9,x:-150},null,[],0),false)
  const home=named(featured[0]),plan=study(home,0)
  assert.equal(land({...p,house:home.key,floor:0,x:plan.E.w},{plan},[],0),false)
+})
+
+test('Vertical flight through every Prypjat storey preserves camera height and direction in both directions',()=>{
+ let count=0
+ for(const b of houses){
+  const {h}=study(b,0)
+  for(let floor=1;floor<b.n;floor++){
+   count++
+   for(const bodycam of [false,true])for(const up of [false,true]){
+    const from=up?floor-1:floor,to=up?floor:floor-1
+    const p={...spawn(),house:b.key,floor:from,fly:true,x:0,z:0,vy:up?4:-4,
+      y:(up?h+.01:-.19)-eyeHeight(bodycam)}
+    const [eye,dir]=camera(p,bodycam)
+    const next=seamlessTransition(p,0,bodycam)
+    assert.ok(next,b.id+' floor '+floor)
+    const q={...p,...next.player}
+    assert.equal(q.floor,to)
+    assert.equal(q.house,b.key)
+    assert.equal(q.vy,p.vy)
+    const [newEye,newDir]=camera(q,bodycam)
+    assert.ok(Math.abs(eye[1]+from*h-newEye[1]-to*h)<1e-8)
+    assert.deepEqual(newDir,dir)
+    assert.equal(seamlessTransition(q,0,bodycam),null)
+    assert.equal(seamlessTransition(q,0,!bodycam),null)
+   }
+  }
+ }
+ assert.equal(count,1265)
+})
+
+test('High-rise flight visits each floor once, then exits above the roof in city coordinates',()=>{
+ const b=named(84141390),{h,E}=study(b,0)
+ const p={...spawn(),house:b.key,floor:0,fly:true,speedMode:2,x:0,z:0,y:0}
+ const keys=new Set(['Space']),seen=[0]
+ for(let i=0;i<100&&!p.city;i++){
+   advance(p,keys,.08)
+   const next=seamlessTransition(p)
+   if(!next)continue
+   const y=p.floor*h+p.y
+   Object.assign(p,next.player)
+   if(p.city)assert.equal(p.y,y)
+   else seen.push(p.floor)
+ }
+ assert.deepEqual(seen,Array.from({length:b.n},(_,i)=>i))
+ assert.ok(p.city&&p.site&&p.fly&&p.house===null)
+ assert.deepEqual([p.x,p.z],E.world(0,0))
+ assert.ok(p.y+eyeHeight(false)>b.n*h)
 })

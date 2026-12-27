@@ -21,7 +21,7 @@ import {chapters,chapterMenu,createHints} from './chapters.js'
 import {fieldbook,recordAt} from './fieldbook.js'
 import {createComparison} from './comparison.js'
 import {buildHome,homeSpawn,homeLeaves,homeAction,crossFlight,receiverInView} from './homes.js'
-import {named,study,floorTitle,featured,roomAt as homeRoomAt} from './town-plans.js'
+import {named,study,storey,floorTitle,featured,roomAt as homeRoomAt} from './town-plans.js'
 import {showHomes} from './house-map.js'
 import {drawBlock,drawCity,navigation} from './atlas.js'
 import {levels,roomAt,visit} from './blueprints.js'
@@ -119,7 +119,8 @@ async function start(){
    lastReading=now
    const heading=(Math.round(player.yaw*180/Math.PI)%360+360)%360
    const speed=Math.hypot(player.vx,player.vy,player.vz)
-   const reading=flightModes[player.speedMode??1]+' · '+String(heading).padStart(3,'0')+'° · '+speed.toFixed(1).replace('.',',')+' m/s'
+   const floor=indoors()?storey(home(),player.floor)+' · ':''
+   const reading=floor+flightModes[player.speedMode??1]+' · '+String(heading).padStart(3,'0')+'° · '+speed.toFixed(1).replace('.',',')+' m/s'
    if(instruments.textContent!==reading)instruments.textContent=reading
  }
  instruments.onclick=()=>{
@@ -1012,7 +1013,7 @@ async function start(){
   const oldX=player.x
   if(!player.seated)advance(player,keys,dt,barriers,open,era,m=>sound.step(m))
   if(player.fly){
-   const next=seamlessTransition(player,era)
+   const next=seamlessTransition(player,era,look.bodycam)
    if(next){
     closePassage()
     Object.assign(player,next.player)
@@ -1057,7 +1058,7 @@ async function start(){
    // The day shift at the plant.
    const place=indoors()&&era<2?'house'+player.house+'-'+player.floor+(era===1?'n':'')+(barriers.plan?'':'?'):era===1&&player.site&&!player.city&&!indoors()?'night':era===0&&!player.city&&!indoors()?player.plan!=null?player.plan:player.site?'yard':'route':null
    if(place!==shiftAt||shiftIn!==barriers){shiftAt=place;shiftIn=barriers;const at={x:-1e5,z:-1e5,plan:null,site:false,city:false,house:null,y:player.y,...typeof place==='number'?{plan:place}:place==='yard'||place==='night'?{site:true}:{}}
-    duty=place==null||!cast.shown&&place!=='yard'?null:indoors()?barriers.plan?guests({seats:barriers.seats,rooms:barriers.plan.rooms,seed:barriers.plan.b.id,floor:player.floor,night:era===1},(x,z)=>Math.hypot(x-player.x,z-player.z)>2.1&&[[0,0],[.28,0],[-.28,0],[0,.28],[0,-.28]].every(([u,v])=>!blocked({...player,flight:0},x+u,z+v,barriers,[]))):null:(place==='night'?(k,f)=>nightCrew(f):onDuty)(place,(x,z)=>place==='route'||[[0,0],[.3,0],[-.3,0],[0,.3],[0,-.3]].every(([u,v])=>!blocked(at,x+u,z+v,barriers,[])),barriers?.seats)}
+    duty=place==null||!cast.shown&&place!=='yard'?null:indoors()?barriers.plan?guests({seats:barriers.seats,rooms:barriers.plan.rooms,seed:barriers.plan.b.id,floor:player.floor,night:era===1},(x,z)=>Math.hypot(x-player.x,z-player.z)>2.1&&[[0,0],[.28,0],[-.28,0],[0,.28],[0,-.28]].every(([u,v])=>!blocked({...player,fly:false,flight:0},x+u,z+v,barriers,[]))):null:(place==='night'?(k,f)=>nightCrew(f):onDuty)(place,(x,z)=>place==='route'||[[0,0],[.3,0],[-.3,0],[0,.3],[0,-.3]].every(([u,v])=>!blocked(at,x+u,z+v,barriers,[])),barriers?.seats)}
    if(duty)renderer.crowd(live(duty,eye,lab?.step||dt,elapsed,{day:true,dir,range:place==='yard'||place==='night'?90:indoors()?34:60}).sets,[]);else renderer.crowd(null)}
   const around=lively?column||inhabitants():indoors()||player.site||player.plan!=null||!player.city?duty:null
   const rad=radiationLevel(player,era,indoors()?home().id:0,indoors()&&barriers.plan?homeRoomAt(barriers.plan,player)?.k:'')

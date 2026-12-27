@@ -173,15 +173,16 @@ export function advance(p,keys,dt,barriers,open,era,footstep){
  if(!p.hop)p.pace+=moved*PI/(.84*Math.max(1,pace)**.8)
  if(Math.floor(p.pace/PI)!==before)footstep(p.y>.11||p.y< -1&&isTower(p.x,p.z))
 }
+export const eyeHeight=bodycam=>bodycam?1.49:1.65
 export function camera(p,bodycam=false,motion=.28){
  const lift=(p.hop||0)-(p.dip||0)
  if(bodycam){
    const gait=Math.sin(p.pace)*p.bob*motion,impact=Math.cos(2*p.pace)*p.bob*motion
    const pitch=clamp(p.pitch+.007*impact,-1.51,1.51),yaw=p.yaw+.009*gait
    const side=.044*gait
-   return [[p.x+cos(yaw)*side,p.y+lift+1.49-.047*impact,p.z+sin(yaw)*side],
+   return [[p.x+cos(yaw)*side,p.y+lift+eyeHeight(bodycam)-.047*impact,p.z+sin(yaw)*side],
     [sin(yaw)*cos(pitch),sin(pitch),-cos(yaw)*cos(pitch)],.012*gait+(p.lean||0)*motion]
  }
- const side=sin(p.pace)*.014*p.bob*motion,y=p.y+lift+1.65-.019*cos(2*p.pace)*p.bob*motion
+ const side=sin(p.pace)*.014*p.bob*motion,y=p.y+lift+eyeHeight(bodycam)-.019*cos(2*p.pace)*p.bob*motion
  return [[p.x+cos(p.yaw)*side,y,p.z+sin(p.yaw)*side],[sin(p.yaw)*cos(p.pitch),sin(p.pitch),-cos(p.yaw)*cos(p.pitch)]]
 }
