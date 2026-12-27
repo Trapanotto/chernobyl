@@ -150,6 +150,8 @@ Du startest auf der Galerie. **I** öffnet [Kamera und Licht](dist/Kamera.jpg). 
 
 Mit **B** wechselst du zwischen einer dezenten Bodycam und ruhiger Augenhöhe. Für einen ganz ruhigen Blick wähle „Augenhöhe“ und setze „Schrittbewegung“ auf 0 %. Mit **P** öffnest du die [Etagenübersicht](dist/Etagen.jpg). Du kannst neun Ebenen und acht weitere Ziele anwählen. Klicke anschließend wieder ins Bild.
 
+Geöffnete Türen in Block 4 und in den Gebäuden von Prypjat bleiben beim Etagenwechsel und bei der Rückkehr geöffnet. Beim Neuladen der Seite werden die Türstellungen zurückgesetzt.
+
 Die Minimap oben links dreht sich mit dem Blick. Der gelbe Pfeil zeigt deinen Standort, **N** am Rand die Nordrichtung. Goldene Striche markieren geschlossene Türen, türkise Striche geöffnete Türen. **↕** steht für den Aufzug und **↔** für einen Szenenwechsel. Die Minimap zeigt die aktive Etage und zoomt im Treppenhaus näher heran. Ein Klick darauf öffnet die große Karte, sobald die Maus freigegeben ist.
 
 ![Rundgang mit Minimap](dist/Minimap.jpg)

@@ -154,7 +154,8 @@ async function start(){
  $('#resetLook').addEventListener('click',()=>weather(0))
  let tv=null,zoom=1
  let shiftAt,shiftIn,duty,plots,day=true,player=spawn(),era=0,barriers,torch=false,lastLocation='',statusTimer,noticeTimer,last=0,elapsed=0
- const rememberedDoors=new Map()
+ // Keep the requested end positions only for scenes where a door was used.
+ const rememberedDoors=new Map(),movingDoors=new Set()
  let open=[],target=[],activeDoors=[],lights,previous='',gate=null
  const indoors=()=>player.house!=null
  const home=()=>blocks[player.house]
@@ -402,7 +403,7 @@ async function start(){
   if(resetLight)day=era!==1
   const world=stage(n)
   if(scene()!==previous){
-    if(previous.startsWith('house'))rememberedDoors.set(previous,target.slice())
+    movingDoors.clear()
     previous=scene()
     activeDoors=indoors()?study(home(),player.floor).doors:player.plan!=null?levels[player.plan].openings:player.site?[]:doors
     open=rememberedDoors.get(previous)?.slice()||activeDoors.map(d=>d.free?1:0);target=open.slice()
@@ -852,6 +853,8 @@ async function start(){
    const {x,z}=activeDoors[i],v=atDoor(player,activeDoors[i])[1]
    if(Math.abs(v)<.91&&target[i])return note('Einen Schritt zurücktreten')
    target[i]=target[i]?0:v>0?1:-1
+   movingDoors.add(i)
+   rememberedDoors.set(previous,target)
    sound.door([x,1.47+(activeDoors[i].y||0),z])
  }
  function toggleSound(){
@@ -1020,13 +1023,17 @@ async function start(){
   const targetRain=weatherMode===2?clamp(.48+.73*Math.sin((elapsed-weatherAt)*.088),0,1):weatherMode
   rainfall+=(targetRain-rainfall)*(1-Math.exp(-dt*.91))
   if(rainfall<.001)rainfall=0
-  let changed=false
-  for(let i=0;i<activeDoors.length;i++){
-    if(open[i]===target[i])continue
-    const delta=clamp(target[i]-open[i],-1.45*dt,1.45*dt)
-    open[i]+=delta;changed=true
+  if(movingDoors.size){
+    const step=1.45*dt
+    for(const i of movingDoors){
+      const delta=target[i]-open[i]
+      if(Math.abs(delta)<=step){
+        open[i]=target[i]
+        movingDoors.delete(i)
+      }else open[i]+=Math.sign(delta)*step
+    }
+    renderer.doors(activeLeaves(),!movingDoors.size)
   }
-  if(changed&&!player.site)renderer.doors(activeLeaves(),open.every((a,i)=>a===target[i]))
   player.yaw+=(Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft')))*dt*1.65
   player.pitch=clamp(player.pitch+(Number(keys.has('ArrowUp'))-Number(keys.has('ArrowDown')))*dt*1.21,-1.5,1.5)
   const oldX=player.x
