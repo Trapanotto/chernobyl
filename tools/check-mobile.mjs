@@ -7,9 +7,12 @@ try{
  const page=await browser.newPage({viewport:{width:812,height:375},isMobile:true,hasTouch:true})
  const errors=[]
  page.on('pageerror',e=>errors.push(e.message))
- await page.goto(new URL('../dist/Block-04.html?lab&mobile',import.meta.url).href)
+ const file=process.argv.includes('--compact')?'Block-04-Kompakt.html':'Block-04.html'
+ await page.context().setOffline(true)
+ await page.goto(new URL('../dist/'+file+'?lab&mobile',import.meta.url).href)
  await page.waitForSelector('#hud',{timeout:90000})
  await page.waitForSelector('#loading',{state:'hidden'})
+ await page.waitForSelector('#view[data-detail="ready"]')
  const pressed=selector=>page.getAttribute(selector,'aria-pressed')
  for(const [width,height] of [[812,375],[390,844],[320,568],[568,320],[1024,768]]){
    await page.setViewportSize({width,height})
@@ -45,5 +48,5 @@ try{
  await page.tap('[data-do=menu]')
  assert.equal(await pressed('#touchNight'),'true')
  assert.deepEqual(errors,[])
- console.log('Mobilmenü und Einstellungen in der Offline-Version geprüft.')
+ console.log(file+' · Mobilmenü und Einstellungen offline geprüft.')
 }finally{await browser.close()}

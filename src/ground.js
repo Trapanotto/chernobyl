@@ -1,6 +1,6 @@
 // GPU side of the terrain: maps of tree cover and shoreline, the top-down probe
 // around the viewer and the instanced grass that grows on it.
-import {handheld} from './device.js'
+import {textureSize} from './device.js'
 import {ortho,view,product} from './math.js'
 import {visible} from './visibility.js'
 import {INSTANCE} from './flora.js'
@@ -32,7 +32,7 @@ export function createGround(gl,program,quality,flora){
  const anis=gl.getExtension('EXT_texture_filter_anisotropic'),empty=gl.createVertexArray()
  const soil={}
  for(const k of ['soil','soilNormals']){
-  soil[k]=gl.createTexture();gl.bindTexture(A,soil[k]);gl.texStorage3D(A,handheld?10:11,gl.RGBA8,handheld?512:1024,handheld?512:1024,2);gl.texParameteri(A,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
+  soil[k]=gl.createTexture();gl.bindTexture(A,soil[k]);gl.texStorage3D(A,1+Math.log2(textureSize),gl.RGBA8,textureSize,textureSize,2);gl.texParameteri(A,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
   if(anis)gl.texParameterf(A,anis.TEXTURE_MAX_ANISOTROPY_EXT,8)
  }
  async function load(picture){

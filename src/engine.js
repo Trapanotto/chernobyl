@@ -15,7 +15,7 @@ import {order} from './workshop.js'
 import {createGround,soilFiles} from './ground.js'
 import {tiers,ladder,pocket,createGovernor} from './quality.js'
 import {picture,panoramaBytes} from './assets.js'
-import {handheld} from './device.js'
+import {handheld,textureSize as SIZE} from './device.js'
 import {groups,groupOf} from './surface-groups.js'
 import {cast,loadCast,stance,rows,BONES,ROWS,castLayers,layerFile} from './cast.js'
 
@@ -24,7 +24,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  const gl=canvas.getContext('webgl2',{powerPreference:'high-performance',antialias:false,alpha:false,depth:false,stencil:false})
  if(!gl||!gl.getExtension('EXT_color_buffer_float'))throw Error('WebGL2 mit HDR-Unterstützung wird benötigt. Bitte Hardwarebeschleunigung aktivieren.')
  // Request every file before the processor gets busy. Downloads and decoding run beside it.
- const SIZE=handheld?512:1024,arriving=new Map()
+ const arriving=new Map()
  let fetched=0
  const expect=(file,size=SIZE)=>{
   if(!arriving.has(file))arriving.set(file,picture(file,size).then(image=>{progress.set('files',++fetched/files);return image}))

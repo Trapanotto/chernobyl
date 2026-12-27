@@ -1,9 +1,9 @@
 // Downloads with honest progress. Pictures are decoded off the main thread.
-import {handheld} from './device.js'
+import {compactTextures} from './device.js'
 import {compact} from './compact.js'
 const embedded=()=>globalThis.embeddedTextures
 /** Small copies for phones, tightly packed ones for everybody else. tools/pack-textures.mjs writes them. */
-const address=file=>embedded()?.[file]??(file.startsWith('people/')?'assets/'+file:handheld?'assets/mobile/'+file.replace('.jpg','.webp'):compact.has(file)?'assets/offline/'+file.replace('.jpg','.webp'):'assets/'+file)
+const address=file=>embedded()?.[file]??(file.startsWith('people/')?'assets/'+file:compactTextures?'assets/mobile/'+file.replace('.jpg','.webp'):compact.has(file)?'assets/offline/'+file.replace('.jpg','.webp'):'assets/'+file)
 /**
  * Progress of the start in weighted steps. The number never runs backwards.
  * `show` receives 0…1 and the name of the current step.
@@ -40,7 +40,7 @@ const unzip=async response=>new Uint8Array(await new Response(response.body.pipe
 /** Unpack a .gz file of ours. */
 export const archive=async file=>unzip(await get(file))
 export async function panoramaBytes(file){
- const zip=!embedded()&&!handheld&&!!globalThis.DecompressionStream
+ const zip=!embedded()&&!compactTextures&&!!globalThis.DecompressionStream
  if(zip)try{return await unzip(await get(file+'.gz'))}catch{}
  const response=await get(file),packed=embedded()?.[file]?.startsWith('data:application/gzip;')
  return packed?unzip(response):new Uint8Array(await response.arrayBuffer())

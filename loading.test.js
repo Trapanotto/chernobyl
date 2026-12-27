@@ -35,3 +35,21 @@ test('sorting instances loses none and keeps their order',()=>{
  assert.equal(squares(data,48),partition(data,48).groups.length)
  assert.equal(sortOut(data,()=>2)[0][1],data)
 })
+
+test('Compact offline edition embeds the complete mobile texture set and smaller HDR sky',()=>{
+ const html=readFileSync('dist/Block-04-Kompakt.html','utf8')
+ assert.ok(html.includes('data-textures="compact"'))
+ assert.ok(html.includes('import "block04/main.js"'))
+ assert.ok(!html.includes('src="src/main.js"'))
+ const marker='<script>globalThis.embeddedTextures=',start=html.indexOf(marker)
+ assert.ok(start>=0)
+ const images=JSON.parse(html.slice(start+marker.length,html.indexOf('</script>',start)))
+ const files=readdirSync('assets/mobile').filter(name=>name.endsWith('.webp'))
+ for(const name of files){
+   const data=images[name.replace('.webp','.jpg')]
+   assert.ok(data?.startsWith('data:image/webp;base64,'),name)
+   assert.ok(Buffer.from(data.split(',')[1],'base64').equals(readFileSync('assets/mobile/'+name)),name)
+ }
+ const sky='evening_road_01_puresky_2k.hdr'
+ assert.ok(gunzipSync(Buffer.from(images[sky].split(',')[1],'base64')).equals(readFileSync('assets/mobile/'+sky)))
+})

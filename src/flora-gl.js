@@ -3,7 +3,7 @@
 import {models,species,STRIDE,INSTANCE} from './flora.js'
 import {visible} from './visibility.js'
 import * as shader from './nature-shaders.js'
-import {handheld} from './device.js'
+import {textureSize} from './device.js'
 export const floraFiles=[
  ...['twigs','plants'].flatMap((n,i)=>[['leaves',i,'flora_'+n+'_Color'],['detail',i,'flora_'+n+'_Detail']]),
  ['barks',0,'pine_bark_Diffuse'],['barks',1,'Bark012_Diffuse'],['barkNormals',0,'pine_bark_nor_gl'],['barkNormals',1,'Bark012_nor_gl']
@@ -24,7 +24,7 @@ export function createFlora(gl,program,quality){
   if(anis)gl.texParameterf(A,anis.TEXTURE_MAX_ANISOTROPY_EXT,4)
   return t
  }
- const FINE=handheld?1024:2048,tex={leaves:array(FINE,2),detail:array(FINE,2),barks:array(FINE/2,2),barkNormals:array(FINE/2,2)}
+ const FINE=textureSize*2,tex={leaves:array(FINE,2),detail:array(FINE,2),barks:array(FINE/2,2),barkNormals:array(FINE/2,2)}
  async function load(picture){
   await Promise.all(floraFiles.map(async([set,layer,file])=>{
    const img=await picture(file+'.jpg'),size=img.width

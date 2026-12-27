@@ -213,6 +213,6 @@
 <dialog id="archive" aria-label="Historische Angaben und Modellmaße"></dialog>
 <dialog id="compare" aria-label="Zeitvergleich und Fototour"></dialog>
 <script type="module" src="src/main.js"></script>
-<script>if(location.protocol==='file:')location.replace('./dist/Block-04.html')</script>
+<script>if(location.protocol==='file:')location.replace('./dist/Block-04'+(new URLSearchParams(location.search).has('compact')?'-Kompakt':'')+'.html'+location.search+location.hash)</script>
 </body>
 </html>
