@@ -1,6 +1,7 @@
+import {planRoute} from './guidance.js'
 import {searchIndex,searchKeys} from './search.js'
 import {rideOutlines,promenade} from './park.js'
-import {levels,accessible,visit,title,count,roomAt,liftRoute} from './blueprints.js'
+import {levels,accessible,visit,title,count,roomAt} from './blueprints.js'
 import {places,blocks,houses,cityDestinationBlocked} from './prypjat.js'
 import {roads,rail,water,woods,fields,paving} from './city-data.js'
 import {levelText} from './levels.js'
@@ -115,20 +116,52 @@ export function routeLayer(route,p,scale=1){
    <circle cx="${route.end.x}" cy="${route.end.z}" r="${.74*scale}" stroke-width="${.17*scale}"/>
  </g>`
 }
-export function routeToggle(root,label,guidance){
+export function roomPicker(root,guidance,floor){
+ const target=guidance.target
+ if(target){
+   const home=target.room.idx==null
+   const deck=home?'data-storey':'data-deck'
+   root.querySelector('['+deck+'="'+target.floor+'"]')?.classList.add('routeGoal')
+   if(floor===target.floor){
+     const key=home?'data-room-key':'data-cell'
+     for(const el of root.querySelectorAll('['+key+'="'+(target.room.idx??target.room.i)+'"]'))el.classList.add('routeGoal')
+   }
+ }
+ const query=root.querySelector('#blockSearch, #roomSearch'),hint=query.placeholder
+ const button=document.createElement('button')
+ button.id='pickRoom'
+ button.title='Raum im Plan oder in der Suche als Ziel auswählen'
+ function display(){
+   button.textContent=guidance.picking?'Ziel wählen ×':'Raum als Ziel'
+   button.setAttribute('aria-label',guidance.picking?'Raumwahl abbrechen':'Raum als Ziel')
+   query.placeholder=guidance.picking?'Raumziel suchen':hint
+   button.setAttribute('aria-pressed',String(guidance.picking))
+   root.querySelector('.drawing').classList.toggle('picking',guidance.picking)
+ }
+ button.onclick=()=>{guidance.picking=!guidance.picking;display()}
+ display()
+ root.querySelector('.drawing').append(button)
+}
+export function routeToggle(root,label,guidance,refresh){
  const layer=root.querySelector('#exitRoute')
  if(!layer)return
  const button=document.createElement('button')
  button.id='showExit'
- button.textContent=label
+ button.textContent=guidance?.target?'Ziel löschen':label
  button.setAttribute('aria-controls','exitRoute')
- button.title='Weg im Plan und auf der Minikarte anzeigen oder ausblenden'
+ button.title=guidance?.target?'Ziel löschen · '+guidance.target.name:'Weg im Plan und auf der Minikarte anzeigen oder ausblenden'
  function display(show){
    button.setAttribute('aria-pressed',String(show))
    layer.setAttribute('visibility',show?'visible':'hidden')
  }
  display(!!guidance?.enabled)
  button.onclick=()=>{
+   if(guidance?.target){
+     guidance.clear()
+     guidance.picking=false
+     refresh()
+     return
+   }
    const show=button.getAttribute('aria-pressed')!=='true'
    if(guidance)guidance.enabled=show
    display(show)
@@ -160,7 +193,7 @@ export function drawBlock(root,p,era,travel,select,index,ride=false,guidance){
  <rect x="${x}" y="-42" width="80" height="89" fill="url(#grid)"/>
  <g class="axes">${axes}<text x="${x+4}" y="-32">N</text><path d="M${x+4} -31l-1.12 4 1.12-.75 1.12.75z" fill="#ffbe61"/>
  <path stroke="#e6e3cc" stroke-width=".31" fill="none" d="M${x+9} 42v1h12v-1"/><text x="${x+15}" y="45">12 m</text></g>
- ${path}<g pointer-events="none">${doors}${hall?'<path stroke="#ffcb70" stroke-width=".65" d="M-18 -4.5v1.9"/>':''}</g>${routeLayer(liftRoute(floor,current),p,2.4)}${marker}</svg></div>
+ ${path}<g pointer-events="none">${doors}${hall?'<path stroke="#ffcb70" stroke-width=".65" d="M-18 -4.5v1.9"/>':''}</g>${routeLayer(planRoute(p,floor,current,guidance?.target),p,2.4)}${marker}</svg></div>
  <div class="unitList"><b id="blockCount" aria-live="polite">${floor.label}</b><small id="sheetInfo">Blatt ${floor.source} · ${floor.cells.filter(accessible).length} begehbare Bereiche</small>
  <input id="blockSearch" type="search" placeholder="Raum-Nr. oder Name" aria-label="Räume auf allen Ebenen suchen">
  <div class="scrollList" id="blockResults" hidden></div>
@@ -169,14 +202,24 @@ export function drawBlock(root,p,era,travel,select,index,ride=false,guidance){
  <button class="primary" id="arrive">${ride?'Zur Etage fahren':'Am Aufzug starten'} →</button></div></div>
  <div class="detail"><strong id="hoverRoom">${current?title(current):'Raum wählen oder Grundriss anklicken'}</strong><span>Schraffiert · Luftraum &nbsp; / &nbsp; Gold · Tür</span></div>
  <div class="atlas-foot">Planstudie · ${count} begehbare Bereiche einschließlich Gängen. Wandverlauf, Raumlesungen, Zugänge und Einrichtung angenähert. <a href="https://imgur.com/a/chernobyl-series-2-blocks-b-v-1981-zkPIzIk" target="_blank" rel="noopener">Planserie ↗</a></div>`
- routeToggle(root,'Zum Aufzug',guidance)
+ if(guidance&&p.plan!=null)roomPicker(root,guidance,index)
+ routeToggle(root,'Zum Aufzug',guidance,()=>select(index,ride))
  const enter=(i,plan=index)=>{
   const c=levels[plan].cells[i]
   if(!c||c.kind==='q')return
+  if(guidance?.picking&&p.plan!=null){
+    if(!accessible(c))return
+    guidance.choose(plan,c,title(c),visit(plan,i))
+    root.hidden=true
+    return
+  }
   travel(visit(plan,i),title(c)+' · '+levelText(levels[plan].h))
  }
  root.querySelectorAll('[data-deck]').forEach(el=>el.onclick=()=>select(+el.dataset.deck,ride))
- root.querySelector('#arrive').onclick=()=>enter(0)
+ root.querySelector('#arrive').onclick=()=>{
+   if(guidance)guidance.picking=false
+   enter(0)
+ }
  const list=root.querySelector('#floorRooms')
  const query=root.querySelector('#blockSearch'),results=root.querySelector('#blockResults')
  const heading=root.querySelector('#blockCount')

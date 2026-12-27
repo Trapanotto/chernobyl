@@ -1,7 +1,8 @@
+import {planRoute} from './guidance.js'
 import {searchIndex,searchKeys} from './search.js'
-import {header,viewing,routeLayer,routeToggle} from './atlas.js'
+import {header,viewing,routeLayer,routeToggle,roomPicker} from './atlas.js'
 import {blocks,houses,nearbyHouse} from './prypjat.js'
-import {study,exitRoute,landmarkRoom,roomNames,roomType,storey,floorTitle,featured,named} from './town-plans.js'
+import {study,roomAt,landmarkRoom,roomNames,roomType,storey,floorTitle,featured,named} from './town-plans.js'
 import {homeSpawn} from './homes.js'
 
 const sorted=[...featured.map(named),...houses.filter(b=>!featured.includes(b.id)).sort((a,b)=>a.title.localeCompare(b.title,'de'))]
@@ -251,7 +252,7 @@ export function showHomes(root,p,travel,open,state,mark,guidance){
  }).join('')
  const doors=m.doors.map(e=>`<path d="M${e.x-(e.a?0:e.half)} ${e.z-(e.a?e.half:0)} ${e.a?'v':'h'}${2*e.half}" stroke="${e.free?'#74d7b8':'#ffbf69'}" stroke-width=".23"/>`).join('')
  const g=m.gate,t=m.stairs
- const route=current&&exitRoute(m,f,p)
+ const route=current&&planRoute(p,m,roomAt(m,p),guidance?.target)
  const html=header('PRYPJAT &nbsp; / &nbsp; '+floorTitle(b,f))+
  `<div class="floorAtlas indoor">
   <div class="deckList"><b id="houseCount" aria-live="polite"></b>
@@ -284,7 +285,9 @@ export function showHomes(root,p,travel,open,state,mark,guidance){
    }
    root.querySelector('.atlas-nav')?.remove()
  }else root.innerHTML=html
- routeToggle(root,!f?'Zum Ausgang':t?'Zur Treppe':'Zur Etagenwahl',guidance)
+ if(guidance&&p.house===b.key)roomPicker(root,guidance,f)
+ else if(guidance)guidance.picking=false
+ routeToggle(root,!f?'Zum Ausgang':t?'Zur Treppe':'Zur Etagenwahl',guidance,()=>open(b,f))
  const query=root.querySelector('#houseSearch'),list=root.querySelector('#catalogue')
  const count=root.querySelector('#houseCount')
  function entries(){
@@ -318,6 +321,11 @@ export function showHomes(root,p,travel,open,state,mark,guidance){
  root.querySelectorAll('[data-storey]').forEach(el=>el.onclick=()=>open(b,+el.dataset.storey))
  function enter(c,floor=f){
    const destination=homeSpawn(b,floor,c)
+   if(guidance?.picking&&p.house===b.key&&c){
+     guidance.choose(floor,c,label(study(b,floor),c,floor),destination)
+     root.hidden=true
+     return
+   }
    travel(destination,floorTitle(b,floor))
  }
  const roomQuery=root.querySelector('#roomSearch'),results=root.querySelector('#roomResults')
@@ -345,7 +353,10 @@ export function showHomes(root,p,travel,open,state,mark,guidance){
    enter(room,floor)
  }
  searchKeys(roomQuery,results)
- root.querySelector('#enterHome').onclick=()=>enter(f?m.axis:null)
+ root.querySelector('#enterHome').onclick=()=>{
+   if(guidance)guidance.picking=false
+   enter(f?m.axis:null)
+ }
  function room(el){return m.rooms[+el.dataset.roomKey]}
  root.querySelectorAll('[data-room-key]').forEach(el=>{
    const c=room(el)

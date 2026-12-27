@@ -1,14 +1,46 @@
 import {levels,roomAt,liftRoute} from './blueprints.js'
-import {roomAt as homeRoom,exitRoute} from './town-plans.js'
+import {routeTo} from './routes.js'
+import {levelText} from './levels.js'
+import {roomAt as homeRoom,exitRoute,storey} from './town-plans.js'
 
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 
+// A room on another storey needs a route to the lift or stairs first.
+// Floor zero normally points to the street, so handle upward trips here too.
+export function planRoute(p,plan,room,target){
+ if(!room)return null
+ const home=p.house!=null,floor=home?p.floor:p.plan
+ if(target&&target.floor===floor){
+   return home?routeTo(plan.doors,room.i,target.room.i,target.end)
+     :routeTo(plan.openings,room.idx,target.room.idx,target.end)
+ }
+ if(!home)return liftRoute(plan,room)
+ if(!target)return exitRoute(plan,floor,p)
+ return routeTo(plan.doors,room.i,plan.axis.i,plan.stairs||plan.axis)
+}
+function nextLabel(home,plan,floor,target){
+ if(target?.floor===floor)return target.name
+ if(!home)return target?'Aufzug → '+levelText(levels[target.floor].h):'Aufzug'
+ if(!floor&&!target)return 'Ausgang'
+ const name=plan.stairs?'Treppe':'Etagenwahl'
+ return target?name+(target.floor>floor?' ↑ ':' ↓ ')+storey(plan.b,target.floor):name
+}
+
 // Follow a building across its storeys. Only the first leg changes while
 // walking inside one room. Crossing a doorway can change the entire route.
-export function createGuidance(reveal){
- let scope=null,enabled=false,previous
- function clear(){enabled=false;previous=null}
+export function createGuidance(reveal,notify=()=>{}){
+ let scope=null,enabled=false,previous,target=null
+ function clear(){enabled=false;previous=null;target=null}
  return {
+   picking:false,
+   get target(){return target},
+   choose(floor,room,name,end){
+     target={floor,room,name,end}
+     previous=null
+     this.picking=false
+     this.enabled=true
+     notify('Ziel · '+name)
+   },
    get enabled(){return enabled},
    set enabled(value){
      if(!value){clear();return}
@@ -30,10 +62,16 @@ export function createGuidance(reveal){
      if(previous?.plan===plan&&previous.floor===floor&&previous.x===p.x&&previous.z===p.z)return previous
      const room=home?homeRoom(plan,p):roomAt(p)
      if(!room){previous=null;return null}
+     if(target?.floor===floor&&room===target.room){
+       const name=target.name
+       clear()
+       notify('Ziel erreicht · '+name)
+       return null
+     }
      if(previous?.plan!==plan||previous.floor!==floor||previous.room!==room){
-       const route=home?exitRoute(plan,floor,p):liftRoute(plan,room)
+       const route=planRoute(p,plan,room,target)
        if(!route){previous=null;return null}
-       const name=!home?'Aufzug':!floor?'Ausgang':plan.stairs?'Treppe':'Etagenwahl'
+       const name=nextLabel(home,plan,floor,target)
        const points=[...route.doors,route.end]
        let tail=0
        for(let i=1;i<points.length;i++)tail+=distance(points[i-1],points[i])

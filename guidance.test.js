@@ -78,3 +78,43 @@ test('A stationary radar refreshes when guidance starts or stops and draws the o
  assert.ok(Math.abs(arrow[0][0]*88/17-81)<1e-8)
  assert.equal(arrow[0][1],0)
 })
+
+test('A room goal leads from the ground floor up the stairs and finishes once inside the chosen room',()=>{
+ const messages=[],guide=createGuidance(()=>{},msg=>messages.push(msg))
+ const b=named(357266685),hotel=study(b,4),room=hotel.rooms.find(c=>c.guest===14)
+ guide.enter({house:b.key})
+ guide.choose(4,room,'Zimmer 414',room)
+ for(const floor of [0,1,3,5,4]){
+   const plan=study(b,floor),p={house:b.key,floor,x:plan.axis.x,z:plan.axis.z}
+   guide.enter(p)
+   const path=guide.read(p,{plan})
+   if(floor!==4){
+     assert.equal(path.points.at(-1),plan.stairs)
+     assert.equal(path.name,floor<4?'Treppe ↑ 4. OG':'Treppe ↓ 4. OG')
+   }else{
+     assert.equal(path.points.at(-1),room)
+     assert.equal(path.name,'Zimmer 414')
+     Object.assign(p,{x:room.x,z:room.z})
+     for(let i=0;i<3;i++)assert.equal(guide.read(p,{plan}),null)
+     assert.equal(guide.target,null)
+   }
+ }
+ assert.deepEqual(messages,['Ziel · Zimmer 414','Ziel erreicht · Zimmer 414'])
+})
+
+test('A destination across Block 4 levels first visits the lift and can be cancelled mid-route',()=>{
+ const guide=createGuidance(()=>{})
+ const c=levels[4].cells.find(c=>c.id==='402/4')
+ const start=visit(3,0)
+ guide.enter(start)
+ guide.choose(4,c,'Pumpen',visit(4,c.idx))
+ assert.equal(guide.read(start,{}).name,'Aufzug → +12,50 m')
+ const floor=visit(4,0)
+ guide.enter(floor)
+ const path=guide.read(floor,{})
+ assert.equal(path.name,'Pumpen')
+ assert.ok(path.points.length>1)
+ guide.clear()
+ assert.equal(guide.read(floor,{}),null)
+ assert.equal(guide.target,null)
+})

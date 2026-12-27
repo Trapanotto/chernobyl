@@ -133,7 +133,7 @@ p{font-size:13px;margin:11px 0 0}
 #hud{--diameter:clamp(130px,19.4vh,202px);--inset:clamp(14px,2.1vw,36px)}
 #mini{position:absolute;left:var(--inset);top:clamp(13px,2.7vh,32px);border-radius:50%;filter:drop-shadow(0 3px 8px #0007);width:var(--diameter);height:var(--diameter)}
 #instruments,#destination{position:absolute;left:var(--inset);top:calc(clamp(13px,2.7vh,32px) + var(--diameter) + 9px);padding:6px 10px;border-radius:5px;background:#0b1519db;color:#ffe0a3;font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
-#destination{max-width:min(290px,50vw);overflow:hidden;text-overflow:ellipsis;color:#87ffea}
+#destination{max-width:min(290px,80vw);overflow:hidden;text-overflow:ellipsis;color:#87ffea}
 #instruments:not([hidden])+#destination{margin-top:31px}
 .handheld #instruments:not([hidden])+#destination{margin-top:44px}
 .waypointTools{position:absolute;top:9px;left:9px;display:flex;gap:5px}
@@ -178,7 +178,12 @@ p{font-size:13px;margin:11px 0 0}
 #plan .floorAtlas,#plan .townAtlas{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.72fr) minmax(0,1.05fr);gap:18px;margin-top:11px;height:clamp(340px,100vh - 248px,680px)}
 #plan .townAtlas{grid-template-columns:minmax(0,2.5fr) minmax(0,1fr);height:clamp(368px,100vh - 219px,698px)}
 .drawing{min-height:0;position:relative;background:#142124}
-#showExit{position:absolute;left:8px;top:8px;background:#091417ed;color:#abffe6;border:1px solid #74d7b8;border-radius:4px;font-size:13px;padding:9px}
+#showExit,#pickRoom{position:absolute;top:8px;background:#091417ed;color:#abffe6;border:1px solid #74d7b8;border-radius:4px;font-size:13px;padding:9px}
+#showExit{left:8px}
+#pickRoom{right:8px}
+#pickRoom[aria-pressed=true]{color:#131d1b;background:#ffcc80;border-color:#ffcc80}
+#plan .drawing.picking .sheet{outline:2px solid #ffcc80;outline-offset:-2px}
+#plan .picking :is(.room,.aisle,.lot){cursor:crosshair}
 #plan[data-mode=block] #showExit{top:auto;bottom:9px}
 #showExit[aria-pressed=true]{background:#74d7b8;color:#091417}
 .drawing.yardMap{width:100%;aspect-ratio:2680/1290;max-height:56vh;margin:12px 0}
@@ -409,7 +414,7 @@ p.touch{display:none}
 }
 
 @media(max-width:940px){#plan #blockResults small{display:block}#blockSearch{padding:8px 5px;font-size:12px}}
-@media(pointer:coarse){.drawing .zoom button{width:40px;height:40px}#showExit{min-height:44px}}
+@media(pointer:coarse){.drawing .zoom button{width:40px;height:40px}#showExit,#pickRoom{min-height:44px}}
 
 .handheld .playing #use{
  pointer-events:auto;touch-action:manipulation;min-height:44px;min-width:128px;
@@ -420,3 +425,6 @@ p.touch{display:none}
 @media(max-height:480px) and (orientation:landscape){
  .handheld .playing #use{max-width:calc(100vw - 2 * max(150px, 130px + env(safe-area-inset-right)))}
 }
+
+#plan button.routeGoal{box-shadow:inset 3px 0 #77ffdc;background-color:#275951;color:#ddfff6}
+#plan .sheet .routeGoal>rect:first-of-type{fill:#1d7369;stroke:#77ffdc;stroke-width:.32}

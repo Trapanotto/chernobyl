@@ -103,7 +103,7 @@ async function start(){
    if(goal)mini.hidden=false
    note(goal?'Ziel · '+goal.name:'Ziel gelöscht')
  }
- const guidance=createGuidance(()=>{mini.hidden=false})
+ const guidance=createGuidance(()=>{mini.hidden=false},note)
  function showGoal(route){
    if(route){
      if(destination.textContent!==route.label)destination.textContent=route.label
@@ -462,6 +462,7 @@ async function start(){
   map.hidden=false
  }
  function showAtlas(page,index,ride=false){
+  if(map.hidden||map.dataset.mode!==page)guidance.picking=false
   panel.hidden=guide.hidden=true;leave()
   if(page!=='homes')map.hidden=true
   if(page==='route')return directory()
@@ -982,8 +983,8 @@ async function start(){
   showInteraction(dir)
   showFlight(now)
   const radarVisible=!mini.hidden&&map.hidden&&guide.hidden
-  const route=radarVisible&&panel.hidden?guidance.read(player,barriers):null
-  showGoal(route)
+  const route=map.hidden&&guide.hidden&&panel.hidden?guidance.read(player,barriers):null
+  showGoal(mini.hidden?null:route)
   if(radarVisible)updateMini(player,barriers,open,plots,era,now,route)
   if(map.hidden&&guide.hidden&&!lab?.hold)renderer.pace(gap,now-turned<250||keys.has('ArrowLeft')||keys.has('ArrowRight'))
   if(lab)Object.assign(renderer.stats,{near:0,mid:0,far:0,calls:0})
