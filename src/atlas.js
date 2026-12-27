@@ -306,9 +306,10 @@ function cityGeometry(){
  rail.map(q=>`<path d="M${q.join(' ')}" stroke="#9b8e78" fill="none" stroke-dasharray="10 6" stroke-width="4"/>`).join('')
  return layer
 }
-export function drawCity(root,p,era,travel,inspect,mark,day){
+export function drawCity(root,p,era,travel,inspect,mark,day,walk){
  const canMark=p.city&&p.house==null&&mark
  const goal=canMark&&p.waypoint
+ const route=goal&&[p,...(walk?.points||[goal])].map(q=>q.x+' '+q.z).join(' ')
  let marking=false
  if(p.house!=null)p=blocks[p.house].entry.out
  const initial='-2220 -1570 4390 3630'
@@ -317,7 +318,7 @@ export function drawCity(root,p,era,travel,inspect,mark,day){
  root.innerHTML=header('PRYPJAT &nbsp; / &nbsp; '+(era===2?'2019':'1986')+' &nbsp; / &nbsp; STADTPLAN')+
  `<div class="townAtlas"><div class="drawing"><svg class="town" viewBox="${initial}" aria-label="Prypjat mit Straßen, Stadtvierteln und Gebäuden">
  ${pins}${p.city?pin(p.x,p.z,p.yaw,23):''}
- ${goal?`<g pointer-events="none"><line x1="${p.x}" y1="${p.z}" x2="${goal.x}" y2="${goal.z}" stroke="#78ffe7" stroke-width="6" stroke-dasharray="15 12"/><circle cx="${goal.x}" cy="${goal.z}" r="48" stroke="#78ffe7" stroke-width="10" fill="none"/></g>`:''}
+ ${goal?`<g pointer-events="none"><polyline id="cityRoute" points="${route}" fill="none" stroke="#78ffe7" stroke-width="6" stroke-dasharray="15 12"/><circle cx="${goal.x}" cy="${goal.z}" r="48" stroke="#78ffe7" stroke-width="10" fill="none"/></g>`:''}
  <g class="labels"><path d="M-1460 1300v28h500v-28" stroke="#ddd" stroke-width="6" fill="none"/><text x="-1210" y="1380">500 m</text><text x="1620" y="-1105">N</text><path d="M1620 -1082l-23 84 23-17 23 17z"/></g></svg>
  ${canMark?`<div class="waypointTools"><button id="markGoal" aria-pressed="false">Ziel markieren</button>${goal?'<button id="clearGoal">Ziel löschen</button>':''}</div>`:''}</div>
  <div class="townList"><button class="primary" id="interiors"><kbd>U</kbd> Gebäude &amp; Räume</button><b>STANDORT WÄHLEN</b><div class="scrollList">${places.map((a,i)=>`<button data-town="${i}"><strong>${i+1}</strong>${a.name}</button>`).join('')}</div>
@@ -327,7 +328,7 @@ export function drawCity(root,p,era,travel,inspect,mark,day){
  svg.prepend(layer)
  root.querySelector('#interiors').onclick=()=>inspect(houses.find(v=>v.id===84141808))
  const hint=root.querySelector('#cityHint')
- const initialHint=goal?'Ziel · '+goal.name:hint.textContent
+ let initialHint=goal?(walk?'Fußweg ≈ '+Math.round(walk.metres)+' m':'Luftlinie')+' · '+goal.name:hint.textContent
  hint.textContent=initialHint
  if(canMark){
    const toggle=root.querySelector('#markGoal')
@@ -368,4 +369,11 @@ export function drawCity(root,p,era,travel,inspect,mark,day){
    if(marking)return mark({x,z,name:'Markierung'})
    travel({x,z,y:0,yaw:0,pitch:.043,site:true,city:true},'Prypjat')
  },initial,p.city?{x:p.x,z:p.z,zoom:6}:null)
+ // The search may finish after the map opens. Keep the current zoom and focus.
+ if(goal&&!walk&&!p.fly)return path=>{
+   svg.querySelector('#cityRoute').setAttribute('points',[p,...path.points].map(q=>q.x+' '+q.z).join(' '))
+   const untouched=hint.textContent===initialHint
+   initialHint='Fußweg ≈ '+Math.round(path.metres)+' m · '+goal.name
+   if(untouched)hint.textContent=initialHint
+ }
 }

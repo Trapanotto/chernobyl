@@ -233,3 +233,9 @@ Im lokalen Node-Test sank die Zeit für die Straßenauswahl an allen 702 Gebäud
 Während sich eine Tür bewegt, bleiben die Geometriedaten der ruhenden Türen auf der Grafikkarte. Ändert sich die Gruppe der bewegten Türen, wird der ruhende Teil neu aufgebaut. Nach der Animation und bei Szenen- oder Zeitwechseln werden die Türen wieder gemeinsam hochgeladen.
 
 Für eine einzelne Türbewegung über 42 Bilder einschließlich der Endstellung sank die Zahl der übertragenen Geometrieinstanzen auf +9,00 m in Block 4 von 71.820 auf 4.620 und auf Etage 4 im Hotel von 16.380 auf 1.300. Während der Bewegung können dafür zusätzliche Zeichenaufrufe anfallen. Der Test vergleicht die Instanzdaten aller drei Zeitstände einschließlich Materialien und Positionen.
+
+### Fußwege in Prypjat
+
+Die Suche prüft das Kollisionsmodell der aktuellen Ansicht einschließlich der Evakuierungsfahrzeuge. Ein gewichtetes A*-Verfahren sucht zunächst in einem 3-m-Raster und versucht bei Bedarf ein 1-m-Raster. Das Ergebnis ist ein begehbarer Vorschlag im Modell. Die Suche optimiert auf zügigen Fortschritt und garantiert keinen kürzesten Weg. Bei der Linienglättung werden Abkürzungen erneut auf Hindernisse geprüft. Die Berechnung pausiert zwischen Suchschritten nach ungefähr 1,5 ms pro Bild. Einzelne Schritte können länger dauern.
+
+Im Test wurden alle 17 anderen Stadtziele vom Zentralplatz aus für drei Zeitstände erreicht. Die 51 Linien wurden unabhängig mit höchstens 5,5 cm Abstand zwischen den Prüfpunkten gegen das Kollisionsmodell getestet. In einem zusätzlichen Lauf folgte eine simulierte Position in 25-cm-Schritten den jeweils aktualisierten Hinweisen zu allen 17 Zielen in der ersten Ansicht. Sie erreichte jedes Ziel auf weniger als einen Meter und traf an keinem Prüfpunkt auf ein Hindernis. Diese Stichprobe deckt nicht alle möglichen Startorte und Gebäude ab.

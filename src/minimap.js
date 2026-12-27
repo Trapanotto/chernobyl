@@ -214,6 +214,11 @@ export function createMinimap(canvas){
      g.strokeStyle='#87ffea';g.lineWidth=2.8*px;g.stroke()
      g.setLineDash([])
      const next=route.points[0]
+     if(p.city&&route.points.length>1){
+       const end=route.points.at(-1)
+       circle(end.x,end.z,7*px,'#0b171b','#87ffea',2*px)
+       circle(end.x,end.z,3*px,'#87ffea')
+     }
      const dx=next.x-p.x,dz=next.z-p.z,length=Math.hypot(dx,dz)
      if(length>82*px){
        // Keep a bearing even when the next doorway lies beyond the radar.
@@ -234,7 +239,7 @@ export function createMinimap(canvas){
    for(const [x,y,label,c] of tags){
      circle(x,y,8.6,'#122126ec',c,1.15);text(label,x,y-.25,c,12.7)
    }
-   if(p.city&&p.waypoint){
+   if(p.city&&p.waypoint&&!route){
      const [u,v]=goalPoint(p,scale)
      segment(0,0,u,v,'#87ffeaab',1.8)
      circle(u,v,7,'#0b171b','#87ffea',2)
