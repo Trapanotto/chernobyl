@@ -1,6 +1,6 @@
 import {searchIndex,searchKeys} from './search.js'
 import {rideOutlines,promenade} from './park.js'
-import {levels,accessible,visit,title,count,roomAt} from './blueprints.js'
+import {levels,accessible,visit,title,count,roomAt,liftRoute} from './blueprints.js'
 import {places,blocks,houses,cityDestinationBlocked} from './prypjat.js'
 import {roads,rail,water,woods,fields,paving} from './city-data.js'
 import {levelText} from './levels.js'
@@ -106,6 +106,30 @@ export const searchBlock=searchIndex(indexedRooms,({plan,cell})=>{
  const floor=levels[plan]
  return [title(cell),levelText(floor.h),floor.h].join(' ')
 })
+export function routeLayer(route,p,scale=1){
+ if(!route)return ''
+ const points=[p,...route.doors,route.end].map(q=>q.x+' '+q.z).join(' ')
+ return `<g id="exitRoute" visibility="hidden" fill="none" stroke="#77ffdc" pointer-events="none">
+   <polyline points="${points}" stroke="#081f24" stroke-width="${.33*scale}"/>
+   <polyline points="${points}" stroke-dasharray="${.48*scale} ${.22*scale}" stroke-width="${.19*scale}"/>
+   <circle cx="${route.end.x}" cy="${route.end.z}" r="${.74*scale}" stroke-width="${.17*scale}"/>
+ </g>`
+}
+export function routeToggle(root,label){
+ const layer=root.querySelector('#exitRoute')
+ if(!layer)return
+ const button=document.createElement('button')
+ button.id='showExit'
+ button.textContent=label
+ button.setAttribute('aria-controls','exitRoute')
+ button.setAttribute('aria-pressed','false')
+ button.onclick=()=>{
+   const show=button.getAttribute('aria-pressed')!=='true'
+   button.setAttribute('aria-pressed',String(show))
+   layer.setAttribute('visibility',show?'visible':'hidden')
+ }
+ root.querySelector('.drawing').append(button)
+}
 export function drawBlock(root,p,era,travel,select,index,ride=false){
  const floor=levels[index]
  const current=p.plan===index?roomAt(p):null
@@ -131,7 +155,7 @@ export function drawBlock(root,p,era,travel,select,index,ride=false){
  <rect x="${x}" y="-42" width="80" height="89" fill="url(#grid)"/>
  <g class="axes">${axes}<text x="${x+4}" y="-32">N</text><path d="M${x+4} -31l-1.12 4 1.12-.75 1.12.75z" fill="#ffbe61"/>
  <path stroke="#e6e3cc" stroke-width=".31" fill="none" d="M${x+9} 42v1h12v-1"/><text x="${x+15}" y="45">12 m</text></g>
- ${path}<g pointer-events="none">${doors}${hall?'<path stroke="#ffcb70" stroke-width=".65" d="M-18 -4.5v1.9"/>':''}</g>${marker}</svg></div>
+ ${path}<g pointer-events="none">${doors}${hall?'<path stroke="#ffcb70" stroke-width=".65" d="M-18 -4.5v1.9"/>':''}</g>${routeLayer(liftRoute(floor,current),p,2.4)}${marker}</svg></div>
  <div class="unitList"><b id="blockCount" aria-live="polite">${floor.label}</b><small id="sheetInfo">Blatt ${floor.source} · ${floor.cells.filter(accessible).length} begehbare Bereiche</small>
  <input id="blockSearch" type="search" placeholder="Raum-Nr. oder Name" aria-label="Räume auf allen Ebenen suchen">
  <div class="scrollList" id="blockResults" hidden></div>
@@ -140,6 +164,7 @@ export function drawBlock(root,p,era,travel,select,index,ride=false){
  <button class="primary" id="arrive">${ride?'Zur Etage fahren':'Am Aufzug starten'} →</button></div></div>
  <div class="detail"><strong id="hoverRoom">${current?title(current):'Raum wählen oder Grundriss anklicken'}</strong><span>Schraffiert · Luftraum &nbsp; / &nbsp; Gold · Tür</span></div>
  <div class="atlas-foot">Planstudie · ${count} begehbare Bereiche einschließlich Gängen. Wandverlauf, Raumlesungen, Zugänge und Einrichtung angenähert. <a href="https://imgur.com/a/chernobyl-series-2-blocks-b-v-1981-zkPIzIk" target="_blank" rel="noopener">Planserie ↗</a></div>`
+ routeToggle(root,'Zum Aufzug')
  const enter=(i,plan=index)=>{
   const c=levels[plan].cells[i]
   if(!c||c.kind==='q')return

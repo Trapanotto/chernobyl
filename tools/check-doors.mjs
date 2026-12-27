@@ -57,12 +57,28 @@ try{
    const sheet=page.locator('#plan .drawing svg')
    const extent=()=>sheet.evaluate(el=>el.getAttribute('viewBox').split(' ').map(Number))
    const before=await extent()
+   if(key==='o'){
+     const lift=page.getByRole('button',{name:'Zum Aufzug',exact:true})
+     await page.setViewportSize({width:320,height:568})
+     const button=await lift.boundingBox(),zoom=await page.locator('.drawing .zoom').boundingBox()
+     assert.ok(button.x+button.width<=zoom.x,'Lift switch must not cover zoom controls')
+     await lift.tap()
+     await page.setViewportSize({width:800,height:520})
+     assert.equal(await page.isVisible('#exitRoute polyline'),true)
+     assert.deepEqual(await page.locator('#exitRoute circle').evaluate(el=>[el.cx.baseVal.value,el.cy.baseVal.value]),[-24,-33])
+   }
    const [x,z]=await page.evaluate(()=>[lab.player().x,lab.player().z])
    await page.tap('[aria-label="Standort zentrieren"]')
    const [l,t,w,h]=await extent()
    assert.ok(w<before[2]&&Math.abs(l+w/2-x)<1e-6&&Math.abs(t+h/2-z)<1e-6,key)
    await page.tap('.zoom [aria-label="Übersicht"]')
    assert.deepEqual(await extent(),before)
+   if(key==='o'){
+     assert.equal(await page.isVisible('#exitRoute polyline'),true)
+     await page.click('[data-deck="0"]')
+     assert.equal(await page.isVisible('#showExit'),false)
+     assert.equal(await page.evaluate(()=>lab.player().plan),3)
+   }
    await page.keyboard.press('Escape')
  }
  await checkCenter('o')

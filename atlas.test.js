@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {levels,visit,accessible,roomAt,count} from './src/blueprints.js'
+import {levels,visit,accessible,roomAt,count,liftRoute} from './src/blueprints.js'
 import {buildBlock,blockWall,leaves,passage} from './src/block.js'
 import {buildCity,cityBlocked,places,triangulate,cityGround} from './src/prypjat.js'
 import {advance,spawn,nearest} from './src/walk.js'
@@ -114,4 +114,34 @@ test('Block 4 cells preserve wall, jump and sliding door thresholds on either si
  assert.equal(passage(data,{x:.01,z:0}),2)
  assert.equal(passage(data,{x:1,z:2.4}),-1)
  assert.equal(passage(data,{x:1,z:2.399}),2)
+})
+
+test('Every walkable Block 4 room has a shortest door route to its own lift',()=>{
+ let total=0
+ for(const f of levels){
+   const lift=f.cells.find(c=>c.kind==='l')
+   const distance=new Map([[lift.idx,0]])
+   for(const [i,n] of distance){
+     for(const e of f.openings){
+       if(i!==e.u&&i!==e.v)continue
+       const j=i===e.u?e.v:e.u
+       if(!distance.has(j))distance.set(j,n+1)
+     }
+   }
+   assert.equal(liftRoute(f,null),null)
+   for(const c of f.cells){
+     const route=liftRoute(f,c)
+     if(!accessible(c)){assert.equal(route,null);continue}
+     assert.equal(route.end,lift)
+     assert.equal(route.doors.length,distance.get(c.idx))
+     let i=c.idx
+     for(const e of route.doors){
+       assert.ok(f.openings.includes(e)&&(e.u===i||e.v===i))
+       i=e.u===i?e.v:e.u
+     }
+     assert.equal(i,lift.idx)
+     total++
+   }
+ }
+ assert.equal(total,count)
 })

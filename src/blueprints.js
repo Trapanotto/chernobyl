@@ -1,3 +1,4 @@
+import {routeTo} from './routes.js'
 // Transcription of visible groups in the 15 public scan sheets (see SOURCES).
 // Grid origin 47 / Л. East and south positive, dimensions in metres.
 // The hand-fitted rectangular envelopes and openings are model geometry.
@@ -255,3 +256,9 @@ for(const f of levels){
  if(f.cells.some(c=>accessible(c)&&groups[c.idx]!==groups[0]))throw Error('Unconnected rooms at '+f.h)
 }
 export const count=levels.reduce((n,f)=>n+f.cells.filter(accessible).length,0)
+
+export function liftRoute(floor,current){
+ const lift=floor.cells.find(c=>c.kind==='l')
+ if(!current||!lift||!accessible(current))return null
+ return routeTo(floor.openings,current.idx,lift.idx,lift)
+}
