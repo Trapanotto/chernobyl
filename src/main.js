@@ -37,7 +37,7 @@ import {createRenderer} from './engine.js'
 import {buildWorld,doorLeaves,doors} from './world.js'
 import {Soundscape,radiationLevel} from './audio.js'
 import {flightModes,takeOff,land,blocked,advance,spawn,camera,nearest,locationName,atDoor,height} from './walk.js'
-import {buildSite} from './site.js'
+import {buildSite,sitePlots} from './site.js'
 import {controlY,transfer} from './levels.js'
 import {drawLevels} from './directory.js'
 import {stops} from './survey.js'
@@ -463,8 +463,7 @@ async function start(){
   else if(page==='block'){
     drawBlock(map,player,era,travel,(i,r)=>showAtlas('block',i,r),index??player.plan??9,ride)
   }else{
-    if(!plots)plots=buildSite(era).plots
-    drawPlan(map,player,plots,era,jump,()=>directory())
+    drawPlan(map,player,sitePlots,era,jump,()=>directory())
   }
   navigation(map,page==='homes'?'city':page,showAtlas)
   if(page==='homes')map.dataset.mode='homes'

@@ -21,6 +21,28 @@ const lawn=s(0x6a7041,10,.96,0,.089),rust=s(0x794634,4,.8,.22,.12)
 const slabs=s(0xa5a094,12,.86,.03,.31)
 const railing=s(0x8f9593,3,.5,.25,.12)
 const tube='tube',rod='pipe'
+// The map needs the same ground outlines in all three eras, without building
+// the meshes, vegetation and collision data for an outdoor visit.
+const pair=dimensions.pair
+const mainHalls=[[51,0,pair.width,pair.depth,pair.roof],[414,4,232,68,36],[257,44.5,642,17,37.9]]
+const serviceHalls=[-1,1].flatMap(f=>{
+ const x=257+f*197
+ return [[x-106,182,72,23,13],[x+106,182,72,23,13],[x,263,74,22,11],[x,351,76,11,8]]
+})
+const tanks=[0,1,2].flatMap(j=>[-1,1].map(f=>[339+f*26,-218+j*25,21,21]))
+const westTanks=[[122,-217,24,24],[545,-217,24,24]]
+const unfinished=[[1640,0,91,72,52],[1761,0,91,72,28]]
+const lastHall=[1700,79,306,44,18]
+const outline=([x,z,w,d])=>({x,z,w,d,type:'house'})
+export const sitePlots=[
+ ...mainHalls.map(outline),
+ {x:(west+east)/2,z:(front+back)/2,w:east-west,d:back-front,type:'machines'},
+ ...annexes.filter(a=>a.id!==20).map(({x,z,w,d})=>({x,z,w,d,type:'house'})),
+ ...serviceHalls.map(outline),
+ ...[...tanks,...westTanks].map(([x,z,w,d])=>({x,z,w,d,type:'tank'})),
+ ...unfinished.map(outline),outline(lastHall)
+]
+
 export function buildSite(era){
  const b=new Batch(),B=b.box.bind(b),C=b.cyl.bind(b),S=b.sign.bind(b),L=b.link.bind(b),G=b.group.bind(b),W=b.wire.bind(b)
  const rnd=rng(860425),range=(a,b)=>a+(b-a)*rnd(),late=era===2
@@ -133,12 +155,11 @@ export function buildSite(era){
    B(x,h-.21,0,w+1,.42,depth+1,dark)
    for(let i=-w/2+2;i<w/2;i+=8)B(x+i,h+.43,0,.41,.85,depth,steel)
  }
- const pair=dimensions.pair
  const ruined=era===1
- if(ruined){footprint(51,0,pair.width,pair.depth);shell(91,0,80,pair.depth,pair.roof,1,false)}
- else shell(51,0,pair.width,pair.depth,pair.roof,1)
- shell(414,4,232,68,36,1)
- shell(257,44.5,642,17,37.9,1)
+ if(ruined){footprint(...mainHalls[0].slice(0,4));shell(91,0,80,pair.depth,pair.roof,1,false)}
+ else shell(...mainHalls[0],1)
+ shell(...mainHalls[1],1)
+ shell(...mainHalls[2],1)
  if(!ruined)highBay(11,80,pair.ridge,4);highBay(91,80,pair.ridge,3)
  highBay(328,65,56,2);highBay(498,65,56,1)
  for(const [x,z,w,y] of [[9,-36.4,69,42],[95,-36.4,58,42],[328,-30.4,65,30],[498,-30.4,65,30]]){
@@ -443,21 +464,16 @@ export function buildSite(era){
    })
   }
  }
- for(let f of [-1,1]){
-   for(let k of [-1,1])shell(257+f*197+k*106,182,72,23,13)
-   shell(257+f*197,263,74,22,11)
-   shell(257+f*197,351,76,11,8)
- }
- for(let j=0;j<3;j++)for(let f of [-1,1]){
-   const x=339+f*26,z=-218+j*25
+ for(const hall of serviceHalls)shell(...hall)
+ for(const [x,z,w,d] of tanks){
    C(x,10.4,z,10.3,20.8,ivory,undefined,tube)
    for(let y=1;y<21;y+=3.78)C(x,y,z,10.54,.22,steel,undefined,tube)
-   footprint(x,z,21,21,'tank')
+   footprint(x,z,w,d,'tank')
  }
- for(let x of [122,545]){
-  C(x,10,-217,12,20,grey,undefined,tube)
-  C(x,20.1,-217,12.29,.41,dark,undefined,tube)
-  footprint(x,-217,24,24,'tank')
+ for(const [x,z,w,d] of westTanks){
+  C(x,10,z,12,20,grey,undefined,tube)
+  C(x,20.1,z,12.29,.41,dark,undefined,tube)
+  footprint(x,z,w,d,'tank')
  }
  function passage(x,z,u,v,closed){
    const n=Math.hypot(x-u,z-v)
@@ -675,10 +691,9 @@ export function buildSite(era){
  }
  // Unfinished third construction phase. Schematic elevations rather than completed power blocks.
  const cranePaint=late?rust:yellow
- for(let j=0;j<2;j++){
-   const x=1640+121*j,h=j===0?52:28
-   B(x,h*.32,0,91,h*.64,72,base)
-   footprint(x,0,91,72)
+ for(const [j,[x,z,w,d,h]] of unfinished.entries()){
+   B(x,h*.32,z,w,h*.64,d,base)
+   footprint(x,z,w,d)
    for(let i=-5;i<=5;i++)for(let f of [-1,1])B(x+i*9,h*.5,f*35,1.1,h,1.03,grey)
    for(let y=10;y<=h;y+=6.3)B(x,y,0,92,.61,72,grey)
    if(j===0){
@@ -708,7 +723,7 @@ export function buildSite(era){
   }
  })
  obstacle(1582,-56,14,7)
- shell(1700,79,306,44,18)
+ shell(...lastHall)
  // Incomplete cooling towers, open at the top. Tapered annuli avoid closed cylinder caps.
  for(let i=0;i<2;i++){
    const x=2001+i*187,z=-44,h=i?59:15

@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {transfer,crossings} from './src/levels.js'
 import {records} from './src/evidence.js'
-import {buildSite} from './src/site.js'
+import {buildSite,sitePlots} from './src/site.js'
 import {buildWorld} from './src/world.js'
 import {camera,spawn} from './src/walk.js'
 import {fromPlan,stops,ground,west,east} from './src/survey.js'
@@ -46,6 +46,7 @@ for(const era of [0,1,2]){
    }
  }
  test('Reference layer outlines match modelled buildings, phase '+era,()=>{
+   assert.deepEqual(sitePlots,plots)
    const refs=records(era)
    assert.equal(refs.length,era===2?40:39)
    assert.equal(refs.filter(r=>r[4]==='size').length,era===2?3:2)
