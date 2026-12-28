@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {hospital,reception,hospitalBlock,hospitalViews,hospitalExterior,ambulances,inHospitalYard} from './src/hospital.js'
+import {hospital,reception,xrayView,hospitalBlock,hospitalViews,hospitalExterior,ambulances,inHospitalYard} from './src/hospital.js'
 import {named,study,roomAt,featured} from './src/town-plans.js'
 import {homeSpawn,homeBlocked,buildHome,crossFlight} from './src/homes.js'
 import {cityBlocked,nearbyHouse,places} from './src/prypjat.js'
@@ -98,6 +98,12 @@ test('All floors, special rooms, numbered wards and obstacles are valid across a
    for(const a of Object.values(batch.sets))assert.ok(a.every(Number.isFinite))
    for(const c of m.rooms){
     const p=homeSpawn(mainB,f,c)
+    if(c.k==='xray'){
+     const view={...p,...xrayView(c)}
+     assert.equal(roomAt(m,view),c)
+     assert.ok(!homeBlocked(barriers,view.x,view.z,[],view))
+     assert.ok(homeBlocked(barriers,c.l+2.08,c.b-.95,[],view),'Console edge')
+    }
     assert.equal(recordAt(p,m),7)
     assert.ok(!homeBlocked(barriers,p.x,p.z,[],p),'Blocked main spawn '+c.k+' f='+f+' era '+era)
    }

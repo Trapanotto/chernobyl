@@ -368,3 +368,6 @@ export function hospitalPlan(add,f){
  ward(-38.0,b,-23.0,m,9)
  add(l,b,-38.0,m,'store')
 }
+
+// Frame the table and the film viewer from the corridor side.
+export const xrayView=c=>({x:c.x-1.4,z:c.b-.82,yaw:1.02,pitch:-.155})

@@ -170,6 +170,32 @@ function papersScatter(b,c,R,n){
  }
 }
 
+// Schematic films for the lightbox, drawn without patient data.
+function films({B,L}){
+ const film=s(0x152634,3,.21,.06,.33),bone=lit(0x88a7b5,.84)
+ for(const k of [-1,1]){
+  B(k*.223,1.68,.075,.35,.414,.01,film)
+  B(k*.223,1.884,.087,.124,.019,.017,steel)
+  B(k*.223-.128,1.858,.082,.063,.014,.003,paper)
+  for(let j=0;j<9;j++){
+   const x=-.223,y=1.803-j*.029,w=.128-.002*(j-4)**2
+   L([x+k*.014,y,.084],[x+k*w,y+.018,.084],.007,bone)
+   L([x+k*w,y+.018,.084],[x+k*(w+.012),y-.012,.084],.007,bone)
+   L([x+k*(w+.012),y-.012,.084],[x+k*.057,y-.064,.084],.006,bone)
+  }
+  L([.223+k*.025,1.506,.084],[.223+k*.046,1.634,.084],.019,bone)
+ }
+ B(-.223,1.68,.084,.019,.343,.004,bone)
+ for(let i=-2;i<=2;i++){
+  let x=.223+i*.021,y=1.641
+  for(const length of [.084,.049,.034,.022]){
+   const u=x+(i===-2?-.024:i*.011),v=y+length*(i===-2?.49:1-.074*Math.abs(i))
+   L([x,y,.084],[u,v,.084],.012,bone)
+   x=u;y=v+.006
+  }
+ }
+}
+
 export function hospitalRoom(spec,c,k){
  const {b,B,C,S,R,m,f,era,late,obstacles,lamps}=spec
  const isMain=m.b.id===hospital.id,isRec=m.b.id===reception.id
@@ -399,15 +425,37 @@ export function hospitalRoom(spec,c,k){
  if(k==='xray'){
   const tx=c.x+1.6,tz=c.t+1.45
   b.group(tx,0,tz,rot(),()=>{
-   B(0,.42,0,1.7,.74,.62,late?rust:steel)
+   const paint=late?rust:mint,trim=late?rust:enamel
+   B(0,.065,0,1.82,.13,.68,dark)
+   B(0,.443,0,1.7,.646,.62,paint)
    B(0,.82,0,2.1,.08,.76,dark)
-   // Vertical column & X-ray tube head over the table.
-   B(-.85,1.22,-.42,.22,2.2,.22,steel)
-   B(-.42,1.88,-.12,.92,.14,.14,steel)
-   C(0,1.68,0,.18,.26,dark)
-   C(0,1.5,0,.09,.12,steel)
+   for(const k of [-1,1]){
+    B(0,.756,k*.37,2.08,.052,.043,steel)
+    B(k*.545,.404,.315,.495,.513,.026,trim)
+    for(let j=0;j<6;j++)B(k*.545,.24+.048*j,.332,.338,.014,.01,dark)
+   }
+   B(0,.649,.34,.68,.088,.114,steel)
+   B(0,.649,.41,.26,.028,.04,dark)
+   // Floor-mounted carriage, articulated arm and tube housing.
+   B(-.85,.058,-.537,.416,.116,.316,dark)
+   B(-.85,1.25,-.537,.22,2.31,.21,trim)
+   B(-.85,1.25,-.42,.081,2.19,.031,steel)
+   B(-.85,1.916,-.52,.308,.348,.302,paint)
+   B(-.85,1.916,-.233,.153,.149,.48,steel)
+   B(-.42,1.916,0,.952,.143,.142,trim)
+   C(0,1.838,0,.095,.16,steel)
+   C(0,1.695,0,.154,.508,paint,rot(0,0,H))
+   for(const k of [-1,1]){
+    C(k*.24,1.695,0,.163,.046,dark,rot(0,0,H))
+    C(k*.274,1.695,0,.103,.035,steel,rot(0,0,H))
+    B(k*.144,1.696,.189,.019,.019,.138,steel)
+   }
+   B(0,1.696,.253,.307,.024,.025,dark)
+   B(0,1.496,0,.212,.144,.2,trim)
+   C(0,1.4,0,.072,.059,dark)
+   b.wire([-.85,2.32,-.413],[.28,1.695,0],late?.91:.32,.024,dark,10)
   })
-  addObs(obstacles,tx,tz,2.16,.96)
+  addObs(obstacles,tx,tz-.14,2.16,1.17)
   // Lead-glass shield screen & operator console near west edge.
   const sx=c.l+1.45,sz=c.b-.95
   b.group(sx,0,sz,rot(H),()=>{
@@ -415,13 +463,21 @@ export function hospitalRoom(spec,c,k){
    B(0,1.42,0,.78,.58,.14,s(0x27363a,3,.14,.4,.3))
    B(0,.44,.42,.9,.88,.52,dark)
    B(0,.92,.42,.82,.08,.44,steel)
+   for(const k of [-1,1]){
+    B(k*.197,.973,.332,.293,.023,.163,dark)
+    B(k*.197,.987,.332,.261,.009,.136,late?wood:paper)
+    B(k*.197,.995,.332,.006,.006,.102,dark,rot(k*.36))
+    C(k*.304,.991,.542,.054,.063,late?rust:dark)
+    B(k*.304,1.025,.52,.006,.005,.041,cream)
+   }
+   for(let i=-2;i<=2;i++)C(i*.074,.974,.542,.024,.036,late?rust:i===2?red:cream)
   })
-  addObs(obstacles,sx,sz,.9,1.42)
-  // Negatoscope (X-ray lightbox) on south wall.
-  b.group(c.x-2.1,0,c.t+.12,rot(),()=>{
+  addObs(obstacles,sx+.3,sz,.84,1.42)
+  // Negatoscope (X-ray lightbox) on the solid end wall.
+  b.group(c.r-.15,0,c.z,rot(-H),()=>{
    B(0,1.68,0,1.04,.58,.1,steel)
    B(0,1.68,.06,.94,.48,.02,late?s(0x5d615e,3,.3,.1,.3):lit(0xd6eef4,1.6))
-   if(!late)for(const q of [-.24,.24])B(q,1.68,.075,.34,.4,.01,s(0x24343b,3,.2,.1,.3))
+   if(!late)films(spec)
   })
   return true
  }
