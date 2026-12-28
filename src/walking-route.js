@@ -2,7 +2,7 @@
 // Use the same collision probes as the city map, including date-specific props.
 const distance=(a,b)=>Math.hypot(b.x-a.x,b.z-a.z)
 const directions=[[0,1],[0,-1],[1,0],[-1,0],[1,1],[1,-1],[-1,1],[-1,-1]]
-function clear(a,b,blocked){
+function clear(a,b,blocked,precise=true){
  const length=distance(a,b)
  if(!length)return true
  const n=Math.ceil(length/.24),dx=b.x-a.x,dz=b.z-a.z
@@ -11,6 +11,12 @@ function clear(a,b,blocked){
  for(let i=1;i<=n;i++){
    const x=a.x+dx*i/n,z=a.z+dz*i/n
    if(blocked(x,z)||i<n&&(blocked(x+u,z+v)||blocked(x-u,z-v)))return false
+ }
+ // Verify the final centre line at the simulation stride, including
+ // diagonals that can just clip corners between coarse grid samples.
+ if(precise){
+   const count=Math.ceil(length/.055)
+   for(let i=1;i<count;i++)if(blocked(a.x+dx*i/count,a.z+dz*i/count))return false
  }
  return true
 }
@@ -50,6 +56,7 @@ function* simplify(node,goal,blocked){
      j=k
      if(!j)break
    }
+   if(j===i-1&&!clear(chain[i],chain[j],blocked))return null
    points.push({x:chain[j].x,z:chain[j].z})
    i=j
    yield
@@ -59,25 +66,42 @@ function* simplify(node,goal,blocked){
 export function* walkingPath(start,goal,blocked){
  if(blocked(goal.x,goal.z))return null
  // Weighted A* favours forward progress. Retry narrow approaches at finer spacing.
- for(const step of [3,1]){
+ // Anchoring the grid at the destination finds alternative approaches
+ // when a facade or a narrow alley is unreachable on the original grid.
+ for(const [step,reverse] of [[3,false],[3,true],[1,false],[1,true]]){
+   const from=reverse?goal:start,to=reverse?start:goal
    const heap=[],seen=new Map()
-   const root={x:start.x,z:start.z,i:0,j:0,cost:0,rank:0}
+   const root={x:from.x,z:from.z,i:0,j:0,cost:0,rank:0}
    push(heap,root);seen.set(0,root)
    for(let budget=6500;heap.length&&budget>0;){
      const node=pop(heap)
      if(node.closed)continue
      node.closed=true
-     const remaining=distance(node,goal)
-     if(remaining<step*4&&clear(node,goal,blocked))return yield* simplify(node,goal,blocked)
+     const remaining=distance(node,to)
+     if(remaining<step*4&&clear(node,to,blocked)){
+       const path=yield* simplify(node,to,blocked)
+       if(!path)break
+       if(!reverse)return path
+       path.pop()
+       path.reverse()
+       path.push({x:goal.x,z:goal.z})
+       let valid=true
+       for(const [i,q] of path.entries()){
+         if(!clear(i?path[i-1]:start,q,blocked)){valid=false;break}
+         yield
+       }
+       if(valid)return path
+       break
+     }
      for(const [di,dj] of directions){
        const i=node.i+di,j=node.j+dj,key=i*65536+j
        const cost=node.cost+step*(di&&dj?Math.SQRT2:1)
        const old=seen.get(key)
        if(old?.closed||old&&old.cost<=cost)continue
        const next={i,j,x:root.x+i*step,z:root.z+j*step,cost,parent:node}
-       if(!clear(node,next,blocked))continue
+       if(!clear(node,next,blocked,false))continue
        if(old)old.closed=true
-       next.rank=cost+1.35*distance(next,goal)
+       next.rank=cost+1.35*distance(next,to)
        seen.set(key,next)
        push(heap,next)
      }

@@ -14,7 +14,7 @@ const plantMath=moduleURL(text('src/math.js'))
 const plantLibrary=moduleURL(text('src/flora.js').replace('./math.js',plantMath))
 const plantWorker=moduleURL(text('src/plants-worker.js').replace('./flora.js',plantLibrary))
 const imports={}
-for(const name of readdirSync('src').filter(name=>name.endsWith('.js'))){
+for(const name of readdirSync('src').sort().filter(name=>name.endsWith('.js'))){
   if(name==='plants-worker.js'||name==='forge.js')continue
   const js=text('src/'+name).replaceAll("from './","from 'block04/")
   imports['block04/'+name]=moduleURL(js)
@@ -40,7 +40,9 @@ function bundle(compact){
     images[castFile]='data:application/gzip;base64,'+readFileSync('assets/'+castFile).toString('base64')
   }
   const sky=readFileSync((compact?folder:'assets/')+panorama)
-  images[panorama]='data:application/gzip;base64,'+gzipSync(sky,{level:9}).toString('base64')
+  const packedSky=gzipSync(sky,{level:9})
+  packedSky[9]=255 // RFC 1952 OS = unknown, identical header on macOS and Linux.
+  images[panorama]='data:application/gzip;base64,'+packedSky.toString('base64')
   const page=compact?template.replace('<html lang="de">','<html lang="de" data-textures="compact">')
     .replace('</title>',' · Kompakt</title>'):template
   const html=page.replace(/<script type="module" src="src\/main.js"><\/script>[\s\S]*?<\/script>/,()=>
