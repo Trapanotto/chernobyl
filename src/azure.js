@@ -172,6 +172,29 @@ function diving({B,L,C,late}){
  B(11.92,.799,2.93,4.94,.128,.538,late?stone:blue)
 }
 
+// Illustrative backstroke markers. The sockets sit on the coping, clear of the deck.
+function backstroke({b,C,late}){
+ const span=pool.side+.09,height=2.28
+ const colors=[s(0xb83a2e,28,.81,.02,.34),white,s(0x225d82,28,.81,.02,.34),white]
+ for(const end of [-1,1]){
+  const x=end*(pool.half-5)
+  for(const side of [-1,1]){
+   C(x,.091,side*span,.071,.053,late?rust:iron)
+   if(late)continue
+   C(x,1.204,side*span,.024,2.24,iron)
+   C(x,height,side*span,.039,.062,blue)
+  }
+  if(late)continue
+  const sag=.16
+  b.wire([x,height,-span],[x,height,span],sag,.012,rubber,12)
+  for(let i=-19;i<=19;i++){
+   const z=i*.32,y=height-sag*(1-(z/span)**2)
+   const slope=2*sag*z/(span*span)
+   b.shape('pennant',x,y,z,.267,.33,1,colors[(i+20)%4],rot(H,0,-Math.atan(slope)))
+  }
+ }
+}
+
 export function bathhouse(spec,c,Y,base){
  const {B,b,S,C,L,f,h,late,obstacles}=spec
  const {x,z,w,d}=c,{half,side,balcony,water:level}=pool
@@ -187,6 +210,7 @@ export function bathhouse(spec,c,Y,base){
  }else obstacles.push([c.l,c.t,c.r,z+rim,1])
  b.group(x,base,z,rot(),()=>{
    walkway(B,w,d,half,side)
+   backstroke(spec)
    // Tiled surfaces sit outside the clear 25 m swimming length.
    for(const k of [-1,1]){
      const D=depth(k*half)-level+.12

@@ -107,6 +107,12 @@ export function meshes(){
  shapes.sheet=shapes.box.slice(2*66,3*66)
  shapes.trunk=round(12,-1,false);shapes.twig=round(6,-1,false)
  shapes.pane=shapes.sheet
+ // A two-sided cloth triangle anchored at the midpoint of the upper edge.
+ shapes.pennant=[]
+ for(const side of [-1,1]){
+   const point=(x,y)=>vertex([side*x,y,0],[0,0,side],[side,0,0],x+.5,1+y)
+   shapes.pennant.push(...point(-.5,0),...point(0,-1),...point(.5,0))
+ }
  shapes.pipe=round(10);shapes.tube=round(26);shapes.drum=round(72)
  shapes.rim=round(144,.97);shapes.ring=round(32,.85)
  // Turned tableware, profile points as [radius, height] from the outside foot to the inner centre.

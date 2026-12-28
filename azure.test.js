@@ -47,3 +47,18 @@ test('Modelled pools, starting blocks and deck are consistent across the three e
    assert.ok(homeBlocked(balcony,c.x,c.z,[],q))
  }
 })
+test('Backstroke markers span all five lanes five metres from both ends in 1986 only',()=>{
+ for(const f of [0,1])for(const era of [0,1,2]){
+  const {batch}=buildHome(house.key,f,era)
+  const flags=(batch.sets.pennant||[])
+  assert.equal(flags.length,era===2?0:78*20)
+  const lanes=new Set()
+  for(let i=0;i<flags.length;i+=20){
+   const x=flags[i+12]-c.x,z=flags[i+14]-c.z
+   assert.ok(Math.abs(pool.half-Math.abs(x)-5)<1e-6)
+   assert.ok(Math.abs(z)<pool.side)
+   lanes.add(Math.sign(x)+':'+Math.floor((z+pool.side)/pool.lane))
+  }
+  assert.equal(lanes.size,era===2?0:10)
+ }
+})
