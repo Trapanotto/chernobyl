@@ -59,7 +59,7 @@ test('Terrace uses the same shaft as the technical storey, with safe arrival and
 test('Hotel furnishings do not obstruct doors or introduce non-finite geometry',()=>{
  for(let f=0;f<8;f++){
    const p=study(b,f)
-   for(const era of [0,2]){
+   for(const era of [0,1,2]){
      const {batch,barriers}=buildHome(b.key,f,era)
      for(const data of Object.values(batch.sets))assert.ok(data.every(Number.isFinite))
      for(const e of p.doors){

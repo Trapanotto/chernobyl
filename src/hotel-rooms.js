@@ -70,6 +70,41 @@ function bed(spec,u,z,hue){
  }
  b.group(u,0,z,rot(H),()=>bedding(b,hue,false,1.95,.9,.36))
 }
+// Illustrative guest belongings. Everything stays on existing furniture so
+// that the aisle between the door and the window remains accessible.
+function luggage({b,B,L},x,z,id){
+ const hide=id%3===0?leather:id%2?teal:walnut
+ const trim=s(0x492f24,28,.59,.04,.3)
+ b.group(x,.529,z,rot(id%2?.16:-.12),()=>{
+   B(0,.071,0,.596,.142,.382,hide)
+   B(0,.147,0,.603,.012,.388,trim)
+   B(0,.177,0,.596,.052,.382,hide)
+   for(const k of [-1,1]){
+     B(k*.185,.205,0,.033,.006,.39,trim)
+     for(const f of [-1,1]){
+       B(k*.185,.104,f*.193,.034,.206,.007,trim)
+       B(k*.28,.193,f*.176,.041,.025,.036,gold)
+       B(k*.28,.025,f*.176,.041,.036,.036,trim)
+     }
+     B(k*.185,.14,-.2,.044,.041,.01,gold)
+     B(k*.185,.14,-.206,.024,.014,.005,dark)
+     B(k*.072,.111,-.2,.033,.025,.016,gold)
+     L([k*.072,.111,-.201],[k*.062,.111,-.249],.012,gold)
+   }
+   B(0,.111,-.249,.14,.022,.022,trim)
+   B(.061,.205,.031,.125,.003,.074,cream,rot(.23))
+   B(.061,.207,.031,.106,.002,.014,teal,rot(.23))
+ })
+}
+function towels({b,B},x,z){
+ b.group(x,.526,z,rot(.08),()=>{
+   for(let i=0;i<2;i++){
+     const w=.45-i*.09,d=.28-i*.04
+     b.shape('pillow',0,.037+i*.064,0,w,.083,d,linen)
+     for(const offset of [.045,.059])B(0,.080+i*.064,-d/2+offset,w*.71,.003,.009,teal)
+   }
+ })
+}
 function guest(spec,c){
  const {B,C,b,S,f,late,obstacles}=spec
  const twin=c.w>4&&c.guest%2===0
@@ -83,15 +118,30 @@ function guest(spec,c){
    bed(spec,x-1.328,v,hue)
    at(x-1.328,v,1.01,2.14)
  }
+ const id=100*f+c.guest
+ if(!late){
+   if(id%3!==1)luggage(spec,twin?x-1.328:x,v-.44,id)
+   if(twin||id%3===1)towels(spec,x,v-.55)
+ }
  const night=x-(twin?2.101:.78)
  B(night,.295,v+.731,.491,.571,.488,late?rust:oak)
  B(night,.594,v+.731,.533,.047,.511,walnut)
  for(let i=0;i<2;i++){
+   if(late&&i===1&&id%3!==1){
+     B(night,.431,v+.47,.447,.205,.037,dark)
+     B(night,.338,v+.456,.46,.012,.057,rust)
+     continue
+   }
    B(night,.209+i*.222,v+.471,.441,.202,.034,late?rust:oak)
    B(night,.209+i*.222,v+.439,.135,.021,.041,gold)
  }
  at(night,v+.731,.51,.552)
  if(!late){
+   // A room key with a brass fob, away from the lamp foot.
+   C(night+.119,.623,v+.555,.038,.009,teal)
+   C(night+.119,.629,v+.555,.023,.004,gold)
+   B(night+.044,.624,v+.555,.097,.006,.012,gold)
+   B(night+.007,.624,v+.545,.018,.006,.018,gold)
    C(night,.649,v+.728,.102,.048,gold)
    C(night,.846,v+.728,.016,.413,dark)
    C(night,1.035,v+.728,.162,.202,lit(0xffdaa1,1.27))
