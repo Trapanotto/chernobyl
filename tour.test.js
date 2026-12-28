@@ -6,7 +6,8 @@ import {partition,visible} from './src/visibility.js'
 import {motif,stops,nextStop} from './src/comparison.js'
 import {places} from './src/prypjat.js'
 import {spawn} from './src/walk.js'
-import {named,study} from './src/town-plans.js'
+import {controlY} from './src/levels.js'
+import {featured,named,study} from './src/town-plans.js'
 import {homeSpawn,receiverInView,buildHome} from './src/homes.js'
 import {getSettings} from './src/optics.js'
 
@@ -35,7 +36,7 @@ test('Render scale remains bounded and added meshes have valid positions and nor
  assert.equal(getSettings({scale:4}).scale,1.25)
  assert.equal(getSettings({scale:-1}).scale,.6)
  const g=meshes()
- for(const key of ['pillow','twig','trunk']){
+ for(const key of ['pillow','twig','trunk','pennant']){
    const a=g[key]
    assert.equal(a.length%33,0)
    for(let i=0;i<a.length;i+=11){
@@ -54,7 +55,14 @@ test('Photographic route covers each motif once and respects the current room',(
    item=nextStop(item,stamps)
  }
  assert.equal(item,undefined)
- assert.equal(stamps.size,10)
+ assert.equal(stamps.size,15)
+ assert.equal(motif({x:7.2,y:controlY,z:38}).slug,'leitwarte')
+ assert.equal(motif({x:54.4,y:controlY,z:49.4}),undefined)
+ for(const [slug,f] of [['hotelzimmer',4],['station',1],['roentgen',0],['lehrbecken',0]]){
+   const stop=stops.find(item=>item.slug===slug),building=named(featured[stop.building])
+   const room=study(building,f).rooms.find(r=>r.k===stop.room)
+   assert.equal(motif(homeSpawn(building,f,room)),stop)
+ }
  const b=named(84141647),m=study(b,3)
  const at=k=>homeSpawn(b,3,m.rooms.find(r=>r.k===k))
  assert.equal(motif(at('flat')).slug,'wohnung')

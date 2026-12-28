@@ -190,7 +190,7 @@ function backstroke({b,C,late}){
   for(let i=-19;i<=19;i++){
    const z=i*.32,y=height-sag*(1-(z/span)**2)
    const slope=2*sag*z/(span*span)
-   b.shape('pennant',x,y,z,.267,.33,1,colors[(i+20)%4],rot(H,0,-Math.atan(slope)))
+   b.shape('pennant',x,y-.165,z,.267,.33,1,colors[(i+20)%4],rot(H,0,-Math.atan(slope)))
   }
  }
 }

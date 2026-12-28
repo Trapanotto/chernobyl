@@ -115,7 +115,7 @@ Am [Zentralplatz](https://trapanotto.github.io/chernobyl/#zentrum) kannst du mit
 
 [![Geteilter Blick auf das Schwimmbecken in zwei Zeitständen](dist/Zeitvergleich.jpg)](https://trapanotto.github.io/chernobyl/#schwimmbad)
 
-Über die Bildleiste kannst du zehn Orte ansteuern. Gehe dort frei umher, suche dir einen Bildausschnitt und drücke **X**. **Ins Album** speichert ein kleines Vorschaubild pro Motiv im lokalen Browserspeicher, sofern dieser verfügbar ist. Ein Klick auf den Eintrag führt zum Ausgangspunkt des Motivs. **Bild speichern** lädt den gewählten Bildvergleich in Renderauflösung mit Ortsangabe als JPEG herunter. Es werden keine Bilder an einen Server übertragen.
+Über die Bildleiste kannst du 15 Orte ansteuern. Neu dabei sind Leitwarte 4, ein Zimmer im Hotel Polissja, die Station und der Röntgenraum im Krankenhaus sowie das Lehrbecken im Lasurnyj. Gehe dort frei umher, suche dir einen Bildausschnitt und drücke **X**. **Ins Album** speichert ein kleines Vorschaubild pro Motiv im lokalen Browserspeicher, sofern dieser verfügbar ist. Ein Klick auf den Eintrag führt zum Ausgangspunkt des Motivs. **Bild speichern** lädt den gewählten Bildvergleich in Renderauflösung mit Ortsangabe als JPEG herunter. Es werden keine Bilder an einen Server übertragen.
 
 Probiere auch den [Röhrenfernseher](https://trapanotto.github.io/chernobyl/#fernseher). Schau auf das Gerät und drücke **E**. Das [Testbild](dist/Fernseher.jpg) und der Ton sind szenische Ergänzungen. 2019 ist das Gerät im Modell stromlos.
 

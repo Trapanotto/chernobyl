@@ -110,7 +110,7 @@ export function meshes(){
  // A two-sided cloth triangle anchored at the midpoint of the upper edge.
  shapes.pennant=[]
  for(const side of [-1,1]){
-   const point=(x,y)=>vertex([side*x,y,0],[0,0,side],[side,0,0],x+.5,1+y)
+   const point=(x,y)=>vertex([side*x,y+.5,0],[0,0,side],[side,0,0],x+.5,1+y)
    shapes.pennant.push(...point(-.5,0),...point(0,-1),...point(.5,0))
  }
  shapes.pipe=round(10);shapes.tube=round(26);shapes.drum=round(72)

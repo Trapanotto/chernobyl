@@ -1,3 +1,4 @@
+import {controlY,shift} from './levels.js'
 import {blocks,places} from './prypjat.js'
 import {featured,roomAt,study} from './town-plans.js'
 
@@ -12,19 +13,28 @@ export const stops=[
  ['schule','Klassenzimmer','Suche zwischen den Tischreihen nach der letzten Tafelanschrift.',7,'class'],
  ['wohnung','Wohnzimmer','Fange die Aussicht und einen Teil des Wohnzimmers gemeinsam ein.',3,'flat'],
  ['cafe','Café Prypjat','Richte den Blick auf die farbigen Fenster und die Tischreihen.',5,'cafe'],
- ['busbahnhof','Busbahnhof','Vergleiche den Vorplatz an der Haltestelle mit und ohne Busse.']
+ ['busbahnhof','Busbahnhof','Vergleiche den Vorplatz an der Haltestelle mit und ohne Busse.'],
+ ['leitwarte','Leitwarte 4','Vergleiche die Telefone und Schichtunterlagen vor der Instrumentenwand.'],
+ ['hotelzimmer','Hotelzimmer','Rahme beide Betten ein und achte auf Gepäck und Nachttische.',2,'hotel'],
+ ['station','Station 126','Vergleiche Bettgestelle, Kurvenblätter und Nachttische am Fenster.',6,'ward'],
+ ['roentgen','Röntgenraum','Halte den Gelenkarm vor dem Leuchtkasten an der Stirnwand fest.',6,'xray'],
+ ['lehrbecken','Lehrbecken','Suche die Möwen über den Wellen im Fliesenbild.',0,'learner']
 ].map(([slug,name,hint,building,room])=>({slug,name,hint,building,room}))
 
+const bySlug=new Map(stops.map(item=>[item.slug,item]))
 export function motif(p){
  if(p.house!=null){
    const b=blocks[p.house],room=roomAt(study(b,p.floor),p)
    return stops.find(a=>featured[a.building]===b.id&&a.room===room?.k)
  }
  if(p.city){
-   for(const [i,j] of [[0,1],[1,4],[10,9]]){
-     if(Math.hypot(places[i].x-p.x,places[i].z-p.z)<36)return stops[j]
+   for(const [i,slug] of [[0,'zentrum'],[1,'prypjat'],[10,'busbahnhof']]){
+     if(Math.hypot(places[i].x-p.x,places[i].z-p.z)<36)return bySlug.get(slug)
    }
- }else if(!p.site&&p.plan==null&&p.y>5.95&&p.z>12)return stops[0]
+ }else if(!p.site&&p.plan==null){
+   if(Math.abs(p.y-controlY)<1.5&&p.x>3&&p.x<21&&p.z>=shift+23&&p.z<shift+39)return bySlug.get('leitwarte')
+   if(p.y>5.95&&p.z>12&&p.z<22.86)return bySlug.get('galerie')
+ }
 }
 export function nextStop(current,entries){
  for(let i=1;i<=stops.length;i++){
@@ -153,6 +163,8 @@ export function createComparison(dialog,shoot,go){
    busy=true
    dialog.classList.add('busy')
    dialog.showModal()
+   const sheet=$('#contactSheet'),active=sheet.querySelector('[aria-current=true]')
+   sheet.scrollLeft=active?active.offsetLeft-sheet.offsetLeft+(active.offsetWidth-sheet.clientWidth)/2:0
    // Paint the cover before regenerating the other epoch.
    pending=requestAnimationFrame(()=>{
      pending=requestAnimationFrame(()=>{
