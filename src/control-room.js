@@ -128,17 +128,76 @@ export function controlRoom(b,era,block){
   for(let k=0;k<6;k++)B(0,.2+k*.03,.437,w*.6,.012,.005,pit)
   B(0,.775,-.02,w,.04,.98,deskTop);B(0,.775,-.515,w,.05,.02,wood)
   // Sloping key field, then the riser with meters.
-  G(0,.87,.02,rot(PI,H-.24),()=>{ // local z points out of the slope
+  G(0,.87,.02,rot(PI,-H+.24),()=>{ // local z points out of the slope
    B(0,0,-.03,w-.02,.56,.05,panel)
    for(let j=0;j<3;j++)keys(0,-.18+j*.15,Math.floor((w-.12)/.066),2,.066)
   })
   G(0,.93,.29,rot(PI),()=>{B(0,.13,-.09,w,.36,.18,panel);B(0,.32,-.09,w+.01,.03,.22,frame);const c=Math.floor((w-.06)/.2);for(let i=0;i<c;i++)(i+side)%3?meter((i-(c-1)/2)*.2,.18,.16,.17):dial((i-(c-1)/2)*.2,.18,.075);windows(0,.035,Math.floor((w-.08)/.074),1)})
-  if(kind===1&&!lost(.5)){// Telephone set with handset and papers
-   B(-.2,.83,-.34,.22,.09,.19,black);B(-.2,.9,-.34,.25,.035,.05,cord);for(const f of [-1,1])C(-.2+f*.105,.885,-.34,.03,.05,cord);keys(9,9,0,0)
-   W([-.3,.84,-.34],[-.44,.8,-.3],.02,.01,cord,5)
+  // Keep the same random draw for the other furniture in the abandoned room.
+  const phone=kind===1&&!lost(.5)
+  if(late){
+   if(kind===1){
+    B(-.22,.796,-.36,.22,.002,.17,s(0xaca791,4,.83,.08,.5))
+    C(-.37,.797,-.32,.014,.004,pit)
+    L([-.37,.80,-.32],[-.43,.803,-.533],.006,cord)
+    W([-.43,.803,-.533],[-.40,.68,-.55],.025,.006,cord,6)
+   }
+   return
   }
-  if(kind===2){B(.12,.802,-.36,.3,.014,.21,wood,rot(.1));B(.12,.812,-.36,.28,.006,.2,face,rot(.1));L([.3,.805,-.4],[.42,.805,-.31],.009,blue);C(-.33,.84,-.36,.036,.085,face,undefined,'mug');C(-.33,.872,-.36,.032,.004,s(0x4a2c16,3,.1,0,1),undefined,'pipe')}
-  if(kind===0){B(-.1,.806,-.38,.21,.012,.29,paper,rot(-.12));B(.24,.803,-.36,.2,.008,.28,face,rot(.24))}
+  if(phone)G(-.23,.795,-.36,rot(-.06),()=>{
+   // Bakelite handset in a cradle, finger wheel and a short curled lead.
+   B(0,.013,0,.205,.026,.17,black)
+   B(0,.04,0,.186,.035,.154,bezel,rot(0,-.12))
+   G(0,.057,-.027,rot(0,-.12),()=>{
+    C(0,.001,0,.052,.005,ivory,undefined,'tube')
+    C(0,.005,0,.049,.004,steel,undefined,'tube')
+    C(0,.008,0,.023,.003,black)
+    C(0,.01,0,.016,.002,face)
+    for(let k=0;k<10;k++){
+     const a=.55+k*.52
+     C(.037*sin(a),.008,.037*cos(a),.008,.003,pit)
+    }
+   })
+   for(const f of [-1,1]){
+    B(f*.066,.069,.052,.018,.05,.032,black)
+    C(f*.101,.084,.052,.033,.039,cord)
+    C(f*.101,.065,.052,.036,.009,bezel)
+   }
+   M('pillow',0,.102,.052,.235,.031,.041,black)
+   let last=[-.101,.084,.052]
+   for(let k=0;k<=30;k++){
+    const t=k/30,a=t*10*PI
+    const q=[-.143-.034*sin(t*PI)+.009*cos(a),.071-.063*t+.008*sin(a),.05-.095*t]
+    L(last,q,.005,cord);last=q
+   }
+   L(last,[-.099,.016,-.045],.005,cord)
+  })
+  if(kind===2){
+   G(.12,.796,-.374,rot(.07),()=>{
+    B(0,.006,0,.30,.012,.21,wood)
+    B(0,.015,0,.28,.006,.194,face)
+    B(0,.021,.085,.115,.007,.019,steel)
+    for(let j=0;j<8;j++)B(0,.019,.06-j*.018,.262,.001,.0013,grey)
+    for(const x of [-.112,-.062,.074,.124])B(x,.019,0,.0013,.001,.146,grey)
+    for(let j=0;j<6;j++)B(.04,.020,.052-j*.018,.032+(j%3)*.016,.001,.003,blue,rot(.045))
+   })
+   L([.3,.8,-.4],[.42,.8,-.31],.009,blue)
+   C(-.33,.84,-.36,.036,.085,face,undefined,'mug')
+   C(-.33,.872,-.36,.032,.004,s(0x4a2c16,3,.1,0,1),undefined,'pipe')
+  }
+  if(kind===0){
+   for(const f of [-1,1])G(f*.17,.796,-.372,rot(.08*f),()=>{
+    B(0,.005,0,.275,.01,.195,f<0?paper:face)
+    for(let j=0;j<6;j++)B(.01,.011,.062-j*.023,.223,.001,.0014,grey)
+    B(.108,.011,0,.002,.001,.173,red)
+    let v=0
+    for(let j=0;j<16;j++){
+     const q=.036*sin(j*1.4+side)+.018*cos(j*4+f)
+     L([.098-j*.013,.013,v],[.085-j*.013,.013,q],.0024,f<0?red:blue)
+     v=q
+    }
+   })
+  }
  }
  const RD=3.35,dx=11.4
  for(const [k,mid] of [-.98,0,.98].entries())for(let j=-1;j<=1;j++){
@@ -175,7 +234,7 @@ export function controlRoom(b,era,block){
   C(dx+RD+.05,.82,cz-.2,.035,.085,face,rot(.5,H))
  }else if(era===2){
   // Radiation trefoil warning plaques & portable inspection tripod floodlamp.
-  S(dx+RD-.45,.72,cz+.05,.46,.46,2,rot(-H))
+  S(dx+RD-.222,.405,cz+.05,.37,.37,2,rot(-H))
   S(4.04,1.52,31.2,.44,.44,2,rot(H))
   G(10.1,0,36.7,rot(-.55),()=>{
    for(let i=0;i<3;i++){

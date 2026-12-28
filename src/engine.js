@@ -441,8 +441,8 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  levels.set(product(perspective(2.16,1,.5,82),view([10.3,18.8,-11.7],[-.79,-1,.62])),16)
  const windowDir=norm([-.22,.3,1]),lampDir=norm([.13,1,.09])
  let lastSun='',lastLamp=''
- const sun=norm([-.58,1,-.32]),yardSun=norm([-.91,.335,-.414]),westLight=norm([-1,1.065,-.718])
- levels.set(product(ortho(56,.4,205),view(add([0,0,21],mul(sun,97)),mul(sun,-1))),32)
+ const roofSun=norm([-.58,1,-.32]),yardSun=norm([-.91,.335,-.414]),westLight=norm([-1,1.065,-.718])
+ levels.set(product(ortho(56,.4,205),view(add([0,0,21],mul(roofSun,97)),mul(roofSun,-1))),32)
  function resize(){
    const scale=Math.min(devicePixelRatio,Math.sqrt((handheld?950000:2410000)/(innerWidth*innerHeight)))*look.scale*quality.scale
    const W=Math.max(16,Math.floor(innerWidth*scale)),H=Math.max(16,Math.floor(innerHeight*scale))
@@ -520,7 +520,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
    const name=era===0?'window':'roof'
    if(lastSun!==name||bake){
      levels.set(product(perspective(2.16,1,.5,82),view([10.3,18.8,-11.7],[-.79,-1,.62])),16)
-     const dir=era===0?westLight:sun
+     const dir=era===0?westLight:roofSun
      levels.set(product(ortho(48,.4,205),view(add([0,9,-11],mul(dir,97)),mul(dir,-1))),32)
      lastSun=name;bake=true
    }
