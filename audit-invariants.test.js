@@ -47,7 +47,7 @@ test('Stationery, boiler house, cold storage and blood pavilion keep invariants,
  }
 })
 
-test('Global integrity audit: 104 unique featured buildings, 64 unique chapters, no opaque showcase glass',()=>{
+test('Global integrity audit: 104 unique featured buildings, 65 unique chapters, no opaque showcase glass',()=>{
  assert.equal(featured.length,104)
  const fIds=new Set(featured)
  assert.equal(fIds.size,104,'Duplicate featured ID')
@@ -56,7 +56,7 @@ test('Global integrity audit: 104 unique featured buildings, 64 unique chapters,
   assert.ok(b,'Missing featured building '+id)
   assert.ok(!/^(Nebengebäude|Wohnhaus) · \d+$/.test(b.title),'Fallback title on featured building '+id+': '+b.title)
  }
- assert.equal(chapters.length,64)
+ assert.equal(chapters.length,65)
  const cIds=new Set()
  for(const c of chapters){
   assert.ok(!cIds.has(c.id),'Duplicate chapter '+c.id)

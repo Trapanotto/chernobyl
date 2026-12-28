@@ -50,6 +50,8 @@ export function palacePlan(add,f){
    add(34.32,-35.18,42.66,-15.29,'office')
  }
 }
+// Look down the central aisle from between the second and third seat rows.
+export const stageView=c=>({x:c.l+10.86,z:c.z,yaw:-PI/2,pitch:.062})
 export function palaceView(p,c,f){
  const H=PI/2
  const positions={

@@ -10,7 +10,7 @@ test('Opening shader keys use numeric zones for the floor, city, roof and yard',
    [[false,1],['unterreaktor','pumpensaal-2019','barboter-1986','abluft55','schlotgalerie-1986']],
    [[true,0],['schutzhuelle','schaltanlage','unfallnacht','roter-wald','maschinenhalle-1986','kuehlturm-2019']],
    [[true,2],['dachterrasse','dachterrasse-2019','evakuierung','hotelplatz','wachschicht','notaufnahme']],
-   [[false,3],['hotelzimmer','autowerkstatt-1986','schule','krisenstab']]
+   [[false,3],['hotelzimmer','bandprobe','bandprobe-2019','autowerkstatt-1986','schule','krisenstab']]
  ])for(const slug of slugs)assert.deepEqual(openingArea(slug),key,slug)
 })
 

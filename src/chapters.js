@@ -128,6 +128,11 @@ export const chapters=[
   slug:'zentrum',era:0,day:true
  },
  {
+  id:'bandprobe',group:'Prypjat & Unfallfolgen',title:'Energetik · Vor der Bühne',eraLabel:'25. April 1986',
+  summary:'Im Mittelgang des Kulturpalasts steht die Bühne für eine fiktive Bandprobe bereit. Wechsle ins Jahr 2019, um den verlassenen Saal zu sehen.',
+  slug:'bandprobe',era:0,day:true
+ },
+ {
   id:'gastronom',group:'Prypjat & Unfallfolgen',title:'Handelszentrum & Gastronom',eraLabel:'25. April 1986',
   summary:'Supermarkt mit Kühltheken, Kassen und Einkaufswagen am Zentralplatz.',
   slug:'gastronom',era:0,day:true

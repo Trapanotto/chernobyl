@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {axis,frontDoor,outsideViews,palace,pitch,toPalace,toSquare,parked} from './src/energetik.js'
+import {axis,stageView,frontDoor,outsideViews,palace,pitch,toPalace,toSquare,parked} from './src/energetik.js'
 import {Batch} from './src/geometry.js'
 import {palaceExterior} from './src/palace-exterior.js'
 import {named,study,roomAt} from './src/town-plans.js'
@@ -58,6 +58,13 @@ test('Energetik. Shared high halls and reachable galleries on three distinct sto
      for(const a of Object.values(data.batch.sets))assert.ok(a.every(Number.isFinite))
      for(const c of m.rooms){
        const p=homeSpawn(b,f,c)
+       if(c.k==='cinema'){
+         const stage={...p,...stageView(c)}
+         assert.equal(roomAt(m,stage),c)
+         assert.equal(stage.yaw,-Math.PI/2)
+         for(let x=stage.x;x>=c.l+7.2;x-=.2)
+           assert.ok(!homeBlocked(d,x,stage.z,[],stage),'Blocked stage approach in era '+n)
+       }
        assert.equal(roomAt(m,p),c)
        assert.equal(recordAt(p,m),3)
        assert.ok(!homeBlocked(d,p.x,p.z,[],p),'Spawn '+c.k+' on '+f)
