@@ -2,7 +2,7 @@
 
 [Rundgang auf GitHub Pages starten](https://trapanotto.github.io/chernobyl/) und ins Bild klicken. Für den Offline-Betrieb [Block-04.html herunterladen](https://github.com/Trapanotto/chernobyl/releases/latest/download/Block-04.html) und lokal im Browser öffnen. Die einzelne Datei enthält die Engine, Geometrie, Beschriftungen und Texturen. Sie kann auf einen anderen Rechner kopiert werden. Benötigt wird ein Browser mit WebGL2, aktiviertem Hardware-Rendering und der Erweiterung `EXT_color_buffer_float`. Die Steuerung funktioniert mit Tastatur und Maus oder per Touch. Für die verlustfreie Dekomprimierung des Himmels in der Offline-Datei muss der Browser auch `DecompressionStream` unterstützen. Getestet wurde mit Microsoft Edge und einer GeForce RTX 3080.
 
-**Kompaktversion** · [Block-04-Kompakt.html](https://github.com/Trapanotto/chernobyl/releases/latest/download/Block-04-Kompakt.html) enthält dieselben Orte, Zeitstände und Funktionen in rund 8 MiB statt 47 MiB. Texturen und Himmel haben die halbe Kantenlänge. Das spart Speicher, feine Oberflächendetails sind aus der Nähe weniger scharf. Beide Dateien funktionieren einzeln ohne Internet. Die Steuerung richtet sich in beiden Varianten nach dem Gerät. Für den lokalen Server lädt `?compact` die kleineren Texturen auch mit Maus und Tastatur.
+**Kompaktversion** · [Block-04-Kompakt.html](https://github.com/Trapanotto/chernobyl/releases/latest/download/Block-04-Kompakt.html) enthält dieselben Orte, Zeitstände und Funktionen in rund 10,3 MiB statt 49,1 MiB. Texturen und Himmel haben die halbe Kantenlänge. Das spart Speicher, feine Oberflächendetails sind aus der Nähe weniger scharf. Beide Dateien funktionieren einzeln ohne Internet. Die Steuerung richtet sich in beiden Varianten nach dem Gerät. Für den lokalen Server lädt `?compact` die kleineren Texturen auch mit Maus und Tastatur.
 
 **Meine Orte** öffnest du mit **9** oder über den gleichnamigen Knopf. Der Rundgang speichert alle fünf Sekunden und beim Verlassen der Seite, sobald die Position stabil ist. Öffne die [Startseite](https://trapanotto.github.io/chernobyl/) ohne Ortslink zum Fortsetzen. Ein direkter Link hat Vorrang. Spielstand, Türstellungen, Besuche und Favoriten bleiben im jeweiligen Browserprofil. Bei gesperrtem Speicher stehen die Orte nur während der Sitzung zur Verfügung. Das Löschen der Websitedaten entfernt die gespeicherten Daten.
 
@@ -105,7 +105,9 @@ Am [Zentralplatz](https://trapanotto.github.io/chernobyl/#zentrum) kannst du mit
 
 **Lichtwechsel** unter **I** lässt Tag und Nacht in sechs Minuten ineinander übergehen. **L** beendet den Zyklus und schaltet die Beleuchtung manuell um. Für die Unfallnacht und Evakuierung bleibt die Automatik aus, damit du den Wechsel zwischen dem 26. und 27. April selbst bestimmst. Wetter und Licht sind gestalterische Simulationen. Die Prozentwerte sind relative Intensitäten. Der lokale Spielstand speichert die aktuelle Wetterphase.
 
-Der Ton startet beim Erkunden. Wind bewegt Baumkronen, Gräser, Wolken und Wasser. Regen und Wind werden in Gebäuden gedämpft. An einer offenen Eingangstür dringen sie stärker nach innen. Schritte klingen auf nassem Pflaster, Erde und Stahl unterschiedlich.
+**Neue Klangwelt** · Der Ton startet beim Erkunden und lässt sich mit **K** umschalten. Die Webversion lädt dafür einmalig rund 1,6 MiB. Beide Offline-Ausgaben enthalten dieselben 51 Klangbausteine. Am [Zentralplatz](https://trapanotto.github.io/chernobyl/#zentrum) hörst du im belebten Prypjat einen eigens komponierten Walzer aus einem Lautsprecher. Im [Pumpensaal](https://trapanotto.github.io/chernobyl/#pumpensaal) kommen die Maschinen aus zwei Richtungen. In der [Unfallnacht](https://trapanotto.github.io/chernobyl/#unfallnacht) sind Feuer, eine entfernte Sirene und das Klicken des Dosimeters zu hören.
+
+ Wind bewegt Baumkronen, Gräser, Wolken und Wasser. Regen und Wind werden in Gebäuden gedämpft. An einer offenen Eingangstür dringen sie stärker nach innen. Schritte klingen auf nassem Pflaster, Erde und Stahl unterschiedlich.
 
 ## Zeitvergleich und Fototour
 
@@ -284,7 +286,7 @@ Die eigene WebGL2-Engine verwendet instanzierte Geometrie, Materialien mit Norma
 - `src/engine.js` und `src/shaders.js` berechnen unter anderem eine etagenabhängige Spiegelung, Schatten der jeweils nahen Leuchte und eine Annäherung an reflektiertes Streulicht anhand der sichtbaren Oberflächen.
 - `src/textures.js` zeichnet Schilder, Instrumente und Bepflanzung in einen Texturatlas.
 - `src/walk.js` steuert Bewegung, Höhe und Kollisionen. Kleinere Trümmer und lose Leitungen sind nicht einzeln kollidierbar.
-- `src/audio.js` erzeugt Geräusche, räumliche Quellen und Nachhall.
+- `src/audio.js` spielt die Ausschnitte aus `assets/sound-v1.mp3` über Web Audio ab. `src/sound-bank.js` enthält die Position und Länge jedes Ausschnitts in Samples.
 - `src/energetik.js` beschreibt die Gebäudeachsen und Geschosse des Kulturpalasts. `src/palace-exterior.js` gestaltet den Platz, `src/palace-rooms.js` die Innenräume.
 - `src/polissya.js` erzeugt die Hotelfassade, den Vorplatz und den Dachaufbau. `src/hotel-rooms.js` enthält die Einrichtung der Hoteletagen.
 - `src/hospital.js` beschreibt Hauptbau, Empfang, Vorfahrt und Krankenwagen von Krankenhaus Nr. 126 (`МСЧ-126`). `src/hospital-rooms.js` richtet Aufnahme, Schleuse, OP, Röntgen und die Stationen über alle Zeitstände ein.

@@ -175,7 +175,9 @@ Zum Vergleich dienten die Galerien von Chernobyl Gallery zu [Kulturpalast](https
 
 Instrumente und Anzeigen der Leitwarte, Geräte und Leitungen der Nebenräume, Reparaturplatz im Pumpensaal, Montageplatz in der Maschinenhalle, Abspannportale an den Transformatoren, Fassadenanbauten, Heizleitungen, Lagerplätze, Kontrollstelle sowie Baustellen und Fahrzeuge an der Südstraße sind frei gestaltet. Dasselbe gilt für Löschfahrzeuge, Schläuche und Brandstellen in der Unfallnacht und für Strahler und Arbeitsspuren von 2019. Für die späten Ansichten wurden Fotoreportagen von [Podniesiński](https://www.podniesinski.pl/portal/sarcophagus-and-other-most-radioactive-places-in-chernobyl/), [RFE/RL](https://www.rferl.org/a/deep-inside-chernobyl-radioactive-ruins-update/31217207.html) und [PetaPixel](https://petapixel.com/2019/08/27/the-sarcophagus-photographing-the-most-radioactive-places-in-chernobyl) betrachtet.
 
-Schritte, Motoren und der Walzer auf dem Platz werden vom Programm erzeugt. Es sind keine historischen Aufnahmen.
+### Klanggestaltung
+
+Alle Geräusche, Umgebungsaufnahmen und der instrumentale Walzer auf dem Platz wurden mit OpenAI Sound für den Rundgang neu generiert. Die 51 Ausschnitte sind für das Spiel geschnitten, in der Lautstärke angepasst und als Mono-MP3 mit 24 kHz gebündelt. Entfernungen, Richtung, Reflexionen und Dämpfung werden zur Laufzeit berechnet. Die Klänge sind szenische Annäherungen. Es wurden keine historischen Tonaufnahmen verwendet.
 
 ## Ausbau zur historisch überprüfbaren Rekonstruktion
 

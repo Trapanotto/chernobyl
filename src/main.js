@@ -518,7 +518,7 @@ async function start(){
   if(!map.hidden&&map.querySelector('.sections')){map.hidden=true;return}
   guide.hidden=true;leave()
   drawLevels(map,player,ride,(dest,title)=>{
-    if(ride){sound.burst(210,.67,.42);sound.burst(1200,.17,.14,.48)}
+    if(ride)sound.play('elevator',.28)
     travel(dest,title)
   },()=>showAtlas('yard'))
   navigation(map,'route',showAtlas)
@@ -764,11 +764,11 @@ async function start(){
    if(!player.fly){
      closePassage()
      takeOff(player)
-     sound.burst(520,.08,.12)
+     sound.play('switch2',.19)
      note(touch?.active?'Tempo antippen zum Wechseln':'Flugmodus · 4 / 5 / 6 für das Tempo')
    }else{
      if(!land(player,barriers,open,era))return note('Landung blockiert · Freie Fläche suchen')
-     sound.burst(340,.08,.12)
+     sound.play('switch',.19)
      note('Flugmodus aus')
    }
    lastReading=-Infinity
@@ -783,7 +783,7 @@ async function start(){
    move(){if(player.seated&&keys.stick)stand()},
    fly:toggleFlight,
    jump(){if(!player.seated&&!player.fly)player.wish=.13},
-   use:()=>door(),torch(){torch=!torch;sound.burst(2500,.096,.14)},menu:leave
+   use:()=>door(),torch(){torch=!torch;sound.play(torch?'torch':'switch',.32)},menu:leave
   })
   touch.active=true;hud.classList.add('playing');status()
   // Fullscreen hides the address bar. Browsers without it simply stay as they are.
@@ -810,7 +810,7 @@ async function start(){
  function stand(){
    const {oldYaw,oldPitch}=player.seated
    Object.assign(player,{yaw:oldYaw,pitch:oldPitch,seated:null})
-   sound.burst(248,.24,.17)
+   sound.play('buckle',.28)
  }
  function door(){
    if(player.fly)return note('Zum Interagieren zuerst landen')
@@ -818,7 +818,7 @@ async function start(){
    if(action==='closeGate'||action==='openGate'){
      const d=gate.here?gate.to:gate.from
      if(gate.goal&&local(d,player.x,player.z)[1]<.35)return note('Einen Schritt zurücktreten')
-     gate.goal=1-gate.goal;sound.door([player.x,1.36,player.z]);return
+     gate.goal=1-gate.goal;sound.door([player.x,1.36,player.z],!gate.goal);return
    }
    if(action==='stand')return stand()
    if(action==='gondola'||action==='dodgem'){
@@ -828,8 +828,7 @@ async function start(){
      player.bob=0
      player.yaw=seat.yaw
      player.pitch=seat.pitch
-     sound.burst(287,.32,.24)
-     sound.burst(1537,.173,.12,.073)
+     sound.play('catch',.36)
      return
    }
    if(action==='reception'||action==='hotelLift'){
@@ -844,7 +843,7 @@ async function start(){
      tv=tv===set?null:set
      lights.screen=tv?[...tv.position,1]:null
      sound.television(tv?.position)
-     sound.burst(740,.104,.42,0,set.position)
+     sound.play('relay',.34,set.position)
      return
    }
    if(action==='storeys')return showAtlas('homes')
@@ -860,7 +859,7 @@ async function start(){
    target[i]=target[i]?0:v>0?1:-1
    movingDoors.add(i)
    rememberedDoors.set(previous,target)
-   sound.door([x,1.47+(activeDoors[i].y||0),z])
+   sound.door([x,1.47+(activeDoors[i].y||0),z],!target[i])
  }
  function toggleSound(){
    sound.muted=!sound.muted
@@ -984,7 +983,7 @@ async function start(){
     return
   }
   if(code==='KeyF')return toggleFlight()
-  if(e.key.toLowerCase()==='y'){torch=!torch;sound.burst(2500,.096,.14);note('Taschenlampe '+(torch?'an':'aus'))}
+  if(e.key.toLowerCase()==='y'){torch=!torch;sound.play(torch?'torch':'switch',.32);note('Taschenlampe '+(torch?'an':'aus'))}
   if(code==='KeyK')toggleSound()
   if(code==='KeyV')journal.wide()
   if(code==='KeyE')door()

@@ -16,7 +16,7 @@ const plantWorker=moduleURL(text('src/plants-worker.js').replace('./flora.js',pl
 const imports={}
 for(const name of readdirSync('src').sort().filter(name=>name.endsWith('.js'))){
   if(name==='plants-worker.js'||name==='forge.js')continue
-  const js=text('src/'+name).replaceAll("from './","from 'block04/").replaceAll("import('./","import('block04/")
+  const js=text('src/'+name).replace(/(from\s+|import\()(['"])\.\//g,'$1$2block04/')
   imports['block04/'+name]=moduleURL(js)
 }
 const template=text('index.html').replace(/\s*<!-- modules -->[\s\S]*?<!-- \/modules -->/,'')
@@ -47,6 +47,7 @@ function bundle(compact){
     .replace('</title>',' · Kompakt</title>'):template
   const html=page.replace(/<script type="module" src="src\/main.js"><\/script>[\s\S]*?<\/script>/,()=>
     importMap+'<script>globalThis.embeddedPlantsWorker='+JSON.stringify(plantWorker)+'</script>\n'+
+    '<script>globalThis.embeddedAudio='+JSON.stringify(readFileSync('assets/sound-v1.mp3').toString('base64'))+'</script>\n'+
     '<script>globalThis.embeddedTextures='+JSON.stringify(images)+'</script>\n'+
     '<script type="module">import "block04/main.js"</script>')
   if(html.includes('src/main.js')||!html.includes('type="importmap"'))throw Error('Offline entry point missing')

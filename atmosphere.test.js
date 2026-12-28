@@ -59,8 +59,8 @@ test('Buildings attenuate weather according to era and door opening',()=>{
 })
 test('Wet steps add splashes on paving, indoor steps stay dry',()=>{
  const s=new Soundscape(),events=[]
- s.ctx={};s.burst=(...args)=>events.push(args)
- s.step('room',1);assert.equal(events.length,2)
- s.step('paving',1);assert.equal(events.length,5)
- s.muted=true;s.step('soil',1);assert.equal(events.length,5)
+ s.clips={};s.play=(...args)=>events.push(args)
+ s.step('room',1);assert.equal(events.length,1)
+ s.step('paving',1);assert.equal(events.length,3)
+ s.muted=true;s.step('soil',1);assert.equal(events.length,3)
 })
