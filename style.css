@@ -481,3 +481,7 @@ p.touch{display:none}
 #skyCycle{display:block;width:100%;padding:9px;color:#cbd4d6;font-size:13px;background:#172329;border:1px solid #ffffff25;border-radius:5px}
 #skyCycle[aria-pressed=true]{color:#96edce;border-color:#96edce80}
 #skyCycle:disabled{opacity:.66}
+@media(max-width:650px){
+ #compare .photoButtons:has(#exportAlbum:not([hidden])){display:grid;grid-template-columns:auto 1fr;width:100%}
+ #compare .photoButtons:has(#exportAlbum:not([hidden])) button{min-width:0;white-space:normal}
+}

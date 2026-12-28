@@ -42,6 +42,57 @@ export function nextStop(current,entries){
    if(!entries.has(item.slug))return item
  }
 }
+// Fit mixed portrait and landscape captures without cropping either time period.
+export function albumLayout(images){
+ const columns=Math.min(3,images.length),gap=16,margin=24
+ const width=Math.max(640,columns*336+2*margin-gap)
+ const cells=[]
+ let y=94
+ for(let i=0;i<images.length;i+=columns){
+   const row=images.slice(i,i+columns)
+   const heights=row.map(img=>Math.min(600,Math.round(320*img.height/img.width)))
+   const height=Math.max(...heights)
+   const start=(width-row.length*336+gap)/2
+   row.forEach((img,j)=>{
+     const h=heights[j],w=Math.max(1,Math.min(320,Math.round(h*img.width/img.height)))
+     cells.push({x:start+336*j,y,width:w,height:h,rowHeight:height})
+   })
+   y+=height+58
+ }
+ return {width,height:y+48,cells}
+}
+async function albumPicture(saved){
+ const items=stops.filter(item=>saved.has(item.slug))
+ const images=await Promise.all(items.map(async item=>{
+   const image=new Image()
+   image.src=saved.get(item.slug)
+   await image.decode()
+   return image
+ }))
+ const {width,height,cells}=albumLayout(images)
+ const canvas=document.createElement('canvas')
+ canvas.width=width;canvas.height=height
+ const ctx=canvas.getContext('2d')
+ ctx.fillStyle='#0b1619';ctx.fillRect(0,0,width,height)
+ ctx.fillStyle='#efc585';ctx.font='bold 26px sans-serif'
+ ctx.fillText('TSCHERNOBYL   /   FOTOTOUR',24,42)
+ ctx.fillStyle='#bed1d0';ctx.font='16px sans-serif'
+ ctx.fillText('Zeitvergleich   ·   25. April 1986 und 2019',24,70)
+ ctx.textAlign='right'
+ ctx.fillText(items.length+' / '+stops.length+' Motive',width-24,70)
+ ctx.textAlign='left'
+ cells.forEach(({x,y,width:w,height:h,rowHeight},i)=>{
+   ctx.fillStyle='#1b2d30';ctx.fillRect(x,y,320,rowHeight+42)
+   ctx.drawImage(images[i],x+(320-w)/2,y+(rowHeight-h)/2,w,h)
+   ctx.fillStyle='#efc585';ctx.font='bold 16px monospace'
+   ctx.fillText(String(stops.indexOf(items[i])+1).padStart(2,'0'),x+12,y+rowHeight+27)
+   ctx.fillStyle='#f1f4ee';ctx.font='bold 17px sans-serif'
+   ctx.fillText(items[i].name,x+46,y+rowHeight+27,261)
+ })
+ ctx.fillStyle='#bed1d0';ctx.font='14px sans-serif'
+ ctx.fillText('3D-Modell   ·   © OpenStreetMap-Mitwirkende   ·   osm.org/copyright',24,height-22)
+ return canvas
+}
 export function createComparison(dialog,shoot,go){
  const saved=new Map(),prefix='block04.motiv.'
  for(const {slug} of stops){
@@ -61,6 +112,7 @@ export function createComparison(dialog,shoot,go){
    <div class="captionRow"><div><b id="motif"></b><div id="hint"></div></div>
     <div class="photoButtons">
      <button id="exportPair" title="Vergleich als JPEG herunterladen">Bild speichern ↓</button>
+     <button id="exportAlbum" title="Alle gespeicherten Motive als JPEG herunterladen" hidden>Album ↓</button>
      <button id="saveMotif"></button>
      <button id="nextPicture"></button>
     </div>
@@ -94,6 +146,7 @@ export function createComparison(dialog,shoot,go){
  }
  function refresh(){
    next=nextStop(current,saved)
+   $('#exportAlbum').hidden=!saved.size
    $('#motif').textContent='FOTOTOUR   ·   '+saved.size+' / '+stops.length+(current?'   ·   '+current.name:'')
    $('#hint').textContent=current?.hint||'Wähle einen Ort unten. Mit X hältst du deinen eigenen Blickwinkel fest.'
    $('#saveMotif').hidden=!current
@@ -143,9 +196,18 @@ export function createComparison(dialog,shoot,go){
  }
  $('#nextPicture').onclick=()=>travel(next)
  $('#exportPair').onclick=()=>{
-   if(busy)return
-   const name='Tschernobyl-'+(current?.slug||'Vergleich')+'.jpg'
-   compose(left.width,true).toBlob(blob=>{
+   if(!busy)download(compose(left.width,true),'Tschernobyl-'+(current?.slug||'Vergleich')+'.jpg')
+ }
+ $('#exportAlbum').onclick=async()=>{
+   if(busy||!saved.size)return
+   const button=$('#exportAlbum')
+   button.disabled=true
+   try{download(await albumPicture(saved),'Tschernobyl-Fototour.jpg')}
+   catch{log.textContent='Das Album konnte nicht erstellt werden. Prüfe die gespeicherten Motive.'}
+   finally{button.disabled=false}
+ }
+ function download(picture,name){
+   picture.toBlob(blob=>{
      if(!blob){log.textContent='Bild konnte nicht gespeichert werden.';return}
      const a=document.createElement('a')
      a.href=URL.createObjectURL(blob);a.download=name;a.click()

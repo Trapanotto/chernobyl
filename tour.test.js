@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {Batch,meshes,surface} from './src/geometry.js'
 import {norm,product,perspective,view,rot} from './src/math.js'
 import {partition,visible} from './src/visibility.js'
-import {motif,stops,nextStop} from './src/comparison.js'
+import {albumLayout,motif,stops,nextStop} from './src/comparison.js'
 import {places} from './src/prypjat.js'
 import {spawn} from './src/walk.js'
 import {controlY} from './src/levels.js'
@@ -75,4 +75,17 @@ test('Television interaction checks sight direction, range and room',()=>{
  assert.equal(receiverInView(p,receivers)?.room,c)
  assert.equal(receiverInView({...p,yaw:p.yaw+Math.PI},receivers),undefined)
  assert.equal(receiverInView({...p,x:c.r+1},receivers),undefined)
+})
+test('Album fits all 15 motifs and preserves narrow and wide frames without overlap',()=>{
+ for(const n of [1,2,5,15]){
+  const images=Array.from({length:n},(_,i)=>({width:320,height:[180,640,320][i%3]}))
+  const {cells,width,height}=albumLayout(images)
+  assert.equal(cells.length,n)
+  for(const [i,c] of cells.entries()){
+   assert.ok(c.x>=0&&c.x+320<=width&&c.y+c.rowHeight+42<=height)
+   assert.ok(c.width<=320&&c.height<=c.rowHeight)
+   assert.ok(Math.abs(c.height/c.width-images[i].height/320)<.01)
+   for(const p of cells.slice(0,i))assert.ok(c.x>=p.x+320||c.y>=p.y+p.rowHeight+42)
+  }
+ }
 })
