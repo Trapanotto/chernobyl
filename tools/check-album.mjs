@@ -1,0 +1,56 @@
+// Exercise the complete photo workflow in an isolated, offline mobile browser.
+import assert from 'node:assert/strict'
+import {createRequire} from 'node:module'
+import {readFile} from 'node:fs/promises'
+import {stops} from '../src/comparison.js'
+const {chromium}=createRequire(import.meta.url)('playwright')
+const browser=await chromium.launch({channel:process.argv.includes('--edge')?'msedge':undefined})
+try{
+ for(const edition of ['Block-04-Kompakt','Block-04']){
+  const page=await browser.newPage({viewport:{width:390,height:780},isMobile:true,hasTouch:true,offline:true})
+  const errors=[]
+  page.on('pageerror',e=>errors.push(e.message))
+  await page.goto(new URL('../dist/'+edition+'.html?lab#leitwarte',import.meta.url).href)
+  const ready=()=>page.waitForFunction(()=>window.lab&&lab.times.length>=6&&!document.querySelector('#loading').getClientRects().length,null,{timeout:90000})
+  await ready()
+  const cards=page.locator('#contactSheet button')
+  const current=page.locator('#contactSheet button[aria-current=true]')
+  const album=page.locator('#exportAlbum')
+  const open=async()=>{
+   await page.keyboard.press('x')
+   await page.waitForSelector('#compare[open]:not(.busy)')
+   assert.equal(await cards.count(),stops.length)
+  }
+  for(const [i,slug] of ['leitwarte','hotelzimmer','station','roentgen','lehrbecken'].entries()){
+   const item=stops.find(s=>s.slug===slug)
+   if(i){
+    await cards.filter({hasText:item.name}).tap()
+    await page.waitForFunction(slug=>location.hash==='#'+slug,slug)
+   }
+   await open()
+   assert.ok((await current.textContent()).endsWith(item.name),slug)
+   const rect=await current.boundingBox()
+   assert.ok(rect.x>=0&&rect.x+rect.width<=390.5,slug)
+   assert.equal(await album.isVisible(),i>0)
+   await page.locator('#saveMotif').tap()
+   assert.equal(await current.textContent(),'✓'+item.name)
+  }
+  await page.reload()
+  await ready()
+  await open()
+  assert.equal(await page.locator('#contactSheet .recorded').count(),5)
+  const [download]=await Promise.all([page.waitForEvent('download'),album.tap()])
+  assert.equal(download.suggestedFilename(),'Tschernobyl-Fototour.jpg')
+  const data=await readFile(await download.path())
+  const size=await page.evaluate(async src=>{
+   const image=new Image()
+   image.src=src
+   await image.decode()
+   return [image.width,image.height]
+  },'data:image/jpeg;base64,'+data.toString('base64'))
+  assert.ok(size[0]>900&&size[1]>1000)
+  assert.deepEqual(errors,[])
+  await page.close()
+  console.log(edition+' · 5 Motive nach Neustart erhalten, JPEG '+size.join(' × '))
+ }
+}finally{await browser.close()}
