@@ -53,8 +53,10 @@ try{
  await page.waitForFunction(()=>document.querySelector('#notice').textContent.includes('Ziel erreicht · Gästezimmer 301'))
  await page.waitForSelector('#destination',{state:'hidden'})
  async function palace(){
-   const before=await position()
+   // Opening the directory stops residual movement after walking through
+   // the portal. Measure from that instant through the entire selection.
    await page.keyboard.press('u')
+   const before=await position()
    await page.fill('#houseSearch','kulturpalast energetik')
    await page.keyboard.press('Enter')
    assert.equal(await page.locator('.routeGoal').count(),0)
