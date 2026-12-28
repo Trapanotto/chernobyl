@@ -117,9 +117,67 @@ export function curtainWall(spec,w,k,Y){
  }
  return false
 }
+// Illustrative rehearsal setup within the existing raised stage footprint.
+function rehearsal({b,B,C,L,late},front,z){
+ const rim=late?oxide:steel,caseWood=late?aged:black
+ b.group(front-1.72,1.024,z,rot(),()=>{
+   for(const k of [-1,1]){
+     const v=k*5.87
+     B(0,.61,v,.55,1.22,.754,caseWood)
+     for(const y of [.35,.884]){
+       C(.283,y,v,.246,.035,rim,rot(0,0,H))
+       C(.303,y,v,.22,.019,black,rot(0,0,H))
+       if(!late)C(.32,y,v,.082,.028,dark,rot(0,0,H))
+     }
+     for(const j of [-1,1])B(.278,.61,v+j*.35,.018,1.22,.032,rim)
+     const x=.81,q=2.86*k
+     C(x,.026,q,.217,.052,caseWood)
+     C(x,.55,q,.019,1.07,rim)
+     if(!late){
+       C(x,1.306,q,.013,.563,steel)
+       C(x,1.068,q,.032,.089,black)
+       L([x+.07,1.57,q],[x-.16,1.636,q],.043,black)
+       L([x-.16,1.636,q],[x-.246,1.66,q],.069,steel)
+     }
+   }
+   if(late)return
+   const enamel=s(0x24505b,2,.27,.38,.34)
+   C(0,.334,0,.32,.47,enamel,rot(0,0,H))
+   for(const k of [-1,1]){
+     C(.236*k,.334,0,.33,.032,steel,rot(0,0,H))
+     C(.255*k,.334,0,.304,.009,white,rot(0,0,H))
+     C(-.12,.754,k*.216,.156,.269,enamel)
+     for(const y of [.627,.89])C(-.12,y,k*.216,.163,.018,steel)
+     const depth=k<0?.36:.143,radius=k<0?.208:.176,base=.611-depth
+     C(-.464,base+depth/2,k*.507,radius,depth,k<0?enamel:steel)
+     for(const y of [base,.611])C(-.464,y,k*.507,radius+.006,.018,steel)
+     C(-.464,.622,k*.507,radius-.006,.006,white)
+     for(let i=0;i<3;i++){
+       const a=i*2*PI/3
+       L([-.464+.16*cos(a),base,k*.507+.16*sin(a)],[-.464+.208*cos(a),.012,k*.507+.208*sin(a)],.022,steel)
+     }
+     const v=k*.864,x=-.312,h=k<0?1.24:1.09
+     C(x,h/2,v,.013,h,steel)
+     for(let i=0;i<3;i++){
+       const a=i*2*PI/3
+       L([x,.23,v],[x+.24*cos(a),.012,v+.24*sin(a)],.022,steel)
+     }
+     C(x,h,v,.262,.014,bronze,rot(0,.12*k))
+     C(x,h+.016,v,.063,.031,bronze)
+     C(x,h+.046,v,.017,.036,black)
+   }
+   for(const k of [-1,1])L([.18,.23,k*.283],[.28,.01,k*.38],.022,steel)
+   C(-.12,.661,0,.019,.21,steel)
+   B(-.12,.732,0,.032,.031,.23,steel)
+   C(-.908,.234,0,.029,.465,steel)
+   C(-.908,.027,0,.21,.038,black)
+   C(-.908,.487,0,.177,.082,black)
+ })
+}
 function theatre({b,B,C,L,S,late,obstacles,lamps},c,Y){
  const R=rng(2504),front=c.l+6.7,z=c.z
  const velvet=late?dusty:fabric,wood=late?dusty:walnut,metal=late?oxide:bronze
+ rehearsal({b,B,C,L,late},front,z)
  lamps.stage=[front,0,z,-9]
  obstacles.push([c.l+1.58,z-10.34,front,z+10.34])
  // Aisles run along X, with a cross-aisle between rows ten and eleven.

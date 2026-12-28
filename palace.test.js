@@ -52,7 +52,7 @@ test('Energetik. Shared high halls and reachable galleries on three distinct sto
    assert.equal(m.discarded,0)
    assert.equal(s.x,axis)
    assert.ok(s.d>3.7)
-   for(const n of [0,2]){
+   for(const n of [0,1,2]){
      const data=buildHome(b.key,f,n)
      const d=data.barriers
      for(const a of Object.values(data.batch.sets))assert.ok(a.every(Number.isFinite))
