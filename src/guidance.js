@@ -1,5 +1,5 @@
 import {levels,roomAt,liftRoute} from './blueprints.js'
-import {routeTo} from './routes.js'
+import {routeTo,furnishRoute,followRoom} from './routes.js'
 import {levelText} from './levels.js'
 import {roomAt as homeRoom,exitRoute,storey} from './town-plans.js'
 
@@ -14,7 +14,10 @@ export function roomWaypoint(b,floor,room,name,end){
 
 // A room on another storey needs a route to the lift or stairs first.
 // Floor zero normally points to the street, so handle upward trips here too.
-export function planRoute(p,plan,room,target){
+export function planRoute(p,plan,room,target,data){
+ return furnishRoute(doorRoute(p,plan,room,target),p,plan,room,data)
+}
+function doorRoute(p,plan,room,target){
  if(!room)return null
  const home=p.house!=null,floor=home?p.floor:p.plan
  if(target&&target.floor===floor){
@@ -74,6 +77,8 @@ export function createGuidance(reveal,notify=()=>{}){
      const plan=home?barriers.plan:levels[p.plan]
      if(!plan)return null
      const floor=home?p.floor:p.plan
+     const data=barriers.obstacles?barriers:null
+     if(previous?.data!==data)previous=null
      if(previous?.plan===plan&&previous.floor===floor&&previous.x===p.x&&previous.z===p.z)return previous
      const room=home?homeRoom(plan,p):roomAt(p)
      if(!room){previous=null;return null}
@@ -84,25 +89,32 @@ export function createGuidance(reveal,notify=()=>{}){
        return null
      }
      if(previous?.plan!==plan||previous.floor!==floor||previous.room!==room){
-       const route=planRoute(p,plan,room,target)
+       const route=planRoute(p,plan,room,target,data)
        if(!route){previous=null;return null}
        let name=nextLabel(home,plan,floor,target)
        if(home&&!target&&p.waypoint?.roomGoal){
          if(floor)name+=' ↓ '+storey(plan.b,0)
          name+=' · '+p.waypoint.name
        }
-       const points=[...route.doors,route.end]
-       let tail=0
-       for(let i=1;i<points.length;i++)tail+=distance(points[i-1],points[i])
-       const doorIndex=route.doors.length?(home?plan.doors:plan.openings).indexOf(points[0]):-1
-       previous={plan,floor,room,name,points,tail,doorIndex}
+       const points=route.points||[...route.doors,route.end]
+       const first=route.doors[0]||route.end
+       const doorIndex=route.doors.length?(home?plan.doors:plan.openings).indexOf(first):-1
+       previous={plan,floor,room,name,points,first,doorIndex,data,area:route.area,approximate:route.approximate}
+     }
+     if(previous.tail==null||!followRoom(p,previous)){
+       const {points,first}=previous
+       previous.tail=previous.toDoor=0
+       for(let i=1;i<points.length;i++){
+         previous.tail+=distance(points[i-1],points[i])
+         if(points[i]===first)previous.toDoor=previous.tail
+       }
      }
      previous.x=p.x
      previous.z=p.z
      const metres=Math.round(distance(p,previous.points[0])+previous.tail)
      if(previous.metres!==metres){
        previous.metres=metres
-       previous.label=metres<2&&previous.points.length===1?previous.name:'≈ '+metres+' m · '+previous.name
+       previous.label=previous.approximate?'Richtung · '+previous.name:metres<2&&previous.points.length===1?previous.name:'≈ '+metres+' m · '+previous.name
      }
      return previous
    }
@@ -141,7 +153,7 @@ export function turnAhead(p,points){
 export function doorHint(p,route,open){
  const i=route.doorIndex
  if(!(i>=0))return ''
- const d=distance(p,route.points[0])
- const label=route.points[0].free?'Durchgang':open[i]>.7?'Offene Tür':'Tür'
+ const d=distance(p,route.points[0])+(route.toDoor||0)
+ const label=(route.first||route.points[0]).free?'Durchgang':open[i]>.7?'Offene Tür':'Tür'
  return label+(d<1?' · unter 1 m':' in '+Math.round(d)+' m')
 }

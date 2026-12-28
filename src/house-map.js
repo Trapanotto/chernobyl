@@ -240,7 +240,7 @@ function landmarkDetails(b,c,f){
  }
  return svg?`<g pointer-events="none" opacity=".55" transform="translate(${c.x} ${c.z})">${svg}</g>`:''
 }
-export function showHomes(root,p,travel,open,state,mark,guidance){
+export function showHomes(root,p,travel,open,state,mark,guidance,barriers){
  const pending=p.waypoint?.roomGoal
  const b=state?.b||blocks[p.house]||blocks[pending?.house]||(p.city&&nearbyHouse(p))||sorted[0]
  const outside=!!(p.city&&p.house==null&&mark)
@@ -256,7 +256,7 @@ export function showHomes(root,p,travel,open,state,mark,guidance){
  }).join('')
  const doors=m.doors.map(e=>`<path d="M${e.x-(e.a?0:e.half)} ${e.z-(e.a?e.half:0)} ${e.a?'v':'h'}${2*e.half}" stroke="${e.free?'#74d7b8':'#ffbf69'}" stroke-width=".23"/>`).join('')
  const g=m.gate,t=m.stairs
- const route=current&&planRoute(p,m,roomAt(m,p),guidance?.target)
+ const route=current&&planRoute(p,m,roomAt(m,p),guidance?.target,barriers)
  const html=header('PRYPJAT &nbsp; / &nbsp; '+floorTitle(b,f))+
  `<div class="floorAtlas indoor">
   <div class="deckList"><b id="houseCount" aria-live="polite"></b>

@@ -109,7 +109,7 @@ export const searchBlock=searchIndex(indexedRooms,({plan,cell})=>{
 })
 export function routeLayer(route,p,scale=1){
  if(!route)return ''
- const points=[p,...route.doors,route.end].map(q=>q.x+' '+q.z).join(' ')
+ const points=[p,...(route.points||[...route.doors,route.end])].map(q=>q.x+' '+q.z).join(' ')
  return `<g id="exitRoute" visibility="hidden" fill="none" stroke="#77ffdc" pointer-events="none">
    <polyline points="${points}" stroke="#081f24" stroke-width="${.33*scale}"/>
    <polyline points="${points}" stroke-dasharray="${.48*scale} ${.22*scale}" stroke-width="${.19*scale}"/>
@@ -169,7 +169,7 @@ export function routeToggle(root,label,guidance,refresh,traveller){
  }
  root.querySelector('.drawing').append(button)
 }
-export function drawBlock(root,p,era,travel,select,index,ride=false,guidance){
+export function drawBlock(root,p,era,travel,select,index,ride=false,guidance,barriers){
  const floor=levels[index]
  const current=p.plan===index?roomAt(p):null
  const bridge=floor.h>43&&floor.h!==49.95
@@ -194,7 +194,7 @@ export function drawBlock(root,p,era,travel,select,index,ride=false,guidance){
  <rect x="${x}" y="-42" width="80" height="89" fill="url(#grid)"/>
  <g class="axes">${axes}<text x="${x+4}" y="-32">N</text><path d="M${x+4} -31l-1.12 4 1.12-.75 1.12.75z" fill="#ffbe61"/>
  <path stroke="#e6e3cc" stroke-width=".31" fill="none" d="M${x+9} 42v1h12v-1"/><text x="${x+15}" y="45">12 m</text></g>
- ${path}<g pointer-events="none">${doors}${hall?'<path stroke="#ffcb70" stroke-width=".65" d="M-18 -4.5v1.9"/>':''}</g>${routeLayer(planRoute(p,floor,current,guidance?.target),p,2.4)}${marker}</svg></div>
+ ${path}<g pointer-events="none">${doors}${hall?'<path stroke="#ffcb70" stroke-width=".65" d="M-18 -4.5v1.9"/>':''}</g>${routeLayer(planRoute(p,floor,current,guidance?.target,barriers),p,2.4)}${marker}</svg></div>
  <div class="unitList"><b id="blockCount" aria-live="polite">${floor.label}</b><small id="sheetInfo">Blatt ${floor.source} · ${floor.cells.filter(accessible).length} begehbare Bereiche</small>
  <input id="blockSearch" type="search" placeholder="Raum-Nr. oder Name" aria-label="Räume auf allen Ebenen suchen">
  <div class="scrollList" id="blockResults" hidden></div>
