@@ -3,14 +3,14 @@ import {compactTextures} from './device.js'
 import {compact} from './compact.js'
 const embedded=()=>globalThis.embeddedTextures
 /** Small copies for phones, tightly packed ones for everybody else. tools/pack-textures.mjs writes them. */
-function address(file){
+function address(file,high=false){
  const images=embedded()
  if(images){
   if(!images[file])throw Error('Datei fehlt in der Offline-Ausgabe: '+file)
   return images[file]
  }
  if(file.startsWith('people/'))return 'assets/'+file
- if(compactTextures)return 'assets/mobile/'+file.replace('.jpg','.webp')
+ if(compactTextures&&!high)return 'assets/mobile/'+file.replace('.jpg','.webp')
  if(compact.has(file))return 'assets/offline/'+file.replace('.jpg','.webp')
  return 'assets/'+file
 }
@@ -40,8 +40,34 @@ async function get(file,url=address(file)){
 }
 // A stale or incomplete web deployment can lack a packed copy. Retry the
 // original once, before resizing. Standalone files must never request siblings.
-async function loadVariant(file,decode){
- const url=address(file),original='assets/'+file
+export function packReader(manifest,request){
+ const entries=new Map(),pending=new Map()
+ for(const [path,{size,files}] of Object.entries(manifest)){
+   for(const [file,[offset,length]] of Object.entries(files)){
+     entries.set('assets/mobile/'+file,{path,size,offset,length})
+   }
+ }
+ return async url=>{
+   const entry=entries.get(url)
+   if(!entry)return null
+   const {path,size,offset,length}=entry
+   if(!pending.has(path))pending.set(path,request(path).then(async r=>{
+     if(!r.ok)return null
+     const blob=await r.blob()
+     return blob.size===size?blob:null
+   }).catch(()=>null))
+   const blob=await pending.get(path)
+   return blob&&new Response(blob.slice(offset,offset+length,'image/webp'))
+ }
+}
+const manifest=globalThis.document?.getElementById?.('texturePacks')
+const packed=manifest&&packReader(JSON.parse(manifest.textContent),path=>fetch(path))
+async function loadVariant(file,decode,high=false){
+ const url=address(file,high),original='assets/'+file
+ if(packed&&!embedded()&&!high){
+   const part=await packed(url)
+   if(part)try{return await decode(part)}catch{} // Retry the standalone WebP.
+ }
  try{return await decode(await get(file,url))}
  catch(error){
   if(embedded()||url===original)throw error
@@ -50,8 +76,8 @@ async function loadVariant(file,decode){
 }
 const bitmap=async response=>createImageBitmap(await response.blob())
 /** Load a texture as size × size pixels. */
-export async function picture(file,size){
- const image=await loadVariant(file,bitmap)
+export async function picture(file,size,high=false){
+ const image=await loadVariant(file,bitmap,high)
  if(image.width===size&&image.height===size)return image
  try{return await createImageBitmap(image,{resizeWidth:size,resizeHeight:size,resizeQuality:'high'})}
  finally{image.close()}
@@ -60,6 +86,9 @@ const unzip=async response=>new Uint8Array(await new Response(response.body.pipe
 /** Unpack a .gz file of ours. */
 export const archive=async file=>unzip(await get(file))
 export async function panoramaBytes(file){
+ if(manifest&&compactTextures&&!embedded()&&globalThis.DecompressionStream){
+   try{return await unzip(await get(file,address(file)+'.gz'))}catch{}
+ }
  const zip=!embedded()&&!compactTextures&&!!globalThis.DecompressionStream
  if(zip)try{return await unzip(await get(file+'.gz'))}catch{}
  if(embedded()?.[file]?.startsWith('data:application/gzip;'))return archive(file)

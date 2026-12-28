@@ -21,11 +21,9 @@ import {inMosaicsArea} from './mosaics.js'
 import {inCivicSchoolsArea} from './civic-schools.js'
 import {inSchoolsIndustryArea} from './schools-industry.js'
 import {chapters,chapterMenu,createHints,arrivalEra,recordDestination} from './chapters.js'
-import {fieldbook,recordAt} from './fieldbook.js'
 import {createComparison} from './comparison.js'
 import {buildHome,homeSpawn,homeLeaves,homeAction,crossFlight,receiverInView} from './homes.js'
 import {named,study,storey,floorTitle,featured,roomAt as homeRoomAt} from './town-plans.js'
-import {showHomes} from './house-map.js'
 import {drawBlock,drawCity,navigation} from './atlas.js'
 import {levels,roomAt,visit} from './blueprints.js'
 import {onDuty,nightCrew} from './staff.js'
@@ -223,11 +221,12 @@ async function start(){
  const zone=()=>onTerrace()?2:indoors()?3:player.plan!=null?1:player.city?2:0
  const dialog=$('#compare'),archive=$('#archive'),chaptersDialog=$('#chapters')
  const hints=createHints(text=>note(text))
- const showRecord=fieldbook(archive,id=>{
+ let showRecord,recordAt,showHomes,uiTask=0
+ function openRecord(id){
    const {slug,at}=recordDestination(id,era)
    arrival(slug,at)
    try{history.replaceState(null,'','#'+slug)}catch{}
- })
+ }
  const showChapters=chapterMenu(chaptersDialog,chapter=>{
    arrival(chapter.slug,chapter.era,chapter.day)
    try{history.replaceState(null,'',chapter.slug?'#'+chapter.slug:'#galerie')}catch{}
@@ -241,10 +240,19 @@ async function start(){
    showChapters(active)
  }
  $('#openChapters').onclick=openChapters
- function notes(){
+ async function notes(){
    if(archive.open)return archive.close()
    panel.hidden=guide.hidden=map.hidden=true
    leave()
+   if(!showRecord){
+     const at=player,task=uiTask
+     try{
+       const book=await import('./fieldbook.js')
+       showRecord??=book.fieldbook(archive,openRecord)
+       recordAt=book.recordAt
+     }catch{if(task===uiTask)note('Quellen konnten nicht geladen werden.');return}
+     if(at!==player||task!==uiTask)return
+   }
    if(!indoors()&&!player.city){
      const inControl=!player.site&&player.plan==null&&Math.abs(player.y-controlY)<2.5
      const nearTurbines=player.site&&player.z>48&&player.z<115&&player.x>-120&&player.x<640
@@ -399,6 +407,7 @@ async function start(){
  let touch=null
  const playing=()=>document.pointerLockElement===canvas||!!touch?.active
  function leave(){
+  uiTask++
   releaseControls()
   if(touch?.active){touch.active=false;hud.classList.remove('playing')}
   if(document.pointerLockElement===canvas)document.exitPointerLock()
@@ -493,6 +502,15 @@ async function start(){
   if(page!=='homes')map.hidden=true
   if(page==='route')return directory()
   if(page==='homes'){
+    if(!showHomes){
+      const at=player,task=uiTask
+      map.hidden=true
+      import('./house-map.js').then(module=>{
+        showHomes=module.showHomes
+        if(task===uiTask&&at===player)showAtlas(page,index,ride)
+      },()=>{if(task===uiTask)note('Gebäudeverzeichnis konnte nicht geladen werden.')})
+      return
+    }
     showHomes(map,player,travel,(b,f)=>showAtlas('homes',{b,f}),index,markGoal,guidance,barriers)
   }else if(page==='city')pendingCityLine=drawCity(map,player,era,travel,b=>showAtlas('homes',{b,f:0}),markGoal,day,walking.current(player,era,day))
   else if(page==='block'){
@@ -699,6 +717,7 @@ async function start(){
    })
  }
  async function enter(){
+   uiTask++
    guide.hidden=map.hidden=panel.hidden=true
    startSound()
    if(handheld){beginTouch();return}
@@ -814,6 +833,7 @@ async function start(){
  })
  document.addEventListener('keydown',e=>{
   if(failure.open)return
+  if(e.code==='Escape')uiTask++
   if(chaptersDialog.open){
     if(e.code==='Digit0'&&!e.repeat&&e.target.type!=='search')chaptersDialog.close()
     return

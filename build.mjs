@@ -16,7 +16,7 @@ const plantWorker=moduleURL(text('src/plants-worker.js').replace('./flora.js',pl
 const imports={}
 for(const name of readdirSync('src').sort().filter(name=>name.endsWith('.js'))){
   if(name==='plants-worker.js'||name==='forge.js')continue
-  const js=text('src/'+name).replaceAll("from './","from 'block04/")
+  const js=text('src/'+name).replaceAll("from './","from 'block04/").replaceAll("import('./","import('block04/")
   imports['block04/'+name]=moduleURL(js)
 }
 const template=text('index.html').replace(/\s*<!-- modules -->[\s\S]*?<!-- \/modules -->/,'')

@@ -1,3 +1,4 @@
+import {indexSurfaces,proximity} from './near-textures.js'
 import {createDoorUpload} from './door-buffers.js'
 import {partition,visible,tileSize,sortOut} from './visibility.js'
 import * as hall from './survey.js'
@@ -16,7 +17,7 @@ import {order} from './workshop.js'
 import {createGround,soilFiles} from './ground.js'
 import {tiers,ladder,pocket,createGovernor} from './quality.js'
 import {picture,panoramaBytes} from './assets.js'
-import {handheld,textureSize as SIZE} from './device.js'
+import {handheld,textureSize,materialSize as SIZE,profile} from './device.js'
 import {groups,groupOf} from './surface-groups.js'
 import {cast,loadCast,stance,rows,BONES,ROWS,castLayers,layerFile} from './cast.js'
 
@@ -34,8 +35,8 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  const woodFile='herringbone_parquet_Diffuse.jpg',sources=['Diffuse','nor_gl','Rough']
  const mapFile=(k,j)=>materials[k]+'_'+sources[j]+'.jpg'
  const skyRequest=panoramaBytes(panorama);skyRequest.catch(()=>{})
- for(const [set,,file] of floraFiles)expect(file+'.jpg',set==='leaves'||set==='detail'?SIZE*2:SIZE)
- for(const [,,file] of soilFiles)expect(file+'.jpg')
+ for(const [set,,file] of floraFiles)expect(file+'.jpg',set==='leaves'||set==='detail'?textureSize*2:textureSize)
+ for(const [,,file] of soilFiles)expect(file+'.jpg',textureSize)
  expect(woodFile);for(let k=0;k<materials.length;k++)expect(mapFile(k,0))
  const peopleLayers=cast.shown?castLayers:0;for(let i=0;i<peopleLayers;i++)expect(layerFile(i))
  const files=arriving.size
@@ -114,7 +115,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  let remembered;try{remembered=JSON.parse(localStorage.getItem(key))}catch{}
  const governor=createGovernor(Number.isInteger(remembered)?remembered:handheld?2:5,steps),quality={scale:1}
  function adopt(first){
-  const [tier,scale]=look.tier<0?steps[governor.level]:[look.tier,1],{impostor}=quality
+  const [tier,scale]=look.tier<0?steps[governor.level]:[look.tier,look.tier===3 ? .72 : 1],{impostor}=quality
   Object.assign(quality,tiers[tier],{scale})
   if(!first)quality.impostor=impostor
  }
@@ -281,19 +282,33 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
   if(anis&&repeat)gl.texParameterf(type,anis.TEXTURE_MAX_ANISOTROPY_EXT,4)
   return tex
  }
+ const sizes=[SIZE,textureSize,textureSize]
  const loaded=sources.map((key,i)=>{
+   const size=sizes[i]
    const tex=texture(A,gl.LINEAR_MIPMAP_LINEAR,true)
-   gl.texStorage3D(A,1+Math.log2(SIZE),i===2?gl.R8:gl.RGBA8,SIZE,SIZE,materials.length+1+artLayers+(i?0:peopleLayers))
+   gl.texStorage3D(A,1+Math.log2(size),i===2?gl.R8:gl.RGBA8,size,size,materials.length+1+artLayers+(i?0:peopleLayers))
    return tex
  })
+ const areas=new WeakMap()
+ const sharpen=proximity(async k=>{
+   const image=await picture(k===materials.length?woodFile:mapFile(k,0),SIZE,true)
+   try{
+     await new Promise(requestAnimationFrame)
+     if(gl.isContextLost()||look.tier===3)return
+     gl.activeTexture(gl.TEXTURE0);gl.bindTexture(A,loaded[0])
+     gl.texSubImage3D(A,0,0,0,k,SIZE,SIZE,1,gl.RGBA,gl.UNSIGNED_BYTE,image)
+     gl.generateMipmap(A);samples=0
+   }finally{image.close()}
+ })
+ canvas.dataset.textures=profile
  let mapsReady=false
  canvas.dataset.detail='loading'
  progress.set('models',1)
  /** Hand one picture to the graphics card and free it. */
  async function layer(k,j,file){
-   const image=await (j===0?expect(file):picture(file,SIZE))
+   const size=sizes[j],image=await (j===0?expect(file):picture(file,size))
    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(A,loaded[j])
-   gl.texSubImage3D(A,0,0,0,k,SIZE,SIZE,1,j===2?gl.RED:gl.RGBA,gl.UNSIGNED_BYTE,image);image.close()
+   gl.texSubImage3D(A,0,0,0,k,size,size,1,j===2?gl.RED:gl.RGBA,gl.UNSIGNED_BYTE,image);image.close()
  }
  progress.say('Texturen und Oberflächen')
  const [bytes]=await Promise.all([skyRequest,...[flora,terrain].map(part=>part.load(expect)),
@@ -338,7 +353,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  }
 
  const signs=texture(D,gl.LINEAR_MIPMAP_LINEAR)
- gl.texImage2D(D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,atlas());gl.generateMipmap(D)
+ gl.texImage2D(D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,atlas(look.tier===3||gl.getParameter(gl.MAX_TEXTURE_SIZE)<4096 ? .5 : 1));gl.generateMipmap(D)
  const horizon=texture(D,gl.LINEAR_MIPMAP_LINEAR)
  const skyData=radiance(bytes)
  gl.bindTexture(D,horizon)
@@ -429,7 +444,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  const sun=norm([-.58,1,-.32]),yardSun=norm([-.91,.335,-.414]),westLight=norm([-1,1.065,-.718])
  levels.set(product(ortho(56,.4,205),view(add([0,0,21],mul(sun,97)),mul(sun,-1))),32)
  function resize(){
-   const scale=Math.min(devicePixelRatio,Math.sqrt((handheld?950000:2410000)/(innerWidth*innerHeight)))*look.scale*(look.tier<0?quality.scale:1)
+   const scale=Math.min(devicePixelRatio,Math.sqrt((handheld?950000:2410000)/(innerWidth*innerHeight)))*look.scale*quality.scale
    const W=Math.max(16,Math.floor(innerWidth*scale)),H=Math.max(16,Math.floor(innerHeight*scale))
    if(W===w&&H===h)return
    for(const t of Object.values(targets).flat()){
@@ -455,6 +470,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  function full(){gl.drawArrays(gl.TRIANGLES,0,3)}
  function render(eye,front,era,torch,time,dt,bodycam=false,roll=0,site=false,day=false,zone=0,lights=null,rainfall=0,zoom=1){
   if(look.tier!==tierSet){tierSet=look.tier;adopt()}
+  if(mapsReady&&!shot&&!gate&&look.tier!==3&&profile==='auto'&&!navigator.connection?.saveData)sharpen(areas.get(scene),eye,time)
   for(const cache of visibilityLists)cache.parts=null
   standing=eye;resize();if(!shot&&!(frameIndex&1))warmUp()
   const {frame,mirror,atmos,raw,rawMirror,light,mirrorLight}=targets
@@ -776,11 +792,12 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
      // Out of doors small and round parts of the main batch step down with the distance as well.
      const open=upload(batch,city!=null?320:72,!!batch.land);if(batch.land)for(const p of open){if(p.reach<50)p.reach=140;else if(p.reach<1e3)p.reach=340}
      item={parts:[...column,...rooms,...open,...small,...wreck,...inner],flora:flora.upload(batch.flora),barriers,plots}
+     if(profile==='auto')areas.set(item.parts,indexSurfaces(batch))
      item.ground=terrain.survey(item.flora,batch.land)
      if(keep)towns.set(id,item)
    }else if(city==null){towns.delete(id);towns.set(id,item)}
    const rooms=[...towns.keys()].filter(k=>typeof k==='string')
-   for(const old of rooms.slice(0,-8)){const o=towns.get(old);towns.delete(old);release(o.parts);flora.release(o.flora);terrain.release(o.ground)}
+   for(const old of rooms.slice(0,handheld||look.tier===3?-3:-8)){const o=towns.get(old);towns.delete(old);release(o.parts);flora.release(o.flora);terrain.release(o.ground)}
    probes.forget();samples=0;fresh=true;scene=item.parts;grove=item.flora;ground=item.ground;terrain.reset();bake=true
    return item
  }

@@ -1,0 +1,52 @@
+// Build the public page separately. The development server and both offline
+// editions keep their native ES modules and need no bundler.
+import {execFileSync} from 'node:child_process'
+import {createHash} from 'node:crypto'
+import {unlinkSync,mkdirSync,readFileSync,readdirSync,writeFileSync,cpSync} from 'node:fs'
+import {gzipSync} from 'node:zlib'
+import {panorama} from '../src/sky.js'
+import {materials} from '../src/textures.js'
+const root='_site',hash=bytes=>createHash('sha256').update(bytes).digest('hex').slice(0,16)
+const read=file=>readFileSync(file,'utf8')
+const rev=hash(readdirSync('src').sort().filter(s=>s.endsWith('.js')).map(s=>read('src/'+s)).join('\n')+read('tools/site.mjs'))
+const dir='app-'+rev
+mkdirSync(root+'/'+dir,{recursive:true})
+for(const name of ['assets','dist','README.md','SOURCES.md','style.css'])cpSync(name,root+'/'+name,{recursive:true})
+const bundle=process.env.ESBUILD_BINARY_PATH||'esbuild'
+if(execFileSync(bundle,['--version'],{encoding:'utf8'}).trim()!=='0.25.12')throw Error('Expected esbuild 0.25.12')
+const metafile=root+'/bundle-meta.json'
+execFileSync(bundle,['src/main.js','src/forge.js','src/plants-worker.js','--bundle','--format=esm','--target=es2022','--minify','--splitting','--outdir='+root+'/'+dir,'--metafile='+metafile])
+const meta=JSON.parse(read(metafile))
+unlinkSync(metafile)
+const initial=new Set()
+function preload(path){
+ if(initial.has(path))return
+ initial.add(path)
+ for(const part of meta.outputs[path].imports)if(part.kind==='import-statement')preload(part.path)
+}
+preload(root+'/'+dir+'/main.js')
+// Only two requests for the compact maps. Preserve original WebP bytes and
+// keep individual files available for recovery and explicit HD mode.
+const late=new Set(materials.flatMap(name=>[name+'_nor_gl.webp',name+'_Rough.webp']))
+const manifest={}
+const sky='assets/mobile/'+panorama
+writeFileSync(root+'/'+sky+'.gz',gzipSync(readFileSync(sky),{level:9}))
+for(const detail of [false,true]){
+ const chunks=[],files={}
+ let offset=0
+ for(const file of readdirSync('assets/mobile').sort()){
+   if(!file.endsWith('.webp')||late.has(file)!==detail)continue
+   const bytes=readFileSync('assets/mobile/'+file)
+   files[file]=[offset,bytes.length]
+   chunks.push(bytes);offset+=bytes.length
+ }
+ const bytes=Buffer.concat(chunks),path='assets/'+(detail?'details':'base')+'-'+hash(bytes)+'.bin'
+ writeFileSync(root+'/'+path,bytes)
+ manifest[path]={size:bytes.length,files}
+}
+const links=[...initial].map(path=>'<link rel="modulepreload" href="'+path.slice(root.length+1)+'">').join('\n  ')
+if(initial.size>10||Object.values(manifest).reduce((n,p)=>n+p.size,0)>5*1024*1024)throw Error('Public startup budget exceeded')
+const page=read('index.html').replace(/<!-- modules -->[\s\S]*?<!-- \/modules -->/,links+
+ '\n  <script id="texturePacks" type="application/json">'+JSON.stringify(manifest)+'</script>')
+ .replace('src="src/main.js"','src="'+dir+'/main.js"')
+writeFileSync(root+'/index.html',page)

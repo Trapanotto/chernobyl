@@ -1,6 +1,20 @@
-// Phones and tablets get smaller textures, simpler shading and fewer pixels.
 const asked=new URLSearchParams(globalThis.location?.search??'')
 export const handheld=asked.has('mobile')||!asked.has('desktop')&&!!globalThis.matchMedia?.('(hover:none) and (pointer:coarse)').matches
-// The compact download also works with desktop controls and full shader quality.
-export const compactTextures=handheld||asked.has('compact')||globalThis.document?.documentElement?.dataset?.textures==='compact'
+export function textureProfile({online,mobile,compact,hd,connection,memory,economy}){
+ if(!online)return compact||mobile?'compact':'hd'
+ if(compact)return 'compact'
+ if(hd)return 'hd'
+ if(mobile||economy||memory<=4||connection?.saveData||
+    ['slow-2g','2g','3g'].includes(connection?.effectiveType)||
+    connection?.downlink>0&&connection.downlink<4)return 'compact'
+ return 'auto'
+}
+export const online=/^https?:$/.test(globalThis.location?.protocol)
+let economy=false
+try{economy=JSON.parse(localStorage.getItem('block04.optics.v1'))?.tier===3}catch{}
+export const profile=textureProfile({online,mobile:handheld,compact:asked.has('compact')||
+ globalThis.document?.documentElement?.dataset?.textures==='compact',hd:asked.has('hd'),
+ connection:globalThis.navigator?.connection,memory:globalThis.navigator?.deviceMemory,economy})
+export const compactTextures=profile!=='hd'
 export const textureSize=compactTextures?512:1024
+export const materialSize=profile==='compact'?512:1024
