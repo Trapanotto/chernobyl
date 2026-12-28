@@ -491,7 +491,7 @@ async function start(){
   barriers=world.barriers
   renderer.doors(activeLeaves(),true)
   if(!player.fly)player.y=height(player,era)
-  sound.switch(era,openAir(),onTerrace()?'city':scene())
+  sound.switch(era,openAir(),onTerrace()?'city':scene(),world.ground)
   lastLocation=''
   dateline()
   status()
@@ -1165,8 +1165,7 @@ async function start(){
   if(!sound.muted&&sound.ctx?.state==='running'){
     const around=lively?column||inhabitants():indoors()||player.site||player.plan!=null||!player.city?duty:null
     const rad=radiationLevel(player,era,indoors()?home().id:0,indoors()&&barriers.plan?homeRoomAt(barriers.plan,player)?.k:'')
-    const water=player.city&&!indoors()&&Math.hypot(player.x-612,player.z+266)<42
-    sound.life(around?heard(around,eye):null,eye,{birds:openAir()&&era!==1||lively?sky.light*(1-.74*rainfall)*(1-.55*sky.wind)*(era===2?1.4:1):0,music:lively&&!column&&Math.hypot(eye[0]-62,eye[2]+42)<190?[62,6,-42]:null,clink:cast.shown&&indoors()&&era!==2&&/Speisesaal|Küche|Café/.test(lastLocation),radiation:rad,water})
+    sound.life(around?heard(around,eye):null,eye,{birds:openAir()&&era!==1||lively?sky.light*(1-.74*rainfall)*(1-.55*sky.wind)*(era===2?1.4:1):0,music:lively&&!column&&Math.hypot(eye[0]-62,eye[2]+42)<190?[62,6,-42]:null,clink:cast.shown&&indoors()&&era!==2&&/Speisesaal|Küche|Café/.test(lastLocation),radiation:rad})
   }
   const cell=!indoors()&&!player.city&&!player.site&&player.plan!=null?roomAt(player):null
   renderer.limit(cell?roomsInView(levels[player.plan],cell.idx,open):null)

@@ -2,7 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {cues,rate} from './src/sound-bank.js'
-import {Soundscape} from './src/audio.js'
+import {water} from './src/city-data.js'
+import {Soundscape,broadWater,shorelineSource} from './src/audio.js'
 
 test('Each sound has an isolated region and a nonzero duration',()=>{
  let end=0
@@ -48,4 +49,21 @@ test('The pump hall, accident and abandoned building have distinct ambience',()=
  assert.deepEqual(active,new Set(['fire','siren']))
  sound.switch(2,false,'house33-1')
  assert.deepEqual(active,new Set(['empty']))
+})
+
+test('Water sound projects to the shore, fades with range and falls silent in flight',()=>{
+ const banks=[[0,0,100,0,100,80,0,80,0,80]]
+ const near=shorelineSource(banks,-1,[-5,1,30])
+ assert.deepEqual(near.at,[0,-1,30])
+ assert.ok(shorelineSource(banks,-1,[-45,1,30]).gain<near.gain)
+ assert.equal(shorelineSource(banks,-1,[-5,60,30]),null)
+ assert.equal(shorelineSource(banks,-1,[-60,1,30]),null)
+})
+test('The yacht club and river port have waves, small city basins stay quiet',()=>{
+ const banks=water.filter(broadWater)
+ const at=(x,z)=>shorelineSource(banks,-1.1,[x,1.6,z])
+ assert.ok(at(1352,-168).at[0]>1360)
+ assert.ok(at(612,-266).at[2]>-265)
+ assert.equal(at(35,-22),null)
+ assert.equal(at(0,0),null)
 })

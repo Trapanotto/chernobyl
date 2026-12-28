@@ -55,6 +55,27 @@ async function readBank(ctx){
  }
  return clips
 }
+// Exclude small ornamental basins and treatment tanks from the river mix.
+export function broadWater(p){
+ for(let i=2;i<p.length;i+=2)if((p[i]-p[0])**2+(p[i+1]-p[1])**2>40**2)return true
+ return false
+}
+// Anchor waves to the nearest water edge, including the closing edge of each
+// polygon. The panner handles distance, with a soft fade at the audible limit.
+export function shorelineSource(banks,level,[x,y,z]){
+ const reach=52
+ let best=reach*reach-(y-level)**2,at=null
+ if(best<=0)return null
+ for(const p of banks)for(let j=p.length-2,i=0;i<p.length;j=i,i+=2){
+   const u=p[i]-p[j],v=p[i+1]-p[j+1]
+   const t=Math.max(0,Math.min(1,((x-p[j])*u+(z-p[j+1])*v)/(u*u+v*v||1)))
+   const a=p[j]+u*t,b=p[j+1]+v*t,d=(x-a)**2+(z-b)**2
+   if(d<best){best=d;at=[a,level,b]}
+ }
+ if(!at)return null
+ const distance=Math.sqrt(best+(y-level)**2)
+ return {at,gain:.36*Math.min(1,(reach-distance)/16)}
+}
 function position(node,point,time){
  for(let i=0;i<3;i++){
    const param=node['position'+'XYZ'[i]]
@@ -111,7 +132,7 @@ export class Soundscape {
    this.clips=bank
    this.nextBird=this.nextClick=this.nextClink=this.nextPerson=0
    this.nextCreak=c.currentTime+9
-   this.switch(this.era,this.site,this.scene)
+   this.switch(this.era,this.site,this.scene,this.shore)
    this.television(this.activeTV)
    this.volume()
  }
@@ -166,7 +187,9 @@ export class Soundscape {
      v.level.setTargetAtTime(level,t,.17);v.target=level
    }
  }
- switch(era,site=false,scene='route'){
+ switch(era,site=false,scene='route',ground){
+   this.shore=site&&ground?.banks?{banks:ground.banks.filter(broadWater),level:ground.level}:null
+   this.lastShoreEye=null
    this.era=era;this.site=site;this.scene=scene
    if(!this.clips)return
    const city=scene==='city',home=scene.startsWith('house'),plant=!city&&!home
@@ -177,6 +200,7 @@ export class Soundscape {
    this.layer('home','home',home&&era!==2?.19:0)
    this.layer('empty','empty',era===2&&!site?.25:0)
    for(const side of [-1,1])this.layer('pump'+side,'pump',scene==='floor4'&&era===0?.45:0,[0,1.8,side*30.5],1+.022*side)
+   this.layer('river','river',0)
    this.stopMusic()
  }
  update(eye,dir,site,rainfall=0,wind=0,opening=0){
@@ -206,14 +230,18 @@ export class Soundscape {
    v.level.setTargetAtTime(0,t,.12);v.src.stop(t+.8)
    this.music=null
  }
- life(near,eye,{birds=0,music=null,clink=false,radiation=0,water=false}={}){
+ life(near,eye,{birds=0,music=null,clink=false,radiation=0}={}){
    if(!this.clips||this.muted)return
    const t=this.ctx.currentTime
    if(radiation>0&&t>=this.nextClick){
      this.play(pick('tick'),.055+.09*radiation,null,.93+.16*Math.random())
      this.nextClick=t-Math.log(Math.max(.001,Math.random()))/(1.2+12*radiation)
    }
-   this.layer('river','river',water?.35:0,[eye[0],-.9,eye[2]])
+   if(this.shore&&(!this.lastShoreEye||eye.some((n,i)=>Math.abs(n-this.lastShoreEye[i])>.35))){
+     this.lastShoreEye=[...eye]
+     const waves=shorelineSource(this.shore.banks,this.shore.level,eye)
+     this.layer('river','river',waves?.gain??0,waves?.at)
+   }
    for(let i=0;i<3;i++){
      const q=near?.cars?.[i]
      this.layer('car'+i,'engine',q?(q.big?.46:.32):0,q?[q.x,.7,q.z]:null,q?(q.big?.77:1)+Math.min(.53,q.v*.034):1)

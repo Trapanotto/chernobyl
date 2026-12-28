@@ -55,6 +55,7 @@ export function createGround(gl,program,quality,flora){
    l-=50;t-=50;const w=r+50-l,h=b+50-t,size=1024
    const field=shoreField(land.water,size,[l,t,w,h]),side=72
    // Coarse cells that contain open water decide whether a reflection is drawn.
+   out.banks=land.water
    out.water=[]
    for(let z=t;z<t+h;z+=side)for(let x=l;x<l+w;x+=side){
     let wet=false
