@@ -34,6 +34,16 @@ try{
    assert.equal(await album.isVisible(),i>0)
    assert.ok(await page.locator('.film').isVisible())
    if(!i){
+    await page.setViewportSize({width:568,height:320})
+    const date=page.locator('#pair .right')
+    const controls=await page.locator('.pairActions').boundingBox()
+    assert.ok((await date.boundingBox()).y>controls.y+controls.height)
+    await page.setViewportSize({width:390,height:780})
+    await page.locator('#curtain').evaluate(el=>{
+     el.value='80'
+     el.dispatchEvent(new Event('input'))
+    })
+    await date.waitFor({state:'hidden'})
     await page.locator('#pairFocus').tap()
     assert.ok(await page.locator('.film').isHidden())
     for(const split of ['100','0','50']){

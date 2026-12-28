@@ -127,12 +127,26 @@ export function createComparison(dialog,shoot,go){
  const $=selector=>dialog.querySelector(selector)
  const left=$('#earlyView'),right=$('#lateView'),slider=$('#curtain'),label=$('#caption'),log=$('#photoStatus')
  let current,next,busy=false,local=true,pending=null
+ // A date belongs entirely on its own side, including after device rotation.
+ const earlyDate=$('.year.left'),lateDate=$('.year.right'),pair=$('#pair')
+ let earlyLimit=17,lateLimit=87
+ function dateVisibility(){
+   earlyDate.style.visibility=+slider.value<earlyLimit?'hidden':'visible'
+   lateDate.style.visibility=+slider.value>lateLimit?'hidden':'visible'
+ }
+ function measureDates(){
+   const width=pair.clientWidth
+   if(!width)return
+   earlyLimit=100*(earlyDate.offsetLeft+earlyDate.offsetWidth+4)/width
+   lateLimit=100*(lateDate.offsetLeft-4)/width
+   dateVisibility()
+ }
+ new ResizeObserver(measureDates).observe(pair)
  function slide(){
    $('#pair').classList.toggle('single',slider.value==='0'||slider.value==='100')
    for(const button of presets.children)button.setAttribute('aria-pressed',String(button.dataset.split===slider.value))
    $('#pair').style.setProperty('--split',slider.value+'%')
-   $('.year.left').hidden=+slider.value<17
-   $('.year.right').hidden=+slider.value>87
+   dateVisibility()
    slider.setAttribute('aria-valuetext',slider.value+' % von 1986')
  }
  const presets=$('#pairPresets'),focusButton=$('#pairFocus')
@@ -244,6 +258,7 @@ export function createComparison(dialog,shoot,go){
    busy=true
    dialog.classList.add('busy')
    dialog.showModal()
+   measureDates()
    const sheet=$('#contactSheet'),active=sheet.querySelector('[aria-current=true]')
    sheet.scrollLeft=active?active.offsetLeft-sheet.offsetLeft+(active.offsetWidth-sheet.clientWidth)/2:0
    // Paint the cover before regenerating the other epoch.

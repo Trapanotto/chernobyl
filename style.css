@@ -496,3 +496,9 @@ p.touch{display:none}
  #compare .pairActions button,#pairPresets button{min-height:36px}
  #compare .pairActions kbd{display:none}
 }
+/* Keep the 2019 label clear of both controls on small landscape screens. */
+@media(max-height:490px) and (orientation:landscape){
+ #compare .pairActions{flex-direction:row;flex-shrink:0}
+ #compare .plate>div:first-child{min-width:0}
+ #compare #caption{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
