@@ -468,7 +468,14 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  }
  function mipmap(t){gl.bindTexture(D,t.tex);gl.generateMipmap(D)}
  function full(){gl.drawArrays(gl.TRIANGLES,0,3)}
- function render(eye,front,era,torch,time,dt,bodycam=false,roll=0,site=false,day=false,zone=0,lights=null,rainfall=0,zoom=1){
+ function render(eye,front,era,torch,time,dt,bodycam=false,roll=0,site=false,day=false,zone=0,lights=null,rainfall=0,zoom=1,sky=null){
+  const {wind=.24,mist=0,wet=rainfall,light:solar=+day,drift=0}=sky||{}
+  const sun=site||zone===3?solar:+day
+  day=sun>.5
+  function climate(l){
+   if(l.airState)gl.uniform4f(l.airState,wind,mist,wet,sun)
+   if(l.cloudShift)gl.uniform1f(l.cloudShift,drift)
+  }
   if(look.tier!==tierSet){tierSet=look.tier;adopt()}
   if(mapsReady&&!shot&&!gate&&look.tier!==3&&profile==='auto'&&!navigator.connection?.saveData)sharpen(areas.get(scene),eye,time)
   for(const cache of visibilityLists)cache.parts=null
@@ -566,7 +573,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
   }
   function setup(name,cam=eye,bare=false){
    const {l,sampler}=use(name.startsWith?.('material')?(areaShader(site,zone,+name.slice(9)),areaOf(site,zone,+name.slice(9)||'')):name)
-   gl.uniform1f(l.rainfall,rainfall);gl.uniform1f(l.frameIndex,frameIndex);gl.uniform1f(l.timeStep,dt)
+   climate(l);gl.uniform1f(l.rainfall,rainfall);gl.uniform1f(l.frameIndex,frameIndex);gl.uniform1f(l.timeStep,dt)
    gl.uniform1i(l.hallView,+inHall);gl.uniform1i(l.probing,0);gl.uniform1i(l.planarMirror,+planar)
    gl.uniform1i(l.mapsReady,+mapsReady)
    cut(l)
@@ -594,7 +601,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
   if(bake||torch||relight){
    const {l,sampler}=use('depth')
    sampler('signs',signs);sampler('shore',ground.shore);gl.uniform4fv(l.shoreFrame,ground.shoreFrame)
-   gl.uniform1f(l.rainfall,rainfall);gl.uniform1f(l.time,time)
+   climate(l);gl.uniform1f(l.rainfall,rainfall);gl.uniform1f(l.time,time)
    gl.uniform1i(l.early,0)
    gl.bindFramebuffer(FB,shadows);gl.viewport(0,0,shadowSize,shadowSize)
    gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.6,2)
@@ -608,7 +615,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
     if(grove&&!enclosed&&(i===1||i===2||i===3)){
      const lvp=levels.slice(i*16,i*16+16),ix=Math.round(eye[0]/28)*28,iz=Math.round(eye[2]/28)*28
      flora.draw(grove,{vp:lvp,eye:i===3?eye:[ix,0,iz],depth:true,range:i===2?null:i===3?40:150,distantOnly:i===2,sun:roomSun,setup:name=>{
-      const {l}=use(name);gl.uniform1f(l.rainfall,rainfall);gl.uniform1f(l.time,time);gl.uniformMatrix4fv(l.vp,false,lvp)
+      const {l}=use(name);climate(l);gl.uniform1f(l.rainfall,rainfall);gl.uniform1f(l.time,time);gl.uniformMatrix4fv(l.vp,false,lvp)
       return {l,unit:0}
      }})
      use('depth')
@@ -622,7 +629,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
    sampler('mirror',reflection);sampler('soil',terrain.soil.soil,A);sampler('soilNormals',terrain.soil.soilNormals,A)
   }
   gl.bindVertexArray(null)
-  probes.updateSky([era,site,zone===3,day,Math.round(rainfall*16)].join(),setup)
+  probes.updateSky([era,site,zone===3,day,Math.round(rainfall*12),Math.round(mist*8),Math.round(sun*24)].join(),setup)
   // The turbine hall belongs to the outdoor scene but is closed.
   if(!site||(zone===0&&eye[2]>50&&eye[2]<107&&eye[0]>-127&&eye[0]<629&&eye[1]<33))probes.updateRoom(eye,setup,mat=>{
    for(const kind of whole){
@@ -653,7 +660,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
     // Lay down depth first. The costly surface shader then runs once per pixel. Small things hide too little to be worth it.
     const {l,sampler}=use('depth')
     sampler('signs',signs);sampler('shore',ground.shore);gl.uniform4fv(l.shoreFrame,ground.shoreFrame)
-    gl.uniform1f(l.rainfall,rainfall);gl.uniform1f(l.time,time);gl.uniform1i(l.early,1);gl.uniform1i(l.daylight,0);gl.uniform1f(l.hallCut,0)
+    climate(l);gl.uniform1f(l.rainfall,rainfall);gl.uniform1f(l.time,time);gl.uniform1i(l.early,1);gl.uniform1i(l.daylight,0);gl.uniform1f(l.hallCut,0)
     gl.uniformMatrix4fv(l.vp,false,mat);gl.colorMask(false,false,false,false)
     draw(scene,mat,false,i?2:false,true);draw(dynamic);gl.colorMask(true,true,true,true);gl.depthFunc(gl.LEQUAL)
    }

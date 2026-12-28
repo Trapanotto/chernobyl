@@ -38,7 +38,7 @@ vec2 toJoint(vec2 p,vec4 r){
 }
 float push(vec2 p,float t){return sin(t*1.5+dot(p,vec2(.31,.17)))+.5*sin(t*2.9+dot(p,vec2(.9,-.4)))+.6;}
 // Bend now and one frame earlier.
-vec4 breeze(vec2 p){vec2 k=vec2(.94,.34)*(.35+.65*vnoise(p*.05-time*vec2(.35,.13))+rainfall*.5);return vec4(k*push(p,time),k*push(p,time-timeStep));}
+vec4 breeze(vec2 p){vec2 k=vec2(.94,.34)*(.35+.65*vnoise(p*.05-time*vec2(.35,.13)))*(.28+2.55*airState.x);return vec4(k*push(p,time),k*push(p,time-timeStep));}
 void hide(){gl_Position=vec4(2.,2.,2.,1.);}
 `
 export const bladeVertex=head+common+terrain+foliage+grassCommon+`

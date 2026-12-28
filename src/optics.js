@@ -1,3 +1,4 @@
+import {weatherNames} from './atmosphere.js'
 import {online,profile} from './device.js'
 // Defaults are specific to this scene. All relative strengths are linear.
 export const defaults=Object.freeze({bodycam:true,lens:.29,motion:.28,grain:.14,ev:0,sun:1,shafts:.87,bounce:1,glow:.73,blur:.5,scale:1,tier:-1})
@@ -29,7 +30,9 @@ export function setupOptics(node){
  const look=getSettings({...initial,...stored})
  node.innerHTML='<div class="title"><b>KAMERA &amp; LICHT</b><button aria-label="Schließen" id="closeLight">×</button></div>'+
   '<div class="modes" role="group" aria-label="Kameramodus"><button id="lensMode">Dezente Bodycam</button><button id="eyeMode">Augenhöhe</button></div>'+
-  '<div class="modes" role="group" aria-label="Außenwetter (Z)"><button data-weather aria-pressed="true">Trocken</button><button data-weather>Regen</button><button data-weather>Wechselnd</button></div>'+
+  '<div class="skyLine"><b>Außenwetter · Z</b><span id="skyState"></span></div>'+
+  '<div class="modes climate" role="group" aria-label="Außenwetter (Z)">'+weatherNames.map((name,i)=>'<button data-weather aria-pressed="'+(i===0)+'">'+name+'</button>').join('')+'</div>'+
+  '<button id="skyCycle" aria-pressed="false">Lichtwechsel · 6 Minuten</button>'+
   '<div class="modes" role="group" aria-label="Detailgrad">'+['Auto','Niedrig','Mittel','Hoch','Sparen'].map((n,i)=>'<button data-tier="'+(i-1)+'">'+n+'</button>').join('')+'</div>'+
   (online?'<small id="textureInfo">Texturen · '+({compact:'Kompakt',hd:'HD',auto:'Automatisch'})[profile]+' · Wechsel startet die Ansicht neu</small><div class="modes" role="group" aria-label="Texturen">'+
     [['auto','Auto'],['compact','Kompakt'],['hd','HD']].map(([value,name])=>'<button data-textures="'+value+'">'+name+'</button>').join('')+'</div>':'')+

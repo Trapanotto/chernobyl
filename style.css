@@ -473,3 +473,11 @@ p.touch{display:none}
 @media(min-width:1221px) and (max-width:1550px){#buttons button{padding-inline:7px;font-size:12px}}
 @media(max-width:820px){#buttons #help{grid-column:auto}}
 @media(orientation:landscape) and (max-height:420px){.handheld #buttons #enter{grid-column:span 2}}
+#optics .skyLine{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#ddd}
+#skyState{font-variant-numeric:tabular-nums;color:#acd4ca;font-size:11px}
+#optics .climate{display:grid;grid-template-columns:repeat(6,1fr);margin:8px 0}
+#optics .climate button{grid-column:span 2}
+#optics .climate button:nth-child(n+4){grid-column:span 3}
+#skyCycle{display:block;width:100%;padding:9px;color:#cbd4d6;font-size:13px;background:#172329;border:1px solid #ffffff25;border-radius:5px}
+#skyCycle[aria-pressed=true]{color:#96edce;border-color:#96edce80}
+#skyCycle:disabled{opacity:.66}

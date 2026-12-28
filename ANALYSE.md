@@ -1,5 +1,11 @@
 # Rundgang durch Block 4 und Prypjat
 
+## Phase 4 · Atmosphäre
+
+`src/atmosphere.js` berechnet Wind, Wolkenversatz, Regen, Bodennebel, Nässe und Tageslicht anhand der Simulationszeit. Bäume, Gras, Wasser, Regen und die räumlichen Geräusche nutzen denselben Windwert. Der Nebel nimmt mit der Höhe ab. Die Lichtautomatik verändert die Intensität und Farbe bei festem Sonnenwinkel. Sie wechselt keine historischen Ereignisse. Die Himmelsreflexionen werden in abgestuften Intervallen aktualisiert.
+
+`node --test atmosphere.test.js` prüft Verläufe, Spielstand und akustische Dämpfung. Der optionale Playwright-Test `node tools/check-atmosphere.mjs --edge https://trapanotto.github.io/chernobyl/` prüft Wetter, Lichtwechsel und Audiosignale im Browser mit beschleunigter Simulationszeit.
+
 ## Phase 3 · Bedienung und Spielstand
 
 `src/journal.js` prüft Ortslinks und Spielstände beim Einlesen. Die 702 begehbaren Gebäude haben eigene Besuchskennungen, auch bei geteilten Kartenobjekten. `node --test journal.test.js` prüft die Zuordnung, die Eingabebelegung und den Umgang mit ungültigen Daten. Der optionale Playwright-Test `node tools/check-journal.mjs --edge https://trapanotto.github.io/chernobyl/` prüft den Ablauf in einem leeren Browserprofil einschließlich Offline-Neustart. Der Service Worker behandelt nur Navigation zur Startseite und greift bei Netzausfall auf die bewusst gespeicherte Kompaktausgabe zurück.

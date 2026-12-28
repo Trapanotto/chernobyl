@@ -22,9 +22,12 @@ vec3 aerial(vec3 c,vec3 p,vec3 v){
  float d=distance(eye,p),k=-v.y*d/85.;
  float air=d*exp(-max(eye.y,0.)/85.)*(abs(k)<.002?1.:(1.-exp(-k))/k);
  vec3 beta=(day?vec3(.00017,.00022,.0003):vec3(.0004))+rainfall*.0017;
- vec3 T=exp(-beta*air);
- vec3 glow=min(textureLod(skyProbe,normalize(vec3(-v.x,max(-v.y,.17),-v.z)),1.7).rgb,vec3(day?1.3:.045));
- if(day){float m=dot(-v,sunDir());glow+=vec3(1.,.72,.44)*(1.-rainfall)*.038/pow(1.49-1.4*m,1.5);}
+ // Low mist clears above the rooftops. Integrate density along the ray.
+ float h=max(eye.y,0.),endH=max(p.y,0.),delta=(endH-h)/22.;
+ float layer=abs(delta)<.002?exp(-h/22.):(exp(-h/22.)-exp(-endH/22.))/delta;
+ vec3 T=exp(-beta*air-vec3(.018*airState.y*d*layer));
+ vec3 glow=min(textureLod(skyProbe,normalize(vec3(-v.x,max(-v.y,.17),-v.z)),1.7).rgb,vec3(mix(.045,1.3,airState.w)));
+ if(airState.w>.001){float m=dot(-v,sunDir());glow+=vec3(1.,.72,.44)*clearSun()*airState.w*.038/pow(1.49-1.4*m,1.5);}
  return c*T+glow*(1.-T);
 }
 `

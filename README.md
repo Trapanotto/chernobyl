@@ -99,7 +99,13 @@ Mit **Q** öffnest du die Quellenansicht. Sie zeigt einen Längsschnitt des Beck
 | ![Beide Becken im Erdgeschoss](dist/Lasurnyj-Plan.jpg) | ![Schnitt des Schwimmbeckens](dist/Quellen.jpg) |
 | ![Blick von der Galerie](dist/Badegalerie.jpg) | ![Lehrschwimmbecken](dist/Lehrbecken.jpg) |
 
-Am [Zentralplatz](https://trapanotto.github.io/chernobyl/#zentrum) schaltet **Z** zwischen trockenem Wetter, [Regen](dist/Regen.jpg) und einem langsamen Wechsel um. Unter **I** lässt sich das Wetter direkt wählen. Der Ton startet nach dem ersten Klick ins Bild. Der Wetterwechsel ist eine gestalterische Option.
+## Wetter und Licht
+
+Am [Zentralplatz](https://trapanotto.github.io/chernobyl/#zentrum) kannst du mit **Z** zwischen **Trocken**, **Regen**, **Wechselnd**, **Nebel** und **Böen** umschalten. Unter **I** wählst du das Wetter direkt und siehst Windstärke und Bodennässe. Bei wechselndem Wetter folgen auf Frühnebel ein Schauer und eine trockene Phase. Das Pflaster bleibt nach dem Regen noch eine Weile nass.
+
+**Lichtwechsel** unter **I** lässt Tag und Nacht in sechs Minuten ineinander übergehen. **L** beendet den Zyklus und schaltet die Beleuchtung manuell um. Für die Unfallnacht und Evakuierung bleibt die Automatik aus, damit du den Wechsel zwischen dem 26. und 27. April selbst bestimmst. Wetter und Licht sind gestalterische Simulationen. Die Prozentwerte sind relative Intensitäten. Der lokale Spielstand speichert die aktuelle Wetterphase.
+
+Der Ton startet beim Erkunden. Wind bewegt Baumkronen, Gräser, Wolken und Wasser. Regen und Wind werden in Gebäuden gedämpft. An einer offenen Eingangstür dringen sie stärker nach innen. Schritte klingen auf nassem Pflaster, Erde und Stahl unterschiedlich.
 
 ## Zeitvergleich und Fototour
 

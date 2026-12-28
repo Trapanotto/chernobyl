@@ -111,7 +111,20 @@ void main(){
  bool open=back>(site?4900.:1010.);
  if(open){
    c=sky(d);m.xy=vec2(0.);
-   if((site||zone==3)&&day)c+=vec3(9.,6.,3.)*(1.-rainfall)*pow(sat(dot(d,sunDir())),450.);
+   if(site||zone==3){
+     // Only the open sky needs the moving cloud detail.
+     vec2 co=d.xz/max(.09,d.y+.12)-cloudShift*vec2(.0038,.00138);
+     float clouds=0.,size=.54;
+     for(int i=0;i<4;i++){
+       vec2 h=floor(co),t=smoothstep(vec2(0.),vec2(1.),fract(co));
+       clouds+=size*mix(mix(hash(h),hash(h+vec2(1.,0.)),t.x),mix(hash(h+vec2(0.,1.)),hash(h+1.),t.x),t.y);
+       co=mat2(1.72,1.25,-1.25,1.72)*co;size*=.48;
+     }
+     float cover=smoothstep(.54,.82,clouds+.18*rainfall+.08*airState.x)*smoothstep(.0,.18,d.y);
+     vec3 tint=mix(vec3(.027,.034,.044),solarTint()*vec3(.96,1.02,1.09),airState.w*airState.w);
+     c=mix(c,tint,cover*.68*(1.-airState.y));
+     c+=vec3(9.,6.,3.)*solarTint()*clearSun()*airState.w*(1.-cover)*pow(sat(dot(d,sunDir())),450.);
+   }
    else{
      vec2 co=(d.xz+vec2(.001*time,0.))/max(.04,d.y+.09);float clouds=0.,size=.51;
      for(int i=0;i<6;i++){
@@ -256,7 +269,7 @@ void main(){
  vec2 u=.5+q*mix(.499,.422+.031*rr+.003*rr*rr,optics.x),ab=q*rr*(.00005+.00048*optics.x);
  vec3 c=vec3(texture(source,u+ab).r,texture(source,u).g,texture(source,u-ab).b);
  c=mix(c,texture(haloTex,u).rgb,(day||!site&&era==0?.06:.13)*lightMix.y);
- float gain=texture(exposure,vec2(.5)).r;if(site)gain*=day?(era==2?1.06:.874):1.22;
+ float gain=texture(exposure,vec2(.5)).r;if(site)gain*=mix(1.22,era==2?1.06:.874,airState.w);
  c*=gain*exp2(optics.y)*(1.02-(.05+.105*optics.x)*rr-.012*rr*rr);
  c=agx(c*1.72*vec3(.99,1.,1.03));
  // Contrast and colour of a print film.

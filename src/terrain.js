@@ -122,13 +122,13 @@ vec2 waves(vec2 p,float d){
 vec3 water(vec3 toEye){
  vec2 p=P.xz;float d=distance(eye,P),edge=shoreAt(p),depth=max(.03,edge*.36-1.05);
  float gusts=vnoise(p*.017+time*vec2(.021,.013)),calm=smoothstep(9.,2.,edge)*.7;
- vec2 g=waves(p,d)*(.35+1.35*gusts+rainfall*1.2)*(1.-calm);
+ vec2 g=waves(p,d)*(.35+1.35*gusts+airState.x*1.7)*(1.-calm);
  vec3 w=normalize(vec3(-g.x,1.,-g.y));
  float nv=max(.015,dot(w,toEye)),F=.02+.98*pow(1.-nv,5.);
  // Distant waves show their near slopes, which lowers the glancing reflection.
  F*=mix(1.,.86,smoothstep(60.,600.,d));
  float lit=d<226.?mix(shadow(2,P,true),1.,smoothstep(165.,226.,d)):1.;
- vec3 sun=(day?veil(vec3(2.62,1.8,1.08)):vec3(.127,.18,.28))*(1.-rainfall*.94)*lit,amb=day?vec3(.125,.17,.215):vec3(.04,.065,.1);
+ vec3 sun=mix(vec3(.127,.18,.28),veil(vec3(2.62,1.8,1.08))*solarTint(),airState.w*airState.w)*clearSun()*lit,amb=mix(vec3(.04,.065,.1),vec3(.125,.17,.215),airState.w);
  // Peaty water. Light is absorbed along the refracted path.
  float path=depth*(1.+1./max(.35,sqrt(1.-(1.-nv*nv)*.565)));
  vec3 bed=pow(texture(albedo,vec3((p+g*depth*2.)*.33,10.)).rgb*vec3(.6,.52,.38),vec3(2.2));

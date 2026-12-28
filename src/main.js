@@ -1,3 +1,4 @@
+import {atmosphere,advanceSky,weatherNames} from './atmosphere.js'
 import {createJournal,encodeSpot,decodeSpot} from './journal.js'
 import {placesMenu} from './places-menu.js'
 import {gamepad} from './controller.js'
@@ -33,7 +34,7 @@ import {onDuty,nightCrew} from './staff.js'
 import {guests} from './guests.js'
 import {cast} from './cast.js'
 import {buildBlock,leaves,createRoomVisibility} from './block.js'
-import {buildCity,cityInParts,places,blocks,cityDestinationBlocked,nearbyHouse,inhabitants,setEvacuation} from './prypjat.js'
+import {citySurface,buildCity,cityInParts,places,blocks,cityDestinationBlocked,nearbyHouse,inhabitants,setEvacuation} from './prypjat.js'
 import {live,heard,shining} from './crowd.js'
 import {setupOptics} from './optics.js'
 import {createMinimap} from './minimap.js'
@@ -173,16 +174,31 @@ async function start(){
  const map=$('#plan'),mini=$('#mini'),updateMini=createMinimap($('#radar'))
  const sound=new Soundscape(),keys=new Set(),aim=steadyAim()
  let turned=0
- let weatherMode=0,rainfall=0,weatherAt=0
- const weatherNames=['Trocken','Regen','Wechselnd']
+ let weatherMode=0,rainfall=0,sky=atmosphere(true),nextSkyLabel=0
+ const cycle=$('#skyCycle'),skyState=$('#skyState')
+ function skyLabels(){
+   cycle.disabled=era===1
+   cycle.setAttribute('aria-pressed',sky.cycle&&era!==1)
+   cycle.textContent=era===1?'26./27. April · Zeitstand mit L wählen':'Lichtwechsel · 6 Min. · '+(sky.cycle?'An':'Aus')
+   const pct=x=>Math.round(x*100)+' %'
+   skyState.textContent='Wind '+pct(sky.wind)+' · Nässe '+pct(sky.wet)
+ }
+ cycle.onclick=()=>{
+   untouched=null
+   if(sky.cycle){day=sky.light>.5;dateline()}
+   sky.cycle=!sky.cycle
+   if(sky.cycle)sky.phase=day?0:.5
+   skyLabels()
+ }
  const weatherButtons=panel.querySelectorAll('[data-weather]')
  function weather(i){
-   weatherMode=i;weatherAt=elapsed
+   untouched=null
+   weatherMode=i;sky.age=0
    weatherButtons.forEach((b,k)=>b.setAttribute('aria-pressed',k===i))
-   note('Außenwetter · '+weatherNames[i])
+   if(panel.hidden)note('Außenwetter · '+weatherNames[i])
  }
  weatherButtons.forEach((b,i)=>b.onclick=()=>weather(i))
- $('#resetLook').addEventListener('click',()=>weather(0))
+ $('#resetLook').addEventListener('click',()=>{sky=atmosphere(day);weather(0);skyLabels()})
  let tv=null,zoom=1
  let shiftAt,shiftIn,duty,plots,day=true,player=spawn(),era=0,barriers,torch=false,lastLocation='',statusTimer,noticeTimer,last=0,elapsed=0
  // Keep the requested end positions only for scenes where a door was used.
@@ -316,7 +332,7 @@ async function start(){
   closePassage()
   const here=player,before=previous,state=[open,target,activeDoors,lights,barriers,plots]
   const centre=d=>{const [x,z]=place(d,0,-.06);return [x,d.y+1.55,z]}
-  const picture=(slot,d,world)=>renderer.capture(slot,centre(d),d,[era,false,elapsed,1/60,false,0,openAir(),day,zone(),world.barriers.lamps,rainfall,1])
+  const picture=(slot,d,world)=>renderer.capture(slot,centre(d),d,[era,false,elapsed,1/60,false,0,openAir(),day,zone(),world.barriers.lamps,rainfall,1,sky])
   renderer.aside(()=>{
    try{
     picture(0,pair.from,{barriers})
@@ -681,20 +697,21 @@ async function start(){
   map.hidden=guide.hidden=panel.hidden=true
   // Resolve date and daylight before staging geometry, audio and traffic.
   day=sunlight??(at!==1||['evakuierung','krisenstab','roter-wald','autowerkstatt-1986'].includes(slug))
+  sky=atmosphere(day,{...sky,light:+day,phase:day?0:.5,cycle:false})
   change(at,false)
   if(view==='gebaeude')showAtlas('homes')
   if(view==='block-4')showAtlas('block')
   if(view==='stadtplan')showAtlas('city')
   if(view==='gelaende')showAtlas('yard')
  }
- const current=()=>({name:locationName(player,era),value:encodeSpot(player,era,day)})
+ const current=()=>({name:locationName(player,era),value:encodeSpot(player,era,sky.cycle&&era!==1&&(openAir()||indoors())?sky.light>.5:day)})
  let nextSave=0,untouched=null
  function save(force=false){
    if(!force&&(!book.auto||!storage)||player.seated||player.flight||player.hop||player.gate)return false
    const point=current()
    if(!decodeSpot(point.value)||!force&&untouched===point.value)return false
    untouched=null
-   book.last={...point,torch,weatherMode,zoom}
+   book.last={...point,torch,weatherMode,zoom,sky:{...sky}}
    book.doors.clear()
    for(const [id,states] of rememberedDoors)book.doors.set(id,states.slice())
    book.save()
@@ -714,11 +731,12 @@ async function start(){
      for(const [id,states] of book.doors)rememberedDoors.set(id,states.slice())
      previous=''
      torch=entry.torch===true
-     weather([0,1,2].includes(entry.weatherMode)?entry.weatherMode:0)
+     weather(Number.isInteger(entry.weatherMode)&&weatherNames[entry.weatherMode]?entry.weatherMode:0)
    }
    player={...spawn(),...spot.p}
    zoom=[1,1.59,1.8].includes(entry.zoom)?entry.zoom:1
    day=spot.day
+   sky=entry===book.last?atmosphere(day,entry.sky):atmosphere(day,{...sky,light:+day,phase:day?0:.5,cycle:false})
    change(spot.era,false)
    if(!player.fly&&blocked({...player,landing:true},player.x,player.z,barriers,open)){
      takeOff(player)
@@ -858,7 +876,8 @@ async function start(){
  }
  function toggleDay(){
    if(!player.site&&!indoors())return
-   day=!day
+   day=sky.cycle&&era!==1?sky.light<=.5:!day
+   sky.cycle=false
    dateline()
    note(parting()?'27. April 1986 · Evakuierung':day?'Tageslicht · Ansicht':'Nacht · Ansicht')
  }
@@ -866,6 +885,7 @@ async function start(){
  $('#touchZoom').onclick=toggleZoom
  $('#touchNight').onclick=toggleDay
  function optics(){
+   skyLabels()
    guide.hidden=map.hidden=true
    panel.hidden=!panel.hidden
    if(!panel.hidden)leave()
@@ -923,7 +943,7 @@ async function start(){
   if(code==='KeyQ'){e.preventDefault();notes();return}
   if(code==='KeyX'){e.preventDefault();compare();return}
   if(code==='KeyI'){optics();return}
-  if(e.key.toLowerCase()==='z'){weather((weatherMode+1)%3);return}
+  if(e.key.toLowerCase()==='z'){weather((weatherMode+1)%weatherNames.length);return}
   if(!panel.hidden){
     if(code==='Escape')panel.hidden=true
     return
@@ -999,7 +1019,7 @@ async function start(){
   keys.delete(journal.code(e.code))
  })
  // Development hook (?lab): fixed viewpoints and time steps for image checks.
- const lab=new URLSearchParams(location.search).has('lab')?globalThis.lab={renderer,sound,duty:()=>duty,folk:()=>inhabitants(),look,arrival,jump,change,player:()=>player,view:null,step:0,walk:null,times:[]}:null
+ const lab=new URLSearchParams(location.search).has('lab')?globalThis.lab={renderer,sound,sky:()=>({...sky}),duty:()=>duty,folk:()=>inhabitants(),look,arrival,jump,change,player:()=>player,view:null,step:0,walk:null,times:[]}:null
  const locationLabel=$('#location'),sectorLabel=$('#sector')
  const use=$('#use'),useLabel=$('#use span')
  if(handheld){
@@ -1081,9 +1101,9 @@ async function start(){
   const gap=(now-last)/1000,dt=clamp(gap,.0001,.08)
   elapsed+=lab?.step||dt;last=now
   if(lab)lab.times.push(now)
-  const targetRain=weatherMode===2?clamp(.48+.73*Math.sin((elapsed-weatherAt)*.088),0,1):weatherMode
-  rainfall+=(targetRain-rainfall)*(1-Math.exp(-dt*.91))
-  if(rainfall<.001)rainfall=0
+  advanceSky(sky,weatherMode,lab?.step||dt,day,era)
+  rainfall=sky.rain<.001?0:sky.rain
+  if(!panel.hidden&&now>=nextSkyLabel){skyLabels();nextSkyLabel=now+250}
   if(movingDoors.size){
     const step=1.45*dt
     for(const i of movingDoors){
@@ -1099,7 +1119,10 @@ async function start(){
   player.yaw+=(Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft')))*dt*1.65
   player.pitch=clamp(player.pitch+(Number(keys.has('ArrowUp'))-Number(keys.has('ArrowDown')))*dt*1.21,-1.5,1.5)
   const oldX=player.x,controls=controller(dt,true)
-  if(!player.seated)advance(player,controls,dt,barriers,open,era,m=>sound.step(m))
+  if(!player.seated)advance(player,controls,dt,barriers,open,era,steel=>{
+    const surface=indoors()?'room':player.city?citySurface(player.x,player.z):player.site?'paving':steel?'steel':'concrete'
+    sound.step(surface,openAir()?sky.wet:0)
+  })
   if(player.fly){
    const next=seamlessTransition(player,era,look.bodycam)
    if(next){
@@ -1115,7 +1138,7 @@ async function start(){
   }
   player.lean=(player.lean||0)*Math.exp(-dt*9)
   const [eye,dir,roll=0]=lab?.view?(([p,d,r])=>[p,d.map(v=>v/Math.hypot(...d)),r])(lab.view(elapsed)):viewpoint()
-  sound.update(eye,dir,openAir(),rainfall)
+  sound.update(eye,dir,openAir(),rainfall,sky.wind,gate?.amount||0)
   showLocation()
   if(now>nextSave){nextSave=now+5000;save()}
   if(!lab&&loading.hidden&&era===1&&!day&&(player.city||indoors()))hints.hint('evac-tip','26. April 1986 · Taste L zeigt die Evakuierung am 27. April')
@@ -1144,11 +1167,11 @@ async function start(){
     const around=lively?column||inhabitants():indoors()||player.site||player.plan!=null||!player.city?duty:null
     const rad=radiationLevel(player,era,indoors()?home().id:0,indoors()&&barriers.plan?homeRoomAt(barriers.plan,player)?.k:'')
     const water=player.city&&!indoors()&&Math.hypot(player.x-612,player.z+266)<42
-    sound.life(around?heard(around,eye):null,eye,{birds:openAir()&&day!==false&&era!==1||lively?(rainfall>.3?.3:era===2?1.4:1):0,music:lively&&!column&&Math.hypot(eye[0]-62,eye[2]+42)<190?[62,6,-42]:null,clink:cast.shown&&indoors()&&era!==2&&/Speisesaal|Küche|Café/.test(lastLocation),radiation:rad,water})
+    sound.life(around?heard(around,eye):null,eye,{birds:openAir()&&era!==1||lively?sky.light*(1-.74*rainfall)*(1-.55*sky.wind)*(era===2?1.4:1):0,music:lively&&!column&&Math.hypot(eye[0]-62,eye[2]+42)<190?[62,6,-42]:null,clink:cast.shown&&indoors()&&era!==2&&/Speisesaal|Küche|Café/.test(lastLocation),radiation:rad,water})
   }
   const cell=!indoors()&&!player.city&&!player.site&&player.plan!=null?roomAt(player):null
   renderer.limit(cell?roomsInView(levels[player.plan],cell.idx,open):null)
-  renderer.render(eye,dir,era,torch,elapsed,lab?.step||dt,look.bodycam,roll,openAir(),day,zone(),lights,rainfall,zoom)
+  renderer.render(eye,dir,era,torch,elapsed,lab?.step||dt,look.bodycam,roll,openAir(),day,zone(),lights,rainfall,zoom,sky)
   requestAnimationFrame(tick)
  }
  progress.set('world',1);progress.say('Licht und Schatten');await progress.breathe()

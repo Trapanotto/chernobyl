@@ -14,7 +14,17 @@ export function radiationLevel(p,era,homeId=0,roomKind=''){
  return p.z<24?.9:.25
 }
 
+// Fraction of exterior sound transmitted at a doorway or through windows.
+export function exposure(scene,site,era,eye,opening=0){
+ if(scene==='yard'&&eye[1]<31&&eye[2]>53&&eye[2]<104&&eye[0]>-124&&eye[0]<626)return .22
+ if(site)return 1
+ if(!scene.startsWith('house'))return 0
+ const closed=era===2?.43:.14
+ return closed+(.86-closed)*Math.min(1,Math.max(0,opening))
+}
+
 // Synthesized mechanical sources. All distances are relative to the listener in metres.
+const footfalls={steel:[315,2100,.32],concrete:[152,940,.32],room:[217,1280,.24],soil:[105,674,.17],paving:[183,1470,.26]}
 export class Soundscape {
  constructor(){this.muted=false;this.era=0}
  async start(){
@@ -81,7 +91,14 @@ export class Soundscape {
    this.hiss(this.shower,3070,.159)
    this.hiss(this.shower,835,.127)
    this.gust=this.spatial([0,0,0])
-   this.gust.connect(this.shower)
+   this.breeze=c.createGain()
+   this.breeze.gain.value=0
+   this.breeze.connect(bus)
+   this.breeze.connect(this.reverb)
+   this.windLevel=0
+   this.nextCreak=c.currentTime+9
+   this.gust.connect(this.breeze)
+   this.hiss(this.gust,1330,.054)
    this.hiss(this.gust,259,.198)
    this.outdoor=c.createGain()
    this.outdoor.connect(bus)
@@ -221,15 +238,25 @@ export class Soundscape {
    noise.buffer=this.noise;noise.loop=true;filter.type='bandpass';filter.frequency.value=freq
    noise.connect(filter).connect(this.node(out,amount,at));noise.start(0,Math.random()*3)
  }
- update(eye,dir,site,rainfall=0){
+ update(eye,dir,site,rainfall=0,wind=0,opening=0){
   const c=this.ctx;if(this.muted||!c||c.state!=='running')return
-  const sheltered=this.scene==='yard'&&eye[2]>53&&eye[2]<104&&eye[0]>-124&&eye[0]<626
-  const mix=rainfall*(sheltered?.22:site?1:this.scene.startsWith('house')?.29:0)
+  const outside=exposure(this.scene,site,this.era,eye,opening)
+  const mix=rainfall*outside,level=wind*wind*outside
+  if(Math.abs(level-this.windLevel)>.004||(!level&&this.windLevel)){
+    this.windLevel=level
+    this.breeze.gain.setTargetAtTime(level,c.currentTime,.18)
+  }
+  if(this.era===2&&!site&&outside&&wind>.52&&c.currentTime>this.nextCreak){
+    this.nextCreak=c.currentTime+13+Math.random()*24
+    const source=[eye[0]-3,eye[1]+1.2,eye[2]+Math.random()*6-3]
+    this.burst(494,.63,.07*wind,0,source)
+    this.burst(278,.48,.12*wind,.19,source)
+  }
   if(Math.abs(mix-(this.rainLevel||0))>.004||(!mix&&this.rainLevel)){
     this.rainLevel=mix
     this.shower.gain.setTargetAtTime(mix,c.currentTime,.16)
   }
-  if(mix>0){
+  if(level>0){
     const t=c.currentTime
     this.gust.positionX.setTargetAtTime(eye[0]-4,t,.075)
     this.gust.positionY.setTargetAtTime(eye[1]+1,t,.075)
@@ -275,9 +302,14 @@ export class Soundscape {
    dest.connect(this.bus);dest.connect(this.reverb)
    src.start(start,Math.random()*2);src.stop(start+duration+.05)
  }
- step(steel){
-  this.burst(steel?315:152,.32,.62)
-  this.burst(steel?2100:940,.21,.084,.043)
+ step(surface,wet=0){
+  if(this.muted||!this.ctx)return
+  const [low,high,length]=footfalls[surface]||footfalls.concrete
+  const variation=.94+Math.random()*.12
+  this.burst(low*variation,length,.58)
+  this.burst(high*variation,.21,.084,.043)
+  if(surface==='soil')this.burst(3200,.19,.046,.073)
+  if(wet>.12&&(surface==='soil'||surface==='paving'))this.burst(3750,.14,.09*wet,.024)
  }
  bell(position){
    const c=this.ctx
@@ -294,6 +326,9 @@ export class Soundscape {
    }
  }
  door(at){
+   if(this.era===2&&this.scene?.startsWith('house')){
+     for(let i=0;i<5;i++)this.burst(820-i*85,.16,.08,.09+i*.066,at)
+   }
    this.burst(730,.2,.38,0,at)
    this.burst(335,1.09,.47,.045,at)
    this.burst(145,.44,.82,.66,at)

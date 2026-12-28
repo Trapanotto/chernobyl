@@ -9,12 +9,13 @@ float ign(vec2 p){p+=5.588238*mod(frameIndex,64.);return fract(52.9829189*fract(
 bool faded(float f){float d=ign(gl_FragCoord.xy);return f>0.?d>=f:d<-f;}
 `
 const wind=`
-uniform float gust;
+uniform float gust;uniform vec4 airState;
 vec3 sway(vec3 p,vec3 root,float height,float limb,float phase,float leaf,float t){
  float h=clamp((p.y-root.y)/max(.5,height),0.,1.2);
  float w=dot(root.xz,vec2(.031,.023));
  float slow=sin(t*.71+w)+.55*sin(t*1.37+w*2.3+1.7);
- float strength=.35+.65*smoothstep(-1.,1.4,sin(t*.19+w*.4)+.6*sin(t*.083+1.3))+rainfall*.9;
+ float strength=.35+.65*smoothstep(-1.,1.4,sin(t*.19+w*.4)+.6*sin(t*.083+1.3));
+ strength*=.28+2.55*airState.x;
  vec2 dir=vec2(.94,.34);
  p.xz+=dir*slow*h*h*height*.0055*strength*gust;
  float q=t*(1.9+fract(phase)*.9)+phase*6.283;
@@ -75,9 +76,9 @@ vec3 leafShade(vec3 p,vec3 n,vec3 v,vec3 base,float ao,float thin,float gloss,fl
  vec3 L=sunDir();
  float wrap=sat((dot(n,L)+.32)/1.32);
  float through=pow(sat(dot(-v,L)),4.)*.8+.22;
- vec3 sun=(day?veil(vec3(2.72,2.06,1.45)):vec3(.127,.18,.28))*(1.-rainfall*.94)*lit;
- vec3 sky=skyLight(normalize(n+vec3(0.,.3,0.)))*(day?.6:1.2);
- if(zone==2&&!day)sky+=vec3(.034,.047,.068);
+ vec3 sun=mix(vec3(.127,.18,.28),veil(vec3(2.72,2.06,1.45))*solarTint(),airState.w*airState.w)*clearSun()*lit;
+ vec3 sky=skyLight(normalize(n+vec3(0.,.3,0.)))*mix(1.2,.6,airState.w);
+ if(zone==2)sky+=vec3(.034,.047,.068)*(1.-airState.w);
  // Light that reaches the lower crown is filtered by leaves and turns green.
  sky*=mix(vec3(.5,.58,.44),vec3(1.),ao);
  vec3 c=base*sky*1.18+base*sun*wrap*mix(.42,1.,ao);

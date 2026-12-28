@@ -22,7 +22,7 @@ layout(location=8) in vec4 paint;
 // How far a walking or driving body has moved since the last frame. Zero for everything that stands.
 layout(location=9) in vec3 drift;
 uniform mat4 vp;
-uniform float time,rainfall,timeStep;
+uniform vec4 airState;uniform float time,rainfall,timeStep;
 invariant gl_Position;
 out vec4 wasAt;
 out vec3 P,N,T;
@@ -35,9 +35,9 @@ void main(){
  P=d.xyz+m*point;vec3 before=P-drift;
  if((a.w==38.||(a.w<=-29.&&a.w>=-32.)||(a.w<=-97.&&a.w>=-100.))&&length(b.xyz)>.36){
    float phase=dot(P.xz,vec2(.46,.31))+time*1.63;
-   float sway=(sin(phase)+.39*sin(phase*2.4+P.y))*(.012+rainfall*.056);
+   float sway=(sin(phase)+.39*sin(phase*2.4+P.y))*(.004+airState.x*.083);
    P.xz+=vec2(1.,.27)*sway*min(2.7,length(b.xyz))*texco.y;
-   phase-=timeStep*1.63;sway=(sin(phase)+.39*sin(phase*2.4+P.y))*(.012+rainfall*.056);
+   phase-=timeStep*1.63;sway=(sin(phase)+.39*sin(phase*2.4+P.y))*(.004+airState.x*.083);
    before.xz+=vec2(1.,.27)*sway*min(2.7,length(b.xyz))*texco.y;
  }
  // Stretched bodies need the inverse scale, otherwise every flattened fold would tilt the light.
@@ -110,6 +110,7 @@ precision highp sampler2DArray;
 uniform int era,zone;
 uniform float timeStep,frameIndex;
 uniform sampler2D horizon;
+uniform vec4 airState;uniform float cloudShift;
 uniform float time,rainfall;
 uniform vec3 eye,front,roomSun;
 uniform vec4 stage,tvSet,dayWindow,basin;
@@ -128,16 +129,25 @@ float sq(float a){return a*a;}
 float hash(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));}
 float depthAt(float d){if(site)return .145/(1.-d*(1.-.145/5100.));return .06/(1.-d*(1.-.06/1080.));}
 float skyLod=0.;
+// Wind, suspended mist, surface moisture and daylight are independent.
+float clearSun(){return (1.-rainfall*.94)*(1.-airState.y*.95);}
+vec3 solarTint(){return mix(vec3(1.,.49,.24),vec3(1.),smoothstep(.15,.85,airState.w));}
 vec3 sky(vec3 D){
  float v=sat(D.y*1.08);
- if((site||zone==3)&&day){
+ if(site||zone==3){
+   vec3 dark=mix(era==1?vec3(.026,.021,.022):vec3(.023,.048,.08),vec3(.003,.009,.02),v);
    float a=atan(D.z,D.x);
    float altitude=asin(clamp(D.y,-1.,1.));
    vec2 uv=vec2(.596-(a+2.715)/6.283185,.5-max(-.22,altitude*(.54+.46*smoothstep(.4,1.571,altitude)))/3.141592);
    vec3 env=textureLod(horizon,uv,skyLod).rgb;
    vec3 bright=min(vec3(18.),env*vec3(.605,.525,.475));
    vec3 overcast=vec3(.45,.58,.71)*(.69+.35*sqrt(min(1.8,env.g)));
-   return mix(bright,overcast,max(rainfall,era==2?.5:0.));
+   float veilAmount=max(max(rainfall,airState.y),era==2?.5:0.);
+   vec3 haze=mix(overcast,vec3(.69,.74,.78),airState.y);
+   vec3 noon=mix(bright,haze,veilAmount);
+   float dusk=4.*airState.w*(1.-airState.w)*(1.-veilAmount);
+   noon=mix(noon,noon*vec3(1.,.56,.36)+vec3(.36,.095,.024)*(1.-v),dusk);
+   return mix(dark,noon,airState.w*airState.w);
  }
  // Under the steel arch hardly any daylight reaches the hall.
  if(!site&&zone==0&&era==2)return mix(vec3(.05,.049,.046),vec3(.1,.108,.115),v);
@@ -892,7 +902,7 @@ if(kind==15.&&site){vec3 w=water(v);if(day)w*=vec3(1.01,.955,.9);result=vec4(aer
            vec3 cloth=(r<.55?vec3(.62,.61,.57):r<.7?vec3(.5,.36,.2):r<.85?vec3(.3,.4,.36):vec3(.52,.24,.2))*fold;
            float tulle=s2>.45?.55:.12;
            if(era!=2){room=mix(room,vec3(.55,.55,.53)*fold,tulle);room=mix(room,cloth*.75,drape*step(.18,r));if(s3>.8&&q.y<-ww.y+.32&&abs(fract(q.x*3.)-.5)<.3)room=mix(room,vec3(.09,.17,.06),.8*step(vnoise(q*31.),.62));}
-           if(!day&&era!=2&&s2>.84){vec3 bulb=s1<.5?vec3(1.,.72,.38):vec3(1.,.82,.55);room+=bulb*.5;lampLit=bulb*(.35+1.1*exp(-3.*dot(d-vec2(0.,.2),d-vec2(0.,.2))))*mix(1.,.55*fold,.6*tulle)*(.45+.6*r)*(1.-frame);}
+           if(airState.w<.7&&era!=2&&s2>.84){vec3 bulb=(s1<.5?vec3(1.,.72,.38):vec3(1.,.82,.55))*(1.-smoothstep(.1,.7,airState.w));room+=bulb*.5;lampLit=bulb*(.35+1.1*exp(-3.*dot(d-vec2(0.,.2),d-vec2(0.,.2))))*mix(1.,.55*fold,.6*tulle)*(.45+.6*r)*(1.-frame);}
            vec3 glass=mix(room,vec3(.3,.38,.44),.3+.5*pow(1.-facing,3.));
            if(open_)glass=vec3(.018,.019,.02);
            base=mix(glass*(open_?1.:.92),era==2?vec3(.4,.37,.31)*(.6+.6*dirt):vec3(.66,.65,.6),frame);
@@ -943,8 +953,8 @@ if(kind==15.&&site){vec3 w=water(v);if(day)w*=vec3(1.01,.955,.9);result=vec4(aer
          if(level<.5&&who>.45&&V<.35+1.2*who*step(abs(stand.x),.3)&&abs(stand.x)<.36&&V>0.)room=mix(vec3(.62,.58,.5),vec3(who,hash(vec2(who,3.)),hash(vec2(who,9.))),.2)*(.5+.2*V);
          if(level>.5&&hash(vec2(floor(along/3.1),level))>.45)room=mix(room,vec3(.6,.59,.55)*(.72+.2*sin(along*37.)*soft),.62);
          float fres=pow(1.-sat(dot(v,ng)),3.);windowColor=mix(room*vec3(.86,.95,.96),min(sky(reflect(-v,ng)),vec3(1.1)),.14+.62*fres);
-         if(!day)windowColor+=room*2.2*step(.4,shade);
-       }else if(!day&&era!=2&&shade>.67)windowColor=vec3(1.26,.903,.472);
+         windowColor+=room*2.2*step(.4,shade)*(1.-smoothstep(.1,.7,airState.w));
+       }else if(era!=2&&shade>.67)windowColor=mix(vec3(1.26,.903,.472),windowColor,smoothstep(.1,.7,airState.w));
        base=mix(base,mix(vec3(.544,.528,.479),windowColor,bar),mask);
        rough=mix(.82,.19,mask*bar);
        metal=mix(.035,.26,mask*bar);
@@ -1150,12 +1160,12 @@ if(kind==15.&&site){vec3 w=water(v);if(day)w*=vec3(1.01,.955,.9);result=vec4(aer
    float outsideShadow=1.;
    if(!hallView&&dist<226.)outsideShadow=mix(shadow(2,P+ng*.117,true),1.,smoothstep(165.,226.,dist));
    if(!hallView&&dist<54.)outsideShadow=mix(shadow(1,P+ng*.044,true),outsideShadow,smoothstep(41.,54.,dist));
-   float night=day?0.:1.;
+   float night=1.-airState.w;
    env=rough<.2&&!reflected?mix(sky(r),textureLod(skyProbe,r,rough*3.).rgb,rough*5.):textureLod(skyProbe,r,rough*3.).rgb;
    env=min(env,vec3(6.));
-   ambient=skyLight(n)*(day?.55:1.4);
+   ambient=skyLight(n)*mix(1.4,.55,airState.w);
    // The town at night: a clear sky with a moon keeps lawns and walls readable.
-   if(zone==2&&!day)ambient+=vec3(.021,.029,.043)*(.6+.4*n.y);
+   if(zone==2)ambient+=night*vec3(.021,.029,.043)*(.6+.4*n.y);
    // Moving bodies are not in the shadow maps. Each is an upright capsule: x, z, radius, height.
    if(zone==2&&dist<70.&&day){
     vec3 s=sunDir();float flat_=length(s.xz);vec2 way=s.xz/flat_;float shade=1.,near_=1.;
@@ -1166,7 +1176,7 @@ if(kind==15.&&site){vec3 w=water(v);if(day)w*=vec3(1.01,.955,.9);result=vec4(aer
     }
     outsideShadow*=shade;ambient*=near_;
    }
-   incoming+=direct(sunDir(),(day?veil(vec3(2.42,1.76,1.17)):vec3(.127,.18,.28)*(era==1?.55:1.))*outsideShadow*(1.-rainfall*.94));sunPart=lumi(incoming);
+   incoming+=direct(sunDir(),mix(vec3(.127,.18,.28)*(era==1?.55:1.),veil(vec3(2.42,1.76,1.17))*solarTint(),airState.w*airState.w)*outsideShadow*clearSun());sunPart=lumi(incoming);
    // Street lamps around the visitor.
    if(zone==2&&!day)for(int i=0;i<walkers;i++)incoming+=local(walker[i].xyz,vec3(1.,.74,.44)*walker[i].w,26.);
    if(kind==38.){
@@ -1195,11 +1205,8 @@ if(kind==15.&&site){vec3 w=water(v);if(day)w*=vec3(1.01,.955,.9);result=vec4(aer
       // The long window band lights the hall from the south, falling off with distance.
       if(day){vec3 w=vec3(0.,14.6-P.y,max(.4,103.6-P.z));float away=length(w);incoming+=direct(normalize(w+vec3(-.25*away,0.,0.)),vec3(5.6,5.8,5.8)*(era==2?1.15:1.)*mix(era==2?.1:.22,1.,fromWindow)*min(1.,3.6/away)*w.z/away);}
    }else if(zone==2){
-      if(day){
-        incoming+=direct(normalize(vec3(.3,.26,1.)),vec3(.147,.105,.064));
-      }else{
-        ambient+=vec3(.036,.042,.065);
-      }
+      incoming+=direct(normalize(vec3(.3,.26,1.)),vec3(.147,.105,.064)*airState.w*clearSun());
+      ambient+=vec3(.036,.042,.065)*night;
    }else if(!day){
       float z=abs(P.z+99.)<abs(P.z-131.)?-99.:P.z>391.?479.:P.z>218.?298.:131.;
       if(P.x<894.&&P.x> -205.)incoming+=local(vec3(grid(P.x,36.,0.),11.,z),warm*27.,28.);
@@ -1241,7 +1248,7 @@ if(kind==15.&&site){vec3 w=water(v);if(day)w*=vec3(1.01,.955,.9);result=vec4(aer
    if(kind<=-29.&&kind>=-32.){
      float through=pow(sat(dot(-v,sunDir())),3.);
      ambient*=.7+.51*uv.y;
-     if(day)incoming+=base*vec3(1.13,.93,.61)*(.07+outsideShadow*(.22+.76*through));
+     incoming+=airState.w*clearSun()*base*vec3(1.13,.93,.61)*(.07+outsideShadow*(.22+.76*through));
      env*=.076;
    }
    if(natural){env*=.5;ambient*=mix(1.12,.62,crownAt(P.xz).x);}
@@ -1258,19 +1265,19 @@ if(kind==15.&&site){vec3 w=water(v);if(day)w*=vec3(1.01,.955,.9);result=vec4(aer
    float d=distance(eye,P);
    float beam=mix(shadow(1,P+ng*.036,true),shadow(2,P+ng*.11,true),smoothstep(38.,53.,d));
    vec3 glow=vec3(1.,.748,.474);
-   ambient=(day?vec3(.175,.228,.284):vec3(.026,.044,.075))*(.81+.38*n.y);
+   ambient=mix(vec3(.026,.044,.075),vec3(.175,.228,.284),airState.w)*(.81+.38*n.y);
    ambient+=glow*(.058+.059*fall)*alive;
    ambient*=contact*(.75+lightMix.x*.36);
    env=ambient*1.35;
-   if(day){
-    incoming+=direct(sunDir(),vec3(3.95,2.95,1.85)*beam*optics.z*(1.-rainfall*.95));sunPart=lumi(incoming);
-    incoming+=direct(normalize(vec3(-.13,.89,.56)),vec3(.075,.106,.136));
-    ambient+=glow*.096*beam;
+   if(airState.w>.001){
+    incoming+=direct(sunDir(),vec3(3.95,2.95,1.85)*beam*optics.z*clearSun()*solarTint()*airState.w);sunPart=lumi(incoming);
+    incoming+=direct(normalize(vec3(-.13,.89,.56)),vec3(.075,.106,.136)*airState.w);
+    ambient+=glow*.096*beam*airState.w;
    }
    if(alive>.5){
      // Fabric shades and globes glow sideways, the open underside throws the hard shadow.
      float steep=normalize(l).y,side=.4*smoothstep(-.95,-.1,steep)*(1.-.6*smoothstep(.5,.9,steep));penumbra=10.;float vis=l.y>0.?mix(side,1.,shadow(4,P+ng*.026,true)*smoothstep(.5,.93,steep)):side;penumbra=1.;
-     incoming+=local(localLamp,glow*(day?2.38:4.2)*(.129+.871*vis),10.);
+     incoming+=local(localLamp,glow*mix(4.2,2.38,airState.w)*(.129+.871*vis),10.);
    }
    if(tvSet.w>.5)incoming+=local(tvSet.xyz+vec3(0.,.05,0.),vec3(.24,.41,.58),2.42);
    if(stage.w<0.&&P.x< -1.05&&P.z>1.86&&P.z<29.46){
@@ -1296,16 +1303,16 @@ if(kind==15.&&site){vec3 w=water(v);if(day)w*=vec3(1.01,.955,.9);result=vec4(aer
    }
    if(kind==15.)env=sky(normalize(r+vec3(0.,.12,0.)))*1.88;
    // Empty frames let the sky in from all sides, pale rubble throws it on to the ceilings.
-   if(era==2&&day)ambient+=vec3(.27,.28,.28)*(.8-.25*n.y)*contact;
-   if(day&&distance(P,eye)<35.){
+   if(era==2)ambient+=vec3(.27,.28,.28)*airState.w*(.8-.25*n.y)*contact;
+   if(airState.w>.001&&distance(P,eye)<35.){
      // Indirect skylight through the nearest window in the current room.
      vec3 toWindow=dayWindow.xyz-P;
      float falloff=sat(1.-length(toWindow)/max(dayWindow.w,.02));
      if(falloff>0.&&dayWindow.w>.5){
        float facing=.42+.58*sat(dot(n,normalize(toWindow)));
-       ambient+=vec3(.295,.37,.465)*facing*falloff*falloff*lightMix.x;
+       ambient+=vec3(.295,.37,.465)*facing*falloff*falloff*lightMix.x*airState.w;
        // A broad upward bounce from the patch of floor beside the window.
-       ambient+=vec3(.174,.125,.079)*falloff*(.54-.46*n.y)*lightMix.x;
+       ambient+=vec3(.174,.125,.079)*falloff*(.54-.46*n.y)*lightMix.x*airState.w;
      }
    }
    if(basin.w>.5&&day){
@@ -1529,19 +1536,19 @@ if(kind==15.&&site){vec3 w=water(v);if(day)w*=vec3(1.01,.955,.9);result=vec4(aer
  vec3 c=indirect+incoming+lampLit;
  float share=(lumi(indirect)+.0001)/(lumi(c)+.0001),shine=lumi(spec)*(1.-planar);
  float dry=1.;
- if(site&&rainfall>.01&&ng.y>.86&&P.y<.41&&kind>=0.&&!natural&&kind!=25.&&kind!=10.
+ if(site&&airState.z>.01&&ng.y>.86&&P.y<.41&&kind>=0.&&!natural&&kind!=25.&&kind!=10.
     &&!(zone==0&&P.z>53.25&&P.z<103.71&&P.x> -124.&&P.x<626.)){
     float pools=texture(albedo,vec3(P.xz*.168,5.)).r;
     float fleck=texture(albedo,vec3(P.xz*.72,7.)).g;
     float wetness=smoothstep(.404,.628,pools+.17*fleck);
     float rings=texture(albedo,vec3(P.xz*1.93+time*.043,3.)).g;
-    wetness*=.63+.36*rings;
-    dry=1.-rainfall*wetness;
+    wetness*=mix(.84,.63+.36*rings,rainfall);
+    dry=1.-airState.z*wetness;
     float grazing=pow(1.-sat(dot(v,ng)),4.);
     vec3 film=normalize(mix(n,ng,.8)),sheen=textureLod(skyProbe,reflect(-v,film),.3).rgb;
-    float glance=(.03+.8*grazing)*wetness*rainfall;
-    c=mix(c,c*.53,rainfall*wetness)+min(sheen,vec3(1.36))*glance;
-    if(glance>shine){shine=glance;n=film;rough=mix(rough,.09,rainfall*wetness);}
+    float glance=(.03+.8*grazing)*wetness*airState.z;
+    c=mix(c,c*.53,airState.z*wetness)+min(sheen,vec3(1.36))*glance;
+    if(glance>shine){shine=glance;n=film;rough=mix(rough,.09,airState.z*wetness);}
  }
  if(abs(ng.y)<.3&&abs(P.y-mirrorY)<.84)c*=.57+.43*smoothstep(.0,.84,abs(P.y-mirrorY));
  if(site){
@@ -1623,7 +1630,7 @@ void main(){
      light+=shadow(2,p,false)*stepLen*exp(-max(0.,p.y)*.054);
    }
    float forwardScatter=pow(sat(dot(d,sunDir())),8.);
-   result=vec4(vec3(1.,.681,.38)*light*(zone==3?.00207+.0067*forwardScatter:.000403+.00221*forwardScatter)*optics.w*(1.-rainfall*.94),1.);return;
+   result=vec4(vec3(1.,.681,.38)*light*(zone==3?.00207+.0067*forwardScatter:.000403+.00221*forwardScatter)*optics.w*clearSun()*airState.w,1.);return;
  }
  if(site&&!torch){result=vec4(0.,0.,0.,1.);return;}
  float len=min(55.,depthAt(texture(ztex,uv).r)/dot(d,front));
@@ -1754,6 +1761,7 @@ export const rainVertex=`#version 300 es
 precision highp float;
 uniform mat4 vp;
 uniform vec3 eye;
+uniform vec4 airState;uniform float cloudShift;
 uniform float time,rainfall;
 uniform int zone;
 out float opacity;
@@ -1763,8 +1771,8 @@ void main(){
  float tip=float(gl_VertexID&1);
  vec3 cell=vec3(28.,18.,28.);
  vec3 pos=vec3(rand(i+.103),rand(i+51.9),rand(i+827.9))*cell;
- vec3 vel=vec3(1.48+sin(time*.31),-8.8-3.1*rand(i+317.),.54);
- vec3 d=mod(pos+time*vel-eye+.5*cell,cell)-.5*cell;
+ vec3 vel=vec3(.94*airState.x*5.,-8.8-3.1*rand(i+317.),.34*airState.x*5.);
+ vec3 d=mod(pos+vec3(.94*cloudShift,time*vel.y,.34*cloudShift)-eye+.5*cell,cell)-.5*cell;
  vec3 p=eye+d+vel*(tip*.019);
  opacity=rainfall*(.09+.23*rand(i+201.))*(1.-smoothstep(7.,14.,length(d)))*(.34+tip*.66);
  if(p.y<.07||(zone==0&&p.x>-124.&&p.x<626.&&p.z>53.&&p.z<103.&&p.y<31.))opacity=0.;

@@ -280,6 +280,9 @@ function onRoad(x,z,r){
 // Balcony, shrub and path probes reach up to three metres outside an outline.
 const housesAt=outlineLookup(houses,3)
 const pavingAt=outlineLookup(paving.map(bounds),1)
+export function citySurface(x,z){
+ return onRoad(x,z,0)||pavingAt(x,z).some(a=>inside(a,x,z))||inPark(x,z)?'paving':'soil'
+}
 /** Build the town in one go. */
 export function buildCity(era){const work=cityInParts(era);for(;;){const {done,value}=work.next();if(done)return value}}
 /** The same in steps, so that the page can breathe in between. */
