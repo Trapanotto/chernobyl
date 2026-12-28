@@ -75,6 +75,41 @@ function dosimeter(b,x,y,z){
 }
 
 // Bench along local x axis.
+// Local +Z faces the aisle. Keep the bedside furniture clear of radiators.
+function bedside({B,C,L,late},id){
+ const frame=late?rust:enamel
+ B(0,.36,0,.48,.62,.44,frame)
+ B(0,.69,0,.52,.04,.48,late?wood:cream)
+ for(const x of [-.2,.2])for(const z of [-.18,.18])C(x,.037,z,.018,.074,frame)
+ for(const [y,h] of [[.268,.39],[.567,.163]]){
+  const missing=late&&y>.5&&id%2
+  B(0,y,.227,.438,h,.018,missing?dark:late?rust:mint)
+  if(!missing)B(0,y+.041,.251,.116,.018,.032,late?rust:steel)
+ }
+ if(late)return
+ const rim=id%2?blue:dark
+ C(-.093,.761,.09,.048,.102,enamel)
+ C(-.093,.811,.09,.05,.008,rim)
+ C(-.093,.816,.09,.043,.003,wood)
+ for(const y of [.738,.789])B(-.162,y,.09,.055,.009,.012,rim)
+ B(-.188,.764,.09,.01,.06,.012,rim)
+ if(id%3){
+  C(.081,.808,-.059,.077,.196,mint)
+  C(.081,.915,-.059,.058,.044,mint)
+  C(.081,.961,-.059,.039,.062,mint)
+  C(.081,.994,-.059,.049,.013,steel)
+  L([.146,.881,-.059],[.204,.902,-.059],.018,steel)
+  L([.204,.902,-.059],[.204,.793,-.059],.018,steel)
+  L([.204,.793,-.059],[.146,.78,-.059],.018,steel)
+ }
+}
+function bedChart({B}){
+ B(1.022,.669,0,.012,.25,.193,oak)
+ B(1.03,.669,0,.005,.23,.17,paper)
+ B(1.036,.783,0,.012,.032,.083,steel)
+ for(let j=0;j<5;j++)B(1.034,.736-.034*j,0,.002,.006,.138,j?blue:red)
+}
+
 function waitBench(b,len,late){
  const B=b.box.bind(b),m=late?rust:steel,seat=late?s(0x7c6852,4,.75,.05,.5):oak
  for(const k of [-len/2+.22,len/2-.22])B(k,.21,0,.07,.42,.42,m)
@@ -418,21 +453,24 @@ export function hospitalRoom(spec,c,k){
  // 7) Hospital Wards (numbered 101..409 + EG 1)
  if(k==='ward'){
   const east=c.t>=0
-  const bedZ=east?c.b-1.1:c.t+1.1
-  const tableZ=east?c.b-.42:c.t+.42
+  const bedZ=east?c.b-1.48:c.t+1.48
+  const tableZ=east?c.b-.79:c.t+.79
   const wallZ=east?c.t+.45:c.b-.45
   const beds=c.w>12?3:2
   for(let i=0;i<beds;i++){
-   const bx=c.l+2.2+i*3.4
-   if(bx>c.r-1.8)continue
-   // Keep room centre spawn clear.
-   if(Math.hypot(bx-c.x,bedZ-c.z)<1.25)continue
-   b.group(bx,0,bedZ,rot(east?-H:H),()=>ironBed(b,blanket[(i+f+(c.ward||0))%blanket.length],late))
+   // Leave the centre arrival clear even in the shallower west wing.
+   const slot=c.l+2.2+i*3.4
+   if(slot>c.r-1.8)continue
+   const bx=Math.hypot(slot-c.x,bedZ-c.z)<1.25?c.x-1.15:slot
+   const id=i+f+(c.ward||0)
+   b.group(bx,0,bedZ,rot(east?H:-H),()=>{
+    ironBed(b,blanket[id%blanket.length],late)
+    if(!late)bedChart(spec)
+   })
    addObs(obstacles,bx,bedZ,1.02,2.1)
    const nx=bx+.78
    if(nx<c.r-.6){
-    B(nx,.34,tableZ,.48,.68,.44,late?rust:enamel)
-    B(nx,.69,tableZ,.52,.04,.48,cream)
+    b.group(nx,0,tableZ,rot(east?PI:0),()=>bedside(spec,id))
     addObs(obstacles,nx,tableZ,.56,.52)
    }
    if(i===0&&(era===1||!late))ivStand(b,bx-.72,bedZ+(east?.45:-.45),late,era)

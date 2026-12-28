@@ -87,6 +87,11 @@ test('All floors, special rooms, numbered wards and obstacles are valid across a
   if(f===0)for(const k of ['foyer','hall','surgery','xray','duty','pharmacy','ward'])assert.ok(m.rooms.some(c=>c.k===k),'Missing EG room '+k)
   if(f>0)for(const c of m.rooms)if(c.k==='ward')wards.add(f*100+c.ward)
   const base=buildHome(mainB.key,f,0).barriers.obstacles
+  for(const c of m.rooms.filter(c=>c.k==='ward')){
+   const beds=base.filter(([l,t,r,b])=>l>=c.l&&r<=c.r&&t>=c.t&&b<=c.b&&Math.abs(r-l-1.02)<.001&&Math.abs(b-t-2.1)<.001)
+   assert.equal(beds.length,c.w>12?3:2,'Beds in ward '+c.ward)
+   for(const [,t,,b] of beds)assert.ok((c.t>=0?c.b-b:t-c.t)>.35,'Radiator clearance')
+  }
   for(const era of [0,1,2]){
    const {batch,barriers}=buildHome(mainB.key,f,era)
    assert.deepEqual(barriers.obstacles,base)
