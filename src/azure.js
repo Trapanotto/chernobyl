@@ -340,11 +340,46 @@ export function bathhouse(spec,c,Y,base){
    roof(spec,w,d,Y,c,base)
  })
 }
+// Imagined enamel tile panel and training equipment along the solid end wall.
+function teachingWall({b,B,C,L,late},w){
+ const frame=late?rust:iron,slat=late?stone:s(0xb88556,27,.49,.05,.45)
+ const red=s(0xd84e33,3,.48,.04,.35),gold=s(0xe4ab3c,3,.5,.04,.35)
+ const R=rng(1268)
+ b.group(w/2-.14,0,0,rot(-H),()=>{
+  B(0,2.02,0,7.55,1.72,.062,late?stone:ivory)
+  const turquoise=s(0x29949d,31,.36,.08,.28)
+  for(let j=-20;j<=20;j++)for(let k=0;k<9;k++){
+   const wave=2.3+1.22*sin(j*.52)+.5*sin(j*.93)
+   const sun=(j-7)**2+(k-4)**2<13
+   const color=k<wave-1.5?cobalt:k<wave?blue:k<wave+1?turquoise:sun?k<5?red:gold:null
+   if(!color||late&&R()<.34)continue
+   B(j*.18,1.3+k*.18,.041,.177,.177,.024,late&&R()<.36?tile:color)
+  }
+  for(const x of [-2.6,-1.77,-1.25])for(const side of [-1,1]){
+   const y=2.37+.18*cos(x*5)
+   L([x,y,.074],[x+side*.16,y+.121,.074],.035,cobalt,.022)
+   L([x+side*.16,y+.121,.074],[x+side*.317,y+.146,.074],.035,cobalt,.022)
+  }
+  for(const x of [-2.55,0,2.55]){
+   for(const k of [-1,1]){
+    B(x+k*.86,.218,.375,.044,.434,.449,frame)
+    B(x+k*.86,.045,.375,.111,.068,.482,frame)
+   }
+   for(let j=0;j<4;j++)if(!late||R()>.17)B(x,.446,.19+j*.124,2.27,.059,.111,slat)
+   if(late)continue
+   for(let j=0;j<6;j++)B(x-.62,.495+j*.04,.37,.311,.038,.415,[blue,red,gold][j%3],rot(.05*sin(j*2)))
+   for(let j=0;j<3;j++)C(x+.58,.512+j*.074,.384,.216,.073,j===1?white:red,undefined,'ring')
+  }
+ })
+}
+
 export function learnerPool(spec,c){
  const {b,B,late,obstacles}=spec,{x,z,w,d}=c,a=3.75,r=2.25
  obstacles.push([x-a,z-r,x+a,z+r,1])
  b.group(x,0,z,rot(),()=>{
    walkway(B,w,d,a,r)
+   teachingWall(spec,w)
+   for(const v of [-2.55,0,2.55])obstacles.push([c.r-.79,z+v-1.14,c.r,z+v+1.14])
    B(0,-1.04,0,2*a,.18,2*r,ceramic)
    for(const side of [-1,1]){
      B(0,-.5,side*(r+.04),2*a,1,.08,ivory)
@@ -352,6 +387,16 @@ export function learnerPool(spec,c){
      B(0,-.923,side*.82,a*2-.2,.042,.113,blue)
    }
    if(!late)B(0,-.18,0,2*a,.04,2*r,water)
+   else{
+    const R=rng(198604)
+    for(let i=0;i<64;i++){
+     const size=.043+.12*R(),deck=i<38
+     const u=deck?a+.48+R()*.98:a-.21-R()**2*4.8
+     const v=(R()-.5)*(deck?7.44:4.1)
+     if(!deck&&Math.abs(Math.abs(v)-.82)<.16)continue
+     b.shape('stone'+i%3,u,deck?.014:-.936,v,size,.029,size*.82,i%5?tile:blue,rot(R()*PI))
+    }
+   }
    ladder(spec,-1.69,-r+.15,.8)
  })
 }

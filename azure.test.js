@@ -62,3 +62,15 @@ test('Backstroke markers span all five lanes five metres from both ends in 1986 
   assert.equal(lanes.size,era===2?0:10)
  }
 })
+test('Learner pool benches leave the end aisle and the door approach open',()=>{
+ const roomPlan=room(0,'learner'),p=homeSpawn(house,0,roomPlan)
+ const {x,z,r,t}=roomPlan
+ for(const era of [0,1,2]){
+  const {barriers}=buildHome(house.key,0,era)
+  const blocked=(u,v)=>homeBlocked(barriers,u,v,[],p)
+  assert.ok(!blocked(p.x,p.z))
+  assert.ok(!blocked(x,t+1))
+  for(let j=-16;j<=16;j++)assert.ok(!blocked(r-1.45,z+j*.25))
+  for(const offset of [-2.55,0,2.55])assert.ok(blocked(r-.52,z+offset))
+ }
+})

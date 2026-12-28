@@ -47,7 +47,7 @@ const files=[
  {
   title:'Schwimmen lernen',tab:'Nebenräume',places:[['lehrbecken','Zum Lehrbecken'],['turnhalle','Zur Turnhalle'],['duschen','Zu den Duschen']],
   known:'Zum Sportkomplex gehörten auch ein kleineres Kinderbecken und Räume für Gymnastik und Basketball.',
-  model:'Die Position der Nebenräume, Wege durch die Umkleiden und Etagen folgen einem Modellgrundriss. Für das Lehrbecken wurden 7,50 × 4,50 m angenommen. Ein bemaßter Originalplan fehlt.',
+  model:'Die Position der Nebenräume, Wege durch die Umkleiden und Etagen folgen einem Modellgrundriss. Für das Lehrbecken wurden 7,50 × 4,50 m angenommen. Ein bemaßter Originalplan fehlt. Das Fliesenbild mit Möwen und die Trainingsgeräte sind frei gestaltet.',
   links:[['Sportkomplex · FindWay',swim],['Fotoreihe · Chernobyl Gallery',gallery]]
  },
  {
