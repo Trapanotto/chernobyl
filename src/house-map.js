@@ -240,7 +240,7 @@ function landmarkDetails(b,c,f){
  }
  return svg?`<g pointer-events="none" opacity=".55" transform="translate(${c.x} ${c.z})">${svg}</g>`:''
 }
-export function showHomes(root,p,travel,open,state,mark,guidance,barriers){
+export function showHomes(root,p,travel,open,state,mark,guidance,barriers,visited){
  const pending=p.waypoint?.roomGoal
  const b=state?.b||blocks[p.house]||blocks[pending?.house]||(p.city&&nearbyHouse(p))||sorted[0]
  const outside=!!(p.city&&p.house==null&&mark)
@@ -298,9 +298,10 @@ export function showHomes(root,p,travel,open,state,mark,guidance,barriers){
    const matches=searchHouses(query.value)
    count.textContent=matches.length===houses.length?houses.length+' GEBÄUDE':matches.length+' VON '+houses.length+' GEBÄUDEN'
    list.innerHTML=matches.map(a=>
-    `<button data-entry="${a.key}" class="${a===b?'chosen':''}"><strong>${numbers(a)}</strong><span>${escapeText(a.title)}<small>${escapeText(a.address)||a.n+(a.n===1?' Etage':' Etagen')}</small></span></button>`).join('')||'<small>Keine Treffer</small>'
+    `<button data-entry="${a.key}" ${visited?.has(a.visitId)?'data-visited title="Besucht"':''} class="${a===b?'chosen':''}"><strong>${numbers(a)}</strong><span>${escapeText(a.title)}<small>${escapeText(a.address)||a.n+(a.n===1?' Etage':' Etagen')}</small></span></button>`).join('')||'<small>Keine Treffer</small>'
  }
  if(old){
+   if(visited)for(const button of list.querySelectorAll('[data-entry]'))button.toggleAttribute('data-visited',visited.has(blocks[button.dataset.entry].visitId))
    list.querySelector('.chosen')?.classList.remove('chosen')
    list.querySelector('[data-entry="'+b.key+'"]')?.classList.add('chosen')
  }else entries()

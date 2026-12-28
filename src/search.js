@@ -19,6 +19,7 @@ export function searchIndex(items,describe){
 /** Move through the current matches in reading order. Keep native button
  * activation and focus so the selected result is announced and scrolled into view. */
 export function searchKeys(input,list){
+ historyFor(input,list)
  const plain=e=>!e.isComposing&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey
  input.onkeydown=e=>{
    if(!plain(e))return
@@ -48,4 +49,34 @@ export function searchKeys(input,list){
    if(e.key==='Escape'||e.key==='ArrowUp'&&index===0)input.focus()
    else buttons[index+(e.key==='ArrowDown'?1:-1)]?.focus()
  }
+}
+
+const historyKey='block04.search.v1.'
+const searches=['chapterSearch','houseSearch','roomSearch','blockSearch']
+export function clearSearchHistory(){
+ for(const id of searches){
+   try{localStorage.removeItem(historyKey+id)}catch{}
+   document.getElementById(id+'History')?.replaceChildren()
+ }
+}
+function historyFor(input,list){
+ if(!searches.includes(input.id)||!input.ownerDocument||input.hasAttribute('list'))return
+ const id=input.id+'History',key=historyKey+input.id
+ const options=document.createElement('datalist')
+ options.id=id
+ input.after(options);input.setAttribute('list',id)
+ let terms=[]
+ try{
+   const saved=JSON.parse(localStorage.getItem(key))
+   if(Array.isArray(saved))terms=saved.filter(v=>typeof v==='string').slice(0,8)
+ }catch{}
+ const draw=()=>options.replaceChildren(...terms.map(term=>new Option(term,term)))
+ draw()
+ list.addEventListener('click',e=>{
+   const term=input.value.trim().slice(0,80)
+   if(!e.target.closest('button')||!term)return
+   terms=[term,...[...options.options].map(o=>o.value).filter(t=>t!==term)].slice(0,8)
+   try{localStorage.setItem(key,JSON.stringify(terms))}catch{}
+   draw()
+ },true)
 }

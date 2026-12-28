@@ -308,11 +308,11 @@ function cityGeometry(){
  rail.map(q=>`<path d="M${q.join(' ')}" stroke="#9b8e78" fill="none" stroke-dasharray="10 6" stroke-width="4"/>`).join('')
  return layer
 }
-export function drawCity(root,p,era,travel,inspect,mark,day,walk){
+export function drawCity(root,p,era,travel,inspect,mark,day,walk,book,pinSpot){
  const canMark=p.city&&p.house==null&&mark
  const goal=canMark&&p.waypoint
  const route=goal&&[p,...(walk?.points||[goal])].map(q=>q.x+' '+q.z).join(' ')
- let marking=false
+ let marking=false,placing=false
  if(p.house!=null)p=blocks[p.house].entry.out
  const initial='-2220 -1570 4390 3630'
  const layer=root.querySelector('.town .cityGeometry')??cityGeometry()
@@ -322,19 +322,39 @@ export function drawCity(root,p,era,travel,inspect,mark,day,walk){
  ${pins}${p.city?pin(p.x,p.z,p.yaw,23):''}
  ${goal?`<g pointer-events="none"><polyline id="cityRoute" points="${route}" fill="none" stroke="#78ffe7" stroke-width="6" stroke-dasharray="15 12"/><circle cx="${goal.x}" cy="${goal.z}" r="48" stroke="#78ffe7" stroke-width="10" fill="none"/></g>`:''}
  <g class="labels"><path d="M-1460 1300v28h500v-28" stroke="#ddd" stroke-width="6" fill="none"/><text x="-1210" y="1380">500 m</text><text x="1620" y="-1105">N</text><path d="M1620 -1082l-23 84 23-17 23 17z"/></g></svg>
- ${canMark?`<div class="waypointTools"><button id="markGoal" aria-pressed="false">Ziel markieren</button>${goal?'<button id="clearGoal">Ziel löschen</button>':''}</div>`:''}</div>
+ ${canMark?`<div class="waypointTools"><button id="personalPin" aria-pressed="false">Pin setzen</button><button id="markGoal" aria-pressed="false">Ziel markieren</button>${goal?'<button id="clearGoal">Ziel löschen</button>':''}</div>`:''}</div>
  <div class="townList"><button class="primary" id="interiors"><kbd>U</kbd> Gebäude &amp; Räume</button><b>STANDORT WÄHLEN</b><div class="scrollList">${places.map((a,i)=>`<button data-town="${i}"><strong>${i+1}</strong>${a.name}</button>`).join('')}</div>
  <div id="cityHint">Auf ein Haus klicken oder das Mausrad zum Zoomen nutzen. Auf freien Flächen startest du draußen.</div></div></div>
  <div class="atlas-foot">${blocks.length} Gebäudeumrisse · ${roads.length} Wege und Straßenzüge · heutige Kartengrundlage, historische Ansicht angenähert &nbsp; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap-Mitwirkende · ODbL ↗</a></div>`
  const svg=root.querySelector('svg.town')
  svg.prepend(layer)
+ const personal=book?.markers()||[]
+ for(const house of layer.querySelectorAll('[data-house]'))house.classList.toggle('visited',!!book?.visited.has(blocks[house.dataset.house].visitId))
+ const ns='http://www.w3.org/2000/svg'
+ for(const [i,point] of personal.entries()){
+   const path=document.createElementNS(ns,'path'),title=document.createElementNS(ns,'title')
+   path.setAttribute('d','M0 -34 L26 0 0 34 -26 0Z')
+   path.setAttribute('transform','translate('+point.x+' '+point.z+')')
+   path.setAttribute('class','savedPin')
+   path.dataset.personal=i
+   title.textContent=point.name
+   path.append(title);svg.append(path)
+ }
  root.querySelector('#interiors').onclick=()=>inspect(houses.find(v=>v.id===84141808))
  const hint=root.querySelector('#cityHint')
  let initialHint=goal?(walk?'Fußweg ≈ '+Math.round(walk.metres)+' m':'Luftlinie')+' · '+goal.name:hint.textContent
  hint.textContent=initialHint
  if(canMark){
-   const toggle=root.querySelector('#markGoal')
+   const toggle=root.querySelector('#markGoal'),add=root.querySelector('#personalPin')
+   add.onclick=()=>{
+     placing=!placing;marking=false
+     toggle.setAttribute('aria-pressed','false');toggle.textContent='Ziel markieren'
+     add.setAttribute('aria-pressed',String(placing))
+     add.textContent=placing?'Abbrechen':'Pin setzen'
+     hint.textContent=placing?'Auf eine freie Fläche, ein Gebäude oder einen Ort tippen.':initialHint
+   }
    toggle.onclick=()=>{
+     placing=false;add.textContent='Pin setzen';add.setAttribute('aria-pressed','false')
      marking=!marking
      toggle.setAttribute('aria-pressed',String(marking))
      toggle.textContent=marking?'Abbrechen':'Ziel markieren'
@@ -348,7 +368,7 @@ export function drawCity(root,p,era,travel,inspect,mark,day,walk){
    const b=blocks[key]
    hint.textContent=b.title+' · '+b.n+' '+(b.n===1?'Etage':'Etagen')+(marking?' · Eingang markieren':' · Grundriss öffnen')
  }
- function go(i){const a=places[i];if(marking)mark(a);else travel(a,a.name)}
+ function go(i){const a=places[i];if(placing)return pinSpot(a,a.name);if(marking)mark(a);else travel(a,a.name)}
  const list=root.querySelector('.townList .scrollList')
  root.querySelectorAll('[data-town]').forEach(el=>{
   const i=+el.dataset.town
@@ -361,13 +381,20 @@ export function drawCity(root,p,era,travel,inspect,mark,day,walk){
   }
  })
  viewing(root,svg,(el,{x,y:z})=>{
+   if(el.dataset.personal!=null){
+     const point=personal[el.dataset.personal]
+     if(canMark)return mark(point)
+     return travel(point,point.name)
+   }
    const stop=el.closest('[data-town]')
    if(stop)return go(+stop.dataset.town)
    if(el.dataset.house!=null){
      const b=blocks[el.dataset.house]
+     if(placing)return pinSpot(b.entry.out,b.title)
      return marking?mark({...b.entry.out,name:b.title}):inspect(b)
    }
    if(cityDestinationBlocked(x,z,era,day)){root.querySelector('#cityHint').textContent='Bitte eine freie Fläche oder eine Straße wählen.';return}
+   if(placing)return pinSpot({x,z},'Markierung '+(personal.length+1))
    if(marking)return mark({x,z,name:'Markierung'})
    travel({x,z,y:0,yaw:0,pitch:.043,site:true,city:true},'Prypjat')
  },initial,p.city?{x:p.x,z:p.z,zoom:6}:null)

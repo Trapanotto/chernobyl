@@ -6,7 +6,7 @@ import { execFile } from "node:child_process";
 import { brotliCompress, constants } from "node:zlib";
 import { networkInterfaces } from "node:os";
 const base = fileURLToPath(new URL(".",import.meta.url));
-const types = {".bin":"application/octet-stream", ".html":"text/html", ".css":"text/css", ".js":"text/javascript", ".hdr":"application/octet-stream", ".gz":"application/gzip", ".jpg":"image/jpeg", ".webp":"image/webp", ".svg":"image/svg+xml"};
+const types = {".webmanifest":"application/manifest+json", ".png":"image/png", ".bin":"application/octet-stream", ".html":"text/html", ".css":"text/css", ".js":"text/javascript", ".hdr":"application/octet-stream", ".gz":"application/gzip", ".jpg":"image/jpeg", ".webp":"image/webp", ".svg":"image/svg+xml"};
 // Phones in the same network can connect with --lan. Without it only this computer can.
 const host=process.argv.includes("--lan")?"0.0.0.0":"127.0.0.1";
 const packed=new Map();

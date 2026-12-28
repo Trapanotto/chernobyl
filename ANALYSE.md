@@ -1,5 +1,9 @@
 # Rundgang durch Block 4 und Prypjat
 
+## Phase 3 · Bedienung und Spielstand
+
+`src/journal.js` prüft Ortslinks und Spielstände beim Einlesen. Die 702 begehbaren Gebäude haben eigene Besuchskennungen, auch bei geteilten Kartenobjekten. `node --test journal.test.js` prüft die Zuordnung, die Eingabebelegung und den Umgang mit ungültigen Daten. Der optionale Playwright-Test `node tools/check-journal.mjs --edge https://trapanotto.github.io/chernobyl/` prüft den Ablauf in einem leeren Browserprofil einschließlich Offline-Neustart. Der Service Worker behandelt nur Navigation zur Startseite und greift bei Netzausfall auf die bewusst gespeicherte Kompaktausgabe zurück.
+
 ## Aktueller technischer Stand
 
 Nach den früheren Messungen unten wurden Ladezeit, Darstellung und Inhalt in mehreren Schritten deutlich überarbeitet:

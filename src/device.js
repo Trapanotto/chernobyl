@@ -9,7 +9,7 @@ export function textureProfile({online,mobile,compact,hd,connection,memory,econo
     connection?.downlink>0&&connection.downlink<4)return 'compact'
  return 'auto'
 }
-export const online=/^https?:$/.test(globalThis.location?.protocol)
+export const online=!globalThis.embeddedTextures&&/^https?:$/.test(globalThis.location?.protocol)
 let economy=false
 try{economy=JSON.parse(localStorage.getItem('block04.optics.v1'))?.tier===3}catch{}
 export const profile=textureProfile({online,mobile:handheld,compact:asked.has('compact')||

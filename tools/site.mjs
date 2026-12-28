@@ -1,3 +1,4 @@
+import {icon} from "./icon.mjs"
 // Build the public page separately. The development server and both offline
 // editions keep their native ES modules and need no bundler.
 import {execFileSync} from 'node:child_process'
@@ -49,4 +50,13 @@ if(initial.size>10||Object.values(manifest).reduce((n,p)=>n+p.size,0)>5*1024*102
 const page=read('index.html').replace(/<!-- modules -->[\s\S]*?<!-- \/modules -->/,links+
  '\n  <script id="texturePacks" type="application/json">'+JSON.stringify(manifest)+'</script>')
  .replace('src="src/main.js"','src="'+dir+'/main.js"')
+ .replace("</head>",'<link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><script type="module" src="install.js"></script></head>')
 writeFileSync(root+'/index.html',page)
+for(const name of ['sw.js','install.js'])cpSync('tools/'+name,root+'/'+name)
+const icons=[192,512].map(size=>{
+ const src='icon-'+size+'.png'
+ writeFileSync(root+'/'+src,icon(size))
+ return {src,sizes:size+'x'+size,type:'image/png'}
+})
+writeFileSync(root+'/app.webmanifest',JSON.stringify({name:'Block 4 und Prypjat',short_name:'Block 4',
+ lang:'de',start_url:'./',scope:'./',display:'standalone',background_color:'#0d191d',theme_color:'#0d191d',icons}))

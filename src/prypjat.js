@@ -234,6 +234,13 @@ for(const [key,b] of blocks.entries()){
  if(enclosed(b))b.entry=entrance(b)
 }
 export const houses=blocks.filter(enclosed)
+// Two source relations each cover two detached buildings. Disambiguate
+// the eastern part independently of the order in the catalogue.
+const houseIds=new Set()
+for(const b of [...houses].sort((a,b)=>a.l-b.l)){
+ b.visitId=houseIds.has(b.id)?-b.id:b.id
+ houseIds.add(b.id)
+}
 life=layout({houses:houses.filter(b=>b.id!==hotel.id&&b.id!==hospital.id&&b.id!==reception.id&&b.id!==cafe.id&&b.id!==riverPort.id),roads,free:(x,z)=>!cityBlocked(null,x,z)&&!cityBlocked(null,x,z,2)&&!inPark(x,z)&&!places.some(q=>Math.abs(q.x-x)+Math.abs(q.z-z)<30&&[0,2,4,6].some(j=>Math.hypot(q.x+j*sin(q.yaw)-x,q.z-j*cos(q.yaw)-z)<2.2))&&Math.hypot(x-60,z+30)>95})
 let tracks=null
 /** Worn lawns of the inhabited town. */

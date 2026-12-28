@@ -1,3 +1,6 @@
+import {createJournal,encodeSpot,decodeSpot} from './journal.js'
+import {placesMenu} from './places-menu.js'
+import {gamepad} from './controller.js'
 import {createWalkingRoute} from './walking-route.js'
 import {createGuidance,bearing,turnAhead,doorHint} from './guidance.js'
 import {homes,arrivalView,cityView,blockView,openingArea} from './arrivals.js'
@@ -69,6 +72,9 @@ async function start(){
    $('#enter span').textContent='Erkunden'
    for(const button of document.querySelectorAll('#buttons .quick'))button.hidden=false
  }
+ let storage
+ try{if(!new URLSearchParams(location.search).has('lab'))storage=localStorage}catch{}
+ const book=createJournal(storage)
  const panel=$('#optics'),{look,toggleCamera}=setupOptics(panel)
  // Weights follow the measured share of each step in the start time.
  const progress=createProgress((share,label)=>{
@@ -180,14 +186,18 @@ async function start(){
  let tv=null,zoom=1
  let shiftAt,shiftIn,duty,plots,day=true,player=spawn(),era=0,barriers,torch=false,lastLocation='',statusTimer,noticeTimer,last=0,elapsed=0
  // Keep the requested end positions only for scenes where a door was used.
- const rememberedDoors=new Map(),movingDoors=new Set()
+ const rememberedDoors=new Map(book.doors),movingDoors=new Set()
  let open=[],target=[],activeDoors=[],lights,previous='',gate=null
  const indoors=()=>player.house!=null
  const home=()=>blocks[player.house]
  const scene=()=>indoors()?'house'+player.house+'-'+player.floor:player.city?'city':player.site?'yard':player.plan!=null?'floor'+player.plan:'route'
+ function doorPositions(id,list){
+   const saved=rememberedDoors.get(id)
+   return saved?.length===list.length?saved.slice():list.map(d=>d.free?1:0)
+ }
  const restingLeaves=()=>{
   const list=indoors()?study(home(),player.floor).doors:player.plan!=null?levels[player.plan].openings:player.site?[]:doors
-  open=rememberedDoors.get(scene())?.slice()||list.map(d=>d.free?1:0)
+  open=doorPositions(scene(),list)
   return activeLeaves()
  }
  function activeLeaves(n=era,include){
@@ -448,14 +458,16 @@ async function start(){
   if(resetLight)day=era!==1
   const world=stage(n)
   guidance.enter(player)
+  if(indoors()&&!book.visited.has(home().visitId)){book.visited.add(home().visitId);book.save()}
   if(scene()!==previous){
     movingDoors.clear()
     previous=scene()
     activeDoors=indoors()?study(home(),player.floor).doors:player.plan!=null?levels[player.plan].openings:player.site?[]:doors
-    open=rememberedDoors.get(previous)?.slice()||activeDoors.map(d=>d.free?1:0);target=open.slice()
+    open=doorPositions(previous,activeDoors);target=open.slice()
   }
   $('#credit').hidden=!player.city&&!indoors()
   $('#openLevels').innerHTML=player.city||indoors()?'<kbd>U</kbd>Gebäude':'<kbd>P</kbd>Rundgang'
+  journal.labels()
   tv=null;sound.television(null)
   lights=world.barriers.lamps
   if(lights?.screen)lights.screen=null
@@ -511,8 +523,8 @@ async function start(){
       },()=>{if(task===uiTask)note('Gebäudeverzeichnis konnte nicht geladen werden.')})
       return
     }
-    showHomes(map,player,travel,(b,f)=>showAtlas('homes',{b,f}),index,markGoal,guidance,barriers)
-  }else if(page==='city')pendingCityLine=drawCity(map,player,era,travel,b=>showAtlas('homes',{b,f:0}),markGoal,day,walking.current(player,era,day))
+    showHomes(map,player,travel,(b,f)=>showAtlas('homes',{b,f}),index,markGoal,guidance,barriers,book.visited)
+  }else if(page==='city')pendingCityLine=drawCity(map,player,era,travel,b=>showAtlas('homes',{b,f:0}),markGoal,day,walking.current(player,era,day),book,pinSpot)
   else if(page==='block'){
     drawBlock(map,player,era,travel,(i,r)=>showAtlas('block',i,r),index??player.plan??9,ride,guidance,barriers)
   }else{
@@ -675,9 +687,60 @@ async function start(){
   if(view==='stadtplan')showAtlas('city')
   if(view==='gelaende')showAtlas('yard')
  }
- arrival()
+ const current=()=>({name:locationName(player,era),value:encodeSpot(player,era,day)})
+ let nextSave=0,untouched=null
+ function save(force=false){
+   if(!force&&(!book.auto||!storage)||player.seated||player.flight||player.hop||player.gate)return false
+   const point=current()
+   if(!decodeSpot(point.value)||!force&&untouched===point.value)return false
+   untouched=null
+   book.last={...point,torch,weatherMode,zoom}
+   book.doors.clear()
+   for(const [id,states] of rememberedDoors)book.doors.set(id,states.slice())
+   book.save()
+   return true
+ }
+ function restore(entry){
+   const spot=decodeSpot(entry?.value)
+   if(!spot)return false
+   leave();closePassage();guidance.clear()
+   if(archive.open)archive.close()
+   if(dialog.open)comparison.close()
+   if(chaptersDialog.open)chaptersDialog.close()
+   if($('#journal').open)$('#journal').close()
+   map.hidden=guide.hidden=panel.hidden=true
+   if(entry===book.last){
+     rememberedDoors.clear()
+     for(const [id,states] of book.doors)rememberedDoors.set(id,states.slice())
+     previous=''
+     torch=entry.torch===true
+     weather([0,1,2].includes(entry.weatherMode)?entry.weatherMode:0)
+   }
+   player={...spawn(),...spot.p}
+   zoom=[1,1.59,1.8].includes(entry.zoom)?entry.zoom:1
+   day=spot.day
+   change(spot.era,false)
+   if(!player.fly&&blocked({...player,landing:true},player.x,player.z,barriers,open)){
+     takeOff(player)
+     note('Standort blockiert · Im Flug geöffnet')
+   }else note(entry===book.last?'Rundgang fortgesetzt':locationName(player,era))
+   return true
+ }
+ const journal=placesMenu(book,{current,save,restore,route:markGoal,street:()=>player.city,
+   leave:()=>{map.hidden=panel.hidden=guide.hidden=true;leave()}})
+ function pinSpot(p,name){
+   journal.open({pin:true,name,value:encodeSpot({...p,city:true,y:0,yaw:0,pitch:0},era,day)})
+ }
+ function launch(){
+   const hash=location.hash
+   const link=hash.startsWith('#ort=')?{value:hash.slice(5)}:null
+   if(!restore(link||(!hash&&book.auto?book.last:null)))arrival(link?'galerie':hash.slice(1))
+   untouched=hash?current().value:null
+ }
+ launch()
+ window.addEventListener('pagehide',()=>save())
  prepared=null // A changed hash during startup may have led elsewhere.
- window.addEventListener('hashchange',()=>{if(!failure.open)arrival()})
+ window.addEventListener('hashchange',()=>{if(!failure.open)launch()})
  function toggleFlight(){
    if(player.seated)stand()
    if(!player.fly){
@@ -832,85 +895,84 @@ async function start(){
   player.pitch=clamp(player.pitch-my*.002,-1.5,1.5)
  })
  document.addEventListener('keydown',e=>{
-  if(failure.open)return
-  if(e.code==='Escape')uiTask++
+  if(failure.open||journal.active())return
+  const code=journal.code(e.code)
+  if(code==='Escape')uiTask++
   if(chaptersDialog.open){
-    if(e.code==='Digit0'&&!e.repeat&&e.target.type!=='search')chaptersDialog.close()
+    if(code==='Digit0'&&!e.repeat&&e.target.type!=='search')chaptersDialog.close()
     return
   }
   if(archive.open){
-    if(e.code==='KeyQ'&&!e.repeat)archive.close()
+    if(code==='KeyQ'&&!e.repeat)archive.close()
     return
   }
   if(dialog.open){
-    if(e.code==='KeyX'&&!e.repeat)comparison.close()
+    if(code==='KeyX'&&!e.repeat)comparison.close()
     return
   }
   if(e.target.tagName==='INPUT'&&e.target.type==='search'){
-    if(e.code==='Escape'&&!e.isComposing&&!e.target.value){
+    if(code==='Escape'&&!e.isComposing&&!e.target.value){
       e.preventDefault()
       e.target.blur();map.hidden=true
     }
     return
   }
   if(e.altKey||e.ctrlKey||e.metaKey||e.repeat)return
-  if(e.code==='Digit0'){e.preventDefault();openChapters();return}
-  if(e.code==='KeyQ'){e.preventDefault();notes();return}
-  if(e.code==='KeyX'){e.preventDefault();compare();return}
-  if(e.code==='KeyI'){optics();return}
+  if(code==='Digit9'){e.preventDefault();journal.open();return}
+  if(code==='Digit0'){e.preventDefault();openChapters();return}
+  if(code==='KeyQ'){e.preventDefault();notes();return}
+  if(code==='KeyX'){e.preventDefault();compare();return}
+  if(code==='KeyI'){optics();return}
   if(e.key.toLowerCase()==='z'){weather((weatherMode+1)%3);return}
   if(!panel.hidden){
-    if(e.code==='Escape')panel.hidden=true
+    if(code==='Escape')panel.hidden=true
     return
   }
-  if(e.code==='KeyM'){plan();return}
-  if(e.code==='KeyU'){
+  if(code==='KeyM'){plan();return}
+  if(code==='KeyU'){
     if(!map.hidden&&map.dataset.mode==='homes')map.hidden=true
     else showAtlas('homes')
     return
   }
-  if(e.code==='KeyO'||e.code==='KeyJ'){
-    const page=e.code==='KeyJ'?'city':'block'
+  if(code==='KeyO'||code==='KeyJ'){
+    const page=code==='KeyJ'?'city':'block'
     if(!map.hidden&&map.dataset.mode===page)map.hidden=true
     else showAtlas(page)
     return
   }
-  if(e.code==='KeyN'){mini.hidden=!mini.hidden;return}
-  if(e.code==='KeyP'){directory();return}
+  if(code==='KeyN'){mini.hidden=!mini.hidden;return}
+  if(code==='KeyP'){directory();return}
   if(!map.hidden){
-   if(e.code==='Escape')map.hidden=true
-   if(e.code==='KeyG')jump(1)
-   if(e.code==='KeyR')jump(0)
+   if(code==='Escape')map.hidden=true
+   if(code==='KeyG')jump(1)
+   if(code==='KeyR')jump(0)
    return
   }
-  if(e.code==='KeyH'){help();return}
-  if(e.code==='Escape'){guide.hidden=true;return}
+  if(code==='KeyH'){help();return}
+  if(code==='Escape'){guide.hidden=true;return}
   if(!guide.hidden)return
-  if(e.code==='KeyT')change((era+1)%3)
-  if(/^Digit[123]$/.test(e.code))change(+e.code.slice(-1)-1)
-  if(e.code==='KeyC')toggleZoom()
-  if(e.code==='KeyB'){toggleCamera();note(look.bodycam?'Bodycam':'Augenhöhe · Ruhige Kamera')}
-  if(e.code==='KeyR')jump(0)
-  if(e.code==='KeyG')jump(1)
-  if(e.code==='KeyL')toggleDay()
-  if(player.fly&&/^Digit[456]$/.test(e.code)){
-    player.speedMode=Number(e.code.slice(-1))-4
+  if(code==='KeyT')change((era+1)%3)
+  if(/^Digit[123]$/.test(code))change(+code.slice(-1)-1)
+  if(code==='KeyC')toggleZoom()
+  if(code==='KeyB'){toggleCamera();note(look.bodycam?'Bodycam':'Augenhöhe · Ruhige Kamera')}
+  if(code==='KeyR')jump(0)
+  if(code==='KeyG')jump(1)
+  if(code==='KeyL')toggleDay()
+  if(player.fly&&/^Digit[456]$/.test(code)){
+    player.speedMode=Number(code.slice(-1))-4
     lastReading=-Infinity
     return
   }
-  if(e.code==='KeyF')return toggleFlight()
+  if(code==='KeyF')return toggleFlight()
   if(e.key.toLowerCase()==='y'){torch=!torch;sound.burst(2500,.096,.14);note('Taschenlampe '+(torch?'an':'aus'))}
-  if(e.code==='KeyK')toggleSound()
-  if(e.code==='KeyV'){
-    const p=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
-    p.catch(()=>note('Vollbild ist nicht verfügbar'))
-  }
-  if(e.code==='KeyE')door()
-  if(e.code==='Enter'&&!playing()){e.preventDefault();enter()}
-  if(e.code==='Space'&&e.target===use)return
-  if(e.code==='Space'){e.preventDefault();if(player.seated)stand();if(!player.fly)player.wish=.16}
-  if(player.seated&&['KeyW','KeyA','KeyS','KeyD'].includes(e.code))stand()
-  keys.add(e.code)
+  if(code==='KeyK')toggleSound()
+  if(code==='KeyV')journal.wide()
+  if(code==='KeyE')door()
+  if(code==='Enter'&&!playing()){e.preventDefault();enter()}
+  if(code==='Space'&&e.target===use)return
+  if(code==='Space'){e.preventDefault();if(player.seated)stand();if(!player.fly)player.wish=.16}
+  if(player.seated&&['KeyW','KeyA','KeyS','KeyD'].includes(code))stand()
+  keys.add(code)
  })
  function releaseControls(){
    keys.clear()
@@ -926,7 +988,7 @@ async function start(){
  })
  document.addEventListener('visibilitychange',()=>{
    if(document.hidden){
-     releaseControls()
+     save();releaseControls()
      sound.ctx?.suspend()
    }
    else if(!failure.open&&sound.ctx)startSound()
@@ -934,7 +996,7 @@ async function start(){
  document.addEventListener('keyup',e=>{
   // Otherwise the last clicked button would react to the space bar.
   if(e.code==='Space'&&(playing()||e.target.tagName!=='BUTTON'))e.preventDefault()
-  keys.delete(e.code)
+  keys.delete(journal.code(e.code))
  })
  // Development hook (?lab): fixed viewpoints and time steps for image checks.
  const lab=new URLSearchParams(location.search).has('lab')?globalThis.lab={renderer,sound,duty:()=>duty,folk:()=>inhabitants(),look,arrival,jump,change,player:()=>player,view:null,step:0,walk:null,times:[]}:null
@@ -980,9 +1042,39 @@ async function start(){
  }
  const roomsInView=createRoomVisibility()
  let lastMapFrame=-Infinity
+ const readPad=gamepad()
+ let checkPad=true
+ window.addEventListener('gamepadconnected',()=>{checkPad=true})
+ function controller(dt,enabled){
+   if(!checkPad)return keys
+   let pad
+   try{pad=Array.from(navigator.getGamepads?.()||[]).find(p=>p?.mapping==='standard')}catch{}
+   checkPad=!!pad
+   const input=readPad(pad,(enabled||journal.active())&&document.hasFocus()&&!document.hidden)
+   if(journal.active()){
+     if(input?.places)$('#journal').close()
+     return keys
+   }
+   if(!input)return keys
+   if(input.places){journal.open();return keys}
+   if(input.map){plan();return keys}
+   if(input.menu){if(playing())leave();else enter();return keys}
+   if(!map.hidden||!panel.hidden||!guide.hidden)return keys
+   if(input.fly)toggleFlight()
+   if(input.use)door()
+   if(input.jump){if(player.seated)stand();else player.wish=.16}
+   player.yaw+=dt*input.yaw*2.5
+   player.pitch=clamp(player.pitch+dt*input.pitch*1.6,-1.5,1.5)
+   const merged=new Set(keys)
+   merged.stick=keys.stick||input.move
+   if(input.run)merged.add('ShiftLeft')
+   if(input.up)merged.add('TouchUp')
+   if(player.seated&&input.move.some(Boolean))stand()
+   return merged
+ }
  function tick(now){
   if(failure.open)return
-  if(dialog.open||archive.open||chaptersDialog.open){last=now;requestAnimationFrame(tick);return}
+  if(dialog.open||archive.open||chaptersDialog.open||journal.active()){controller(0,false);last=now;requestAnimationFrame(tick);return}
   // No active controls behind a modal. Only refresh the obscured view at 8 Hz.
   if((!map.hidden||!guide.hidden)&&now-lastMapFrame<125){requestAnimationFrame(tick);return}
   lastMapFrame=now
@@ -1006,8 +1098,8 @@ async function start(){
   }
   player.yaw+=(Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft')))*dt*1.65
   player.pitch=clamp(player.pitch+(Number(keys.has('ArrowUp'))-Number(keys.has('ArrowDown')))*dt*1.21,-1.5,1.5)
-  const oldX=player.x
-  if(!player.seated)advance(player,keys,dt,barriers,open,era,m=>sound.step(m))
+  const oldX=player.x,controls=controller(dt,true)
+  if(!player.seated)advance(player,controls,dt,barriers,open,era,m=>sound.step(m))
   if(player.fly){
    const next=seamlessTransition(player,era,look.bodycam)
    if(next){
@@ -1025,6 +1117,7 @@ async function start(){
   const [eye,dir,roll=0]=lab?.view?(([p,d,r])=>[p,d.map(v=>v/Math.hypot(...d)),r])(lab.view(elapsed)):viewpoint()
   sound.update(eye,dir,openAir(),rainfall)
   showLocation()
+  if(now>nextSave){nextSave=now+5000;save()}
   if(!lab&&loading.hidden&&era===1&&!day&&(player.city||indoors()))hints.hint('evac-tip','26. April 1986 · Taste L zeigt die Evakuierung am 27. April')
   showInteraction(dir)
   showFlight(now)

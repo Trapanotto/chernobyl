@@ -8,6 +8,9 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
   <!-- modules -->
+  <link rel="modulepreload" href="src/journal.js">
+  <link rel="modulepreload" href="src/places-menu.js">
+  <link rel="modulepreload" href="src/controller.js">
   <link rel="modulepreload" href="src/walking-route.js">
   <link rel="modulepreload" href="src/guidance.js">
   <link rel="modulepreload" href="src/arrivals.js">
@@ -57,6 +60,7 @@
   <link rel="modulepreload" href="src/aim.js">
   <link rel="modulepreload" href="src/passages.js">
   <link rel="modulepreload" href="src/seamless.js">
+  <link rel="modulepreload" href="src/search.js">
   <link rel="modulepreload" href="src/routes.js">
   <link rel="modulepreload" href="src/compact.js">
   <link rel="modulepreload" href="src/geometry.js">
@@ -64,7 +68,6 @@
   <link rel="modulepreload" href="src/streetlife.js">
   <link rel="modulepreload" href="src/murals.js">
   <link rel="modulepreload" href="src/furniture.js">
-  <link rel="modulepreload" href="src/search.js">
   <link rel="modulepreload" href="src/palace-exterior.js">
   <link rel="modulepreload" href="src/palace-rooms.js">
   <link rel="modulepreload" href="src/hotel-rooms.js">
@@ -155,6 +158,7 @@
   <button id="use" type="button" disabled hidden><kbd>E</kbd><span></span></button>
   <div id="buttons">
     <button id="enter"><svg viewBox="0 0 20 26" aria-hidden="true"><rect x="2" y="1.5" width="16" height="23" rx="8"/><path d="M10 6v5"/></svg><span>Klicken zum Erkunden</span></button>
+    <button id="openJournal" title="Spielstand, Favoriten und Einstellungen"><kbd>9</kbd>Meine Orte</button>
     <button id="openChapters" title="Kuratierte Stationen und Zeitstände (0)"><kbd>0</kbd>Stationen</button>
     <button id="openPlan"><kbd>M</kbd>Karte</button>
     <button id="openBlock"><kbd>O</kbd>Block 4</button>
@@ -215,6 +219,31 @@
   <section id="plan" hidden aria-label="Geländeplan"></section>
   <div id="notice" role="status"></div>
 </div>
+<dialog id="journal" aria-labelledby="journalTitle">
+  <div class="title"><b id="journalTitle">MEINE ORTE</b><button id="closeJournal" aria-label="Schließen">×</button></div>
+  <div class="journalBody">
+    <small id="journalDate"></small><h2 id="journalPlace"></h2>
+    <form id="saveSpot"><input id="spotName" maxlength="65" aria-label="Name des Ortes" autocomplete="off" required><button class="gold" id="addSpot">☆ Merken</button></form>
+    <div class="journalActions"><button id="copySpot">Link kopieren</button><button id="saveNow">Jetzt speichern</button><button id="wide">Vollbild</button></div>
+    <input readonly hidden id="shareURL" aria-label="Positionslink">
+    <div id="journalStatus" role="status"></div>
+    <div class="journalLine"><b>FAVORITEN &amp; MARKIERUNGEN</b><span id="spotCount"></span></div>
+    <div id="spotList"></div>
+    <details id="travelOptions"><summary>Spielstand und Verlauf</summary>
+      <label><input type="checkbox" id="autoSave"> Automatisch speichern und fortsetzen</label>
+      <small>Direkte Links öffnen ihren eigenen Standort. Ohne Link startet der Rundgang am letzten Speicherpunkt.</small>
+      <div class="journalActions"><button id="resumeSpot">Spielstand laden</button><button id="forgetSpot">Spielstand löschen</button></div>
+      <div class="journalActions"><button id="clearSearch">Suchverlauf löschen</button><button id="clearVisits">Besuche löschen</button></div>
+    </details>
+    <details><summary>Tasten und Gamepad</summary>
+      <small>Aktion auswählen und Taste drücken. Belegte Tasten tauschen die Funktion. Auch 7, 8 und Ziffernblock sind frei. Esc bricht ab.</small>
+      <div id="rebind"></div><button id="resetKeys">Standardbelegung</button>
+      <small>Gamepad · Linker Stick zum Gehen, rechter zum Schauen. A springt, B interagiert, X fliegt, Y öffnet die Karte. LB läuft oder sinkt, RB steigt. Zurück öffnet Meine Orte. Start öffnet das Menü.</small>
+    </details>
+    <div class="journalActions"><button id="cacheApp" hidden>Offline sichern</button><button id="installApp" hidden>App installieren</button></div>
+    <small id="cacheInfo"></small>
+  </div>
+</dialog>
 <dialog id="failure" aria-labelledby="failure-title" aria-describedby="failure-reason">
   <h2 id="failure-title">Ansicht nicht verfügbar</h2>
   <p id="failure-reason"></p>
