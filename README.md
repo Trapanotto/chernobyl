@@ -111,7 +111,7 @@ Am [Zentralplatz](https://trapanotto.github.io/chernobyl/#zentrum) kannst du mit
 
 ## Zeitvergleich und Fototour
 
-Öffne die [Schwimmhalle](https://trapanotto.github.io/chernobyl/#schwimmbad) und drücke **X**. Während der Vorbereitung kannst du den Vergleich mit **Esc** oder **Abbrechen** schließen. Ziehe die Trennlinie mit der Maus oder verschiebe sie mit den Pfeiltasten. Beide Bilder verwenden dieselbe Kameraposition und Blickrichtung bei Tageslicht. Links siehst du den 25. April 1986, rechts das Modell von 2019. Mit **X** oder **Esc** kehrst du zu deinem vorherigen Zeitstand zurück.
+Öffne die [Schwimmhalle](https://trapanotto.github.io/chernobyl/#schwimmbad) und drücke **X**. Während der Vorbereitung kannst du den Vergleich mit **Esc** oder **Abbrechen** schließen. Mit **Freie Sicht** blendest du die Fototour aus und kannst direkt zwischen **1986**, **Geteilt** und **2019** wechseln. Mit **Fototour** holst du die Bildleiste zurück. Ziehe die Trennlinie mit der Maus oder verschiebe sie mit den Pfeiltasten. Beide Bilder verwenden dieselbe Kameraposition und Blickrichtung bei Tageslicht. Links siehst du den 25. April 1986, rechts das Modell von 2019. Mit **X** oder **Esc** kehrst du zu deinem vorherigen Zeitstand zurück.
 
 [![Geteilter Blick auf das Schwimmbecken in zwei Zeitständen](dist/Zeitvergleich.jpg)](https://trapanotto.github.io/chernobyl/#schwimmbad)
 

@@ -485,3 +485,14 @@ p.touch{display:none}
  #compare .photoButtons:has(#exportAlbum:not([hidden])){display:grid;grid-template-columns:auto 1fr;width:100%}
  #compare .photoButtons:has(#exportAlbum:not([hidden])) button{min-width:0;white-space:normal}
 }
+#compare .pairActions,#pairPresets:not([hidden]){display:flex;gap:6px}
+#pairPresets{position:absolute;bottom:max(14px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#0b1619e8;border-radius:8px;padding:4px}
+#pairPresets button[aria-pressed=true]{background:#f3c57e;color:#162327}
+#pair.single #seam,#compare.focusedPair .plate>div:first-child{display:none}
+#compare.focusedPair .plate{justify-content:flex-end;background:none}
+#compare.focusedPair #seam span{top:50%}
+@media(max-width:650px){
+ #compare .pairActions{flex-direction:column-reverse;font-size:12px}
+ #compare .pairActions button,#pairPresets button{min-height:36px}
+ #compare .pairActions kbd{display:none}
+}

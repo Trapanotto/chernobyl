@@ -107,7 +107,10 @@ export function createComparison(dialog,shoot,go){
    <input type="range" id="curtain" min="0" max="100" value="50" aria-label="Anteil des Bildes von 1986">
    <div class="year left">25. APR 1986</div><div class="year right">2019</div>
  </div>
- <div class="plate"><div><b>ZEITVERGLEICH &nbsp; / &nbsp; 33 JAHRE</b><strong id="caption"></strong></div><button id="leavePair" aria-label="Zeitvergleich schließen">Zurück <kbd>Esc</kbd></button></div>
+ <div class="plate"><div><b>ZEITVERGLEICH &nbsp; / &nbsp; 33 JAHRE</b><strong id="caption"></strong></div><div class="pairActions"><button id="pairFocus" aria-controls="pairPresets" aria-expanded="false">Freie Sicht</button><button id="leavePair" aria-label="Zeitvergleich schließen">Zurück <kbd>Esc</kbd></button></div></div>
+ <div id="pairPresets" role="group" aria-label="Zeitansicht" hidden>
+  <button data-split="100">1986</button><button data-split="50">Geteilt</button><button data-split="0">2019</button>
+ </div>
  <div class="film">
    <div class="captionRow"><div><b id="motif"></b><div id="hint"></div></div>
     <div class="photoButtons">
@@ -125,10 +128,25 @@ export function createComparison(dialog,shoot,go){
  const left=$('#earlyView'),right=$('#lateView'),slider=$('#curtain'),label=$('#caption'),log=$('#photoStatus')
  let current,next,busy=false,local=true,pending=null
  function slide(){
+   $('#pair').classList.toggle('single',slider.value==='0'||slider.value==='100')
+   for(const button of presets.children)button.setAttribute('aria-pressed',String(button.dataset.split===slider.value))
    $('#pair').style.setProperty('--split',slider.value+'%')
    $('.year.left').hidden=+slider.value<17
    $('.year.right').hidden=+slider.value>87
    slider.setAttribute('aria-valuetext',slider.value+' % von 1986')
+ }
+ const presets=$('#pairPresets'),focusButton=$('#pairFocus')
+ function setFocusMode(enabled){
+   presets.hidden=!enabled
+   $('.film').hidden=enabled
+   focusButton.textContent=enabled?'Fototour':'Freie Sicht'
+   focusButton.setAttribute('aria-expanded',String(enabled))
+   dialog.classList.toggle('focusedPair',enabled)
+ }
+ focusButton.onclick=()=>setFocusMode(presets.hidden)
+ for(const button of presets.children)button.onclick=()=>{
+   slider.value=button.dataset.split
+   slide()
  }
  slider.oninput=slide
  function close(){
@@ -218,6 +236,7 @@ export function createComparison(dialog,shoot,go){
   close,
   open(p,title){
    current=motif(p)
+   setFocusMode(false)
    slider.value='50';slide()
    label.textContent=title
    log.textContent='Trennlinie ziehen oder ← → drücken. Die Bilder bleiben auf diesem Gerät.'

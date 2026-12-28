@@ -32,6 +32,17 @@ try{
    const rect=await current.boundingBox()
    assert.ok(rect.x>=0&&rect.x+rect.width<=390.5,slug)
    assert.equal(await album.isVisible(),i>0)
+   assert.ok(await page.locator('.film').isVisible())
+   if(!i){
+    await page.locator('#pairFocus').tap()
+    assert.ok(await page.locator('.film').isHidden())
+    for(const split of ['100','0','50']){
+     await page.locator('[data-split="'+split+'"]').tap()
+     assert.equal(await page.locator('#curtain').inputValue(),split)
+     assert.equal(await page.locator('#seam').isVisible(),split==='50')
+    }
+    await page.locator('#pairFocus').tap()
+   }
    await page.locator('#saveMotif').tap()
    assert.equal(await current.textContent(),'✓'+item.name)
   }
