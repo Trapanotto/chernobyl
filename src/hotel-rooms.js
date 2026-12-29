@@ -264,7 +264,10 @@ function guest(spec,c){
    const r=rng(c.i+f*144)
    for(let j=0;j<87;j++){
      const size=r()**2*.136
-     b.shape('stone'+j%3,c.x+(r()-.5)*(c.w-.24),.019,c.z+(r()-.5)*(c.d-.32),size,.016+size*.17,size*.662,j%4?cream:rust,rot(r()*PI))
+     const px=c.x+(r()-.5)*(c.w-.24),pz=c.z+(r()-.5)*(c.d-.32),angle=r()*PI
+     if(size<.012)continue
+     const height=.016+size*.17
+     b.shape('stone'+j%3,px,.45*height,pz,size,height,size*.662,j%4?cream:rust,rot(angle))
    }
  }
 }
