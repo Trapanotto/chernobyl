@@ -394,13 +394,29 @@ export function controlRoom(b,era,block){
   }
  })
  block(4.6,35.6,.5,1.55)
- // Imagined entrance telephone. In 2019 only its mounting plate remains.
+ // Imagined entrance telephone. The board and loose leads remain in 2019.
  G(4.025,1.56,34.46,rot(H),()=>{
-  B(0,0,.022,.32,.42,.045,late?grey:wood)
+  B(0,0,.022,.32,.42,.045,late?s(0x998775,27,.84,.02,.38):wood)
   for(const k of [-1,1])for(const j of [-1,1])C(.132*k,.183*j,.047,.007,.008,steel,facing)
   if(late){
-   B(.025,0,.046,.146,.202,.008,pit)
-   W([-.04,.01,.055],[.094,-.27,.081],.086,.008,cord)
+   // A lighter patch follows the outline of the missing housing.
+   B(.033,0,.0445,.194,.332,.001,s(0xd1bb95,27,.77,.02,.38))
+   for(const x of [-.041,.107])for(const y of [-.137,.137]){
+    M('dialFace',x,y,.046,.017,.017,.001,pit)
+   }
+   B(.033,.059,.055,.103,.039,.021,ivory)
+   for(const x of [.007,.059]){
+    C(x,.059,.067,.011,.006,steel,facing)
+    B(x,.059,.071,.015,.003,.002,cord,rot(0,0,.63))
+   }
+   const end=[.079,-.271,.089]
+   W([.007,.042,.064],end,.047,.009,cord,7)
+   W([.059,.042,.064],[.112,-.094,.076],.024,.006,red,5)
+   for(const k of [-1,1]){
+    const tip=[end[0]+k*.017,-.307,.093]
+    L(end,tip,.004,k<0?ivory:blue)
+    L(tip,[tip[0]+k*.006,-.324,.097],.003,s(0xca874e,2,.46,.55))
+   }
    return
   }
   B(.033,0,.082,.194,.332,.086,green)
