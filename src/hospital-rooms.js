@@ -2,7 +2,7 @@
 // and the state of the decontamination sluice are illustrative model interpretations.
 import {surface as s,lit} from './geometry.js'
 import {rng,rot,PI,sin,cos} from './math.js'
-import {ironBed,stackingChair,canteenTable,housePlant} from './furniture.js'
+import {ironBed,stackingChair,canteenTable,housePlant,rotaryPhone} from './furniture.js'
 import {poster} from './murals.js'
 import {hospital,reception} from './hospital.js'
 const H=PI/2
@@ -340,13 +340,38 @@ export function hospitalRoom(spec,c,k){
   b.group(rx,0,rz,rot(),()=>{
    B(0,.52,0,2.7,1.04,.64,late?rust:mint)
    B(0,1.06,0,2.82,.05,.76,enamel)
-   B(0,1.62,-.18,2.6,.98,.04,late?s(0x3a4042,3,.5,.1,.3):glass)
-   B(0,2.12,-.18,2.68,.06,.08,steel)
+   // A low opening in the middle pane lets staff pass records across the sill.
+   const frame=late?rust:steel
+   for(const q of [-1,1]){
+    B(q*.86,1.6,-.18,.84,1.02,.04,glass)
+    for(const x of [.44,1.29])B(q*x,1.61,-.18,.04,1.05,.065,frame)
+    B(q*.59,2.24,-.18,.035,.26,.035,frame)
+   }
+   if(!late)B(0,1.81,-.18,.84,.56,.04,glass)
+   B(0,1.53,-.18,.89,.04,.07,frame)
+   B(0,2.12,-.18,2.68,.06,.08,frame)
    S(0,2.36,-.14,1.95,.36,111,undefined,late?0:.35)
-   if(!late)B(-.65,1.14,0,.22,.1,.18,dark)
+   if(!late){
+    b.group(-.97,1.085,.1,rot(PI+.36),()=>rotaryPhone(b))
+    B(-.06,1.098,.08,.34,.026,.25,blue,rot(.1))
+    B(-.06,1.114,.08,.32,.007,.23,paper,rot(.1))
+    for(let i=0;i<6;i++)B(-.06,1.118,.015+i*.026,.26,.001,.003,blue,rot(.1))
+    C(-.35,1.138,.12,.058,.106,cream)
+    for(let i=-1;i<=1;i++)C(-.35+i*.025,1.21,.12,.006,.14,i?blue:red,rot(0,0,-i*.15))
+   }
+   // Card index against the wall, visible through the service opening.
+   B(0,1.02,-1.05,1.84,2.04,.36,late?rust:wood)
+   for(let i=-2;i<=2;i++)for(let j=0;j<5;j++){
+    const x=i*.35,y=1.01+j*.22,z=late&&(i+j)%3===0?-.68:-.87
+    B(x,y,z-.12,.33,.2,.28,late?wood:oak)
+    B(x,y+.03,z+.022,.15,.074,.008,paper)
+    B(x,y-.04,z+.034,.1,.018,.03,frame)
+   }
    if(era===1)dosimeter(b,.55,1.085,0)
   })
   addObs(obstacles,rx,rz,2.82,.82)
+  addObs(obstacles,rx,rz-.96,1.84,.6)
+  b.shape('sheet',c.r-1.2,1.78,c.b-.13,1.05,.76,.001,poster('hands'),rot(PI))
   // Waiting benches along west-side flanks (clear of entrance at x=0, z=+2.60).
   for(const u of [c.l+1.4,c.r-1.5]){
    b.group(u,0,c.b-.75,rot(PI),()=>waitBench(b,1.9,late))

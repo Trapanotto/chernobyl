@@ -11,7 +11,7 @@ import {touchControls} from './touch.js'
 import {seatAt,inPark} from './park.js'
 import {palace,toPalace,stageView,auditoriumView} from './energetik.js'
 import {hotel,fromHotel,receptionView} from './polissya.js'
-import {inHospitalYard,xrayView,procedureView} from './hospital.js'
+import {inHospitalYard,xrayView,procedureView,triageView} from './hospital.js'
 import {inCafeArea} from './cafe.js'
 import {inCinemaArea} from './cinema.js'
 import {inFireArea} from './firehouse.js'
@@ -575,6 +575,7 @@ async function start(){
     Object.assign(player,homeSpawn(b,room[1],c))
     if(c?.k==='pool'&&slug.startsWith('sprungturm'))Object.assign(player,{x:c.r-1.37,z:c.z-4.88,yaw:-1.84,pitch:-.09})
     if(c?.k==='pool'&&slug.startsWith('fensterfront'))Object.assign(player,{x:c.l+1.57,z:c.z+3.45,yaw:1.313,pitch:-.084})
+    if(view==='empfang')Object.assign(player,triageView(c))
     if(view==='behandlung')Object.assign(player,procedureView(c))
     if(view==='roentgen')Object.assign(player,xrayView(c))
     if(room[2]==='cinema'&&room[3])Object.assign(player,auditoriumView(c,room[3],room[4]))
