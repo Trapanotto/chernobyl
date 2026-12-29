@@ -67,14 +67,16 @@ const heart=[75,-15]
  * Plan the inhabitants. free(x,z) says where one can stand, benches and yards come from the street layout,
  * square lists what is sold there. Deterministic for a given town.
  */
-export function populate({roads,houses=[],free,items,ways=[],square,groundAt}){
+export function* populateInParts({roads,houses=[],free,items,ways=[],square,groundAt}){
  const R=rng(250486),walkers=[],still=[],cars=[],flocks=[],near=(x,z)=>hyp(x-heart[0],z-heart[1])
  const kindAt=()=>undefined
  const walk=(route,n,wide=.28,opt={})=>{for(let i=0;i<n;i++){const p=person(R(),opt.kind??kindAt()),dir=R()<.5?-1:1,pram=!opt.kind&&p.kind==='woman'&&R()<.16;if(pram)p.bag=null
    const w={p,route,s:R()*route.len,dir,side:(.12+.88*R())*wide,v:0,want:p.pace*(opt.fast||1),phase:R()*TAU,yaw:null,pram:pram?Math.floor(R()*3):-1,pause:0,look:0};walkers.push(w)
    // Couples, and children beside a parent.
    if(!pram&&!opt.kind&&R()<.34){const q=person(R(),R()<.35?(R()<.5?'girl':'boy'):R()<.5?'man':'woman');walkers.push({...w,p:q,mate:w,phase:R()*TAU})}}}
+ let scanned=0
  for(const [w,f] of roads){
+  if(++scanned%32===0)yield
   const line=[];for(let i=0;i<f.length;i+=2)line.push([f[i],f[i+1]])
   if(!line.some(([x,z])=>near(x,z)<900))continue
   if(w>5){
@@ -82,6 +84,7 @@ export function populate({roads,houses=[],free,items,ways=[],square,groundAt}){
    if(w>=8.4)for(const r of stretches(line,(x,z)=>near(x,z)<1050,110,9))for(const e of [-1,1]){const n=Math.floor(r.len/210+R());for(let i=0;i<n;i++){const q=R();cars.push({route:r,dir:e,off:Math.min(w/4,w/2-2.95),s:R()*r.len,v:0,want:8+4*R(),kind:q<.13?'buses':q<.2?'lorries':'cars',which:Math.floor(R()*10),yaw:null})}}
   }else for(const r of stretches(line,(x,z)=>near(x,z)<700&&free(x,z),16)){const d=near(...r.p[r.p.length>>1]);walk(r,Math.floor(r.len/(d<300?70:170)+R()*.9),Math.max(.05,Math.min(.45,w/2-.45)))}
  }
+ yield
  // Short cuts over the lawns.
  ways.forEach((line,i)=>{if(i%3===0||near(...line[line.length>>1])>520)return;for(const r of stretches(line,(x,z)=>free(x,z),12))walk(r,1,.16)})
  // At the bus stops a queue stands with bags, some sit under the roof.
@@ -89,11 +92,14 @@ export function populate({roads,houses=[],free,items,ways=[],square,groundAt}){
   for(let i=0,n=3+Math.floor(R()*4);i<n;i++){const [x,z]=at(2.9+i*.78+R()*.2,1.1+.25*R());if(free(x,z))still.push({p:person(R()),x,z,yaw:o.a+(i%3?PI/2:-PI/2)*(.5+.5*R()),mode:'stand',act:['back','fold','pocket',null][i%4],talk:i%2?R()*6:null})}
   for(const u of [-1,.1,.9])if(R()<.75){const [x,z]=at(u,-.12);still.push({p:person(R(),R()<.5?'gran':undefined),x,z,yaw:o.a,mode:'sit',height:.478})}}
  // Across the squares in all directions.
- for(let i=0,n=0;i<2600&&n<90;i++){const a=[-10+R()*185,-112+R()*172],b=[-10+R()*185,-112+R()*172],l=hyp(a[0]-b[0],a[1]-b[1]);if(l<22||l>90)continue;const r=stretches([a,b],(x,z)=>free(x,z)&&free(x+.45,z)&&free(x-.45,z)&&free(x,z+.45),l-.5,.7)[0];if(r){walk(r,1,.3);n++}}
+ for(let i=0,n=0;i<2600&&n<90;i++){
+  if(i%64===0)yield
+  const a=[-10+R()*185,-112+R()*172],b=[-10+R()*185,-112+R()*172],l=hyp(a[0]-b[0],a[1]-b[1]);if(l<22||l>90)continue;const r=stretches([a,b],(x,z)=>free(x,z)&&free(x+.45,z)&&free(x-.45,z)&&free(x,z+.45),l-.5,.7)[0];if(r){walk(r,1,.3);n++}}
  // Small groups talking, some with a child.
  const group=(x,z,n,r=.55)=>{const a0=R()*TAU;for(let i=0;i<n;i++){const a=a0+i*TAU/n+R()*.3,X=x+sin(a)*r,Z=z+cos(a)*r;if(free(X,Z))still.push({p:person(R()),x:X,z:Z,yaw:a+PI,talk:R()*TAU,mode:'stand'})}}
  for(let i=0,n=0;i<2400&&n<38;i++){const x=-10+R()*185,z=-112+R()*172;if(free(x,z)&&free(x+1,z)&&free(x,z+1)&&free(x-1,z)&&free(x,z-1)){group(x,z,2+Math.floor(R()*2.6));n++}}
  for(const o of items){
+  if(++scanned%96===0)yield
   if(near(o.x,o.z)>900)continue
   if(o.kind==='domino')for(let k=0;k<4;k++){if(R()<.3)continue;const t=o.a+k*PI/2;still.push({p:person(R(),R()<.6?'gran':undefined),x:o.x+sin(t)*.97,z:o.z+cos(t)*.97,yaw:t+PI,mode:'sit',height:.478})}
   // Forecourts: people read the posters, come and go in all directions, stand about by the flower beds.
@@ -107,14 +113,20 @@ export function populate({roads,houses=[],free,items,ways=[],square,groundAt}){
    if(R()<.7){const a=R()*TAU;group(o.x+sin(a)*5.6,o.z+cos(a)*5.6,2)}}
  }
  // The same around the shops and between the quarters.
- for(let i=0,n=0;i<9000&&n<110;i++){const t=R()*TAU,q=80+R()*480,X=90+sin(t)*q,Z=30+cos(t)*q,w=R()*TAU,l=24+R()*50,a=[X,Z],b=[X+sin(w)*l,Z+cos(w)*l];if(!free(...a)||!free(...b)||!free((a[0]+b[0])/2,(a[1]+b[1])/2))continue;const r=stretches([a,b],(x,z)=>free(x,z)&&free(x+.45,z)&&free(x-.45,z)&&free(x,z+.45),l-.5,.7)[0];if(r){walk(r,1,.3);n++}}
+ for(let i=0,n=0;i<9000&&n<110;i++){
+  if(i%64===0)yield
+  const t=R()*TAU,q=80+R()*480,X=90+sin(t)*q,Z=30+cos(t)*q,w=R()*TAU,l=24+R()*50,a=[X,Z],b=[X+sin(w)*l,Z+cos(w)*l];if(!free(...a)||!free(...b)||!free((a[0]+b[0])/2,(a[1]+b[1])/2))continue;const r=stretches([a,b],(x,z)=>free(x,z)&&free(x+.45,z)&&free(x-.45,z)&&free(x,z+.45),l-.5,.7)[0];if(r){walk(r,1,.3);n++}}
  // Along the fronts of shops, schools and the clinic people pass, wait and talk.
- for(const b of houses){if(!b.entry||b.type==='industrial'||b.type==='greenhouse'||b.r-b.l<14||near((b.l+b.r)/2,(b.t+b.b)/2)>700)continue
+ for(const b of houses){
+  if(++scanned%32===0)yield
+  if(!b.entry||b.type==='industrial'||b.type==='greenhouse'||b.r-b.l<14||near((b.l+b.r)/2,(b.t+b.b)/2)>700)continue
   const {x,z,a}=b.entry,at=(u,v)=>[x+cos(a)*u+sin(a)*v,z-sin(a)*u+cos(a)*v],flat=b.n>=4&&b.type==='apartments'
   for(const v of flat?[2.6]:[3.4,6.2]){const l=Math.min(45,(b.r-b.l+b.b-b.t)*.6);for(const r of stretches([at(-l,v),at(l,v)],free,9))walk(r,flat?R()<.4?1:0:Math.max(1,Math.round(r.len/16)),.4)}
   if(!flat)for(let k=0;k<4;k++){const q=at((R()-.5)*40,3.2+R()*7);if(free(...q)&&free(q[0]+.7,q[1])&&free(q[0]-.7,q[1]))group(...q,1+Math.floor(R()*3),.6)}}
  // Families and neighbours on the grass, a ball game here and there.
- for(let i=0,n=0;i<4000&&n<70;i++){const a=R()*TAU,q=50+R()*470,x=110+sin(a)*q,z=20+cos(a)*q;if(![[0,0],[2.6,0],[-2.6,0],[0,2.6],[0,-2.6]].every(([u,v])=>free(x+u,z+v)))continue;n++
+ for(let i=0,n=0;i<4000&&n<70;i++){
+  if(i%64===0)yield
+  const a=R()*TAU,q=50+R()*470,x=110+sin(a)*q,z=20+cos(a)*q;if(![[0,0],[2.6,0],[-2.6,0],[0,2.6],[0,-2.6]].every(([u,v])=>free(x+u,z+v)))continue;n++
   if(n%3)group(x,z,2+Math.floor(R()*2.4),.62)
   else{const c=[];for(let j=0;j<=14;j++)c.push([x+sin(j*TAU/14)*2.3,z+cos(j*TAU/14)*2.3]);for(const r of stretches(c,free,6))walk(r,3,.5,{kind:R()<.5?'girl':'boy',fast:1.8})}}
  for(const q of square)still.push({p:person(q.seed,q.kind),mode:'stand',talk:q.seed*9,...q})

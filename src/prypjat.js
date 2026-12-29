@@ -26,7 +26,7 @@ import {plantCity,drift} from './woodland.js'
 import {banks,reeds} from './shoreline.js'
 import {rng,sin,cos,PI,TAU,rot} from './math.js'
 import {layout,furnishStreets} from './streetlife.js'
-import {populate} from './crowd.js'
+import {populateInParts} from './crowd.js'
 import {beaten} from './trails.js'
 import {planEvacuation,furnishEvacuation} from './evacuation.js'
 import {visitors} from './kiosks.js'
@@ -127,7 +127,18 @@ export function cityDestinationBlocked(x,z,era,day){
 export function setEvacuation(on){leaving=on;return on?evacuation().town:null}
 /** The inhabitants of 1986, planned at the first visit. */
 export function inhabitants(){
- return town??=populate({roads,houses,items:life.items,ways:trails().ways,free:(x,z)=>!cityBlocked(null,x,z),square:[...visitors(),...fairPeople()],groundAt:standAt})
+ if(!town){
+   const work=planInhabitants()
+   while(!work.next().done){}
+ }
+ return town
+}
+// Publish only the finished plan, including when an immediate visit
+// completes it while a background build is paused.
+function* planInhabitants(){
+ if(town)return
+ const result=yield* populateInParts({roads,houses,items:life.items,ways:trails().ways,free:(x,z)=>!cityBlocked(null,x,z),square:[...visitors(),...fairPeople()],groundAt:standAt})
+ town??=result
 }
 export const places=[
  ['Zentralplatz',77,-18,59,-88,.075],
@@ -342,7 +353,7 @@ export function citySurface(x,z){
 /** Build the town in one go. */
 export function buildCity(era){const work=cityInParts(era);for(;;){const {done,value}=work.next();if(done)return value}}
 /** The same in steps, so that the page can breathe in between. */
-export function* cityInParts(era){
+export function* cityInParts(era,withInhabitants=false){
  const b=new Batch(),B=b.box.bind(b),C=b.cyl.bind(b),S=b.sign.bind(b),L=b.link.bind(b),rnd=rng(182),late=era===2
  const lamp=lit(0xf8d293,late?.02:1.4)
  const rusty=late?s(0xcc8357,22,.66,.45,.46):steel
@@ -543,7 +554,11 @@ export function* cityInParts(era){
  civicSchoolsExterior(b,late)
  if(!late)fairground(b.small)
  yield 0.24
- furnishStreets(b.small,life,late)
+ const items=life.items
+ for(let i=0;i<items.length;i+=128){
+   furnishStreets(b.small,{items:items.slice(i,i+128)},late)
+   yield
+ }
  yield
  palaceWalls(b,b.small,late)
  yield 0.36
@@ -728,5 +743,9 @@ export function* cityInParts(era){
   }
  }
  if(!late){b.convoy=new Batch();furnishEvacuation(b.convoy,evacuation())}
+ if(withInhabitants&&!late){
+   yield .7
+   yield* planInhabitants()
+ }
  return {batch:b,barriers:{blocked:(p,x,z)=>cityBlocked(p,x,z,era),lanterns:late?[]:lanterns(b.sets)}}
 }

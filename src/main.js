@@ -95,7 +95,7 @@ async function start(){
  const renderer=await createRenderer(canvas,progress,look,openingArea(location.hash.slice(1)),async()=>{
   if(openingArea(location.hash.slice(1))[1]!==2)return
   progress.say('Prypjat entsteht');await progress.breathe()
-  const slug=location.hash.slice(1),era=arrivalEra(slug),work=cityInParts(era)
+  const slug=location.hash.slice(1),era=arrivalEra(slug),work=cityInParts(era,slug!=='evakuierung')
   // Numeric checkpoints mark completed stages. Between them, let the
   // browser handle input without waiting for a whole display refresh.
   let resumed=performance.now()
@@ -111,7 +111,6 @@ async function start(){
     }else continue
     resumed=performance.now()
   }
-  if(era!==2&&slug!=='evakuierung')inhabitants()
   progress.set('world',.8)
  })
  if(failure.open)return
