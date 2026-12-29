@@ -18,6 +18,13 @@ try{
    if(slow)await page.addInitScript(()=>{
      const frame=requestAnimationFrame.bind(window)
      window.requestAnimationFrame=fn=>frame(()=>frame(fn))
+     let previous
+     window.maxGap=0
+     frame(function measure(t){
+       if(previous!==undefined)window.maxGap=Math.max(maxGap,Math.round(t-previous))
+       previous=t
+       if(!window.first)frame(measure)
+     })
    })
    await page.addInitScript(mode=>{
      if(mode==='fallback')localStorage.setItem('block04.optics.v1',JSON.stringify({tier:3}))
@@ -171,7 +178,7 @@ try{
    console.log(mode,info)
    if(slow)console.log('Simulated mobile (4x CPU slowdown, 1.6 Mbps, 70 ms)',{
      scene:new URL(page.url()).hash,firstHudMs:info.first,
-     backgroundMs:info.full-info.first,allDetailsMs:info.full
+     backgroundMs:info.full-info.first,allDetailsMs:info.full,maxFrameGapMs:await page.evaluate(()=>window.maxGap)
    })
    const quick=mobile||mode==='fallback'
    assert.equal(info.fade,mode==='missingStart' ? 0 : quick ? .12 : .4)

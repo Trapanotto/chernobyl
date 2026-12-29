@@ -88,14 +88,17 @@ export class Raster {
 }
 const core={l:-1290,r:1330,t:-930,b:1160}
 /** Fill the batch with trees. `keep(x,z)` reports areas composed elsewhere. */
-export function plantCity(b,late,{blocks,water,woods,paving,roads,verges,places,keep}){
+export function* plantCity(b,late,{blocks,water,woods,paving,roads,verges,places,keep}){
  const R=rng(9021),mask=new Raster(core.l-20,core.t-20,core.r+20,core.b+20,2),wide=new Raster(-3500,-3500,3500,3500,4)
+ let scanned=0
  for(const {p} of blocks){
+  if(++scanned%64===0)yield
   for(const map of [mask,wide]){
    map.polygon(p,1)
    for(let i=0,j=p.length-2;i<p.length;j=i,i+=2)map.line(p[j],p[j+1],p[i],p[i+1],2.6,1)
   }
  }
+ yield
  for(const p of water){mask.polygon(p,1);wide.polygon(p,1)}
  for(const p of woods){mask.polygon(p,8);wide.polygon(p,8)}
  for(const p of paving)mask.polygon(p,4)
@@ -105,6 +108,7 @@ export function plantCity(b,late,{blocks,water,woods,paving,roads,verges,places,
   // Swept paths of the inhabited town. After decades the forest stands on them as well.
   if(!late)mask.line(p[i-2],p[i-1],p[i],p[i+1],w/2+.9,16)
  }
+ yield
  // Keep arrival points and their first line of sight open.
  for(const p of places){
   const len=late?46:60
@@ -151,6 +155,7 @@ export function plantCity(b,late,{blocks,water,woods,paving,roads,verges,places,
  // One jittered candidate per cell avoids both clumps and visible rows.
  const step=late?6.7:9.3,cover=rowNoise(38,1)
  for(let gz=core.t;gz<core.b;gz+=step)for(let gx=core.l;gx<core.r;gx+=step){
+  if(gx===core.l&&++scanned%5===0)yield
   const x=gx+(R()*.92+.04)*step,z=gz+(R()*.92+.04)*step,m=mask.at(x,z)
   if(m&3||keep(x,z))continue
   if(m&8){
@@ -184,6 +189,7 @@ export function plantCity(b,late,{blocks,water,woods,paving,roads,verges,places,
  // The plain is wooded to the horizon. Spacing grows with distance.
  const broad=rowNoise(190,4),fine=rowNoise(52,6),pines=rowNoise(210,8)
  for(let gz=-3440;gz<3440;){
+  if(++scanned%12===0)yield
   const row=Math.max(0,Math.abs(gz-100)-900)
   let gx=-3440
   while(gx<3440){

@@ -96,7 +96,21 @@ async function start(){
   if(openingArea(location.hash.slice(1))[1]!==2)return
   progress.say('Prypjat entsteht');await progress.breathe()
   const slug=location.hash.slice(1),era=arrivalEra(slug),work=cityInParts(era)
-  for(let n=1;;n++){const {done,value}=work.next();if(done){prepared={era,world:value};break}progress.set('world',n*.12);await progress.breathe()}
+  // Numeric checkpoints mark completed stages. Between them, let the
+  // browser handle input without waiting for a whole display refresh.
+  let resumed=performance.now()
+  for(;;){
+    const {done,value}=work.next()
+    if(done){prepared={era,world:value};break}
+    if(value!==undefined){
+      progress.set('world',value)
+      await progress.breathe()
+    }else if(performance.now()-resumed>=32){
+      if(globalThis.scheduler?.yield)await scheduler.yield()
+      else await new Promise(resolve=>setTimeout(resolve,0))
+    }else continue
+    resumed=performance.now()
+  }
   if(era!==2&&slug!=='evakuierung')inhabitants()
   progress.set('world',.8)
  })

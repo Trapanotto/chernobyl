@@ -356,7 +356,9 @@ export function* cityInParts(era){
  for(const p of fields)plane(p,-.014,tint(lawn,1.24))
  // The town stands little more than a metre above the backwater.
  const level=-1.1,earth=s(0x79936d,46,.95,.02,.158)
+ yield
  for(const p of water){
+  yield
   let l=Infinity,r=-Infinity;for(let i=0;i<p.length;i+=2){l=Math.min(l,p[i]);r=Math.max(r,p[i])}
   const small=r-l<60
   plane(p,level,lake)
@@ -366,9 +368,14 @@ export function* cityInParts(era){
    reeds(b,p,{level,late,noise:drift,built:(x,z)=>housesAt(x,z).some(h=>x>h.l-1&&x<h.r+1&&z>h.t-1&&z<h.b+1),open:(x,z)=>Math.hypot(x-640,z+212)<46||Math.hypot(x-610,z+266)<18})
   }
  }
+ // Paths and street furniture both depend on the same finished layout.
+ // Complete it in slices before either asks for the synchronous result.
+ while(!streets(performance.now()+20))yield
+ yield
  b.land={level,water,frame:[-1500,-1500,3000,3000],trails:late?null:trails().spots}
  for(const p of paving)plane(p,.021,pavers)
  plane(promenade,.061,s(0x878279,45,.753,.052))
+ yield
  const verges=[],wild=rng(4711)
  for(const [w,p] of roads)segments(p,(x,z,u,v,len,a)=>{
    const main=w>5,wide=w>3
@@ -407,9 +414,12 @@ export function* cityInParts(era){
   B((x+u)/2,.016,(z+v)/2,len,.137,3.3,concrete,rot(a))
   for(let j of [-.762,.762])B((x+u)/2+sin(a)*j,.136,(z+v)/2+cos(a)*j,len,.18,.117,steel,rot(a))
  })
+ yield
  const banners={357266685:91,9198635:92,84141486:81,84141808:80,209878496:77,84141435:83,84141949:90,4122139:79,11578989:84,279251230:88,3864267:86,2815251:86}
  const paint=[0xd1c8b5,0xbebcb2,0xb2a79a,0xd4d0c0,0xbbaf99,0xaaa093]
+ let building=0
  for(const {id,type,n,p,l,r,t,b:bottom,entry} of blocks){
+   if(++building%24===0)yield
    if(id===hotel.id||id===palace.id||id===hospital.id||id===reception.id||id===cafe.id||id===riverPort.id||id===cinema.id||id===musicSchool.id||id===firehouse.id||id===school.id||id===busStation.id||id===postOffice.id||id===departmentStore.id||id===jupiter.id||id===council.id||id===avanhard.id||id===yaniv.id)continue
    if([769145670,769145671,776372948,776615158].includes(id)||type==='grandstand')continue // custom park and stadium
    const E=n*3.05+.58
@@ -463,6 +473,7 @@ export function* cityInParts(era){
 
  b.small=new Batch();b.small.flora=b.flora
  for(const bld of houses){
+   if(++building%24===0)yield
    if(bld.id===hotel.id||bld.id===palace.id||bld.id===hospital.id||bld.id===reception.id||bld.id===cafe.id||bld.id===riverPort.id||bld.id===cinema.id||bld.id===musicSchool.id||bld.id===firehouse.id||bld.id===school.id||bld.id===busStation.id||bld.id===postOffice.id||bld.id===departmentStore.id||bld.id===jupiter.id||bld.id===council.id||bld.id===avanhard.id||bld.id===yaniv.id)continue
    const {x,z,a}=bld.entry
    const w=Math.min(1.65,Math.max(.74,Math.min(bld.r-bld.l,bld.b-bld.t)*.66))
@@ -514,7 +525,7 @@ export function* cityInParts(era){
    S(0,h+letterHeight*.32,.162,w*.79,letterHeight,sign,undefined,late?.096:.42)
   })
  }
- yield
+ yield 0.12
  palaceExterior(b,late)
  hotelExterior(b,late)
  hospitalExterior(b,late)
@@ -530,11 +541,15 @@ export function* cityInParts(era){
  mosaicsExterior(b,late,{houses,inside,segments})
  healthDormExterior(b,late)
  civicSchoolsExterior(b,late)
- if(!late)fairground(b.small);yield;furnishStreets(b.small,life,late);palaceWalls(b,b.small,late)
+ if(!late)fairground(b.small)
+ yield 0.24
+ furnishStreets(b.small,life,late)
  yield
- dressTown(b.small,{houses,housesAt,roads,segments,inside,blocked:(x,z)=>cityBlocked(null,x,z,era),paved:(x,z)=>pavingAt(x,z).some(a=>x>a.l-1&&x<a.r+1&&z>a.t-1&&z<a.b+1&&inside(a,x,z))||inPark(x,z),glass:[9198635,357266685,84141486,84141808,209878496,84141949,4122139],fronts,special:[hotel.id,palace.id,hospital.id,reception.id,cafe.id,riverPort.id,cinema.id,musicSchool.id,firehouse.id,school.id,busStation.id,postOffice.id,departmentStore.id,jupiter.id,council.id,avanhard.id,yaniv.id,769145670,769145671,776372948,776615158]},late)
+ palaceWalls(b,b.small,late)
+ yield 0.36
+ yield* dressTown(b.small,{houses,housesAt,roads,segments,inside,blocked:(x,z)=>cityBlocked(null,x,z,era),paved:(x,z)=>pavingAt(x,z).some(a=>x>a.l-1&&x<a.r+1&&z>a.t-1&&z<a.b+1&&inside(a,x,z))||inPark(x,z),glass:[9198635,357266685,84141486,84141808,209878496,84141949,4122139],fronts,special:[hotel.id,palace.id,hospital.id,reception.id,cafe.id,riverPort.id,cinema.id,musicSchool.id,firehouse.id,school.id,busStation.id,postOffice.id,departmentStore.id,jupiter.id,council.id,avanhard.id,yaniv.id,769145670,769145671,776372948,776615158]},late)
  square(b,late)
- yield
+ yield 0.48
  const mid=[hotel.x+cos(hotel.a)*34+sin(hotel.a)*128.88,hotel.z-sin(hotel.a)*34+cos(hotel.a)*128.88]
  layPavement(b.small,{paving,fields:[[[[-1,-1],[1,-1],[1,1],[-1,1]].flatMap(([i,j])=>[mid[0]+cos(hotel.a)*i*38+sin(hotel.a)*j*67,mid[1]-sin(hotel.a)*i*38+cos(hotel.a)*j*67]),.022,.72,(x,z,r)=>[[0,0],[r,r],[-r,r],[r,-r],[-r,-r]].every(([i,j])=>!cityBlocked(null,x+i,z+j,era))&&!inPark(x,z)]],paved:(x,z)=>pavingAt(x,z).some(a=>x>a.l&&x<a.r&&z>a.t&&z<a.b&&inside(a,x,z)),free:(x,z,r)=>!cityBlocked(null,x,z,era)&&!inPark(x,z)&&!life.near(x,z,r)&&!onRoad(x,z,r)},late)
  b.group(713.11,0,548.55,rot(-.981),()=>{
@@ -689,8 +704,8 @@ export function* cityInParts(era){
    const a=scatter()*TAU
    for(let j=0;j<3;j++)S(x,y+h*.47,z,h*(1.43+.63*scatter()),h,96+Math.floor(scatter()*4),rot(a+j*PI/3,.3*scatter()-.15))
  }
- yield
- plantCity(b,late,{blocks,water,woods,paving,roads,verges,places,keep:(x,z)=>{
+ yield 0.6
+ yield* plantCity(b,late,{blocks,water,woods,paving,roads,verges,places,keep:(x,z)=>{
    if(inPark(x,z))return true
    const [px,pz]=toPalace(x,z)
    if(px> -27&&px<48&&pz>33&&pz<94)return true

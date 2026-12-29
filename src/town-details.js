@@ -5,14 +5,16 @@ import {tile,indexBounds} from './spatial.js'
 import {wallKit} from './works.js'
 const H=PI/2,along=rot(0,0,H),facing=rot(0,H)
 
-export function dressTown(n,{houses,housesAt,roads,segments,inside,blocked,paved,fronts,special,glass},late){
+export function* dressTown(n,{houses,housesAt,roads,segments,inside,blocked,paved,fronts,special,glass},late){
  const k=wallKit(n,late?2:0,90417),{R,range,pick,B,C,L,M,S,steel,dark,cast,white,red,teal,wood,pane,lid,rubber,bay}=k
  const plate=s(late?0x4e6272:0x2c5a86,late?4:3,.4,.2,.4),cloths=[0xf0eee6,0xb7412f,0x3f6a93,0xe3b54a,0x6d8c5b,0xe6ecf0].map(c=>s(c,28,.9,0,.5)),leaf=s(late?0x6d6a3a:0x4c7a3a,3,.8),lamp=late?s(0xb8b5a8,3,.5):lit(0xffe3b0,1.2)
  const blooms=[0xc0251c,0xe3b32a,0xd86a8a,0xece6d8].map(c=>s(c,3,.6)),felt=s(0x55534e,6,.95,.02,.3),rust=s(0x6b4a35,4,.7,.3,.4)
  const mosaic=[[0xd9d2bd,0x2f6f9c,0xd9a63a],[0xcfd8d6,0xb9432f,0xe0a840],[0xe2d8bf,0x3f7d63,0xc7593a]].map(a=>a.map(c=>s(late?c:c,8,.3,.05,.6)))
  const centre=b=>Math.hypot((b.l+b.r)/2-120,(b.t+b.b)/2-60)
  const number=(v,u,y,z,h)=>{const d=String(v);[...d].forEach((c,i)=>S(u+(i-(d.length-1)/2)*h*.62,y,z,h*.62,h,64+ +c,undefined,.3))}
+ let built=0
  for(const b of houses){
+  if(++built%8===0)yield
   const far=centre(b);if(far>1250||special.includes(b.id)||b.type==='greenhouse'||b.type==='ruins')continue
   const flats=['apartments','dormitory','hotel'].includes(b.type),E=b.n*3.05+.58,busy=['school','kindergarten','hospital','college','commercial','retail'].includes(b.type)||b.type==='yes'&&b.n>1
   segments(b.p,(x,z,u,v,len,a)=>{
@@ -115,6 +117,7 @@ export function dressTown(n,{houses,housesAt,roads,segments,inside,blocked,paved
     else {B(0,.35,0,1,.7,1,felt);B(0,.73,0,1.1,.06,1.1,steel)}})
   }
  }
+ yield
  // The lawns of the centre: young trees in loose groups, clumps of shrubs, a few round beds.
  const lanes=[];for(const [w,p] of roads)segments(p,(x,z,u,v)=>{if(Math.hypot((x+u)/2-120,(z+v)/2-40)<800)lanes.push([x,z,u,v,w/2])})
  const grid=new Map(),square=(x,z)=>Math.floor(x/24)*4096+Math.floor(z/24)
@@ -124,7 +127,7 @@ export function dressTown(n,{houses,housesAt,roads,segments,inside,blocked,paved
  // The view across the square to the palace stays open.
  const entrances=[...fronts.values()]
  const view=(x,z)=>entrances.some(([X,Z,a])=>{const u=(x-X)*cos(a)-(z-Z)*sin(a),v=(x-X)*sin(a)+(z-Z)*cos(a);return v>-6&&v<95&&Math.abs(u)<38})
- for(let i=0,k=0;i<11000&&k<900;i++){const a=R()*TAU,r=50+R()*640,x=110+sin(a)*r,z=20+cos(a)*r;if(!open(x,z,2.2)||late&&view(x,z))continue;k++
+ for(let i=0,k=0;i<11000&&k<900;i++){if(i%256===0)yield;const a=R()*TAU,r=50+R()*640,x=110+sin(a)*r,z=20+cos(a)*r;if(!open(x,z,2.2)||late&&view(x,z))continue;k++
   const shrubs=k%3===0;for(let j=0;j<(shrubs?6:3);j++){const X=x+range(-1,1)*(shrubs?2.2:5),Z=z+range(-1,1)*(shrubs?1.6:5);if(!open(X,Z,1.4))continue
    if(shrubs)n.tree('shrub',X,-.05,Z,range(.9,late?3:1.7),{seed:R()*97,autumn:late?.4*R():0,tint:late?[.9,.84,.7]:[.95,1.08,.82]})
    else n.tree(late?pick(['birch','poplar','pine']):pick(['young','birch','poplar']),X,-.1,Z,late?range(8,14):range(3.4,6.8),{seed:R()*97,full:late?1:.5,autumn:late?.15+.75*R():0,tint:late?[1,.97,.86]:[.92,1.06,.85]})}}
@@ -135,6 +138,7 @@ export function dressTown(n,{houses,housesAt,roads,segments,inside,blocked,paved
   for(const g of gates)indexBounds(neighbours,g,g.x-150,g.z-150,g.x+150,g.z+150)
   let laid=0
   for(const g of gates){
+   if(++built%12===0)yield
    if(laid>240)break
    const next=neighbours.get(tile(g.x,g.z)).map(q=>[Math.hypot(q.x-g.x,q.z-g.z),q]).filter(([d])=>d>34&&d<150).sort((p,q)=>p[0]-q[0]);let own=0
    for(const [d,q] of next){if(own>1||laid>240)break
@@ -147,6 +151,7 @@ export function dressTown(n,{houses,housesAt,roads,segments,inside,blocked,paved
    }}
   n.trodden=laid
  }
+ yield
  // Covers and gullies in the carriageway, patches, joints in the kerb line.
  const tar=s(0x3a3937,6,.86,.02,.3)
  for(const [w,p] of roads)if(w>5)segments(p,(x,z,u,v,len,a)=>{
