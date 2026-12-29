@@ -156,6 +156,8 @@ Am [Leuchtkasten im Röntgenraum](https://trapanotto.github.io/chernobyl/#leucht
 
 ### Bühnenlicht im Energetik
 
+Im Vorführraum des Energetik wechselst du mit **E** zwischen dem [Filmtisch](https://trapanotto.github.io/chernobyl/#filmtisch) und dem [Projektor](https://trapanotto.github.io/chernobyl/#projektor). Über **Q** kannst du beide Ansichten für alle drei Zeitstände öffnen. Die Ausstattung ist frei gestaltet.
+
 Öffne die [Lichtbrücke](https://trapanotto.github.io/chernobyl/#lichtbruecke) oder die [Bandprobe](https://trapanotto.github.io/chernobyl/#bandprobe). Im Mittelgang wechselst du mit **E** oder per Touch zwischen Warmweiß, Blau und Sololicht. Der Pfeil am unteren Bildrand zeigt vom aktuellen Licht zum nächsten. Die Beleuchtung ist eine Modellannahme und bleibt im Zeitstand 2019 ausgeschaltet.
 
 ## Zeitvergleich und Fototour

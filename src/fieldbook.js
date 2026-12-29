@@ -52,9 +52,9 @@ const files=[
  },
  {
   title:'Kulturpalast Energetik',tab:'Energetik',
-  places:[['kulturpalast','Platzansicht'],['palastfoyer','Foyer'],['kasse','Kasse'],['energetik','Zuschauersaal'],['bandprobe','Vor der Bühne'],['buehnenorgel','Orgel'],['schlagzeug','Schlagzeug'],['lichtbruecke','Lichtbrücke'],['filmraum','Filmvorführung'],['bibliothek','Bibliothek'],['tanzsaal','Tanzsaal'],['sporthalle','Sporthalle'],['tribuene','Tribüne'],['kleinbecken','Kleinbecken'],['boxen','Boxraum']],
+  places:[['kulturpalast','Platzansicht'],['palastfoyer','Foyer'],['kasse','Kasse'],['energetik','Zuschauersaal'],['bandprobe','Vor der Bühne'],['buehnenorgel','Orgel'],['schlagzeug','Schlagzeug'],['lichtbruecke','Lichtbrücke'],['filmraum','Filmvorführung'],['filmtisch','Filmtisch'],['projektor','Projektor'],['bibliothek','Bibliothek'],['tanzsaal','Tanzsaal'],['sporthalle','Sporthalle'],['tribuene','Tribüne'],['kleinbecken','Kleinbecken'],['boxen','Boxraum']],
   known:'Historische Fotos zeigen die Glasfront und den Schriftzug. Fotos aus dem Inneren zeigen Treppe, Saal, Becken und eine Sporthalle mit Galerie. Der Typenentwurf nennt 800 Plätze.',
-  model:'Die Front misst im Kartenmodell etwa 56,7 m. Die 18 Felder sind vom Foto abgezählt. Geschosshöhen, Raumfolge, 20 Reihen à 40 Plätze, Ausstattung und Straßenszenen sind geschätzt. Die Bandprobe mit Schlagzeug und elektrischer Orgel und der Vorführraum mit zwei Projektoren sind frei gestaltet.',
+  model:'Die Front misst im Kartenmodell etwa 56,7 m. Die 18 Felder sind vom Foto abgezählt. Geschosshöhen, Raumfolge, 20 Reihen à 40 Plätze, Ausstattung und Straßenszenen sind geschätzt. Die Bandprobe mit Schlagzeug und elektrischer Orgel und der Vorführraum mit zwei Projektoren und einem Filmtisch sind frei gestaltet. Mit E wechselst du zwischen Tisch und Projektor.',
   links:[['Platzfoto','https://cs7.pikabu.ru/post_img/big/2017/12/30/8/15146380551861679.jpg'],['Innenaufnahmen','https://www.chernobylgallery.com/galleries/palace-of-culture/'],['Kartenumriss','https://www.openstreetmap.org/way/9198635'],['Gebäudeverzeichnis','https://xn--d1aqfbaa1ao.xn--p1ai/building/80424/'],['Typenkatalog','https://photobuildings.com/projects/2736/']]
  },
  {
@@ -645,6 +645,7 @@ export function fieldbook(root,go,currentDate=()=>0){
    const file=files[index]
    const picker=index===9?controlPlan(file.places):index===0?lanePlan():directories[index]?roomDirectory(directories[index],floors[index]):index===3?theatreDirectory(row):''
    const pairs=pairedViews[index]?[pairedViews[index]]:[]
+   if(index===3)pairs.push({label:'Vorführraum',stops:[['filmtisch','Vorführraum','Filmtisch'],['projektor','Vorführraum','Projektor']]})
    if(index===5)pairs.push({label:'Zimmer 414',stops:[['hotelfernseher','Zimmer 414','Fernseher'],['reisewecker','Zimmer 414','Reisewecker']]})
    const links=file.places.filter(([id])=>!pairs.some(pair=>pair.stops.some(([slug])=>id===slug))&&!(index===9&&Object.hasOwn(controlIcons,id)))
    const area=(index===8||index===9)?'KRAFTWERK':'PRYPJAT'

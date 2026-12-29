@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {axis,stageView,musicianView,rigView,nextStageCue,auditoriumView,aisles,frontDoor,outsideViews,palace,pitch,toPalace,toSquare,parked} from './src/energetik.js'
+import {axis,stageView,projectionView,projectionAction,musicianView,rigView,nextStageCue,auditoriumView,aisles,frontDoor,outsideViews,palace,pitch,toPalace,toSquare,parked} from './src/energetik.js'
 import {homes} from './src/arrivals.js'
 import {Batch} from './src/geometry.js'
 import {palaceExterior} from './src/palace-exterior.js'
@@ -116,6 +116,12 @@ test('Energetik projection booth has two solid pedestals and an open centre aisl
   for(const side of [-1,1]){
    assert.ok(homeBlocked(barriers,c.l+1.48,c.z+side*2.08,[],p))
    assert.ok(homeBlocked(barriers,c.l+.69,c.z+side*7.36,[],p))
+  }
+  for(const aspect of [.5,1.8])for(const id of ['filmtisch','projektor']){
+   const view=projectionView(c,id,aspect)
+   assert.ok(!homeBlocked(barriers,view.x,view.z,[],p))
+   assert.equal(projectionAction(view,c),id==='filmtisch'?'toProjector':'toBench')
+   assert.equal(projectionAction({...view,yaw:0},c),undefined)
   }
   for(let z=c.t+1;z<c.b-1;z+=.2)assert.ok(!homeBlocked(barriers,c.x,z,[],p))
  }

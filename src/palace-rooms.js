@@ -585,6 +585,23 @@ function projectionRoom({b,B,C,late,obstacles},c,Y){
   const x=c.l+1.48,z=c.z+k*2.08
   b.group(x,0,z,rot(H),()=>{
    projector(b,late)
+   // Operator side faces the approach from the inspection bench.
+   const axle=rot(0,0,H)
+   B(.165,1.245,-.221,.012,.363,.258,late?oxide:dark)
+   for(const y of [1.09,1.395])for(const z of [-.326,-.114])C(.174,y,z,.01,.009,metal,axle)
+   C(.181,1.25,-.22,.094,.022,black,axle)
+   C(.202,1.25,-.22,.064,.034,metal,axle)
+   if(!late){
+     C(.224,1.25,-.22,.032,.012,bronze,axle)
+     C(.25,1.21,-.195,.012,.067,black,axle)
+   }
+   B(.298,.645,0,.023,.214,.45,metal)
+   B(.312,.645,0,.01,.178,.413,black)
+   for(let j=0;j<3;j++){
+     const z=(j-1)*.122
+     C(.326,.642,z,.041,.022,metal,axle)
+     if(!late)C(.344,.642,z,.03,.027,[red,white,dark][j],axle)
+   }
    const top=Y-.12
    C(0,(top+1.64)/2,.28,.102,top-1.64,metal)
    for(const y of [1.68,2.42,top])C(0,y,.28,.121,.052,black)
