@@ -96,6 +96,13 @@ test('All floors, special rooms, numbered wards and obstacles are valid across a
   for(const c of m.rooms.filter(c=>c.k==='ward')){
    const beds=base.filter(([l,t,r,b])=>l>=c.l&&r<=c.r&&t>=c.t&&b<=c.b&&Math.abs(r-l-1.02)<.001&&Math.abs(b-t-2.1)<.001)
    assert.equal(beds.length,c.w>12?3:2,'Beds in ward '+c.ward)
+   if(f>0){
+    const p=homeSpawn(mainB,f,c)
+    assert.ok(beds.some(([l,t,r,b])=>{
+     const dx=(l+r)/2-p.x,dz=(t+b)/2-p.z
+     return dx*Math.sin(p.yaw)-dz*Math.cos(p.yaw)>.94*Math.hypot(dx,dz)
+    }),'Bed visible from room '+(100*f+c.ward))
+   }
    for(const [,t,,b] of beds)assert.ok((c.t>=0?c.b-b:t-c.t)>.35,'Radiator clearance')
   }
   for(const era of [0,1,2]){

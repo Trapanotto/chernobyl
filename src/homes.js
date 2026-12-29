@@ -624,7 +624,14 @@ export function homeSpawn(b,f=0,c=null){
  }
  if(c.k==='learner'){p.x=c.l+1;p.z=c.b-.94;p.yaw=.94;p.pitch=-.24}
  if(b.id===hotel.id&&c.k==='hotel'){p.z=c.z>0?c.t+.72:c.b-.72;p.yaw=c.z>0?PI:.01;p.pitch=-.135}
- if(c.k==='ward'){p.yaw=.84;p.pitch=-.153}
+ if(c.k==='ward'&&b.id===hospital.id&&f>0){
+    // Face the beds from the aisle in both wings, clear of the central door.
+    const east=c.t>=0
+    p.x=c.x+.9
+    p.z=east?c.t+1.17:c.b-1.17
+    p.yaw=Math.atan2(c.l+4.2-p.x,p.z-(east?c.b-1.48:c.t+1.48))
+    p.pitch=-.18
+ }else if(c.k==='ward'){p.yaw=.84;p.pitch=-.153}
  if(c.k==='foyer'&&b.id===357266685&&!f){p.yaw=.051;p.pitch=-.084;p.z=c.b-2.23}
  if(c.k==='pool'||c.k==='cinema'){
     p.x=c.x;p.z=c.b-1.03;p.yaw=0;p.pitch=f?-.32:.111
