@@ -186,11 +186,34 @@ function diving({B,L,C,late}){
  }
  // Low springboard to the right of the platform.
  B(13.59,.34,2.93,1.69,.68,.673,finish)
- for(const u of [12.88,14.24]){
-   C(u,.708,2.93,.028,.57,bar,rot(0,H))
-   for(const z of [2.71,3.15])B(u,.709,z,.1,.058,.072,bar)
+ // Rolling fulcrum with a side wheel, two guide rails and a fixed rear hinge.
+ const axial=rot(0,H),wheel=late?rust:s(0xc47937,3,.47,.19,.35)
+ for(const z of [2.69,3.17]){
+   B(13.24,.691,z,.901,.022,.061,bar)
+   B(13.24,.705,z,.846,.008,.024,late?rust:rubber)
+   B(14.24,.706,z,.193,.056,.077,bar)
+   for(const u of [12.824,13.656,14.169,14.312])C(u,.72,z,.013,.034,bar)
  }
+ C(14.24,.713,2.93,.023,.58,bar,axial)
+ C(13.16,.712,2.93,.024,.64,late?rust:rubber,axial)
+ C(13.16,.712,3.274,.016,.122,bar,axial)
+ C(13.16,.712,3.324,.042,.065,bar,axial)
+ C(13.16,.712,3.325,.161,.047,wheel,axial,'ring')
+ for(let j=0;j<6;j++){
+   const a=j*PI/3
+   L([13.16,.712,3.325],[13.16+.145*cos(a),.712+.145*sin(a),3.325],.018,wheel)
+ }
+ C(13.16,.712,3.363,.018,.016,bar,axial)
  B(11.92,.799,2.93,4.94,.128,.538,late?stone:blue)
+ const grip=late?s(0x68675d,23,.89,.09,.31):s(0x3c6269,28,.88,.04,.31)
+ B(11.89,.866,2.93,4.796,.007,.487,grip)
+ for(let j=-3;j<=3;j++)B(11.89,.871,2.93+j*.066,4.78,.003,.009,late?stone:blue)
+ for(const u of [14.18,14.3])for(const z of [2.736,3.124])C(u,.873,z,.014,.006,bar)
+ for(const z of [-.4,.4])C(15.12,.016,z,.073,.032,bar)
+ if(!late){
+   B(9.49,.868,2.93,.069,.014,.533,white)
+   for(const z of [2.662,3.198])B(11.92,.819,z,4.935,.021,.005,white)
+ }
 }
 
 // Illustrative backstroke markers. The sockets sit on the coping, clear of the deck.
