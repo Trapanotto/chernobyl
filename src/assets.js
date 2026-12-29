@@ -76,13 +76,15 @@ export function packReader(manifest,request){
    const entry=entries.get(url)
    if(!entry)return null
    const {offset,length}=entry,blob=await download(entry)
-   return blob&&new Response(blob.slice(offset,offset+length,'image/webp'))
+   // Hand the slice directly to the image decoder. Wrapping every slice in
+   // a Response and reading it back as a Blob adds a stream per texture.
+   return blob&&blob.slice(offset,offset+length,'image/webp')
  }
  read.preload=url=>{
    const entry=entries.get(url)
    return entry?download(entry):null
  }
- // Clearing the cache leaves responses already handed to decoders intact.
+ // Clearing the cache leaves slices already handed to decoders intact.
  read.clear=()=>pending.clear()
  return read
 }
@@ -110,7 +112,7 @@ export function releasePacks(){
 export async function firstPicture(file,size){
  if(preview){
    const part=await preview(address(file))
-   if(part)try{return await createImageBitmap(await part.blob(),{resizeWidth:size,resizeHeight:size,resizeQuality:'low'})}catch{}
+   if(part)try{return await createImageBitmap(part,{resizeWidth:size,resizeHeight:size,resizeQuality:'low'})}catch{}
  }
  return picture(file,size)
 }
@@ -133,7 +135,7 @@ async function loadVariant(file,decode,high=false){
   return decode(await get(file,original))
  }
 }
-const bitmap=async response=>createImageBitmap(await response.blob())
+const bitmap=async source=>createImageBitmap(source instanceof Blob?source:await source.blob())
 /** Load a texture as size × size pixels. */
 export async function picture(file,size,high=false){
  const image=await loadVariant(file,bitmap,high)
