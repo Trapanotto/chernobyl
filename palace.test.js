@@ -115,3 +115,18 @@ test('Energetik projection booth has two solid pedestals and an open centre aisl
   for(let z=c.t+1;z<c.b-1;z+=.2)assert.ok(!homeBlocked(barriers,c.x,z,[],p))
  }
 })
+test('Ticket office serves three accessible windows and loses its signs in 2019',()=>{
+ const c=study(b,0).rooms.find(c=>c.k==='tickets')
+ const p=homeSpawn(b,0,c)
+ for(const era of [0,1,2]){
+  const {barriers,batch}=buildHome(b.key,0,era)
+  for(const offset of [-1.45,0,1.45]){
+   assert.ok(homeBlocked(barriers,c.x-1.055,c.z+offset,[],p))
+   assert.ok(!homeBlocked(barriers,c.x+.38,c.z+offset,[],p))
+  }
+  const sheets=batch.sets.sheet
+  let signs=0
+  for(let i=0;i<sheets.length;i+=20)if(sheets[i+3]===-94&&sheets[i+12]>c.l&&sheets[i+12]<c.r&&sheets[i+14]>c.t&&sheets[i+14]<c.b)signs++
+  assert.equal(signs,era===2?0:3)
+ }
+})

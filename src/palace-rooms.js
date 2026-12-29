@@ -479,6 +479,52 @@ function projectionRoom({b,B,C,late,obstacles},c,Y){
   obstacles.push([x-.44,z-1.61,x+.44,z+1.61])
  }
 }
+// Three illustrative box-office windows, each with a clear opening at tray level.
+// Local +Z faces the visitor. Keep every prop within the counter footprint.
+function ticketWindow({b,B,C,S,late},number){
+ const metal=late?oxide:bronze,wood=late?aged:walnut
+ const stock=[s(0xdeb179,3,.8),white,s(0x8caeab,3,.8)][number-1]
+ B(0,.579,.541,1.424,.898,.048,wood)
+ for(let i=-6;i<=6;i++){
+  if(late&&(i+number)%4===0)continue
+  B(i*.105,.579,.577,.057,.792,.028,late?dusty:oak)
+ }
+ for(const y of [.138,1.018])B(0,y,.596,1.445,.036,.033,metal)
+ B(0,1.536,.247,1.45,.042,.055,metal)
+ for(let i=-3;i<=3;i++){
+  if(late&&(i+number)%3===0)continue
+  const low=Math.abs(i)<2?1.55:1.14
+  B(i*.18,(low+3.4)/2,.247,.023,3.4-low,.023,metal)
+ }
+ B(0,1.872,.29,.752,.432,.056,dark)
+ if(late){
+  for(let j=0;j<5;j++)B(.37*sin(j+number),1.149+j*.002,.38+.13*cos(j),.098,.005,.062,dusty,rot(j))
+  return
+ }
+ S(0,1.872,.325,.677,.355,93,undefined,.3)
+ B(0,2.25,.278,.306,.294,.068,wood)
+ C(0,2.25,.329,.128,.04,metal,rot(0,H))
+ S(0,2.25,.352,.28,.167,64+number,undefined,.28)
+ // Change tray and ticket booklets.
+ B(0,1.151,.35,.392,.018,.43,metal)
+ B(0,1.162,.35,.358,.005,.395,dark)
+ for(const k of [-1,1])B(k*.19,1.167,.35,.014,.03,.43,metal)
+ for(let i=0;i<2;i++){
+  b.group(.384,1.142,.404+i*.134,rot(.12-i*.2),()=>{
+   B(0,.018,0,.211,.035,.102,white)
+   B(0,.037,0,.214,.004,.104,stock)
+   B(-.062,.04,0,.003,.002,.102,red)
+   for(let j=-1;j<=1;j++)B(.025,.04,j*.022,.116,.002,.004,dark)
+  })
+ }
+ // Clerk's side of the counter.
+ B(-.446,1.184,-.113,.366,.084,.31,dark)
+ B(-.446,1.285,-.148,.326,.12,.232,mint)
+ B(-.446,1.375,-.086,.282,.073,.072,dark)
+ for(let i=-1;i<=1;i++)B(-.446+i*.071,1.376,-.047,.049,.044,.006,white)
+ C(.04,1.172,.405,.023,.012,bronze)
+ C(-.029,1.172,.375,.019,.012,steel)
+}
 export function palaceRoom(ctx,c,k,Y){
  const {b,B,S,C,L,f,lamps,late,obstacles,lamp,h}=ctx
  const {x,z,t,r,l,w,d,b:end}=c
@@ -500,20 +546,12 @@ export function palaceRoom(ctx,c,k,Y){
     }
  }else if(k==='tickets'){
    const u=x-1.055
-   obstacles.push([u-.578,t+.51,u+.578,end-.51])
+   obstacles.push([u-.64,t+.467,u+.64,end-.467])
    B(u,.529,z,1.056,1.05,d-1.014,wood)
    B(u,1.096,z,1.28,.091,d-.934,marble)
    B(u+.257,3.541,z,.3,.301,d-.95,wood)
-   for(let i=-3;i<=3;i++)B(u+.257,2.361,z+i*.727,.056,2.474,.048,metal)
-   if(!late)for(let i=0;i<19;i++){
-     const v=z-1.911+.21*i
-     B(u+.213,2.491,v,.018,1.864,.023,metal)
-     if(i%3===0)B(u+.406,1.163,v,.207,.027,.117,white,rot(i))
-   }
-   for(let i=-1;i<=1;i++){
-     B(u+.278,1.872,z+1.276*i,.056,.432,.752,dark)
-     if(!late)S(u+.325,1.872,z+1.276*i,.677,.355,93,rot(H),.3)
-   }
+   for(const i of [-1.5,-.5,.5,1.5])B(u+.247,2.278,z+i*1.45,.067,2.296,.067,metal)
+   for(let i=-1;i<=1;i++)b.group(u,0,z-i*1.45,rot(H),()=>ticketWindow(ctx,i+2))
    B(l+.178,1.82,z,.124,2.216,3.29,wood)
    S(l+.256,1.82,z,2.936,1.988,132,rot(H))
  }else if(k==='dance'||k==='foyer'){
