@@ -218,25 +218,37 @@ function backstroke({b,C,late}){
 
 // Illustrative training dial below the original high wall clock.
 export const paceView=c=>({x:c.l+1.94,z:c.z+c.d*.202,yaw:-H,pitch:.122})
+function timeLabel(ms){
+ const tenths=Math.floor(ms/100)
+ return Math.floor(tenths/600)+':'+String(Math.floor(tenths/10)%60).padStart(2,'0')+','+tenths%10
+}
 export function trainingTimer(x,y,z){
  const dial=[x,y,z,0]
- let start=null,held=null
+ let start=null,held=null,split=null,count=0
  const read=now=>{
    const ms=start===null?held??0:Math.max(0,now-start)
    dial[3]=(ms%60000)*PI/30000
    return ms
  }
  return {dial,read,
+  get running(){return start!==null},
+  get splitLabel(){
+   if(split!==null)return 'Zwischenzeit '+count+' · '+timeLabel(split)
+   return start!==null?'Zwischenzeit':''
+  },
+  mark(now){
+   if(start===null)return
+   split=read(now)
+   count++
+  },
   press(now){
    if(start!==null){held=read(now);start=null}
-   else if(held!==null){held=null;read(now)}
+   else if(held!==null){held=null;split=null;count=0;read(now)}
    else start=now
   },
   label(now){
    if(start===null&&held===null)return 'Trainingsuhr starten'
-   const tenths=Math.floor(read(now)/100)
-   const stamp=Math.floor(tenths/600)+':'+String(Math.floor(tenths/10)%60).padStart(2,'0')+','+tenths%10
-   return stamp+' · '+(start===null?'Zurücksetzen':'Stopp')
+   return timeLabel(read(now))+' · '+(start===null?'Zurücksetzen':'Stopp')
   }
  }
 }

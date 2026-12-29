@@ -1007,7 +1007,10 @@ async function start(){
   if(code==='KeyH'){help();return}
   if(code==='Escape'){guide.hidden=true;return}
   if(!guide.hidden)return
-  if(code==='Digit4'&&!player.fly&&tv)tuneReceiver()
+  if(code==='Digit4'&&!player.fly){
+    if(tv)tuneReceiver()
+    else if(lights?.timer?.running)markSplit()
+  }
   if(code==='KeyT')change((era+1)%3)
   if(/^Digit[123]$/.test(code))change(+code.slice(-1)-1)
   if(code==='KeyC')toggleZoom()
@@ -1059,6 +1062,13 @@ async function start(){
  const lab=new URLSearchParams(location.search).has('lab')?globalThis.lab={renderer,sound,sky:()=>({...sky}),duty:()=>duty,folk:()=>inhabitants(),look,arrival,jump,change,player:()=>player,view:null,step:0,walk:null,times:[]}:null
  const locationLabel=$('#location'),sectorLabel=$('#sector')
  const use=$('#use'),useLabel=$('#use span'),tuner=$('#tvTune')
+ const splitTime=$('#splitTime'),splitLabel=$('#splitTime span')
+ function markSplit(){
+   if(!lights?.timer?.running||interaction()!=='trainingTimer')return
+   lights.timer.mark(performance.now())
+   sound.play('relay',.18,lights.timer.dial.slice(0,3))
+ }
+ splitTime.onclick=()=>{splitTime.blur();markSplit()}
  const channelNames=['Farbbalken','Prüfraster','Bildrauschen']
  function tuneReceiver(){
    if(!tv||interaction()!=='tvOff')return
@@ -1094,11 +1104,18 @@ async function start(){
  }
  function showInteraction(dir){
   if(player.fly||!guide.hidden||!map.hidden||!panel.hidden){
+    if(!splitTime.hidden)splitTime.hidden=true
     if(!tuner.hidden)tuner.hidden=true
     if(!use.hidden)use.hidden=true
     return
   }
   const action=interaction(),i=action||player.site?-1:nearest(player)
+  const split=action==='trainingTimer'?lights.timer.splitLabel:''
+  if(splitTime.hidden===!!split)splitTime.hidden=!split
+  if(split){
+    if(splitTime.disabled===lights.timer.running)splitTime.disabled=!lights.timer.running
+    if(splitLabel.textContent!==split)splitLabel.textContent=split
+  }
   if(tuner.hidden!==(action!=='tvOff'))tuner.hidden=action!=='tvOff'
   if(!tuner.hidden&&tuner.dataset.channel!==String(channel)){
     tuner.dataset.channel=String(channel)

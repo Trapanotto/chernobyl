@@ -126,6 +126,10 @@ Am [Zentralplatz](https://trapanotto.github.io/chernobyl/#zentrum) kannst du mit
 
  Wind bewegt Baumkronen, Gräser, Wolken und Wasser. Regen und Wind werden in Gebäuden gedämpft. An einer offenen Eingangstür dringen sie stärker nach innen. Schritte klingen auf nassem Pflaster, Erde und Stahl unterschiedlich.
 
+### Trainingsuhr im Lasurnyj
+
+An der [Trainingsuhr](https://trapanotto.github.io/chernobyl/#trainingsuhr) startest und stoppst du die Messung mit **E**. Mit **4** nimmst du währenddessen eine Zwischenzeit. Die letzte Zwischenzeit bleibt nach dem Stoppen sichtbar. Erneutes Drücken von **E** setzt beide Zeiten zurück. Auf dem Touchscreen verwendest du die beiden Schaltflächen unter der Uhr.
+
 ### Leuchtkasten im Krankenhaus
 
 Am [Leuchtkasten im Röntgenraum](https://trapanotto.github.io/chernobyl/#leuchtkasten) wechselst du mit **E** oder per Touch zwischen den beiden schematischen Filmen. Die Kontrolllampen zeigen, welche Seite eingeschaltet ist. Du kannst auch beide Seiten gleichzeitig beleuchten oder ausschalten. Im Jahr 2019 fehlen die Filme und das Gerät hat keinen Strom.
