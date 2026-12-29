@@ -75,6 +75,10 @@ const plans={
  'tankkammer':{plan:12,site:false,x:43.4,y:0,z:-21.0,yaw:Math.PI/2,pitch:-.04},
  'schlotgalerie':{plan:16,site:false,x:39.5,y:0,z:-15.0,yaw:-.42,pitch:-.04},
 }
+// Individual addresses preserve the existing #hotelzimmer view of room 414.
+for(let f=1;f<=5;f++)for(let guest=1;guest<=16;guest++){
+ homes['zimmer-'+(100*f+guest)]=[2,f,'hotel',guest]
+}
 export const arrivalView=slug=>slug==='autowerkstatt-1986'?'autowerkstatt':slug.replace(/-2019$/,'')
 export function blockView(view){
  const key=view.replace(/-1986$/,'')

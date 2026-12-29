@@ -503,3 +503,14 @@ p.touch{display:none}
  #compare #caption{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 }
 #compare #pairPlay{min-width:7em}
+.hotelDirectory{background:#142a2e;border:1px solid #436263;border-radius:6px;padding:12px;margin-bottom:14px}
+.hotelDirectory>div{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.hotelDirectory select,.hotelDirectory button{background:#233c40;color:#ffda99;font:inherit;font-size:14px;border:1px solid #567071;min-height:36px;border-radius:4px;pointer-events:auto;cursor:pointer}
+.hotelDirectory select{padding:4px 12px}
+.hotelDirectory button{justify-content:center;text-align:center}
+.hotelDirectory button:hover,.hotelDirectory button:focus-visible{background:#ffda99;color:#13292c}
+.hotelDirectory .hotelSide{display:grid;grid-template-columns:84px repeat(8,1fr);margin-top:8px;color:#c1d8d7;font-size:14px}
+@media(max-width:650px){
+ .hotelDirectory .hotelSide{grid-template-columns:repeat(4,1fr)}
+ .hotelDirectory .hotelSide span{grid-column:1/-1}
+}

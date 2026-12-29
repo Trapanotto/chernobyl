@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {homes,openingArea} from './src/arrivals.js'
 import {hotel,fromHotel,plazaBlock,receptionView} from './src/polissya.js'
 import {named,study,roomType} from './src/town-plans.js'
 import {homeSpawn,homeBlocked,buildHome,crossFlight} from './src/homes.js'
@@ -97,4 +98,24 @@ test('Reception close-up keeps the hotel desk and the approach accessible',()=>{
   for(let z=p.z;z<=c.z;z+=.1)assert.ok(!homeBlocked(barriers,p.x,z,[],p))
   assert.ok(homeBlocked(barriers,p.x,c.t+2.41,[],p))
  }
+})
+
+test('Every numbered Polissja address opens a distinct guest room in each era',()=>{
+ for(let f=1;f<=5;f++){
+  const m=study(b,f)
+  for(const era of [0,1,2]){
+   const {barriers}=buildHome(b.key,f,era),seen=new Set()
+   for(let n=1;n<=16;n++){
+    const slug='zimmer-'+(100*f+n)
+    assert.deepEqual(openingArea(slug+(era===2?'-2019':'')),[false,3])
+    assert.deepEqual(homes[slug],[2,f,'hotel',n])
+    const c=m.rooms.find(c=>c.k==='hotel'&&c.guest===n)
+    const p=homeSpawn(b,f,c)
+    assert.ok(!homeBlocked(barriers,p.x,p.z,[],p),slug)
+    seen.add(c)
+   }
+   assert.equal(seen.size,16)
+  }
+ }
+ for(const invalid of [100,117,2010,601])assert.equal(homes['zimmer-'+invalid],undefined)
 })

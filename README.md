@@ -72,6 +72,8 @@ Im Modell hat das Haus **40 Bereiche auf drei Ebenen**. Die Raumverteilung ist e
 
 ## Zentralplatz und Hotel Polissja
 
+An der [Rezeption](https://trapanotto.github.io/chernobyl/#gaestebuch) öffnest du mit **E** die Zimmerwahl. Im Hotel erreichst du sie auch über **Q**. Wähle eine der fünf Etagen und ein Zimmer auf der Platz- oder Rückseite. Alle 80 Modellzimmer haben eigene Links, zum Beispiel [Zimmer 516](https://trapanotto.github.io/chernobyl/#zimmer-516) und [Zimmer 516 im Jahr 2019](https://trapanotto.github.io/chernobyl/#zimmer-516-2019).
+
 [Platz 1986](https://trapanotto.github.io/chernobyl/#hotelplatz) · [Platz 2019](https://trapanotto.github.io/chernobyl/#hotelplatz-2019) · [Kolonnade](https://trapanotto.github.io/chernobyl/#kolonnade) · [Rezeption](https://trapanotto.github.io/chernobyl/#polissja) · [Speisesaal](https://trapanotto.github.io/chernobyl/#restaurant) · [Flur](https://trapanotto.github.io/chernobyl/#hotelflur) · [Zimmer 414](https://trapanotto.github.io/chernobyl/#hotelzimmer) · [Dachterrasse 1986](https://trapanotto.github.io/chernobyl/#dachterrasse) · [Dachterrasse 2019](https://trapanotto.github.io/chernobyl/#dachterrasse-2019)
 
 Die Platzansicht beginnt mit 1,8-facher Vergrößerung. Mit **C** wechselst du ins normale Blickfeld. Geh durch die Kolonnade zum Eingang und drücke **E**. An der Rezeption öffnet **E** die Hotelgeschichte mit sechs Zielorten. Über die Treppe kommst du bis auf die Dachterrasse. **U** zeigt die Etagen und Zimmer. Mit **X** vergleichst du 1986 und 2019 vom selben Standort.

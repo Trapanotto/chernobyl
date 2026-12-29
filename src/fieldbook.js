@@ -505,7 +505,17 @@ function healthDormDrawing(){
 export function drawingFor(index){
  return index===0?section():index===3?palaceDrawing():index===4?cafeDrawing():index===5?elevation():index===6?parkDrawing():index===7?hospitalDrawing():index===8?reactorDrawing():index===9?controlDrawing():index===10?cinemaDrawing():index===11?fireSchoolDrawing():index===12?commerceDrawing():index===13?civicDrawing():index===14?yanivDrawing():index===15?districtsDrawing():index===16?healthDormDrawing():''
 }
+function hotelDirectory(floor){
+ return `<section class="hotelDirectory" aria-label="Zimmerwahl">
+  <div><b>Zimmer wählen</b><select aria-label="Etage im Hotel">${[1,2,3,4,5].map(f=>`<option value="${f}" ${floor===f?'selected':''}>${f}. Etage</option>`).join('')}</select></div>
+  ${['Rückseite','Platzseite'].map((label,side)=>`<div class="hotelSide"><span>${label}</span>${Array.from({length:8},(_,i)=>{
+   const n=floor*100+side*8+i+1
+   return `<button data-visit="zimmer-${n}" aria-label="Zimmer ${n}">${n}</button>`
+  }).join('')}</div>`).join('')}
+ </section>`
+}
 export function fieldbook(root,go){
+ let floor=4
  const show=(index=0)=>{
    const file=files[index]
    const area=(index===8||index===9)?'KRAFTWERK':'PRYPJAT'
@@ -513,6 +523,7 @@ export function fieldbook(root,go){
     <nav>${files.map((f,i)=>`<button data-file="${i}" aria-pressed="${i===index}">${f.tab}</button>`).join('')}</nav>
     <article>
       <h2>${file.title}</h2>
+      ${index===5?hotelDirectory(floor):''}
       ${drawingFor(index)}
       <div class="provenance">
        <div><b>ÖFFENTLICHE QUELLEN</b>${file.known}</div>
@@ -522,6 +533,19 @@ export function fieldbook(root,go){
     </article>
     <footer>${file.places.map(([id,text])=>`<button data-visit="${id}">${text} →</button>`).join('')}</footer>`
    if(!root.open)root.showModal()
+   const directory=root.querySelector('.hotelDirectory')
+   if(directory){
+    const select=directory.querySelector('select')
+    select.onchange=()=>{
+     floor=Number(select.value)
+     directory.querySelectorAll('[data-visit]').forEach((button,i)=>{
+      const n=floor*100+i+1
+      button.textContent=n
+      button.dataset.visit='zimmer-'+n
+      button.setAttribute('aria-label','Zimmer '+n)
+     })
+    }
+   }
    root.querySelector('#closeNotes').onclick=()=>root.close()
    for(const button of root.querySelectorAll('[data-file]'))button.onclick=()=>{show(+button.dataset.file);root.querySelector('[aria-pressed=true]').focus()}
    for(const button of root.querySelectorAll('[data-visit]'))button.onclick=()=>{root.close();go(button.dataset.visit)}
