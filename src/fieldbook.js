@@ -180,6 +180,19 @@ function reactorDrawing(){
   </g>
  </svg>`
 }
+// Schematic symbols for the reconstructed workstations, not instrument readings.
+const controlIcons={
+ zeigertafel:'<circle r="17"/>'+[-1,0,1].flatMap(x=>[-1,0,1].map(y=>`<g transform="translate(${x*9} ${y*9})"><circle r="3.1"/><path d="M0 0l1 -2"/></g>`)).join(''),
+ schreiber:'<rect x="-20" y="-15" width="40" height="30" rx="2"/><path d="M-14 -10h28M-14 10h28M-15 4l6 -5 5 4 6 -10 4 12 9 -4"/>',
+ kanaltafel:'<circle r="17"/>'+Array.from({length:25},(_,i)=>[0,4,20,24].includes(i)?'':`<rect x="${(i%5-2)*6-1.5}" y="${(Math.floor(i/5)-2)*6-1.5}" width="3" height="3" fill="${i%3?'currentColor':'#ffc876'}" stroke="none"/>`).join(''),
+ 'pult-links':'<path d="M-21 -12h19v24h-19zM2 -12h19v24H2zM-18 5l4 -8 4 5 5 -8M5 3l6 -7 3 8 4 -6"/>',
+ 'pult-mitte':'<path d="M0 -10Q-10 -15 -20 -11V12Q-10 8 0 13Q10 8 20 12V-11Q10 -15 0 -10V13M-16 -5h11m10 0h11M-16 0h11m10 0h11M-16 5h11m10 0h11"/>',
+ 'pult-rechts':'<path d="M-20 -12h13l4 4h23v18h-40zM-19 14h38M-16 -2h12v6h-12z"/>'
+}
+function controlPlan(places){
+ const names=new Map(places)
+ return `<section class="controlPlan" aria-label="Instrumente und Bedienpulte">${Object.entries(controlIcons).map(([slug,icon])=>`<button data-visit="${slug}"><svg aria-hidden="true" viewBox="-26 -20 52 40" fill="none" stroke="currentColor" stroke-width="1.4">${icon}</svg>${slug==='schreiber'?'Schreiber':names.get(slug)}</button>`).join('')}</section>`
+}
 function controlDrawing(){
  const cx=168,cy=108,R=64,rDesk=31
  let boards=''
@@ -545,12 +558,13 @@ export function fieldbook(root,go){
  let row=10
  const show=(index=0)=>{
    const file=files[index]
+   const links=index===9?file.places.filter(([id])=>!Object.hasOwn(controlIcons,id)):file.places
    const area=(index===8||index===9)?'KRAFTWERK':'PRYPJAT'
    root.innerHTML=`<div class="title"><b>${area} &nbsp; / &nbsp; QUELLEN</b><button aria-label="Schließen" id="closeNotes">×</button></div>
     <nav>${files.map((f,i)=>`<button data-file="${i}" aria-pressed="${i===index}">${f.tab}</button>`).join('')}</nav>
     <article>
       <h2>${file.title}</h2>
-      ${index===0?lanePlan():directories[index]?roomDirectory(directories[index],floors[index]):index===3?theatreDirectory(row):''}
+      ${index===9?controlPlan(file.places):index===0?lanePlan():directories[index]?roomDirectory(directories[index],floors[index]):index===3?theatreDirectory(row):''}
       ${drawingFor(index)}
       <div class="provenance">
        <div><b>ÖFFENTLICHE QUELLEN</b>${file.known}</div>
@@ -558,7 +572,7 @@ export function fieldbook(root,go){
       </div>
       <div class="citations">${file.links.map(([text,url])=>`<a target="_blank" rel="noopener noreferrer" href="${url}">${text} ↗</a>`).join('')}</div>
     </article>
-    <footer>${file.places.map(([id,text])=>`<button data-visit="${id}">${text} →</button>`).join('')}</footer>`
+    <footer>${links.map(([id,text])=>`<button data-visit="${id}">${text} →</button>`).join('')}</footer>`
    if(!root.open)root.showModal()
    const hall=root.querySelector('.theatreDirectory')
    if(hall)hall.querySelector('select').onchange=e=>{

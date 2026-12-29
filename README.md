@@ -17,6 +17,19 @@
 
 **Direkte Einstiege** · [Block 4](https://trapanotto.github.io/chernobyl/#block-4) · [Leitwarte 4](https://trapanotto.github.io/chernobyl/#leitwarte) · [Pumpensaal](https://trapanotto.github.io/chernobyl/#pumpensaal) · [Unfallnacht](https://trapanotto.github.io/chernobyl/#unfallnacht) · [Krankenhaus Nr. 126](https://trapanotto.github.io/chernobyl/#notaufnahme) · [Kraftwerksgelände](https://trapanotto.github.io/chernobyl/#gelaende) · [Stadtplan](https://trapanotto.github.io/chernobyl/#stadtplan) · [Riesenrad 1986](https://trapanotto.github.io/chernobyl/#prypjat) · [Riesenrad 2019](https://trapanotto.github.io/chernobyl/#prypjat-2019)
 
+### Ortsauswahl in Version 1.7
+
+Drücke **E** direkt am Pult oder Schalter, um die Auswahl zu öffnen. Mit **Q** erreichst du das Quellenfenster auch von anderen Standorten aus. Auf dem Touchscreen tippst du auf den gewünschten Standort. Zimmernummern, Blickrichtungen und Arbeitsunterlagen sind Modellannahmen.
+
+| Einstieg | Auswahl |
+| --- | --- |
+| [Leitwarte 4](https://trapanotto.github.io/chernobyl/#leitwarte) | Drei Pulte mit Diagrammen, Schichtbuch und Mappen sowie drei Nahansichten der Instrumentenwand |
+| [Hotelrezeption](https://trapanotto.github.io/chernobyl/#gaestebuch) | 80 Zimmer auf fünf Etagen |
+| [Kasse im Energetik](https://trapanotto.github.io/chernobyl/#kasse) | 20 Sitzreihen mit je drei Blickwinkeln von den Gängen |
+| [Krankenhausaufnahme](https://trapanotto.github.io/chernobyl/#empfang) | 36 Krankenzimmer auf vier Etagen |
+| [Beckenrand im Lasurnyj](https://trapanotto.github.io/chernobyl/#bahn-3-uhr) | Acht Startblöcke, Sprungturm und Sprungbrett |
+
+
 **Weitere Einstiege** · [Barboter 012/6](https://trapanotto.github.io/chernobyl/#barboter-1986) · [Separatoren 804/4](https://trapanotto.github.io/chernobyl/#separatoren) · [Filterstation 7001](https://trapanotto.github.io/chernobyl/#filterstation-1986) · [Entgaser 617/4](https://trapanotto.github.io/chernobyl/#deaerator-1986) · [Zuluft 915/4](https://trapanotto.github.io/chernobyl/#zuluft-1986) · [Filterhalle 504/4](https://trapanotto.github.io/chernobyl/#filterhalle-1986) · [Fujiyama 15. OG](https://trapanotto.github.io/chernobyl/#hochhaus) · [Großbäckerei](https://trapanotto.github.io/chernobyl/#brotfabrik) · [Okean](https://trapanotto.github.io/chernobyl/#okean) · [Sportwaren](https://trapanotto.github.io/chernobyl/#sportwaren) · [Stadtdruckerei](https://trapanotto.github.io/chernobyl/#druckerei)
 
 Mit **0** öffnest du jederzeit die **Stationen und Zeitstände** mit **65 kuratierten Einstiegen** (104 gestaltete Gebäude, inkl. Live-Suche & Zeitstand-Filter) vom 25. April 1986 über die Unfallnacht und Evakuierung bis 2019.
