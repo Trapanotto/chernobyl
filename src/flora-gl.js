@@ -90,7 +90,10 @@ export function createFlora(gl,program,quality){
    const layer=k+gold*N
    if(!needed[layer]||baked[layer])continue
    gl.uniform1f(l.height,species[k].height)
-   gl.bindVertexArray(meshes[k][0].vao);for(let i=4;i<8;i++)gl.disableVertexAttribArray(i)
+   // At 128 px the distant crowns follow the same mesh used just
+   // before the transition. Keep full geometry for larger atlases.
+   const model=meshes[k][size<=128?1:0]
+   gl.bindVertexArray(model.vao);for(let i=4;i<8;i++)gl.disableVertexAttribArray(i)
    gl.vertexAttrib4f(4,0,0,0,1);gl.vertexAttrib4f(5,0,gold?.86:.04,1,.3);gl.vertexAttrib4f(6,1,1,1,k);gl.vertexAttrib1f(7,1)
    const {half,y}=boxes[k]
    for(let half8=0;half8<2;half8++){
@@ -99,7 +102,7 @@ export function createFlora(gl,program,quality){
      const a=(half8*4+i)*Math.PI*2/tiles,e=row*.7,s=Math.sin(a),c=Math.cos(a),cs=Math.cos(e),sn=Math.sin(e),q=1/half,z=-.3/half
      const X=[c,0,-s],Z=[s*cs,sn,c*cs],Y=[-s*sn,cs,-c*sn]
      gl.uniformMatrix4fv(l.vp,false,[X[0]*q,Y[0]*q,Z[0]*z,0,X[1]*q,Y[1]*q,Z[1]*z,0,X[2]*q,Y[2]*q,Z[2]*z,0,-X[1]*y*q,-Y[1]*y*q,-Z[1]*y*z,1])
-     gl.viewport(i*size*over,row*size*over,size*over,size*over);gl.drawArrays(gl.TRIANGLES,0,meshes[k][0].count)
+     gl.viewport(i*size*over,row*size*over,size*over,size*over);gl.drawArrays(gl.TRIANGLES,0,model.count)
     }
     for(const [j,t] of temp.entries()){
      gl.activeTexture(gl.TEXTURE15);gl.bindTexture(D,t);gl.generateMipmap(D)
