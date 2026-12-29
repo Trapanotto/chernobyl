@@ -41,13 +41,17 @@ export function sortOut(data,choose){
 // Pack nearby instances together without changing any vertex positions. A
 // group stays visible until its entire world-space box leaves one clip plane.
 export function partition(data,side){
- const groups=new Map(),slots=new Array(data.length/20);let last=NaN,g=null,ordered=true
+ const groups=new Map(),runs=[],starts=[];let last=NaN,g=null,ordered=true
  for(let i=0;i<data.length;i+=20){
    const x=data[i+12],z=data[i+14],id=Math.floor(x/side)+65536*Math.floor(z/side)
-   if(id!==last){last=id;g=groups.get(id);if(g)ordered=false}
-   if(!g){
-     g={min:[Infinity,Infinity,Infinity],max:[-Infinity,-Infinity,-Infinity],size:0}
-     groups.set(id,g)
+   if(id!==last){
+     last=id;g=groups.get(id)
+     if(g)ordered=false
+     else{
+       g={min:[Infinity,Infinity,Infinity],max:[-Infinity,-Infinity,-Infinity],size:0,start:0,write:0}
+       groups.set(id,g)
+     }
+     runs.push(g);starts.push(i)
    }
    for(let axis=0;axis<3;axis++){
      const r=.5*(Math.abs(data[i+axis])+Math.abs(data[i+axis+4])+Math.abs(data[i+axis+8]))+.02
@@ -56,7 +60,6 @@ export function partition(data,side){
      if(pos+r>g.max[axis])g.max[axis]=pos+r
    }
    g.size++
-   slots[i/20]=g
  }
  let head=0
  for(const g of groups.values()){
@@ -65,11 +68,14 @@ export function partition(data,side){
  // Already grouped batches can be uploaded directly, including single-tile rooms.
  if(ordered&&data instanceof Float32Array)return {data,groups:[...groups.values()]}
  const out=new Float32Array(data.length)
- let i=0
- for(const g of slots){
-   let h=g.write
-   for(const end=h+20;h<end;)out[h++]=data[i++]
-   g.write=h
+ // Instances from a building often share one tile. Move contiguous runs
+ // together and keep short runs free of temporary typed array views.
+ starts.push(data.length)
+ for(let k=0;k<runs.length;k++){
+   const g=runs[k],start=starts[k],end=starts[k+1]
+   if(end-start>=160&&data instanceof Float32Array)out.set(data.subarray(start,end),g.write)
+   else for(let i=start,h=g.write;i<end;)out[h++]=data[i++]
+   g.write+=end-start
  }
  return {data:out,groups:[...groups.values()]}
 }

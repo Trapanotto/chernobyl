@@ -183,6 +183,18 @@ test('Tile selection matches full counts and contiguous batches upload without a
  assert.equal(mixed[32],120)
 })
 
+test('packing mixed long and short runs preserves all instance attributes in tile order',()=>{
+ const tiles=[...Array(9).fill(-1),2,-1,...Array(8).fill(2),0,-1]
+ const data=new Float32Array(tiles.length*20)
+ tiles.forEach((tile,k)=>{data.fill(k,k*20,k*20+20);data[k*20+12]=tile*36})
+ const expected=[-1,2,0].flatMap(tile=>tiles.flatMap((t,k)=>t===tile?[...data.slice(20*k,20*k+20)]:[]))
+ for(const input of [data,Array.from(data)]){
+   const packed=partition(input,36)
+   assert.deepEqual([...packed.data],expected)
+   assert.deepEqual(packed.groups.map(g=>[g.start,g.size]),[[0,11],[220,9],[400,1]])
+ }
+})
+
 test('Web sky preserves every mobile HDR sample and rejects truncated planes',async()=>{
  const {deltaSky}=await import('./tools/pack-sky.mjs')
  const source=readFileSync('assets/mobile/'+panorama),packed=deltaSky(source)
