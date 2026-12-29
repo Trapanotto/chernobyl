@@ -12,10 +12,26 @@ const cars=[0xb74d32,0x86aba3,0xd9ccaa,0x3f5b74,0x7d8f63,0xc9c5b6,0x8f2f28,0x5c7
 const reach={bench:1.05,pram:.7,bicycle:.95,car:0,swing:0,climber:1.45,sandbox:1.9,truck:0,washing:0,bed:1.25,bin:.3,slide:0,motorbike:1.1,beater:0,dumpster:0,garden:0,board:0,substation:0,postbox:.4,column:.85,sign:.12,domino:1.15,dovecote:1.25,tennis:0,bars:0,hedge:0,logs:0,pump:.4,busstop:0}
 /** Extent of long objects along and across their own axis. */
 const box={car:[2.3,.95],swing:[1.75,.3],truck:[2.3,.95],washing:[3.3,.25],slide:[2.1,.45],beater:[1.6,.2],dumpster:[2.6,1.1],garden:[2.9,.75],board:[1.05,.2],substation:[2.5,1.9],tennis:[1.45,.85],bars:[2.3,.25],hedge:[3.2,.55],logs:[1.3,.6],busstop:[2.5,1.05]}
+// Largest centre distance contributed by an object in a clearance query.
+const maxReach=Math.max(...Object.values(reach),...Object.values(box).map(([u])=>u))
 // Pause between independent lots or road segments, never inside a placement.
 export function* layout({houses,roads,free}){
  const R=rng(26041),items=[],bins=new Map(),cell=(x,z)=>Math.floor(x/16)*65536+Math.floor(z/16),none=[],around=new Map()
- const near=(x,z,r)=>{for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const o of bins.get(cell(x+i*16,z+j*16))||none){const dx=o.x-x,dz=o.z-z,l=r+(box[o.kind]?.[0]??reach[o.kind]);if(l>0&&dx*dx+dz*dz<l*l)return true}return false}
+ // Most trees and kerbs need only their own cell and one neighbour.
+ // Keep the original 3 × 3 neighbourhood for wide layout queries.
+ function near(x,z,r){
+   const span=Math.min(16,r+maxReach)
+   const right=Math.floor((x+span)/16),top=Math.floor((z-span)/16),bottom=Math.floor((z+span)/16)
+   for(let i=Math.floor((x-span)/16);i<=right;i++)for(let j=top;j<=bottom;j++){
+     const bucket=bins.get(i*65536+j)
+     if(!bucket)continue
+     for(const o of bucket){
+       const dx=o.x-x,dz=o.z-z,l=r+(box[o.kind]?.[0]??reach[o.kind])
+       if(l>0&&dx*dx+dz*dz<l*l)return true
+     }
+   }
+   return false
+ }
  // Index the rotated footprint once. A collision query then visits just
  // the objects that overlap its cell, including across negative coordinates.
  const stride=8

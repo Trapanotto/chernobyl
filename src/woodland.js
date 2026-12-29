@@ -118,7 +118,9 @@ export function* plantCity(b,late,{blocks,water,woods,paving,roads,verges,places
  for(const p of water){mask.polygon(p,1);wide.polygon(p,1)}
  for(const p of woods){mask.polygon(p,8);wide.polygon(p,8)}
  for(const p of paving)mask.polygon(p,4)
+ let segments=0
  for(const [w,p] of roads)for(let i=2;i<p.length;i+=2){
+  if(++segments%128===0)yield
   mask.line(p[i-2],p[i-1],p[i],p[i+1],w/2+(w>5?2.4:w>3?1.3:.3),w>3?2:4)
   wide.line(p[i-2],p[i-1],p[i],p[i+1],w/2+7,2)
   // Swept paths of the inhabited town. After decades the forest stands on them as well.

@@ -339,9 +339,18 @@ export const life={
  get near(){return streets().near},
  get blocked(){return streets().blocked}
 }
-let tracks=null
-/** Worn lawns of the inhabited town. */
-export const trails=()=>tracks??=beaten({items:life.items,houses,roads,free:(x,z)=>!cityBlocked(null,x,z)&&!inPark(x,z)&&Math.hypot(x-60,z+30)>42})
+let tracks,trailPlan
+// A synchronous visit may finish the same plan between loading slices.
+function* prepareTrails(){
+ while(!tracks){
+   trailPlan??=beaten({items:life.items,houses,roads,free:(x,z)=>!cityBlocked(null,x,z)&&!inPark(x,z)&&Math.hypot(x-60,z+30)>42})
+   const step=trailPlan.next()
+   if(step.done){tracks=step.value;trailPlan=null}
+   else yield
+ }
+ return tracks
+}
+export const trails=()=>tracks??finishPlan(prepareTrails())
 // A doorway and its unobstructed approach may occupy different tiles.
 // Expand their joint bounds by the interaction range, preserving house order
 // so equal-distance ties behave exactly as in the full catalogue.
@@ -416,19 +425,23 @@ export function* cityInParts(era,withInhabitants=false,deferConvoy=false){
   if(small)banks(b,p,[[0,-.03],[.12,-.09],[.16,level-.5]],concrete,{step:4,uneven:.02})
   else{
    banks(b,p,[[0,-.045],[1.1,-.32],[2.7,level+.12],[4.6,level-.42],[8.5,level-1.5]],earth,{step:4,uneven:.5})
-   reeds(b,p,{level,late,noise:drift,built:(x,z)=>housesAt(x,z).some(h=>x>h.l-1&&x<h.r+1&&z>h.t-1&&z<h.b+1),open:(x,z)=>Math.hypot(x-640,z+212)<46||Math.hypot(x-610,z+266)<18})
+   yield
+   yield* reeds(b,p,{level,late,noise:drift,built:(x,z)=>housesAt(x,z).some(h=>x>h.l-1&&x<h.r+1&&z>h.t-1&&z<h.b+1),open:(x,z)=>Math.hypot(x-640,z+212)<46||Math.hypot(x-610,z+266)<18})
   }
  }
  // Paths and street furniture both depend on the same finished layout.
  // Complete it in slices before either asks for the synchronous result.
  yield* prepareStreets()
  yield
- b.land={level,water,frame:[-1500,-1500,3000,3000],trails:late?null:trails().spots}
+ b.land={level,water,frame:[-1500,-1500,3000,3000],trails:late?null:(yield* prepareTrails()).spots}
  for(const p of paving)plane(p,.021,pavers)
  plane(promenade,.061,s(0x878279,45,.753,.052))
  yield
  const verges=[],wild=rng(4711)
- for(const [w,p] of roads)segments(p,(x,z,u,v,len,a)=>{
+ let roadCount=0
+ for(const [w,p] of roads){
+  if(++roadCount%16===0)yield
+  segments(p,(x,z,u,v,len,a)=>{
    const main=w>5,wide=w>3
    const mid=(x+u)/2,depth=(z+v)/2
    if(Math.abs(mid)>2300||Math.abs(depth)>2300)return
@@ -459,7 +472,8 @@ export function* cityInParts(era,withInhabitants=false,deferConvoy=false){
      }
     })
    }
- })
+  })
+ }
  for(const p of rail)segments(p,(x,z,u,v,len,a)=>{
   if(Math.abs(x+u)>4700||Math.abs(z+v)>4800)return
   B((x+u)/2,.016,(z+v)/2,len,.137,3.3,concrete,rot(a))
@@ -585,15 +599,19 @@ export function* cityInParts(era,withInhabitants=false,deferConvoy=false){
  hotelExterior(b,late)
  hospitalExterior(b,late)
  cafeExterior(b,late)
+ yield
  cinemaExterior(b,late)
  firehouseExterior(b,late)
  schoolExterior(b,late)
  commerceExterior(b,late)
+ yield
  civicExterior(b,late)
  yanivExterior(b,late)
  skylineExterior(b,late,{houses,inside,segments})
+ yield
  districtsExterior(b,late)
  mosaicsExterior(b,late,{houses,inside,segments})
+ yield
  healthDormExterior(b,late)
  civicSchoolsExterior(b,late)
  if(!late)fairground(b.small)
@@ -610,7 +628,8 @@ export function* cityInParts(era,withInhabitants=false,deferConvoy=false){
  square(b,late)
  yield 0.48
  const mid=[hotel.x+cos(hotel.a)*34+sin(hotel.a)*128.88,hotel.z-sin(hotel.a)*34+cos(hotel.a)*128.88]
- layPavement(b.small,{paving,fields:[[[[-1,-1],[1,-1],[1,1],[-1,1]].flatMap(([i,j])=>[mid[0]+cos(hotel.a)*i*38+sin(hotel.a)*j*67,mid[1]-sin(hotel.a)*i*38+cos(hotel.a)*j*67]),.022,.72,(x,z,r)=>[[0,0],[r,r],[-r,r],[r,-r],[-r,-r]].every(([i,j])=>!cityBlocked(null,x+i,z+j,era))&&!inPark(x,z)]],paved:(x,z)=>pavingAt(x,z).some(a=>x>a.l&&x<a.r&&z>a.t&&z<a.b&&inside(a,x,z)),free:(x,z,r)=>!cityBlocked(null,x,z,era)&&!inPark(x,z)&&!life.near(x,z,r)&&!onRoad(x,z,r)},late)
+ yield* layPavement(b.small,{paving,fields:[[[[-1,-1],[1,-1],[1,1],[-1,1]].flatMap(([i,j])=>[mid[0]+cos(hotel.a)*i*38+sin(hotel.a)*j*67,mid[1]-sin(hotel.a)*i*38+cos(hotel.a)*j*67]),.022,.72,(x,z,r)=>[[0,0],[r,r],[-r,r],[r,-r],[-r,-r]].every(([i,j])=>!cityBlocked(null,x+i,z+j,era))&&!inPark(x,z)]],paved:(x,z)=>pavingAt(x,z).some(a=>x>a.l&&x<a.r&&z>a.t&&z<a.b&&inside(a,x,z)),free:(x,z,r)=>!cityBlocked(null,x,z,era)&&!inPark(x,z)&&!life.near(x,z,r)&&!onRoad(x,z,r)},late)
+ yield
  b.group(713.11,0,548.55,rot(-.981),()=>{
    B(0,-.06,20,72,.226,41,asphalt)
    B(0,.077,4,41,.189,7.65,pavers)
@@ -651,6 +670,7 @@ export function* cityInParts(era,withInhabitants=false,deferConvoy=false){
    }
  })
  frontage(-479.4,-82.73,-.944,34.3,12.08,80,blue,4.33)
+ yield
  amusementPark(b,late)
  function ticketBooth(x,z,angle,scale){
   const frame=rot(angle).map(v=>[v[0]*scale,v[1],v[2]*scale])
@@ -673,6 +693,7 @@ export function* cityInParts(era,withInhabitants=false,deferConvoy=false){
  }
  ticketBooth(-8.69,-260.81,.572,1)
  ticketBooth(-65.55,-192.86,.51,.605)
+ yield
  b.group(-79,0,-498,rot(.072),()=>{
   for(let i=0;i<6;i++){
    b.shape('rim',0,.051+i*.006,0,144+i*2.72,.066,74+i*2.28,late?concrete:red)
@@ -727,6 +748,7 @@ export function* cityInParts(era,withInhabitants=false,deferConvoy=false){
   b.shape('rim',0,.094,0,18,.029,18,cream)
   S(0,10.71,-42,21,3.46,82,undefined,.26)
  })
+ yield
  b.group(1461,0,1951,rot(-.33),()=>{
    // Modernist ПРИПЯТЬ 1970 city entrance stele (kept strictly within |u|<7.72, |v|<0.85).
    B(0,.32,0,14.8,.64,1.38,concrete)

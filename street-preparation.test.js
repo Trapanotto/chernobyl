@@ -55,7 +55,15 @@ test('A landing check during mobile preparation finishes the same evacuation pla
      if(step.done)return step.value
    }
  }
- const {batch}=finish(cityInParts(0,false,true))
+ const city=cityInParts(0,false,true)
+ // The loading screen can only service input between generator steps.
+ for(const progress of [.12,.24,.36,.48,.6]){
+   let pauses=0,step
+   while(!(step=city.next()).done&&step.value===undefined)pauses++
+   assert.equal(step.value,progress)
+   assert.ok(pauses>1,'city stage ending at '+progress+' must be interruptible')
+ }
+ const {batch}=finish(city)
  assert.equal(batch.convoy,undefined)
  const work=batch.buildConvoy()
  assert.equal(work.next().done,false)
@@ -66,4 +74,24 @@ test('A landing check during mobile preparation finishes the same evacuation pla
  assert.equal(evacuation(),plan)
  assert.ok(convoy.sets.box.length>0)
  assert.deepEqual(convoy.sets,finish(batch.buildConvoy()).sets)
+})
+
+test('Clearance includes long washing lines beyond the query cell on both axes',()=>{
+ const {items,near}=life
+ const axes=new Set()
+ for(const {kind,x,z} of items){
+   if(kind!=='washing')continue
+   for(const d of [-4.8,4.8]){
+     if(Math.floor((x+d)/16)!==Math.floor(x/16)){
+       assert.ok(near(x+d,z,1.6))
+       axes.add('x')
+     }
+     if(Math.floor((z+d)/16)!==Math.floor(z/16)){
+       assert.ok(near(x,z+d,1.6))
+       axes.add('z')
+     }
+   }
+ }
+ assert.equal(axes.size,2)
+ assert.equal(near(-3000,-3000,1.6),false)
 })

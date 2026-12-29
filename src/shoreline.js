@@ -31,9 +31,11 @@ export function banks(b,p,profile,material,{step=5,uneven=.4,seed=1}={}){
  }
 }
 /** Reed and willow scrub follow natural banks in uneven stands. */
-export function reeds(b,p,{level,late,noise,open=()=>false,built=()=>false}){
+export function* reeds(b,p,{level,late,noise,open=()=>false,built=()=>false}){
  const R=rng(4471+p.length)
+ let scanned=0
  for(const q of outline(p,.85)){
+  if(++scanned%512===0)yield
   const stand=noise(q.x/21,q.z/21,12)*.7+noise(q.x/6,q.z/6,13)*.3
   if(stand<.4||open(q.x,q.z))continue
   const rows=1+Math.floor((stand-.36)*9)

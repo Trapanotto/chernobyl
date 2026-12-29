@@ -4,13 +4,16 @@ import {surface as s,tint} from './geometry.js'
 import {TAU,rng,rot,sin,cos} from './math.js'
 
 /** paving: outlines as [x,z,x,z,…]; free(x,z,r): neither building nor road nor furniture; paved(x,z): on paving. */
-export function layPavement(n,{paving,free,paved,fields=[]},late){
+export function* layPavement(n,{paving,free,paved,fields=[]},late){
  const R=rng(60413),range=(a,b)=>a+R()*(b-a),pick=a=>a[Math.floor(R()*a.length)],B=n.box.bind(n)
  const kerb=[0x8f8c83,0x858279,0x99958a,0x7b786f].map(c=>s(late?c-0x141410:c,12,.9,.02,.5)),slab=[0x9a968b,0x7d7a72,0x8d877b,0xa39f93].map(c=>s(late?c-0x181814:c,12,.88,.02,.6))
  const tar=s(0x5b5955,6,.9,.02,.3),iron=s(late?0x5b4334:0x4a4a49,late?4:9,.6,.6,.5),lid=tint(iron,1.25),dark=s(0x1c1b19,6,.95,0,.3)
  const green=[0x5d7f38,0x6f8c42,0x4f6f34].map(c=>s(late?0x5a6a30:c,3,.9)),moss=[0x5c6b2f,0x6d7636,0x46552a].map(c=>s(c,28,.97,0,.5)),leaves=[0x7a5a2c,0x8d6b33,0x5c4526,0x94803f].map(c=>s(c,3,.8)),paper=[0xe2ddcc,0xcfc9b4,0xb7472f,0x9fb0b8].map(c=>s(c,3,.8)),glass=s(0xa8bdb6,3,.12,.1)
  const centre=(x,z)=>Math.hypot(x-120,z-60)
+ // Pause only between complete groups so a suspended batch has its original transform.
+ let processed=0
  for(const p of paving){
+  if(++processed%4===0)yield
   // Kerb stones one by one: some have settled, some lean, after thirty years a few are gone.
   for(let i=0;i<p.length;i+=2){
    const x=p[i],z=p[i+1],j=(i+2)%p.length,u=p[j],v=p[j+1],len=Math.hypot(u-x,v-z);if(len<1.5||centre((x+u)/2,(z+v)/2)>900)continue
@@ -28,7 +31,7 @@ export function layPavement(n,{paving,free,paved,fields=[]},late){
   litter(p,0,1,free)
  }
  // Laid at their own height: [outline,height,shade,free].
- for(const [p,y,shade,open] of fields)litter(p,y,shade,open)
+ for(const [p,y,shade,open] of fields){yield;litter(p,y,shade,open)}
  function litter(p,oy,shade,free){
   let l=1e9,r=-1e9,t=1e9,b=-1e9,A=0;for(let i=0;i<p.length;i+=2){l=Math.min(l,p[i]);r=Math.max(r,p[i]);t=Math.min(t,p[i+1]);b=Math.max(b,p[i+1]);const j=(i+2)%p.length;A+=p[i]*p[j+1]-p[j]*p[i+1]}
   if(centre((l+r)/2,(t+b)/2)>900)return
