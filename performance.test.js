@@ -57,6 +57,10 @@ test('Concurrent WebP reads share one download, keep offsets, and defer the seco
  const load=packReader({a:{size:5,files:{one:[0,2],two:[2,3]}},b:{size:3,files:{three:[0,3]}}},
    async path=>{requests.push(path);return new Response(path==='a'?'12345':'678')})
  assert.equal(await load('assets/one'),null)
+ assert.equal(load.preload('assets/one'),null)
+ const first=load.preload('assets/mobile/one')
+ assert.equal(load.preload('assets/mobile/two'),first)
+ assert.deepEqual(requests,['a'])
  const pair=await Promise.all(['one','two'].map(name=>load('assets/mobile/'+name)))
  assert.deepEqual(requests,['a'])
  assert.equal(pair[0].headers.get('content-type'),'image/webp')
@@ -68,6 +72,7 @@ test('Concurrent WebP reads share one download, keep offsets, and defer the seco
 test('Missing, truncated and interrupted packs fall back to separate textures',async()=>{
  for(const fetch of [async()=>new Response(null,{status:404}),async()=>new Response('x'),async()=>{throw Error('offline')}]){
    const load=packReader({a:{size:2,files:{test:[0,2]}}},fetch)
+   assert.equal(await load.preload('assets/mobile/test'),null)
    assert.equal(await load('assets/mobile/test'),null)
  }
 })

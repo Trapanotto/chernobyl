@@ -16,7 +16,7 @@ import {growModels,adoptModels} from './flora.js'
 import {order} from './workshop.js'
 import {createGround,soilFiles} from './ground.js'
 import {tiers,ladder,pocket,createGovernor,renderScale} from './quality.js'
-import {uploadBudget,picture,panoramaBytes,preview,firstPicture,firstSky} from './assets.js'
+import {uploadBudget,preloadPack,picture,panoramaBytes,preview,firstPicture,firstSky} from './assets.js'
 import {handheld,textureSize,materialSize as SIZE,profile} from './device.js'
 import {groups,groupOf} from './surface-groups.js'
 import {cast,loadCast,stance,rows,BONES,ROWS,castLayers,layerFile} from './cast.js'
@@ -404,14 +404,16 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
      await Promise.all([color(),color()])
      gl.activeTexture(gl.TEXTURE0);gl.bindTexture(A,loaded[0]);gl.generateMipmap(A)
    }
-   async function nature(){
+   const terrainFile=soilFiles[0][2]+'.jpg',detailFile=mapFile(0,1)
+   async function vegetation(){
      await terrain.load(file=>detailPicture(file,textureSize))
-     // Terrain and leaves share a download. Fetch the sky while the leaves
-     // are being uploaded, and decode it only once their mipmaps are ready.
-     const [sky]=await Promise.all([
-       panoramaBytes(panorama),
-       flora.load(file=>detailPicture(file,file.startsWith('flora_')?textureSize*2:textureSize))
-     ])
+     await flora.load(file=>detailPicture(file,file.startsWith('flora_')?textureSize*2:textureSize))
+   }
+   async function nature(){
+     // Start the sky as soon as the vegetation bytes arrive. Keep the
+     // actual texture uploads sequential and within their frame budget.
+     await preloadPack(terrainFile)
+     const [sky]=await Promise.all([panoramaBytes(panorama),vegetation()])
      uploadSky(radiance(sky))
      samples=0;fresh=true;probes.forget()
    }
@@ -435,9 +437,19 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
        console.warn('Feinstruktur nicht verfügbar',error)
      }
    }
-   if(preview)await attempt(colors)
+   // Download the next pack while decoding the current one. Keep the
+   // colour pack first, even if the player changes areas while it loads.
+   if(preview)await preloadPack(mapFile(0,0))
    const outside=!!grove
-   if(preview&&outside)await attempt(nature)
+   if(preview&&!gl.isContextLost()){
+     preloadPack(outside?terrainFile:detailFile)
+     await attempt(colors)
+     if(outside)await attempt(nature)
+     else{
+       await preloadPack(detailFile)
+       if(!gl.isContextLost())preloadPack(terrainFile)
+     }
+   }
    await attempt(surfaces)
    if(preview&&!outside)await attempt(nature)
    canvas.dataset.detail=failed?'reduced':'ready'

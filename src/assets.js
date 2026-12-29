@@ -55,23 +55,34 @@ export function packReader(manifest,request){
      entries.set('assets/mobile/'+file,{path,size,offset,length})
    }
  }
- return async url=>{
-   const entry=entries.get(url)
-   if(!entry)return null
-   const {path,size,offset,length}=entry
+ function download({path,size}){
    if(!pending.has(path))pending.set(path,request(path).then(async r=>{
      if(!r.ok)return null
      const blob=await r.blob()
      return blob.size===size?blob:null
    }).catch(()=>null))
-   const blob=await pending.get(path)
+   return pending.get(path)
+ }
+ async function read(url){
+   const entry=entries.get(url)
+   if(!entry)return null
+   const {offset,length}=entry,blob=await download(entry)
    return blob&&new Response(blob.slice(offset,offset+length,'image/webp'))
  }
+ read.preload=url=>{
+   const entry=entries.get(url)
+   return entry?download(entry):null
+ }
+ return read
 }
 const manifest=globalThis.document?.getElementById?.('texturePacks')
 const packed=manifest&&packReader(JSON.parse(manifest.textContent),path=>fetch(path))
 const start=handheld&&profile==='compact'&&!embedded()&&globalThis.document?.getElementById?.('previewPack')
 export const preview=start&&packReader(JSON.parse(start.textContent),path=>fetch(path))
+// Start a packed download without extracting or decoding any images.
+export function preloadPack(file){
+ return packed?.preload(address(file))
+}
 export async function firstPicture(file,size){
  if(preview){
    const part=await preview(address(file))
