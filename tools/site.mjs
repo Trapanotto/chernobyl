@@ -14,17 +14,29 @@ const read=file=>readFileSync(file,'utf8')
 const rev=hash(readdirSync('src').sort().filter(s=>s.endsWith('.js')).map(s=>read('src/'+s)).join('\n')+read('tools/site.mjs')+read('tools/pack-city.mjs'))
 const dir='app-'+rev
 mkdirSync(root+'/'+dir,{recursive:true})
-for(const name of ['assets','dist','README.md','SOURCES.md','style.css'])cpSync(name,root+'/'+name,{recursive:true})
+for(const name of ['assets','dist','README.md','SOURCES.md'])cpSync(name,root+'/'+name,{recursive:true})
 const bundle=process.env.ESBUILD_BINARY_PATH||'esbuild'
 if(execFileSync(bundle,['--version'],{encoding:'utf8'}).trim()!=='0.25.12')throw Error('Expected esbuild 0.25.12')
+const css=execFileSync(bundle,['style.css','--minify','--charset=utf8'])
+const stylesheet='style-'+hash(css)+'.css'
+writeFileSync(root+'/'+stylesheet,css)
 const metafile=root+'/bundle-meta.json'
 // Bundle from an isolated copy to keep offline and development sources intact.
-const stage=root+'/'+dir+'/src'
+// Stable input paths let unchanged shared chunks keep their cache keys.
+// The entry points stay together for worker URLs relative to main.js.
+const stage=root+'/bundle-input'
 mkdirSync(stage)
 try{
  cpSync('src',stage,{recursive:true})
  writeFileSync(stage+'/city-data.js',compactCity(city))
- execFileSync(bundle,[stage+'/main.js',stage+'/forge.js',stage+'/plants-worker.js',stage+'/decals-worker.js','--bundle','--format=esm','--target=es2022','--minify','--splitting','--outdir='+root+'/'+dir,'--metafile='+metafile])
+ // The JS minifier treats shader templates as opaque text. Remove only
+ // whole comment lines and indentation, preserving GLSL token boundaries.
+ for(const file of ['shaders','nature-shaders','ground-shaders','light']){
+   const path=stage+'/'+file+'.js'
+   const source=read(path).replace(/^[ \t]*\/\/[^\r\n]*$/gm,'').replace(/^[ \t]+/gm,'')
+   writeFileSync(path,source)
+ }
+ execFileSync(bundle,[stage+'/main.js',stage+'/forge.js',stage+'/plants-worker.js',stage+'/decals-worker.js','--bundle','--format=esm','--target=es2022','--charset=utf8','--minify','--splitting','--entry-names='+dir+'/[name]','--chunk-names=shared/[name]-[hash]','--outdir='+root,'--metafile='+metafile])
 }finally{rmSync(stage,{recursive:true,force:true})}
 const meta=JSON.parse(read(metafile))
 unlinkSync(metafile)
@@ -75,6 +87,7 @@ const page=read('index.html').replace(/<!-- modules -->[\s\S]*?<!-- \/modules --
  '\n  <link rel="preload" as="fetch" crossorigin="anonymous" media="(hover:none) and (pointer:coarse)" href="'+path+'">'+
  '\n  <script id="previewPack" type="application/json">'+JSON.stringify(start)+'</script>'+
  '\n  <script id="texturePacks" type="application/json">'+JSON.stringify(manifest)+'</script>')
+ .replace('href="style.css"','href="'+stylesheet+'"')
  .replace('src="src/main.js"','src="'+dir+'/main.js"')
  .replace("</head>",'<link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><script type="module" src="install.js"></script></head>')
 writeFileSync(root+'/index.html',page)
