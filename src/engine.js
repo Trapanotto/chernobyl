@@ -122,7 +122,10 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
   if(!programs[name])(programs[name]=program(kind===56?shader.posed:shader.vertex,shader.materialFor(site,zone,false,kind))).area=true
   return programs[name]
  }
- for(const kind of whole)areaShader(...opening,kind)
+ // On phones start only the common material groups while geometry is built.
+ // ready() adds any others found in the actual scene before the first draw.
+ const initialKinds=hallStart?[0,12,26,55]:opening[1]===3?[0,12,26,32,19]:[0,12,26,32,19,36,37,55]
+ for(const kind of handheld?initialKinds:whole)areaShader(...opening,kind)
  // Only exterior starts need vegetation before the first frame.
  await progress.breathe();await meanwhile();await progress.breathe()
  if(plants){
@@ -596,7 +599,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
   if(look.tier!==tierSet){tierSet=look.tier;adopt()}
   if(mapsReady&&!shot&&!gate&&look.tier!==3&&profile==='auto'&&!navigator.connection?.saveData)sharpen(areas.get(scene),eye,time)
   for(const cache of visibilityLists)cache.parts=null
-  standing=eye;resize();if(!shot&&!(frameIndex&1))warmUp()
+  standing=eye;resize();if(!shot&&!(frameIndex&1)&&(!handheld||frameIndex>=6))warmUp()
   const {frame,mirror,atmos,raw,rawMirror,light,mirrorLight}=targets
   inHall=site&&!zone&&eye[2]>hall.front-2&&eye[2]<hall.back+2&&eye[0]>hall.west-90&&eye[0]<hall.east+90&&eye[1]<33
   // Between closed walls no plant and no lake can be seen.
