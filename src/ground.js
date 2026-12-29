@@ -31,7 +31,15 @@ export function shoreField(polygons,size,frame,reach=46){
 }
 export function createGround(gl,program,quality,flora){
  const {TEXTURE_2D:D,TEXTURE_2D_ARRAY:A,FRAMEBUFFER:FB}=gl
- const programs={probe:program(vertex,shader.probe),blades:program(shader.bladeVertex,shader.bladeFragment),weeds:program(shader.weedVertex,shader.weedFragment),crowns:program(shader.crownVertex,shader.crownFragment),trails:program(shader.trailVertex,shader.trailFragment)}
+ const programs={crowns:program(shader.crownVertex,shader.crownFragment),trails:program(shader.trailVertex,shader.trailFragment)}
+ function prepareGrass(){
+  if(quality.grass&&!programs.probe){
+   programs.probe=program(vertex,shader.probe)
+   programs.blades=program(shader.bladeVertex,shader.bladeFragment)
+   programs.weeds=program(shader.weedVertex,shader.weedFragment)
+  }
+  return programs
+ }
  const anis=gl.getExtension('EXT_texture_filter_anisotropic'),empty=gl.createVertexArray()
  const soil={}
  for(const k of ['soil','soilNormals']){
@@ -142,5 +150,5 @@ export function createGround(gl,program,quality,flora){
   }
   gl.bindVertexArray(null);gl.enable(gl.CULL_FACE)
  }
- return {programs,load,survey,release,probe,reset,grass,soil,none}
+ return {prepareGrass,load,survey,release,probe,reset,grass,soil,none}
 }

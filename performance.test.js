@@ -16,9 +16,12 @@ test('terrain probe follows grass quality, camera height and scene changes',()=>
    getExtension(){return null}
  },{get:(object,key)=>object[key]??(()=>{})})
  const quality={grass:0},ground=createGround(gl,()=>({}),quality,{})
+ assert.equal(ground.prepareGrass().probe,undefined)
  const visit=(x,y)=>ground.probe([x,y,0],()=>({l:{}}),()=>draws++)
  visit(0,1)
  quality.grass=1
+ const {probe,blades,weeds}=ground.prepareGrass()
+ assert.ok(probe&&blades&&weeds)
  visit(0,46)
  assert.equal(allocations,0)
  visit(0,45);visit(4,1)
@@ -27,6 +30,7 @@ test('terrain probe follows grass quality, camera height and scene changes',()=>
  visit(30,1)
  assert.equal(draws,1)
  quality.grass=3
+ assert.equal(ground.prepareGrass().probe,probe)
  visit(30,1)
  ground.reset();visit(30,1)
  assert.equal(draws,3)

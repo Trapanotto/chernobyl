@@ -140,13 +140,16 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  function adopt(first){
   const [tier,scale]=look.tier<0?steps[governor.level]:[look.tier,look.tier===3 ? .72 : 1],{impostor}=quality
   Object.assign(quality,tiers[tier],{scale})
-  if(!first)quality.impostor=impostor
+  if(!first){
+   quality.impostor=impostor
+   if(quality.grass&&!programs.probe)Object.assign(programs,terrain.prepareGrass())
+  }
  }
  adopt(true)
  let tierSet=look.tier
  const flora=createFlora(gl,program,quality)
  const terrain=createGround(gl,program,quality,flora)
- Object.assign(programs,flora.programs,terrain.programs)
+ Object.assign(programs,flora.programs,terrain.prepareGrass())
  progress.set('models',.85);await progress.breathe()
  // Upload only the shapes used by a scene. A fast jump can request the
  // deferred group before the background worker has had time to return.
@@ -504,7 +507,8 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  const noLight=[0,0,0,0],inactiveLight=[0,0,0,-1],noLamp=[0,-200,0]
  function setInt(location,value){if(location!=null)gl.uniform1i(location,value)}
  function use(name,bindings){
-  const prog=programs[name];if(prog.area&&pending.includes(prog))settle(prog)
+  // Area variants and grass enabled after startup may still need linking.
+  const prog=programs[name];if(prog.shaders)settle(prog)
   gl.useProgram(prog.program)
   let unit=0
   // Sampler uniforms live on the program. Material slots are fixed until
