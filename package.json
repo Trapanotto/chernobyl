@@ -1,6 +1,6 @@
 {
   "name":"block-04",
-  "version":"1.9.0",
+  "version":"1.10.0",
   "private":true,
   "type":"module",
   "scripts":{"start":"node serve.mjs","test":"node --test","build":"node build.mjs","site":"npm exec --yes --package=esbuild@0.25.12 -- node tools/site.mjs"}

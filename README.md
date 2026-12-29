@@ -17,6 +17,16 @@
 
 **Direkte Einstiege** · [Block 4](https://trapanotto.github.io/chernobyl/#block-4) · [Leitwarte 4](https://trapanotto.github.io/chernobyl/#leitwarte) · [Pumpensaal](https://trapanotto.github.io/chernobyl/#pumpensaal) · [Unfallnacht](https://trapanotto.github.io/chernobyl/#unfallnacht) · [Krankenhaus Nr. 126](https://trapanotto.github.io/chernobyl/#notaufnahme) · [Kraftwerksgelände](https://trapanotto.github.io/chernobyl/#gelaende) · [Stadtplan](https://trapanotto.github.io/chernobyl/#stadtplan) · [Riesenrad 1986](https://trapanotto.github.io/chernobyl/#prypjat) · [Riesenrad 2019](https://trapanotto.github.io/chernobyl/#prypjat-2019)
 
+### Fotogalerie und Filmtisch in Version 1.10
+
+Die [Fototour](https://trapanotto.github.io/chernobyl/#leitwarte) hat jetzt **20 Motive**. Öffne den Zeitvergleich mit **X**, speichere ein Motiv und wähle **Fotos ansehen**. Mit den Pfeiltasten oder einer Wischgeste blätterst du durch die Galerie. **Zum Ort** bringt dich zum Ausgangspunkt des Motivs.
+
+- In Leitwarte 4 wechselst du mit **E** zwischen [Schichtbuch](https://trapanotto.github.io/chernobyl/#schichtbuch) und Tasse. Vergleiche das Mittelpult an den drei Daten. Die Einträge sind frei gestaltet.
+- Im Hotel Polissja führt **E** vom [Nachttisch in Zimmer 414](https://trapanotto.github.io/chernobyl/#reisewecker) zur Rezeption.
+- Am [Filmtisch im Energetik](https://trapanotto.github.io/chernobyl/#filmtisch) zeigt **4** in beiden Zeitständen von 1986 die selbst gezeichnete Flussfahrt „Auf dem Prypjat“. Die 96 Einzelbilder lassen sich abspielen oder einzeln betrachten.
+- Im [Krankenhaus 126](https://trapanotto.github.io/chernobyl/#dienstzimmer) erreichst du über **Q** die Dienstzimmer auf vier Etagen. Die Rufanzeige führt 1986 mit **E** zum sechsten Zimmer der Etage. Alle 36 Zimmeransichten zeigen jetzt die Betten.
+- Im Lasurnyj führt **E** von der [Sitzbank mit Schwimmausrüstung](https://trapanotto.github.io/chernobyl/#sporttasche) zum Rettungsring und zurück.
+
 ### Rundgang und Nahansichten in Version 1.9
 
 Über **0 → Interaktiv** erreichst du den Rundgang mit fünf Stationen. Öffne die Stationen erneut, um vor- oder zurückzuspringen.
