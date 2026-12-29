@@ -51,10 +51,16 @@ export function atlas(scale=1){
    }
   }
  }
- cell(7);disc(256,128,126,ink);disc(256,128,116,white)
+ // A 512 × 256 atlas cell is mapped onto square clock faces in the world.
+ cell(7)
+ g.save();g.translate(256,128);g.scale(2,1);g.translate(-256,-128)
+ disc(256,128,126,ink);disc(256,128,120,'#77776c')
+ disc(256,128,118,ink);disc(256,128,115,white)
  for(let i=0;i<60;i++){g.save();g.translate(256,128);g.rotate(i*TAU/60);rect(-2,-109,4,i%5?6:14,ink);g.restore()}
  for(let i=1;i<=12;i++)txt(i+'',25,129-81*cos(i*TAU/12),ink,256+81*sin(i*TAU/12))
  g.save();g.translate(256,128);g.rotate(.69);rect(-4,-65,8,76,ink);g.rotate(1.4);rect(-3,-95,6,110,ink);g.rotate(.4);rect(-1,-102,2,130,red);g.restore()
+ disc(256,128,6,ink);disc(256,128,3,red)
+ g.restore()
  cell(8,'#242a28');frame('#62685f')
  for(let i=0;i<20;i++){rect(12,11+12*i,488,7,'#4c524d');rect(12,11+12*i,488,2,'#86887e')}
  for(let i=1;i<6;i++)rect(84*i,12,5,232,'#383c39')
