@@ -162,3 +162,26 @@ test('Mobile uploads share a frame budget and oversized layers cannot stall the 
  assert.deepEqual(done,[0,1,2,3,4,5,6])
  assert.equal(frames.length,0)
 })
+
+test('Laptop Auto keeps low detail sharp at a steady 30 Hz but reacts to missed frames',()=>{
+ const g=createGovernor(2)
+ for(let i=0;i<600;i++)g.sample(i%40===0?.05:i%2?.0334:.0333)
+ assert.equal(g.level,2)
+ for(let i=0;i<200;i++)g.sample(i%5===0?.05:1/30)
+ assert.equal(g.level,0)
+ for(let i=0;i<700;i++)g.sample(1/30)
+ assert.equal(g.level,2)
+ for(let i=0;i<100;i++)g.sample(.06,true)
+ for(let i=0;i<700;i++)g.sample(1/30)
+ assert.equal(g.level,0)
+})
+
+test('Remembered emergency resolution recovers gradually on a capped laptop',()=>{
+ const g=createGovernor(0)
+ for(let i=0;i<199;i++)g.sample(1/30)
+ assert.equal(g.level,0)
+ g.sample(1/30)
+ assert.equal(g.level,1)
+ for(let i=0;i<600;i++)g.sample(1/30)
+ assert.equal(g.level,2)
+})

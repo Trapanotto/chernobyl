@@ -3,14 +3,15 @@ import assert from 'node:assert/strict'
 import {createRequire} from 'node:module'
 const {chromium}=createRequire(import.meta.url)('playwright')
 const root=process.argv.find(s=>/^https?:/.test(s))||'http://127.0.0.1:4173/_site/index.html'
-// --slow runs the two mobile cold starts with throttled CPU and network.
+// --slow (phone) and --laptop run two cold starts with throttled CPU and network.
 // Skipping every other refresh approximates 30 Hz on a 60 Hz host.
-const slow=process.argv.includes('--slow')
+const laptop=process.argv.includes('--laptop')
+const slow=laptop||process.argv.includes('--slow')
 const browser=await chromium.launch({channel:process.argv.includes('--edge')?'msedge':undefined})
 try{
- for(const mode of slow?['mobile','outside']:['desktop','fast','mobile','outside','missingStart','fallback']){
+ for(const mode of laptop?['desktop','laptopCity']:slow?['mobile','outside']:['desktop','fast','mobile','outside','missingStart','fallback']){
    const mobile=mode==='mobile'||mode==='outside'||mode==='missingStart'
-   const page=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1280,height:800},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:slow?3:1})
+   const page=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1280,height:laptop?720:800},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:slow&&mobile?3:1})
    await page.emulateMedia({reducedMotion:mode==='missingStart'?'reduce':'no-preference'})
    const errors=[]
    page.on('pageerror',e=>errors.push(e.message))
@@ -20,6 +21,20 @@ try{
      window.requestAnimationFrame=fn=>frame(()=>frame(fn))
      let previous
      window.maxGap=0
+     window.loadingFrames=0
+     window.lateFrames=0
+     let last
+     requestAnimationFrame(function loading(t){
+       if(window.full)return
+       if(window.first){
+         if(last!==undefined){
+           window.loadingFrames++
+           if(t-last>40)window.lateFrames++
+         }
+         last=t
+       }
+       requestAnimationFrame(loading)
+     })
      frame(function measure(t){
        if(previous!==undefined)window.maxGap=Math.max(maxGap,Math.round(t-previous))
        previous=t
@@ -63,7 +78,7 @@ try{
        if(args.length===6&&args[5]?.width>=2048)window.decals=args[5].constructor.name
        return send.apply(this,args)
      }
-     if(mode==='desktop'){
+     if(mode==='desktop'||mode==='laptopCity'){
        Object.defineProperty(navigator,'deviceMemory',{value:4})
        Object.defineProperty(navigator,'hardwareConcurrency',{value:4})
      }
@@ -155,6 +170,8 @@ try{
      new MutationObserver(()=>{
        if(!window.first&&document.querySelector('#hud:not([hidden])')){
          window.first=Math.round(performance.now())
+         const canvas=document.querySelector('#view')
+         window.initialPixels=[canvas.width,canvas.height]
          const loader=document.querySelector('#loading')
          window.fade=loader.hidden?0:parseFloat(getComputedStyle(loader).transitionDuration)
        }
@@ -165,13 +182,14 @@ try{
    if(mode==='fallback')await page.route('**/*.hdr.d2.gz',route=>route.fulfill({body:'truncated'}))
    if(mode==='fallback')await page.route('**/base-*.bin',route=>route.fulfill({body:'truncated'}))
    let session,peakBytes=0
-   if(mode==='desktop'||mobile){
+   if(mode==='desktop'||mobile||laptop){
      session=await page.context().newCDPSession(page)
      await session.send('Network.enable')
      if(slow)await session.send('Emulation.setCPUThrottlingRate',{rate:4})
      await session.send('Network.emulateNetworkConditions',{offline:false,latency:70,downloadThroughput:slow?200000:1250000,uploadThroughput:500000})
    }
-   await page.goto(root+(mode==='fallback'?'?compact#zentrum':mode==='outside'?'#zentrum':slow?'#schichttasse':''),{waitUntil:'domcontentloaded'})
+   const routes={desktop:laptop?'#leitwarte':'',laptopCity:'#zentrum',fallback:'?compact#zentrum',outside:'#zentrum',mobile:slow?'#schichttasse':''}
+   await page.goto(root+(routes[mode]||''),{waitUntil:'domcontentloaded'})
    if(slow){
      // Sample the JS heap and external storage together up to the first HUD.
      // These are browser-reported samples, excluding GPU and worker memory.
@@ -193,7 +211,8 @@ try{
      const base=files.find(f=>f.name.includes('/base-')),nature=files.find(f=>f.name.includes('/nature-'))
      const finish=files.find(f=>f.name.includes('/finish-'))
      const details=files.find(f=>f.name.includes('/details-'))
-     return {first,full,fade,startEnd:files.find(f=>f.name.includes('/start-'))?.responseEnd,baseStart:base?.startTime,initialVaos:window.initialVaos,mipFrames:window.mipFrames,colorPasses:window.colorPasses,finishStart:finish?.startTime,finishEnd:finish?.responseEnd,crownCopies,materialArrays,decals:window.decals,detailsStart:details?.startTime,detailsEnd:details?.responseEnd,natureEnd:nature?.responseEnd,
+     const canvas=document.querySelector('#view')
+     return {first,full,fade,initialPixels,detailPixels:[canvas.width,canvas.height],startEnd:files.find(f=>f.name.includes('/start-'))?.responseEnd,baseStart:base?.startTime,initialVaos:window.initialVaos,mipFrames:window.mipFrames,colorPasses:window.colorPasses,finishStart:finish?.startTime,finishEnd:finish?.responseEnd,crownCopies,materialArrays,decals:window.decals,detailsStart:details?.startTime,detailsEnd:details?.responseEnd,natureEnd:nature?.responseEnd,
        peakUpload:window.peakUpload,bitmapPixels:window.bitmapPixels,uniformReads:window.uniformReads,staticBytes:window.staticBytes,vertexStages:window.vertexStages,previewBytes:window.previewBytes,baseBytes:base?.encodedBodySize,baseEnd:base?.responseEnd,natureStart:nature?.startTime,profile:document.querySelector('#view').dataset.textures,requests:files.length,
        MiB:+(files.reduce((n,f)=>n+f.transferSize,0)/1048576).toFixed(2),
        extras:files.filter(f=>/fieldbook-|map-dialog-|photo-dialog-/.test(f.name)).length,
@@ -205,13 +224,15 @@ try{
        singles:files.filter(f=>f.name.includes('/mobile/')&&f.name.endsWith('.webp')).length}
    })
    console.log(mode,info)
-   if(slow)console.log('Simulated mobile (4x CPU slowdown, 1.6 Mbps, 70 ms)',{
+   if(slow)console.log('Simulated '+(laptop?'laptop':'mobile')+' (4x CPU slowdown, 1.6 Mbps, 70 ms)',{
      scene:new URL(page.url()).hash,firstHudMs:info.first,sampledJsPeakMiB:Math.round(peakBytes/1048576),
+     initialPixels:info.initialPixels,detailPixels:info.detailPixels,
+     ...await page.evaluate(()=>({loadingFrames,lateFrames})),
      backgroundMs:info.full-info.first,allDetailsMs:info.full,maxFrameGapMs:await page.evaluate(()=>window.maxGap)
    })
    const quick=mobile||mode==='fallback'
    assert.equal(info.fade,mode==='missingStart' ? 0 : quick ? .12 : .4)
-   if(mode==='desktop'){
+   if(mode==='desktop'||mode==='laptopCity'){
      assert.equal(info.profile,'compact')
      assert.ok(info.startBytes>0&&info.startBytes<=128*1024)
      assert.ok(info.natureStart>=info.first-1&&info.detailsStart>=info.first-1)

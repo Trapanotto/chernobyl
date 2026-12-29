@@ -19,12 +19,13 @@ const median=a=>a.slice().sort((x,y)=>x-y)[a.length>>1]
 /**
  * Watches frame times and moves along the ladder. Steps down after a second of
  * slow frames. While frames arrive on time it tries the next level, and a level
- * that proved too slow stays blocked except for one mobile recovery probe.
+ * that proved too slow stays blocked except for one recovery probe at a stable low refresh rate.
  */
 export function createGovernor(start=5,steps=ladder){
  // A steady 30 Hz phone should not keep losing resolution until it hits the floor.
  const mobile=steps===pocket,slow=mobile?35:21.5,fast=mobile?23:17.6
- let retry=mobile
+ const recovery=mobile?3:2
+ let retry=true
  let level=Math.max(0,Math.min(steps.length-1,start)),ceiling=steps.length-1,frames=[],rest=0,good=0
  return {
   get level(){return level},
@@ -43,16 +44,18 @@ export function createGovernor(start=5,steps=ladder){
    if(frames.length<50)return false
    const time=median(frames)
    if(turning&&time<32){frames.shift();return false}
+   // At low laptop settings, distinguish a regular 30 Hz cadence from
+   // erratic rendering with a similar median. Allow two missed refreshes.
+   const locked=!mobile&&level<=recovery&&frames.filter(ms=>Math.abs(ms-1000/30)<.5).length>=48
    frames=[]
-   if(time>slow&&level>0){
+   if(time>slow&&!locked&&level>0){
     ceiling=level-1;level-=time>60&&level>1?2:1;rest=1;good=0;return true
    }
-   // A 30 Hz display may never produce a 23 ms frame. After an initial
-   // loading stall, allow one retry below the normal phone starting level.
+   // Recover from loading stalls without repeatedly probing a slow GPU.
    const stablePhone=mobile&&level<3&&time<=34.5
-   good=time<fast||stablePhone?good+1:0
-   if(retry&&level<3&&level===ceiling&&good>=4){
-    ceiling=3;retry=false
+   good=time<fast||stablePhone||locked&&level<recovery&&!turning?good+1:0
+   if(retry&&(mobile||locked)&&level<recovery&&level===ceiling&&good>=4){
+    ceiling=recovery;retry=false
    }
    const windows=time>=fast?4:mobile?2:3
    if(level<ceiling&&good>=windows){level++;rest=1;good=0;return true}
