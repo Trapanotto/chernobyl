@@ -93,7 +93,7 @@ export function musicianView(c,id,aspect){
  const extra=Math.max(0,Math.min(.32,.78-aspect))
  const seat=organ
   ?{x:base.x-6.56-extra,z:c.z+3.19-extra,y:2.88+extra}
-  :{x:base.x-7.02,z:c.z,y:2.82+5*extra}
+  :{x:base.x-7.02,z:c.z,y:2.82+6.3*extra}
  return {...base,yaw:organ?PI*.75:PI/2,pitch:organ?-.76:-.72-1.31*extra,
   seated:{...seat,instrument:id,oldYaw:base.yaw,oldPitch:base.pitch}}
 }

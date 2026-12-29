@@ -222,14 +222,21 @@ function rehearsal({b,B,C,L,late},front,z){
        L([-.464+.16*cos(a),base,k*.507+.16*sin(a)],[-.464+.208*cos(a),.012,k*.507+.208*sin(a)],.022,steel)
      }
      const v=k*.864,x=-.312,h=k<0?1.24:1.09
-     C(x,h/2,v,.013,h,steel)
+     C(x,(h+.05)/2,v,.013,h+.05,steel)
      for(let i=0;i<3;i++){
        const a=i*2*PI/3
        L([x,.23,v],[x+.24*cos(a),.012,v+.24*sin(a)],.022,steel)
      }
-     C(x,h,v,.262,.014,bronze,rot(0,.12*k))
-     C(x,h+.016,v,.063,.031,bronze)
-     C(x,h+.046,v,.017,.036,black)
+     // Tilt the ride towards the drummer. Two opposed shells form the hi-hat.
+     const ride=k<0,r=ride?.262:.184,rise=ride?.048:.032
+     const alloy=s(0xdca345,2,.32,.68,.12)
+     b.group(x,h,v,rot(0,ride?-.14:0),()=>{
+       C(0,0,0,r,rise,alloy,undefined,'cymbal')
+       if(!ride)C(0,-.012,0,r,rise,bronze,rot(0,PI),'cymbal')
+       C(0,rise+.006,0,.021,.014,black)
+       C(0,rise+.02,0,.008,.021,steel)
+       for(const side of [-1,1])B(side*.013,rise+.023,0,.021,.009,.009,steel,rot(0,0,side*.44))
+     })
    }
    for(const k of [-1,1])L([.18,.23,k*.283],[.28,.01,k*.38],.022,steel)
    C(-.12,.661,0,.019,.21,steel)
