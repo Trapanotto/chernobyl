@@ -6,7 +6,8 @@ import {blocks,inhabitants,evacuation,trails,cityBlocked,cityDestinationBlocked}
 import {onDuty} from './src/staff.js'
 import {height} from './src/walk.js'
 import {guests} from './src/guests.js'
-import {live,heard} from './src/crowd.js'
+import {roads} from './src/city-data.js'
+import {live,heard,trafficOnly} from './src/crowd.js'
 import {Batch} from './src/geometry.js'
 import {rot} from './src/math.js'
 import {readFileSync,existsSync} from 'node:fs'
@@ -47,6 +48,14 @@ test('Guests sit on chairs or stand in the clear, in every kind of building',()=
   for(const q of g.still){if(q.mode==='stand')assert.ok(free(q.x,q.z),b.title);else assert.ok(r.seats.some(c=>c.x===q.x&&c.z===q.z))}
   finite(live(g,[b.entry.x,1.6,b.entry.z],1/30,1,{range:34}).sets)
  }
+})
+test('Skipping hidden people preserves traffic, shared routes and pigeons',()=>{
+ const town=inhabitants(),fast=trafficOnly(roads,town.groundAt)
+ assert.deepEqual(fast.cars,town.cars)
+ assert.deepEqual(fast.flocks,town.flocks)
+ const groups=plan=>plan.cars.map(c=>plan.cars.findIndex(other=>other.route===c.route))
+ assert.deepEqual(groups(fast),groups(town))
+ assert.equal(fast.walkers.length+fast.still.length,0)
 })
 test('Voices and engines come from the people and cars nearby',()=>{
  const town=inhabitants(),eye=[50,1.65,60];live(town,eye,1/30,0,{range:150})

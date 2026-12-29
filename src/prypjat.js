@@ -26,7 +26,8 @@ import {plantCity,drift} from './woodland.js'
 import {banks,reeds} from './shoreline.js'
 import {rng,sin,cos,PI,TAU,rot} from './math.js'
 import {layout,furnishStreets} from './streetlife.js'
-import {populateInParts} from './crowd.js'
+import {cast} from './cast.js'
+import {populateInParts,trafficOnly} from './crowd.js'
 import {beaten} from './trails.js'
 import {planEvacuation,furnishEvacuation} from './evacuation.js'
 import {visitors} from './kiosks.js'
@@ -137,6 +138,10 @@ export function inhabitants(){
 // completes it while a background build is paused.
 function* planInhabitants(){
  if(town)return
+ if(!cast.shown&&!new URLSearchParams(globalThis.location?.search).has('lab')){
+   town=trafficOnly(roads,standAt)
+   return
+ }
  const result=yield* populateInParts({roads,houses,items:life.items,ways:trails().ways,free:(x,z)=>!cityBlocked(null,x,z),square:[...visitors(),...fairPeople()],groundAt:standAt})
  town??=result
 }

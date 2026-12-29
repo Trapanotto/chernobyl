@@ -63,6 +63,35 @@ function on(route,d){
 }
 const offset=(line,o)=>line.map(([x,z],i)=>{const a=line[Math.max(0,i-1)],b=line[Math.min(line.length-1,i+1)],l=hyp(b[0]-a[0],b[1]-a[1])||1;return [x-(b[1]-a[1])/l*o,z+(b[0]-a[0])/l*o]})
 const heart=[75,-15]
+function addTraffic(cars,line,w,R,near){
+ for(const r of stretches(line,(x,z)=>near(x,z)<1050,110,9))for(const e of [-1,1]){const n=Math.floor(r.len/210+R());for(let i=0;i<n;i++){const q=R();cars.push({route:r,dir:e,off:Math.min(w/4,w/2-2.95),s:R()*r.len,v:0,want:8+4*R(),kind:q<.13?'buses':q<.2?'lorries':'cars',which:Math.floor(R()*10),yaw:null})}}
+}
+function addPigeons(flocks,R){
+ // Pigeons pick at the paving.
+ for(const [x,z] of [[69,-33],[92,-48],[58,-58],[110,-30],[84,-12]]){const birds=[];for(let i=0;i<13;i++){const a=R()*TAU,r=2.7*Math.sqrt(R());birds.push({dx:sin(a)*r,dz:cos(a)*r,a:R()*TAU,t:R()*9,q:R()})}flocks.push({x,z,birds,fly:0,away:0})}
+}
+// Offsets into the full planner's random stream immediately before each
+// major road and the pigeons. Keep traffic identical with people hidden.
+// To refresh, count calls to R in populateInParts at addTraffic/addPigeons.
+const roadOffsets=[97,134,211,285,484,583,728,1173,1445,1546,1808,2180,2731,2863,2973,3228,4054,4215,4333,4367,4367,4385,4385,4385,4387,4409,4415,4549]
+export function trafficOnly(roads,groundAt){
+ const cars=[],flocks=[],near=(x,z)=>hyp(x-heart[0],z-heart[1])
+ const random=rng(250486)
+ let calls=0,road=0
+ const R=()=>{calls++;return random()}
+ const seek=offset=>{while(calls<offset)R()}
+ for(const [w,f] of roads){
+  if(w<8.4)continue
+  const line=[]
+  for(let i=0;i<f.length;i+=2)line.push([f[i],f[i+1]])
+  if(!line.some(([x,z])=>near(x,z)<900))continue
+  seek(roadOffsets[road++])
+  addTraffic(cars,line,w,R,near)
+ }
+ seek(56104)
+ addPigeons(flocks,R)
+ return {walkers:[],still:[],cars,flocks,groundAt,bins:null}
+}
 /**
  * Plan the inhabitants. free(x,z) says where one can stand, benches and yards come from the street layout,
  * square lists what is sold there. Deterministic for a given town.
@@ -81,7 +110,7 @@ export function* populateInParts({roads,houses=[],free,items,ways=[],square,grou
   if(!line.some(([x,z])=>near(x,z)<900))continue
   if(w>5){
    for(const e of [-1,1])for(const r of stretches(offset(line,e*(w/2+.62)),(x,z)=>near(x,z)<900&&free(x,z),24)){const d=near(...r.p[r.p.length>>1]);walk(r,Math.floor(r.len/(d<330?52:d<600?95:170)+R()),.24)}
-   if(w>=8.4)for(const r of stretches(line,(x,z)=>near(x,z)<1050,110,9))for(const e of [-1,1]){const n=Math.floor(r.len/210+R());for(let i=0;i<n;i++){const q=R();cars.push({route:r,dir:e,off:Math.min(w/4,w/2-2.95),s:R()*r.len,v:0,want:8+4*R(),kind:q<.13?'buses':q<.2?'lorries':'cars',which:Math.floor(R()*10),yaw:null})}}
+   if(w>=8.4)addTraffic(cars,line,w,R,near)
   }else for(const r of stretches(line,(x,z)=>near(x,z)<700&&free(x,z),16)){const d=near(...r.p[r.p.length>>1]);walk(r,Math.floor(r.len/(d<300?70:170)+R()*.9),Math.max(.05,Math.min(.45,w/2-.45)))}
  }
  yield
@@ -130,8 +159,7 @@ export function* populateInParts({roads,houses=[],free,items,ways=[],square,grou
   if(n%3)group(x,z,2+Math.floor(R()*2.4),.62)
   else{const c=[];for(let j=0;j<=14;j++)c.push([x+sin(j*TAU/14)*2.3,z+cos(j*TAU/14)*2.3]);for(const r of stretches(c,free,6))walk(r,3,.5,{kind:R()<.5?'girl':'boy',fast:1.8})}}
  for(const q of square)still.push({p:person(q.seed,q.kind),mode:'stand',talk:q.seed*9,...q})
- // Pigeons pick at the paving.
- for(const [x,z] of [[69,-33],[92,-48],[58,-58],[110,-30],[84,-12]]){const birds=[];for(let i=0;i<13;i++){const a=R()*TAU,r=2.7*Math.sqrt(R());birds.push({dx:sin(a)*r,dz:cos(a)*r,a:R()*TAU,t:R()*9,q:R()})}flocks.push({x,z,birds,fly:0,away:0})}
+ addPigeons(flocks,R)
  return {walkers,still,cars,flocks,groundAt,bins:null}
 }
 const capsules=[],level=d=>d<(handheld?3:7)?0:d<(handheld?14:24)?1:2
