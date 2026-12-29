@@ -32,19 +32,25 @@ export function createFlora(gl,program,quality){
   }))
   for(const t of Object.values(tex)){gl.bindTexture(A,t);gl.generateMipmap(A)}
  }
- const meshes=models().map(m=>['near','mid'].map(k=>{
-  const vao=gl.createVertexArray(),buf=gl.createBuffer()
-  gl.bindVertexArray(vao);gl.bindBuffer(BUF,buf);gl.bufferData(BUF,m[k],gl.STATIC_DRAW)
-  for(const [i,n,o] of [[0,3,0],[1,3,3],[2,2,6],[3,4,8]]){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,STRIDE*4,o*4)}
-  for(let i=4;i<8;i++){gl.enableVertexAttribArray(i);gl.vertexAttribDivisor(i,1)}
-  gl.bindVertexArray(null)
-  const count=m[k].length/STRIDE;m[k]=null
-  return {vao,count}
- }))
- const bounds=new Float32Array(24*4),boxes=models().map((m,i)=>{
-  const half=Math.max(m.radius*1.04,m.top*.52),y=m.top*.5
-  bounds.set([half,y,m.spec.height,i],i*4);return {half,y,reach:Math.hypot(m.radius,m.top)}
- })
+ const bounds=new Float32Array(24*4),widths=new Float32Array(24)
+ let meshes,boxes
+ function uploadModels(){
+  const trees=models()
+  meshes=trees.map(m=>['near','mid'].map(k=>{
+   const vao=gl.createVertexArray(),buf=gl.createBuffer()
+   gl.bindVertexArray(vao);gl.bindBuffer(BUF,buf);gl.bufferData(BUF,m[k],gl.STATIC_DRAW)
+   for(const [i,n,o] of [[0,3,0],[1,3,3],[2,2,6],[3,4,8]]){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,STRIDE*4,o*4)}
+   for(let i=4;i<8;i++){gl.enableVertexAttribArray(i);gl.vertexAttribDivisor(i,1)}
+   gl.bindVertexArray(null)
+   const count=m[k].length/STRIDE;m[k]=null
+   return {vao,count}
+  }))
+  boxes=trees.map((m,i)=>{
+   widths[i]=m.radius
+   const half=Math.max(m.radius*1.04,m.top*.52),y=m.top*.5
+   bounds.set([half,y,m.spec.height,i],i*4);return {half,y,reach:Math.hypot(m.radius,m.top)}
+  })
+ }
  // Quad with instance attributes only.
  const quad=gl.createVertexArray();gl.bindVertexArray(quad)
  for(let i=4;i<8;i++){gl.enableVertexAttribArray(i);gl.vertexAttribDivisor(i,1)}
@@ -111,7 +117,7 @@ export function createFlora(gl,program,quality){
  }
  function upload(grove){
   const count=grove?.count||0;if(!count)return null
-  if(!crowns)bake()
+  if(!crowns){uploadModels();bake()}
   const cells=new Map(),src=grove.data
   for(let i=0;i<src.length;i+=INSTANCE){
    const id=Math.floor(src[i]/CELL)+','+Math.floor(src[i+2]/CELL)
@@ -202,5 +208,5 @@ export function createFlora(gl,program,quality){
  function cover(g){
   gl.bindVertexArray(quad);gl.bindBuffer(BUF,g.buf);point(0,INSTANCE);gl.drawArraysInstanced(gl.TRIANGLES,0,6,g.count);gl.bindVertexArray(null)
  }
- return {cover,widths:Float32Array.from({length:24},(_,i)=>models()[i]?.radius||0),programs,load,upload,release,draw,tex,stats,bindTextures}
+ return {cover,widths,programs,load,upload,release,draw,tex,stats,bindTextures}
 }

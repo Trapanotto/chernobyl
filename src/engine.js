@@ -22,7 +22,7 @@ import {groups,groupOf} from './surface-groups.js'
 import {cast,loadCast,stance,rows,BONES,ROWS,castLayers,layerFile} from './cast.js'
 
 export async function createRenderer(canvas,progress,look,opening=[false,0],meanwhile=()=>{}){
- const shapes=order('shapes'),plants=order('plants')
+ const shapes=order('shapes'),plants=opening[0]?order('plants'):null
  const gl=canvas.getContext('webgl2',{powerPreference:'high-performance',antialias:false,alpha:false,depth:false,stencil:false})
  if(!gl||!gl.getExtension('EXT_color_buffer_float'))throw Error('WebGL2 mit HDR-Unterstützung wird benötigt. Bitte Hardwarebeschleunigung aktivieren.')
  // Request every file before the processor gets busy. Downloads and decoding run beside it.
@@ -106,10 +106,12 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
   return programs[name]
  }
  for(const kind of whole)areaShader(...opening,kind)
- // The first scene takes shape while the graphics card translates and two workers make plants and meshes.
+ // Only exterior starts need vegetation before the first frame.
  await progress.breathe();await meanwhile();await progress.breathe()
- const grown=await plants;if(grown)adoptModels(grown)
- await growModels(share=>{progress.set('models',share*.75);return progress.breathe()})
+ if(plants){
+   const grown=await plants;if(grown)adoptModels(grown)
+   await growModels(share=>{progress.set('models',share*.75);return progress.breathe()})
+ }
  const formed=await shapes??Object.entries(meshes()).map(([name,points])=>[name,new Float32Array(points)])
  const steps=handheld?pocket:ladder,key=handheld?'block04.pocket.v2':'block04.level.v1'
  let remembered;try{remembered=JSON.parse(localStorage.getItem(key))}catch{}
@@ -335,6 +337,9 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  // Start with neutral micro-normals and scalar roughness. Limit simultaneous
  // decodes and publish both complete mip chains atomically.
  async function refine(){
+   // An immediate trip outside can build synchronously. adoptModels keeps
+   // that library if the background worker finishes after the trip.
+   if(!plants)order('plants').then(list=>{if(list)adoptModels(list)})
    let next=0,failed=false
    async function worker(){
      while(!failed&&next<materials.length*2&&!gl.isContextLost()){
