@@ -11,16 +11,17 @@ try{
   await p.waitForFunction(()=>window.lab&&lab.times.length>=5&&!document.querySelector('#loading').getClientRects().length)
   p.setDefaultTimeout(12000)
   const press=selector=>mobile?p.tap(selector):p.click(selector)
+  for(const pair of [[['schichtbuch','Tasse'],['schichttasse','Schichtbuch']],[['wandtelefon','Feuerlöscher'],['feuerloescher','telefon']]])
   for(const [index,suffix] of ['','-1986','-2019'].entries()){
    if(mobile){
     if(await p.isVisible('[data-do="menu"]'))await p.tap('[data-do="menu"]')
     await p.tap('#openNotes')
    }else await p.keyboard.press('q')
    await press('[data-date="'+index+'"]')
-   await press('[data-visit="schichtbuch"]')
+   await press('[data-visit="'+pair[0][0]+'"]')
    if(mobile&&await p.isVisible('#enter'))await p.tap('#enter')
-   for(const [id,target] of [['schichtbuch','Tasse'],['schichttasse','Schichtbuch']]){
-    await p.waitForFunction(([hash,target])=>location.hash===hash&&document.querySelector('#use span').textContent.includes(target),['#'+id+suffix,target])
+   for(const [id,target] of pair){
+    await p.waitForFunction(([hash,target])=>location.hash===hash&&document.querySelector('#use span').textContent.toLowerCase().includes(target.toLowerCase()),['#'+id+suffix,target])
     if(process.env.CAPTURE){
      await p.waitForTimeout(350)
      await p.screenshot({path:'/tmp/'+id+'-'+mobile+index+'.png'})
@@ -28,10 +29,10 @@ try{
     if(mobile)await p.tap('#use')
     else await p.keyboard.press('e')
    }
-   await p.waitForFunction(hash=>location.hash===hash,'#schichtbuch'+suffix)
+   await p.waitForFunction(hash=>location.hash===hash,'#'+pair[0][0]+suffix)
   }
   assert.deepEqual(errors,[])
-  console.log(mobile?'Touch':'Keyboard','shift journal and cup round trips OK')
+  console.log(mobile?'Touch':'Keyboard','shift journal and entrance round trips OK')
   await p.close()
  }
 }finally{await browser.close()}

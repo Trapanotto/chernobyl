@@ -21,6 +21,8 @@ import {civicSchoolsViews} from './civic-schools.js'
 export const planTableView={x:6.32,z:33.6,yaw:-Math.PI/2,pitch:-.663}
 const deskView=t=>({x:11.4+1.35*Math.cos(t),z:38+1.35*1.12*Math.sin(t),yaw:Math.PI/2+t,pitch:-.33})
 export const instrumentViews={
+ wandtelefon:{x:5.08,z:41.46,yaw:-Math.PI/2,pitch:-.12},
+ feuerloescher:{x:5.08,z:40.60,yaw:-Math.PI/2,pitch:-.48},
  'pult-links':deskView(-.98),
  'pult-mitte':deskView(0),
  schichtbuch:{x:13.68,z:37.05,yaw:1.61,pitch:-.99},
