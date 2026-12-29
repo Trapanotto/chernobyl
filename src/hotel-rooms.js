@@ -158,11 +158,35 @@ function guest(spec,c){
  if(c.w>4){
    const u=c.l+.643,v=c.z-k*1.998
    b.group(u,0,v,rot(k>0?0:PI),()=>{
+     // Veneered cabinet, speaker grille and two mechanical tuning controls.
      B(0,.537,0,.796,1.053,.445,walnut)
-     B(0,1.403,0,.796,.652,.411,late?rust:steel)
+     for(const side of [-1,1]){
+       B(side*.191,.54,.232,.37,.946,.023,late?rust:oak)
+       B(side*.034,.862,.253,.018,.108,.024,gold)
+     }
+     B(0,1.065,0,.816,.032,.456,dark)
+     B(0,1.403,0,.796,.652,.411,late?rust:walnut)
      B(0,1.402,.211,.736,.577,.042,dark)
      B(-.045,1.406,.249,.543,.435,.033,s(0x2f3732,30,.179,.57))
-     for(const j of [-1,1])C(.304,1.424+j*.112,.253,.039,.083,cream,rot(0,H))
+     for(const side of [-1,1])B(-.045,1.406+side*.226,.243,.561,.014,.023,steel)
+     B(.296,1.4,.236,.122,.55,.015,late?rust:steel)
+     for(let j=0;j<10;j++)B(.296,1.155+j*.014,.246,.097,.007,.006,dark)
+     for(const j of [0,1]){
+       const y=1.415+j*.15
+       C(.296,y,.248,.052,.012,dark,rot(0,H))
+       if(late&&j===1){C(.296,y,.265,.009,.026,steel,rot(0,H));continue}
+       C(.296,y,.271,.039,.038,cream,rot(0,H))
+       B(.296,y,.292,.009,.06,.005,dark,rot(0,0,j?.52:-.28))
+     }
+     B(.293,1.318,.25,.053,.024,.021,late?dark:cream)
+     B(-.045,1.154,.236,.123,.021,.009,gold)
+     B(0,1.75,0,.166,.044,.104,dark)
+     for(const side of [-1,1]){
+       if(late&&side<0)continue
+       const tip=[side*.327,late?1.92:2.24,.042]
+       b.link([side*.026,1.76,0],tip,.009,steel)
+       C(...tip,.012,.023,dark)
+     }
    })
    spec.receivers.push({room:c,position:[u-.045*k,1.406,v+.2655*k],normal:[0,0,k]})
    at(u,v,.816,.53)

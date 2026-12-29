@@ -6,6 +6,7 @@ import {furnishSquare,wares} from './kiosks.js'
 import {wheeled} from './streetlife.js'
 const H=PI/2
 export const hotel={id:357266685,x:164.24773945,z:-118.04844273,a:-.967566474,w:51.1599522,d:13.5659152,h:3.05}
+export const hotelTVView=c=>({x:c.l+1.025,z:c.z-.384,yaw:-.31,pitch:-.12})
 export const receptionView=c=>({x:c.x-1.97,z:c.t+3.8,yaw:.33,pitch:-.16})
 const {w,d,h}=hotel
 export function fromHotel(x,z){

@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {homes,openingArea} from './src/arrivals.js'
-import {hotel,fromHotel,plazaBlock,receptionView} from './src/polissya.js'
+import {hotel,fromHotel,plazaBlock,receptionView,hotelTVView} from './src/polissya.js'
 import {named,study,roomType} from './src/town-plans.js'
-import {homeSpawn,homeBlocked,buildHome,crossFlight} from './src/homes.js'
+import {homeSpawn,homeBlocked,buildHome,crossFlight,receiverInView} from './src/homes.js'
 import {cityBlocked,nearbyHouse} from './src/prypjat.js'
 import {recordAt} from './src/fieldbook.js'
 
@@ -118,4 +118,15 @@ test('Every numbered Polissja address opens a distinct guest room in each era',(
   }
  }
  for(const invalid of [100,117,2010,601])assert.equal(homes['zimmer-'+invalid],undefined)
+})
+
+test('The receiver in room 414 is within reach from its own viewpoint in all eras',()=>{
+ assert.deepEqual(homes.hotelfernseher,[2,4,'hotel',14])
+ const c=study(b,4).rooms.find(c=>c.k==='hotel'&&c.guest===14)
+ const p={...homeSpawn(b,4,c),...hotelTVView(c)}
+ for(const era of [0,1,2]){
+  const {barriers}=buildHome(b.key,4,era)
+  assert.ok(!homeBlocked(barriers,p.x,p.z,[],p))
+  assert.equal(receiverInView(p,barriers.receivers)?.room.guest,14)
+ }
 })

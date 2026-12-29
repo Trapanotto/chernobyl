@@ -11,7 +11,7 @@ import {createProgress} from './assets.js'
 import {touchControls} from './touch.js'
 import {seatAt,inPark} from './park.js'
 import {palace,toPalace,stageView,auditoriumView} from './energetik.js'
-import {hotel,fromHotel,receptionView} from './polissya.js'
+import {hotel,fromHotel,receptionView,hotelTVView} from './polissya.js'
 import {inHospitalYard,xrayView,procedureView,triageView} from './hospital.js'
 import {inCafeArea} from './cafe.js'
 import {inCinemaArea} from './cinema.js'
@@ -586,6 +586,7 @@ async function start(){
     if(room[2]==='cinema'&&room[3])Object.assign(player,auditoriumView(c,room[3],room[4]))
     if(view==='bandprobe')Object.assign(player,stageView(c))
     if(view==='dachterrasse')Object.assign(player,{x:22.43,z:c.b-.443,yaw:-2.601,pitch:-.226})
+    if(view==='hotelfernseher')Object.assign(player,hotelTVView(c))
     if(view==='hotelzimmer')Object.assign(player,{x:c.x-.32,z:c.t+.61,yaw:2.994,pitch:-.152})
     if(view==='gaestebuch')Object.assign(player,receptionView(c))
     if(view==='restaurant')Object.assign(player,{x:c.x,z:c.b-1.24,yaw:-.07,pitch:-.097})
