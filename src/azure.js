@@ -478,8 +478,15 @@ export function bathhouse(spec,c,Y,base){
          for(let j=-3;j<=3;j++)B(j*.075,.079,0,.016,.006,.55,cobalt)
        }
      })
-     B(u+.265*k,.405,v,.014,.33,.34,cobalt)
-     S(u+.274*k,.405,v,.29,.31,64+lane,rot(k*H))
+     // Enamel lane plate with a narrow metal lip and countersunk fixings.
+     B(u+.265*k,.407,v,.014,.328,.468,metal)
+     B(u+.274*k,.407,v,.006,.306,.446,cobalt)
+     S(u+.279*k,.407,v,.438,.302,64+lane,rot(k*H),late?0:.28)
+     for(const q of [-1,1])for(const row of [-1,1]){
+       const missing=late&&row<0&&q===(lane%2?1:-1)
+       C(u+.281*k,.407+.12*row,v+q*.19,.012,.006,missing?rubber:metal,rot(0,0,H),'stick')
+       if(missing)B(u+.281*k,.272,v+q*.19,.003,.022,.009,rust)
+     }
      for(const q of [-1,1])B(u-.354*k,.465,v+q*.226,.21,.036,.036,metal)
      C(u-.453*k,.465,v,.019,.502,metal,rot(0,H))
    }
