@@ -371,6 +371,7 @@ export function hospitalPlan(add,f){
 }
 
 // Frame the table and the film viewer from the corridor side.
+export const lightboxView=c=>({x:c.r-1.06,z:c.z,yaw:PI/2,pitch:.132})
 export const xrayView=c=>({x:c.x-1.4,z:c.b-.82,yaw:1.02,pitch:-.155})
 
 export const triageView=c=>({x:c.r-1.85,z:c.z+.85,yaw:0,pitch:-.09})

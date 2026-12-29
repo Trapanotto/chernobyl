@@ -181,21 +181,33 @@ function films({B,L}){
   B(k*.223,1.68,.075,.35,.414,.01,film)
   B(k*.223,1.884,.087,.124,.019,.017,steel)
   B(k*.223-.128,1.858,.082,.063,.014,.003,paper)
-  for(let j=0;j<9;j++){
-   const x=-.223,y=1.803-j*.029,w=.128-.002*(j-4)**2
-   L([x+k*.014,y,.084],[x+k*w,y+.018,.084],.007,bone)
-   L([x+k*w,y+.018,.084],[x+k*(w+.012),y-.012,.084],.007,bone)
-   L([x+k*(w+.012),y-.012,.084],[x+k*.057,y-.064,.084],.006,bone)
+  // Curved ribs and collarbones on the chest diagram.
+  const x=-.223
+  for(let j=0;j<10;j++){
+   const y=1.812-j*.026,w=.131-.0025*(j-5)**2
+   let prev=[x+k*.012,y,.084]
+   for(let i=1;i<=7;i++){
+    const a=i*.36,next=[x+k*(.012+w*sin(a)),y+.018*sin(2*a)-.031*(1-cos(a)),.084]
+    L(prev,next,i<5?.006:.004,bone)
+    prev=next
+   }
   }
-  L([.223+k*.025,1.506,.084],[.223+k*.046,1.634,.084],.019,bone)
+  L([x+.015*k,1.806,.089],[x+k*.115,1.839,.089],.011,bone)
+  L([.223+k*.024,1.502,.084],[.223+k*.03,1.599,.084],k<0?.023:.016,bone)
  }
- B(-.223,1.68,.084,.019,.343,.004,bone)
- for(let i=-2;i<=2;i++){
-  let x=.223+i*.021,y=1.641
-  for(const length of [.084,.049,.034,.022]){
-   const u=x+(i===-2?-.024:i*.011),v=y+length*(i===-2?.49:1-.074*Math.abs(i))
-   L([x,y,.084],[u,v,.084],.012,bone)
-   x=u;y=v+.006
+ for(let i=0;i<16;i++)B(-.223,1.519+.021*i,.084,.02,.018,.005,bone)
+ // Wrist, five metacarpals and three phalanges per finger, two in the thumb.
+ for(let i=0;i<8;i++)B(.223+(i%4-1.5)*.019,1.612+.018*Math.floor(i/4),.084,.015,.014,.006,bone)
+ for(const [i,angle] of [-.92,-.26,-.045,.175,.38].entries()){
+  let x=.223+(i-2)*.017,y=i?1.643:1.623
+  const lengths=i===0?[.058,.039,.029]:[.086,.048,.029,.021]
+  const scale=[1,.94,1,.93,.76][i]
+  for(const [j,length] of lengths.entries()){
+   const a=angle+(i===0?j*.095:0),dx=sin(a),dy=cos(a)
+   const u=x+length*scale*dx,v=y+length*scale*dy
+   L([x,y,.084],[u,v,.084],.012-.001*j,bone)
+   B(u,v,.084,.015-.001*j,.009,.009,bone,rot(0,0,-a))
+   x=u+.009*dx;y=v+.009*dy
   }
  }
 }
@@ -537,6 +549,13 @@ export function hospitalRoom(spec,c,k){
   b.group(c.r-.15,0,c.z,rot(-H),()=>{
    B(0,1.68,0,1.04,.58,.1,steel)
    B(0,1.68,.06,.94,.48,.02,late?s(0x5d615e,3,.3,.1,.3):lit(0xd6eef4,1.6))
+   for(const y of [1.426,1.934])B(0,y,.078,.982,.026,.04,late?rust:steel)
+   for(const k of [-1,1])B(k*.489,1.68,.074,.028,.533,.04,late?rust:steel)
+   B(.344,1.365,.023,.288,.064,.077,late?rust:steel)
+   for(const k of [-1,1]){
+    B(.344+k*.048,1.365,.069,.051,.039,.02,dark)
+    B(.344+k*.048,1.365,.082,.036,.024,.012,late?rust:cream)
+   }
    if(!late)films(spec)
   })
   return true

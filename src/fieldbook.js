@@ -79,7 +79,7 @@ const files=[
  },
  {
   title:'Krankenhaus Nr. 126 (МСЧ-126)',tab:'МСЧ-126',
-  places:[['krankenhaus','Zufahrt'],['notaufnahme','Unfallnacht'],['empfang','Aufnahme'],['schleuse','Schleuse'],['klinikfoyer','Foyer'],['behandlung','Eingriffsraum'],['roentgen','Röntgen'],['klinik','Station'],['physiotherapie','Physiotherapie'],['sanitaetslager','Zivilschutzlager'],['blutspende','Blutspende-Pavillon']],
+  places:[['krankenhaus','Zufahrt'],['notaufnahme','Unfallnacht'],['empfang','Aufnahme'],['schleuse','Schleuse'],['klinikfoyer','Foyer'],['behandlung','Eingriffsraum'],['roentgen','Röntgen'],['leuchtkasten','Leuchtkasten'],['klinik','Station'],['physiotherapie','Physiotherapie'],['sanitaetslager','Zivilschutzlager'],['blutspende','Blutspende-Pavillon']],
   known:'In der Nacht zum 26. April 1986 brachte die Feuerwehr die ersten Verletzten in das Krankenhaus Nr. 126 (МСЧ-126) an der vul. Druzhby Narodiv 16. Der fünfgeschossige Hauptbau und der vorgelagerte flache Empfangsbau folgen heutigen OpenStreetMap-Umrissen (ca. 103 × 14 m und 35 × 5 m).',
   model:'Vordach, Krankenwagen, Raumfolge, Zimmernummern, OP-/Röntgeneinrichtung und die begehbare Sanitärschleuse mit abgelegter Einsatzkleidung am 26./27. April sind Modellinterpretationen. Der reale Keller ist heute behördlich versiegelt und im Modell nicht begehbar.',
   links:[['Hauptbau (OSM)','https://www.openstreetmap.org/way/776890387'],['Empfang (OSM)','https://www.openstreetmap.org/way/783440881'],['INSAG-7','https://www.ilankelman.org/miscellany/chernobyl.pdf'],['Fotoreihe · Chernobyl Gallery','https://www.chernobylgallery.com/galleries/pripyat-hospital/'],['Wikimedia Commons','https://commons.wikimedia.org/wiki/Category:Pripyat_hospital']]
