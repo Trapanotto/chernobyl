@@ -22,6 +22,12 @@ try{
        }
      }
      const gl=WebGL2RenderingContext.prototype,send=gl.texImage2D
+     const storage=gl.texStorage3D
+     window.materialArrays=[]
+     gl.texStorage3D=function(target,levels,format,w,h,layers){
+       if(levels>1&&layers>12)materialArrays.push({early:!window.first,w,layers})
+       return storage.apply(this,arguments)
+     }
      gl.texImage2D=function(...args){
        if(args.length===6&&args[5]?.width>=2048)window.decals=args[5].constructor.name
        return send.apply(this,args)
@@ -77,7 +83,7 @@ try{
      const files=performance.getEntriesByType('resource')
      const base=files.find(f=>f.name.includes('/base-')),nature=files.find(f=>f.name.includes('/nature-'))
      const details=files.find(f=>f.name.includes('/details-'))
-     return {first,full,decals:window.decals,detailsStart:details?.startTime,detailsEnd:details?.responseEnd,natureEnd:nature?.responseEnd,
+     return {first,full,materialArrays,decals:window.decals,detailsStart:details?.startTime,detailsEnd:details?.responseEnd,natureEnd:nature?.responseEnd,
        staticBytes:window.staticBytes,vertexStages:window.vertexStages,previewBytes:window.previewBytes,baseBytes:base?.encodedBodySize,baseEnd:base?.responseEnd,natureStart:nature?.startTime,profile:document.querySelector('#view').dataset.textures,requests:files.length,
        MiB:+(files.reduce((n,f)=>n+f.transferSize,0)/1048576).toFixed(2),
        extras:files.filter(f=>/fieldbook-|house-map-/.test(f.name)).length,
@@ -98,6 +104,8 @@ try{
    }
    if(mode==='mobile'){
      assert.equal(info.early,0)
+     assert.deepEqual(info.materialArrays.map(a=>a.early),[true,false,false])
+     assert.ok(info.materialArrays.slice(1).every(a=>a.layers<=info.materialArrays[0].layers-4))
      assert.ok(info.staticBytes>0&&info.staticBytes<6*1024*1024)
      assert.equal(info.decals,'ImageBitmap')
      assert.ok(info.vertexStages.unique>0)

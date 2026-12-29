@@ -314,12 +314,15 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
   return tex
  }
  const sizes=[SIZE,textureSize,textureSize]
- const loaded=sources.map((key,i)=>{
+ // Keep one blank layer after the materials. Higher colour-only indices
+ // (murals and people) clamp to that layer when sampling a detail array.
+ function materialArray(i){
    const size=sizes[i]
    const tex=texture(A,gl.LINEAR_MIPMAP_LINEAR,true)
-   gl.texStorage3D(A,1+Math.log2(size),i===2?gl.R8:gl.RGBA8,size,size,materials.length+1+artLayers+(i?0:peopleLayers))
+   gl.texStorage3D(A,1+Math.log2(size),i===2?gl.R8:gl.RGBA8,size,size,materials.length+1+(i?0:artLayers+peopleLayers))
    return tex
- })
+ }
+ const loaded=[materialArray(0)]
  const areas=new WeakMap()
  const sharpen=proximity(async k=>{
    const image=await picture(k===materials.length?woodFile:mapFile(k,0),SIZE,true)
@@ -339,7 +342,9 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  async function layer(k,j,file,refresh=false){
    const size=sizes[j],image=await (j===0&&!refresh?expect(file):picture(file,size))
    if(refresh)await new Promise(requestAnimationFrame)
-   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(A,loaded[j])
+   gl.activeTexture(gl.TEXTURE0)
+   if(!loaded[j])loaded[j]=materialArray(j)
+   gl.bindTexture(A,loaded[j])
    gl.texSubImage3D(A,0,0,0,k,size,size,1,j===2?gl.RED:gl.RGBA,gl.UNSIGNED_BYTE,image);image.close()
  }
  progress.say('Texturen und Oberflächen')
@@ -713,7 +718,9 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
   }
   if(site&&!enclosed)terrain.probe(eye,setup,vp=>draw(scene,vp,false,true))
   const materialMaps=(sampler,reflection)=>{
-   sampler('albedo',loaded[0],A);sampler('details',loaded[1],A);sampler('roughness',loaded[2],A);sampler('signs',signs)
+   // WebGL requires complete textures even while mapsReady disables sampling.
+   sampler('albedo',loaded[0],A);sampler('details',mapsReady?loaded[1]:loaded[0],A)
+   sampler('roughness',mapsReady?loaded[2]:loaded[0],A);sampler('signs',signs)
    sampler('mirror',reflection);sampler('soil',terrain.soil.soil,A);sampler('soilNormals',terrain.soil.soilNormals,A)
   }
   gl.bindVertexArray(null)
