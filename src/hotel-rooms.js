@@ -7,6 +7,9 @@ import {diningChair,bedding,housePlant} from './furniture.js'
 const H=PI/2
 const oak=s(0xbd8051,27,.423,.139,.43),walnut=s(0x673d29,27,.41,.16,.52)
 const fadedOak=s(0x998571,27,.82,.02,.43),fadedWalnut=s(0x695446,27,.86,.02,.52)
+// Sunlight reaches the bed and nightstand by the window.
+const paleOak=s(0xc9b598,27,.84,.02,.45),paleWalnut=s(0xa48872,27,.87,.02,.53)
+const dullBrass=s(0xc7ad78,2,.57,.32,.22)
 const linen=s(0xe7e1c9,28,.743,.019,.39),cream=s(0xe5dbc1,3,.59,.045,.47)
 const gold=s(0xcda15a,2,.34,.64,.64),steel=s(0x797971,2,.41,.47,.17),dark=s(0x292b29,2,.526,.34,.52)
 const enamel=s(0xdfdfcf,31,.285,.061,.49),rust=s(0x915230,22,.792,.34,.24)
@@ -58,7 +61,7 @@ export function corridor(spec,c){
 }
 function bed(spec,u,z,hue){
  const {B,b,late}=spec
- const mat=late?fadedWalnut:walnut
+ const mat=late?paleWalnut:walnut
  for(const k of [-1,1]){
    B(u+k*.454,.322,z,.059,.139,2.097,mat)
    for(const j of [-1,1])B(u+k*.43,.174,z+j*.918,.063,.342,.072,mat)
@@ -71,9 +74,9 @@ function bed(spec,u,z,hue){
    for(let j=0;j<10;j++){
      if(j===gap||wear()<.12)continue
      const offset=(j-4.5)*.196
-     B(u,.354,z+offset,.912,.035,.093,wear()<.25?mat:fadedOak,rot((wear()-.5)*.14))
+     B(u,.354,z+offset,.912,.035,.093,wear()<.25?mat:paleOak,rot((wear()-.5)*.14))
    }
-   B(u,.021,z+(gap-4.5)*.196,.78,.035,.093,fadedOak,rot(.33))
+   B(u,.021,z+(gap-4.5)*.196,.78,.035,.093,paleOak,rot(.33))
    return
  }
  B(u,.3,z,.9,.06,2,mat)
@@ -168,20 +171,28 @@ function guest(spec,c){
  const missing=late&&id%3!==1
  if(missing){
    // The lower cabinet doubles as the floor of the empty drawer bay.
-   B(night,.17,v+.731,.491,.32,.488,fadedOak)
+   B(night,.17,v+.731,.491,.32,.488,paleOak)
    for(const side of [-1,1]){
-     B(night+side*.234,.451,v+.731,.023,.242,.488,fadedOak)
+     B(night+side*.234,.451,v+.731,.023,.242,.488,paleOak)
    }
    B(night,.451,v+.964,.445,.242,.022,dark)
    if(id===414){
      for(const side of [-1,1])B(night+side*.213,.343,v+.703,.019,.026,.43,rust)
-     B(night,.316,v+.473,.449,.015,.04,fadedWalnut)
+     B(night,.316,v+.473,.449,.015,.04,paleWalnut)
    }
- }else B(night,.295,v+.731,.491,.571,.488,late?fadedOak:oak)
- B(night,.594,v+.731,.533,.047,.511,late?fadedWalnut:walnut)
+ }else B(night,.295,v+.731,.491,.571,.488,late?paleOak:oak)
+ B(night,.594,v+.731,.533,.047,.511,late?paleWalnut:walnut)
+ if(late&&id===414){
+   // Worn veneer exposes a lighter strip along the front corner.
+   B(night-.175,.615,v+.477,.179,.006,.009,paleOak)
+   B(night-.263,.615,v+.548,.008,.006,.136,paleOak)
+ }
  for(let i=0;i<(missing?1:2);i++){
-   B(night,.209+i*.222,v+.471,.441,.202,.034,late?fadedOak:oak)
-   B(night,.209+i*.222,v+.439,.135,.021,.041,late?rust:gold)
+   B(night,.209+i*.222,v+.471,.441,.202,.034,late?paleOak:oak)
+   if(id===414){
+     for(const side of [-1,1])B(night+side*.056,.209+i*.222,v+.44,.017,.023,.033,late?rust:gold)
+     B(night,.209+i*.222,v+.422,.135,.019,.014,late?dullBrass:gold)
+   }else B(night,.209+i*.222,v+.439,.135,.021,.041,late?dullBrass:gold)
  }
  at(night,v+.731,.51,.552)
  if(!late){
