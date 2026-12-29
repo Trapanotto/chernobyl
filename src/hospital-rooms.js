@@ -577,7 +577,12 @@ export function hospitalRoom(spec,c,k){
   B(hx,.085,hz,1.06,.02,.86,dark)
   B(hx,.11,hz,.08,.04,.24,steel)
   if(era===1)dosimeter(b,c.x+1.1,.88,c.t+.42)
-  if(era===2)S(hx,1.45,c.b-.12,.72,.72,2,rot(PI))
+  if(era===2){
+   // Fasten the plaque to the pier between the windows, clear of the pipe.
+   const signX=c.x-.07
+   B(signX,1.5,c.b-.111,.79,.41,.026,rust)
+   S(signX,1.5,c.b-.126,.76,.38,2,rot(PI))
+  }
   return true
  }
 

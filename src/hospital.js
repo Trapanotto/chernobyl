@@ -232,11 +232,14 @@ export function hospitalExterior(b,late=false,inside=null,floor=0){
   B(0,H1+.16,0,rw+.16,.34,rd+.16,concrete)
   if(inside!==reception.id)B(0,.28,0,rw+.12,.58,rd+.12,plinth)
   // West facade facing the ambulance driveway (v = +rd/2).
-  B(0,1.05,rd/2+.02,rw,1.1,.08,mint)
+  if(inside!==reception.id)B(0,1.05,rd/2+.02,rw,1.1,.08,mint)
   for(let i=0;i<10;i++){
    const u=-rw/2+(i+.5)*(rw/10)
    if(Math.abs(u)<2.1)continue
    const empty=late&&R()<.45,warm=!late&&R()>.35
+   // Keep the exterior random sequence, but let the pavilion's own frames
+   // and panes define the view from the occupied rooms.
+   if(inside===reception.id)continue
    B(u,2.35,rd/2+.04,2.45,1.5,.08,empty?dark:warm?lit(0xffe1ad,1.25):glass)
    B(u,2.35,rd/2+.09,.06,1.5,.1,metal)
    B(u,1.58,rd/2+.12,2.55,.06,.2,concrete)

@@ -71,6 +71,12 @@ test('All floors, special rooms, numbered wards and obstacles are valid across a
  for(const era of [0,1,2]){
   const {batch,barriers}=buildHome(recB.key,0,era)
   assert.deepEqual(barriers.obstacles,recBase)
+  const boxes=batch.sets.box
+  for(let i=0;i<boxes.length;i+=20){
+   const width=Math.hypot(...boxes.slice(i,i+3))
+   assert.ok(Math.abs(width-2.45)>1e-5||Math.abs(boxes[i+5]-1.5)>1e-5,
+    'Driveway facade must not cover the indoor windows')
+  }
   for(const a of Object.values(batch.sets))assert.ok(a.every(Number.isFinite))
   for(const c of recPlan.rooms){
    const p=homeSpawn(recB,0,c)
