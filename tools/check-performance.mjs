@@ -16,6 +16,15 @@ try{
        Object.defineProperty(navigator,'connection',{value:{downlink:20,effectiveType:'4g'}})
        Object.defineProperty(navigator,'deviceMemory',{value:8})
      }
+     if(mode==='mobile'){
+       // Track submitted RGBA8 bytes, not physical GPU allocations.
+       const proto=WebGL2RenderingContext.prototype,upload=proto.texSubImage3D
+       window.previewBytes=0
+       proto.texSubImage3D=function(target,level,x,y,z,width,height){
+         if(!window.first&&level===2)window.previewBytes+=width*height*4
+         return upload.apply(this,arguments)
+       }
+     }
      performance.setResourceTimingBufferSize(500)
      new MutationObserver(()=>{
        if(!window.first&&document.querySelector('#hud:not([hidden])'))window.first=Math.round(performance.now())
@@ -34,7 +43,7 @@ try{
    const info=await page.evaluate(()=>{
      const files=performance.getEntriesByType('resource')
      const base=files.find(f=>f.name.includes('/base-')),nature=files.find(f=>f.name.includes('/nature-'))
-     return {first,full,baseBytes:base?.encodedBodySize,baseEnd:base?.responseEnd,natureStart:nature?.startTime,profile:document.querySelector('#view').dataset.textures,requests:files.length,
+     return {first,full,previewBytes:window.previewBytes,baseBytes:base?.encodedBodySize,baseEnd:base?.responseEnd,natureStart:nature?.startTime,profile:document.querySelector('#view').dataset.textures,requests:files.length,
        MiB:+(files.reduce((n,f)=>n+f.transferSize,0)/1048576).toFixed(2),
        extras:files.filter(f=>/fieldbook-|house-map-/.test(f.name)).length,
        early:files.filter(f=>/\/(base-|nature-|details-|.*\.hdr)/.test(f.name)&&f.startTime<first-1).length,
@@ -54,6 +63,7 @@ try{
    }
    if(mode==='mobile'){
      assert.equal(info.early,0)
+     assert.equal(info.previewBytes,(4*256*256+8*128*128)*4)
      assert.ok(info.baseBytes>0&&info.baseBytes<700*1024)
      assert.ok(info.baseEnd<=info.natureStart)
      assert.ok(info.startBytes>0&&info.startBytes<=128*1024)

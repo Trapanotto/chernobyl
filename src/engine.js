@@ -35,8 +35,11 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  const woodFile='herringbone_parquet_Diffuse.jpg',sources=['Diffuse','nor_gl','Rough']
  const mapFile=(k,j)=>materials[k]+'_'+sources[j]+'.jpg'
  const skyRequest=firstSky(panorama,radiance);skyRequest.catch(()=>{})
- for(const [set,,file] of floraFiles)expect(file+'.jpg',set==='leaves'||set==='detail'?textureSize*2:textureSize)
- for(const [,,file] of soilFiles)expect(file+'.jpg',textureSize)
+ // The mobile preview fits directly in mip 2. Leave full-size levels
+ // untouched until the detailed foliage and terrain arrive.
+ const natureLevel=preview?2:0,natureSize=textureSize>>natureLevel
+ for(const [set,,file] of floraFiles)expect(file+'.jpg',set==='leaves'||set==='detail'?natureSize*2:natureSize)
+ for(const [,,file] of soilFiles)expect(file+'.jpg',natureSize)
  expect(woodFile);for(let k=0;k<materials.length;k++)expect(mapFile(k,0))
  const peopleLayers=cast.shown?castLayers:0;for(let i=0;i<peopleLayers;i++)expect(layerFile(i))
  const files=arriving.size
@@ -319,7 +322,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
    gl.texSubImage3D(A,0,0,0,k,size,size,1,j===2?gl.RED:gl.RGBA,gl.UNSIGNED_BYTE,image);image.close()
  }
  progress.say('Texturen und Oberflächen')
- const [skyData]=await Promise.all([skyRequest,...[flora,terrain].map(part=>part.load(expect)),
+ const [skyData]=await Promise.all([skyRequest,...[flora,terrain].map(part=>part.load(expect,natureLevel)),
    layer(materials.length,0,woodFile),finishPrograms(undefined,'shaders'),
    ...materials.map((_,k)=>layer(k,0,mapFile(k,0)))])
  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(A,loaded[0])
