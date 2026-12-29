@@ -42,6 +42,15 @@ export function createProgress(show){
  }
 }
 async function get(file,url=address(file)){
+ // Avoid parsing megabytes of inline image data as a URL. Older browsers
+ // still decode the same embedded data URL through fetch.
+ if(embedded()&&Uint8Array.fromBase64&&url.startsWith('data:')){
+   const comma=url.indexOf(',')
+   if(comma>12&&url.slice(comma-7,comma)===';base64'){
+     const bytes=Uint8Array.fromBase64(url.slice(comma+1))
+     return new Response(bytes,{headers:{'Content-Type':url.slice(5,comma-7)}})
+   }
+ }
  const response=await fetch(url)
  if(!response.ok)throw Error('Datei fehlt: '+file)
  return response

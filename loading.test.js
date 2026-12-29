@@ -156,7 +156,11 @@ test('A missing or unreadable packed map falls back once and resizes the origina
 
 test('Missing or damaged embedded assets never trigger external requests',async t=>{
  const {picture,panoramaBytes}=await import('./src/assets.js')
- const urls=[]
+ const urls=[],native=Uint8Array.fromBase64
+ if(native){
+   Uint8Array.fromBase64=undefined
+   t.after(()=>{Uint8Array.fromBase64=native})
+ }
  t.mock.method(globalThis,'fetch',async url=>{urls.push(url);throw Error('damaged')})
  globalThis.embeddedTextures={'blue_metal_plate_Diffuse.jpg':'data:image/webp;base64,AA=='}
  t.after(()=>{delete globalThis.embeddedTextures})
@@ -241,4 +245,23 @@ test('offline sign painter loads without an import map and falls back without Of
  await import(url)
  await self.onmessage({data:.5})
  assert.deepEqual(messages,['started',null])
+})
+
+test('native offline decoding preserves file type and bytes without URL requests',async t=>{
+ const {picture}=await import('./src/assets.js')
+ const prior=Uint8Array.fromBase64,bitmap=globalThis.createImageBitmap
+ t.after(()=>{
+   delete globalThis.embeddedTextures
+   if(prior)Uint8Array.fromBase64=prior;else delete Uint8Array.fromBase64
+   if(bitmap)globalThis.createImageBitmap=bitmap;else delete globalThis.createImageBitmap
+ })
+ Uint8Array.fromBase64=base64=>new Uint8Array(Buffer.from(base64,'base64'))
+ t.mock.method(globalThis,'fetch',()=>assert.fail('Unexpected fetch'))
+ globalThis.embeddedTextures={'test.jpg':'data:image/webp;base64,AP8B'}
+ globalThis.createImageBitmap=async blob=>{
+   assert.equal(blob.type,'image/webp')
+   assert.deepEqual([...new Uint8Array(await blob.arrayBuffer())],[0,255,1])
+   return {width:8,height:8}
+ }
+ assert.equal((await picture('test.jpg',8)).width,8)
 })
