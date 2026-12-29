@@ -159,3 +159,11 @@ test('The coach sheet records cumulative and interval times and retains the last
  assert.equal(timer.snapshot(20000).rows.length,0)
  assert.equal(first.rows.length,2)
 })
+
+test('Displayed intervals add up across tenths and minute boundaries',()=>{
+ const timer=trainingTimer(0,0,0)
+ timer.press(0)
+ timer.mark(59995)
+ timer.mark(60101)
+ assert.deepEqual(timer.snapshot(60101).rows[1],{number:2,total:'1:00,1',interval:'0:00,2'})
+})

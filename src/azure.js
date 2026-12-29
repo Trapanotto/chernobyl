@@ -241,7 +241,9 @@ export function trainingTimer(x,y,z){
    if(start===null)return
    const previous=split??0
    split=read(now)
-   splits.push({number:++count,total:timeLabel(split),interval:timeLabel(split-previous)})
+   // Subtract displayed tenths so the intervals add up to the visible total.
+   const interval=Math.floor(split/100)-Math.floor(previous/100)
+   splits.push({number:++count,total:timeLabel(split),interval:timeLabel(interval*100)})
    if(splits.length>12)splits.shift()
   },
   snapshot(now){

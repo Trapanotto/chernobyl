@@ -329,6 +329,16 @@ p{font-size:13px;margin:11px 0 0}
 #archive :is(nav,footer) button{padding:9px 12px;border-radius:4px;font-size:14px;color:#c0d0ce;line-height:1.2}
 #archive :is(nav,footer) button:is(:hover,[aria-pressed=true]){background:#43504a99;color:#ffd28e}
 #archive article{padding:18px 26px}
+#archive:has(.coachSheet){width:min(480px,94vw)}
+#archive .coachSheet{padding:4px 22px 18px;font-variant-numeric:tabular-nums}
+#archive .coachTotal{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px;color:#a9dbce}
+#archive .coachTotal strong{font-size:24px;color:#ffd28e}
+#archive .coachSheet table{width:100%;margin-top:12px;border-collapse:collapse;font-size:14px}
+#archive .coachSheet caption{text-align:left;padding:5px 0 10px;color:#bbcfce}
+#archive .coachSheet :is(th,td){padding:7px;text-align:right;border-bottom:1px solid #bdd6d42b}
+#archive .coachSheet th:first-child{text-align:left;color:#98bcbb}
+#archive .coachSheet tbody tr:last-child{background:#345452;color:white}
+#archive:has(.coachSheet) footer button{min-height:44px}
 #archive .pairedStops{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;margin:10px 0 14px;color:#92d8cd}
 #archive .pairedStops button{display:grid;gap:4px;height:100%;padding:9px 6px;border:1px solid #92d8cd66;border-radius:6px;background:#1c3337;color:#fff;font-size:13px}
 #archive .pairedStops button:hover{border-color:#efbe6c}

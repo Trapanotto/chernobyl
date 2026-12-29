@@ -580,6 +580,21 @@ function visitDate(date){
   ${['25.04.1986','26.04.1986','2019'].map((label,i)=>`<button data-date="${i}" aria-pressed="${date===i}">${label}</button>`).join('')}
  </div>`
 }
+function coachSheet({elapsed,running,count,rows}){
+ const status=running?'Stand beim Öffnen · Uhr läuft weiter':count||elapsed!=='0:00,0'?'Gestoppte Zeit':'Bereit'
+ return `<div class="title"><b>LASURNYJ · TRAINERTISCH</b><button aria-label="Schließen" id="closeNotes">×</button></div>
+  <article class="coachSheet">
+   <h2>Trainingsprotokoll</h2>
+   <div class="coachTotal"><span>${status}</span><strong>${elapsed}</strong></div>
+   ${rows.length?`<table>
+    <caption>${count>rows.length?'Letzte '+rows.length+' von '+count+' Zwischenzeiten':'Zwischenzeiten'}</caption>
+    <thead><tr><th scope="col">Nr.</th><th scope="col">Abschnitt</th><th scope="col">Gesamt</th></tr></thead>
+    <tbody>${rows.map(r=>`<tr><th scope="row">${r.number}</th><td>${r.interval}</td><td>${r.total}</td></tr>`).join('')}</tbody>
+   </table>`:'<p>Keine Zwischenzeiten. Starte die Trainingsuhr mit E und drücke 4 oder tippe auf „Zwischenzeit“.</p>'}
+  </article>
+  <footer><button data-visit="trainingsuhr">Zur Trainingsuhr →</button></footer>`
+}
+
 const riverPair={label:'Vom Flussbild zum Anleger',stops:[['flussbild','Hotel Polissja','Flussbild · Zimmer 414'],['bootsblick','Schiffsanleger','Liegeplatz am Café']]}
 const pairedViews={
  0:{label:'Zeitmessung',stops:[['trainingsuhr','Beckenrand','Trainingsuhr'],['trainertisch','Beckenrand','Trainertisch']]},
@@ -591,13 +606,13 @@ export function fieldbook(root,go,currentDate=()=>0){
  const floors={5:4,7:1}
  let selectedDesk='pult-mitte'
  let row=10
- const show=(index=0,date=currentDate(),table=false)=>{
+ const show=(index=0,date=currentDate(),table=false,log=null)=>{
    const file=files[index]
    const picker=index===9?controlPlan(file.places):index===0?lanePlan():directories[index]?roomDirectory(directories[index],floors[index]):index===3?theatreDirectory(row):''
    const pair=pairedViews[index]
    const links=file.places.filter(([id])=>!pair?.stops.some(([slug])=>id===slug)&&!(index===9&&Object.hasOwn(controlIcons,id)))
    const area=(index===8||index===9)?'KRAFTWERK':'PRYPJAT'
-   root.innerHTML=table?tableSheet(file.places,date):`<div class="title"><b>${area} &nbsp; / &nbsp; QUELLEN</b><button aria-label="Schließen" id="closeNotes">×</button></div>
+   root.innerHTML=log?coachSheet(log):table?tableSheet(file.places,date):`<div class="title"><b>${area} &nbsp; / &nbsp; QUELLEN</b><button aria-label="Schließen" id="closeNotes">×</button></div>
     <nav>${files.map((f,i)=>`<button data-file="${i}" aria-pressed="${i===index}">${f.tab}</button>`).join('')}</nav>
     <article>
       <h2>${file.title}</h2>
