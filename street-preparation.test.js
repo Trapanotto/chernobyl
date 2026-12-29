@@ -30,3 +30,19 @@ test('Visiting town midway through idle preparation completes the same street pl
  town.warmStreets()
  assert.equal(idle.length,0)
 })
+
+test('Street collisions include the corners of rotated cars across cell boundaries',()=>{
+ const {items,blocked}=life
+ let crossings=0
+ for(const {x,z,a,kind} of items){
+   assert.ok(blocked(x,z),kind)
+   if(kind!=='car')continue
+   const c=Math.cos(a),s=Math.sin(a)
+   for(const u of [-2.29,2.29])for(const v of [-.94,.94]){
+     const X=x+c*u+s*v,Z=z-s*u+c*v
+     if(Math.floor(X/8)!==Math.floor(x/8)||Math.floor(Z/8)!==Math.floor(z/8))crossings++
+     assert.ok(blocked(X,Z))
+   }
+ }
+ assert.ok(crossings>0)
+})

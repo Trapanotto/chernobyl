@@ -2,6 +2,7 @@
 // The kinds follow photographs of the town in the early eighties. Their exact positions are invented.
 import {surface as s,tint} from './geometry.js'
 import {rng,sin,cos,PI,TAU,rot} from './math.js'
+import {tile,indexBounds} from './spatial.js'
 import {sedan} from './palace-exterior.js'
 const H=PI/2
 const concrete=s(0xa09e94,0,.8,.05,.16),timber=s(0x8a5f3c,27,.62,.05,.4),chrome=s(0xb9bdbd,2,.27,.75,.5),rubber=s(0x232324,9,.8,.03,.4)
@@ -15,8 +16,14 @@ const box={car:[2.3,.95],swing:[1.75,.3],truck:[2.3,.95],washing:[3.3,.25],slide
 export function* layout({houses,roads,free}){
  const R=rng(26041),items=[],bins=new Map(),cell=(x,z)=>Math.floor(x/16)*65536+Math.floor(z/16),none=[],around=new Map()
  const near=(x,z,r)=>{for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const o of bins.get(cell(x+i*16,z+j*16))||none){const dx=o.x-x,dz=o.z-z,l=r+(box[o.kind]?.[0]??reach[o.kind]);if(l>0&&dx*dx+dz*dz<l*l)return true}return false}
- /** Everything near a cell, prepared for the many questions whether a place is free. */
- const close=(i,j)=>{const list=[];for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(const o of bins.get((i+a)*65536+j+b)||none){const e=box[o.kind];list.push({x:o.x,z:o.z,c:cos(o.a),s:sin(o.a),u:e?e[0]:o.kind==='bench'?.95:0,v:e?e[1]:.35,r:(reach[o.kind]*.8)**2})}return list}
+ // Index the rotated footprint once. A collision query then visits just
+ // the objects that overlap its cell, including across negative coordinates.
+ const stride=8
+ function footprint(kind,x,z,c,s){
+   const e=box[kind],u=e?e[0]:kind==='bench'?.95:0,v=e?e[1]:.35,r=reach[kind]*.8
+   const dx=u?Math.abs(c)*u+Math.abs(s)*v:r,dz=u?Math.abs(s)*u+Math.abs(c)*v:r
+   indexBounds(around,{x,z,c,s,u,v,r:r*r},x-dx,z-dz,x+dx,z+dz,stride)
+ }
  const square=(x,z)=>Math.floor(x/24)*65536+Math.floor(z/24),doors=new Map()
  for(const {entry:e} of houses)for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const k=square(e.out.x+i*5,e.out.z+j*5);doors.has(k)||doors.set(k,[]);if(!doors.get(k).includes(e))doors.get(k).push(e)}
  function put(kind,x,z,a,clear=0,seed=R()){
@@ -29,6 +36,7 @@ export function* layout({houses,roads,free}){
      const p=i/2*(u+.35+clear),q=j*(v+.35+clear)
      if(!free(x+c*p+s*q,z-s*p+c*q))return false
    }
+   footprint(kind,x,z,c,s)
    const o={kind,x,z,a,seed};items.push(o);const k=cell(x,z);bins.has(k)||bins.set(k,[]);bins.get(k).push(o);return true
  }
  const strips=new Map()
@@ -132,8 +140,7 @@ export function* layout({houses,roads,free}){
  }
  // Long tulip beds on the central strip of the boulevard.
  return {items,near,blocked(x,z){
-   const i=Math.floor(x/16),j=Math.floor(z/16),key=i*65536+j;let list=around.get(key)
-   if(!list)around.set(key,list=close(i,j))
+   const list=around.get(tile(x,z,stride))||none
    for(let k=0;k<list.length;k++){
      const o=list[k],dx=x-o.x,dz=z-o.z
      if(o.u){if(Math.abs(dx*o.c-dz*o.s)<o.u&&Math.abs(dx*o.s+dz*o.c)<o.v)return true}

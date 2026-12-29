@@ -255,10 +255,15 @@ for(const b of [...houses].sort((a,b)=>a.l-b.l)){
 let streetPlan,planning
 function beginStreets(){
  const custom=new Set([hotel.id,hospital.id,reception.id,cafe.id,riverPort.id])
- const approaches=places.flatMap(q=>[0,2,4,6].map(j=>[q.x+j*sin(q.yaw),q.z-j*cos(q.yaw)]))
+ const approaches=new Map()
+ for(const q of places)for(let j=0;j<=6;j+=2){
+   const x=q.x+j*sin(q.yaw),z=q.z-j*cos(q.yaw)
+   indexBounds(approaches,[x,z],x-2.2,z-2.2,x+2.2,z+2.2,16)
+ }
  function free(x,z){
    if(Math.hypot(x-60,z+30)<=95||inPark(x,z)||reserved(x,z))return false
-   for(const [u,v] of approaches)if(Math.abs(u-x)<2.2&&Math.hypot(u-x,v-z)<2.2)return false
+   const nearby=approaches.get(tile(x,z,16))
+   if(nearby)for(const [u,v] of nearby)if(Math.hypot(u-x,v-z)<2.2)return false
    return true
  }
  return layout({houses:houses.filter(b=>!custom.has(b.id)),roads,free})
