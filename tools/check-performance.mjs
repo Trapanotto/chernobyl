@@ -92,16 +92,22 @@ try{
          if(!window.first&&target===this.ARRAY_BUFFER&&usage===this.STATIC_DRAW&&data instanceof Float32Array)window.staticBytes+=data.byteLength
          return buffer.apply(this,arguments)
        }
-       let frameBytes=0
+       let frameBytes=0,chains=0
+       window.mipFrames={total:0,peak:0,shared:0}
        window.peakUpload=0
        requestAnimationFrame(function reset(){
-         frameBytes=0
+         frameBytes=chains=0
          if(!window.full)requestAnimationFrame(reset)
        })
        window.previewBytes=0
        const mip=proto.generateMipmap,colors=[]
        window.colorPasses=[]
        proto.generateMipmap=function(target){
+         if(target===this.TEXTURE_2D_ARRAY&&window.first&&!window.full){
+           mipFrames.total++
+           mipFrames.peak=Math.max(mipFrames.peak,++chains)
+           if(frameBytes)mipFrames.shared++
+         }
          if(target===this.TEXTURE_2D_ARRAY&&colors.length&&colorPasses.length<2){
            colorPasses.push({time:performance.now(),layers:colors.splice(0)})
          }
@@ -109,6 +115,7 @@ try{
        }
        proto.texSubImage3D=function(target,level,x,y,z,width,height,depth,format){
          if(window.first&&!window.full&&target===this.TEXTURE_2D_ARRAY){
+           if(chains)mipFrames.shared++
            if(colorPasses.length<2)colors.push(z)
            frameBytes+=width*height*depth*(format===this.RED?1:4)
            window.peakUpload=Math.max(window.peakUpload,frameBytes)
@@ -142,7 +149,7 @@ try{
      const base=files.find(f=>f.name.includes('/base-')),nature=files.find(f=>f.name.includes('/nature-'))
      const finish=files.find(f=>f.name.includes('/finish-'))
      const details=files.find(f=>f.name.includes('/details-'))
-     return {first,full,fade,colorPasses:window.colorPasses,finishStart:finish?.startTime,finishEnd:finish?.responseEnd,crownCopies,materialArrays,decals:window.decals,detailsStart:details?.startTime,detailsEnd:details?.responseEnd,natureEnd:nature?.responseEnd,
+     return {first,full,fade,mipFrames:window.mipFrames,colorPasses:window.colorPasses,finishStart:finish?.startTime,finishEnd:finish?.responseEnd,crownCopies,materialArrays,decals:window.decals,detailsStart:details?.startTime,detailsEnd:details?.responseEnd,natureEnd:nature?.responseEnd,
        peakUpload:window.peakUpload,bitmapPixels:window.bitmapPixels,uniformReads:window.uniformReads,staticBytes:window.staticBytes,vertexStages:window.vertexStages,previewBytes:window.previewBytes,baseBytes:base?.encodedBodySize,baseEnd:base?.responseEnd,natureStart:nature?.startTime,profile:document.querySelector('#view').dataset.textures,requests:files.length,
        MiB:+(files.reduce((n,f)=>n+f.transferSize,0)/1048576).toFixed(2),
        extras:files.filter(f=>/fieldbook-|map-dialog-|photo-dialog-/.test(f.name)).length,
@@ -187,6 +194,7 @@ try{
      assert.equal(info.vertexStages.count,info.vertexStages.unique)
      assert.equal(info.previewBytes,(4*256*256+8*128*128)*4)
      assert.ok(info.baseBytes>0&&info.baseBytes<240*1024)
+     assert.deepEqual(info.mipFrames,{total:10,peak:1,shared:0})
      const [common,remaining]=info.colorPasses
      assert.ok(common.time>=info.baseEnd&&common.time<remaining.time&&remaining.time>=info.finishEnd)
      assert.deepEqual(common.layers.concat(remaining.layers).sort((a,b)=>a-b),Array.from({length:18},(_,i)=>i))

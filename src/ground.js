@@ -46,10 +46,15 @@ export function createGround(gl,program,quality,flora){
   soil[k]=gl.createTexture();gl.bindTexture(A,soil[k]);gl.texStorage3D(A,1+Math.log2(textureSize),gl.RGBA8,textureSize,textureSize,2);gl.texParameteri(A,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
   if(anis)gl.texParameterf(A,anis.TEXTURE_MAX_ANISOTROPY_EXT,8)
  }
- async function load(picture,level=0){
+ async function load(picture,level=0,stagger=false){
   await Promise.all(soilFiles.map(async([set,layer,file])=>{const img=await picture(file+'.jpg');gl.activeTexture(gl.TEXTURE0);gl.bindTexture(A,soil[set]);gl.texSubImage3D(A,level,0,0,layer,img.width,img.height,1,gl.RGBA,gl.UNSIGNED_BYTE,img);img.close()}))
   // Switch the visible levels only after every layer has been uploaded.
   for(const t of Object.values(soil)){
+   if(stagger){
+    await new Promise(requestAnimationFrame)
+    if(gl.isContextLost())return
+    gl.activeTexture(gl.TEXTURE0)
+   }
    gl.bindTexture(A,t);gl.texParameteri(A,gl.TEXTURE_BASE_LEVEL,level);gl.generateMipmap(A)
   }
  }

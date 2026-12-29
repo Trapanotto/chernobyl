@@ -405,12 +405,16 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
        }
      }
      await Promise.all(Array.from({length:4},color))
+     // Building a full colour pyramid can cost more than the last four
+     // uploads together. Keep it out of their frame on mobile.
+     await new Promise(requestAnimationFrame)
+     if(gl.isContextLost())return
      gl.activeTexture(gl.TEXTURE0);gl.bindTexture(A,loaded[0]);gl.generateMipmap(A)
    }
    const terrainFile=soilFiles[0][2]+'.jpg',detailFile=mapFile(0,1)
    async function vegetation(){
-     await terrain.load(file=>detailPicture(file,textureSize))
-     await flora.load(file=>detailPicture(file,file.startsWith('flora_')?textureSize*2:textureSize),0,2)
+     await terrain.load(file=>detailPicture(file,textureSize),0,true)
+     await flora.load(file=>detailPicture(file,file.startsWith('flora_')?textureSize*2:textureSize),0,2,true)
    }
    async function nature(){
      // Start the sky as soon as the vegetation bytes arrive. Keep the

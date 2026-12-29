@@ -25,7 +25,7 @@ export function createFlora(gl,program,quality){
   return t
  }
  const FINE=textureSize*2,tex={leaves:array(FINE,2),detail:array(FINE,2),barks:array(FINE/2,2),barkNormals:array(FINE/2,2)}
- async function load(picture,level=0,parallel=floraFiles.length){
+ async function load(picture,level=0,parallel=floraFiles.length,stagger=false){
   // Limit decoded foliage waiting for a mobile upload slot. Each full
   // leaf image alone occupies four MiB before it reaches the GPU.
   let next=0
@@ -42,6 +42,11 @@ export function createFlora(gl,program,quality){
   await Promise.all(Array.from({length:parallel},upload))
   // Switch the visible levels only after every layer has been uploaded.
   for(const t of Object.values(tex)){
+   if(stagger){
+    await new Promise(requestAnimationFrame)
+    if(gl.isContextLost())return
+    gl.activeTexture(gl.TEXTURE0)
+   }
    gl.bindTexture(A,t);gl.texParameteri(A,gl.TEXTURE_BASE_LEVEL,level);gl.generateMipmap(A)
   }
  }
