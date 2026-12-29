@@ -329,6 +329,10 @@ p{font-size:13px;margin:11px 0 0}
 #archive :is(nav,footer) button{padding:9px 12px;border-radius:4px;font-size:14px;color:#c0d0ce;line-height:1.2}
 #archive :is(nav,footer) button:is(:hover,[aria-pressed=true]){background:#43504a99;color:#ffd28e}
 #archive article{padding:18px 26px}
+#archive .riverStops{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;margin:10px 0 14px;color:#92d8cd}
+#archive .riverStops button{display:grid;gap:4px;height:100%;padding:9px 6px;border:1px solid #92d8cd66;border-radius:6px;background:#1c3337;color:#fff;font-size:13px}
+#archive .riverStops button:hover{border-color:#efbe6c}
+#archive .riverStops small{color:#efbe6c;font-size:11px}
 #archive h2{font-weight:500;font-size:clamp(21px,3vw,30px);margin:0 0 18px;letter-spacing:-.4px}
 #archive svg{display:block;width:100%;background:#142a2e;border-radius:4px;margin-bottom:20px}
 #archive .provenance{display:grid;gap:22px;grid-template-columns:1fr 1fr;line-height:1.57;color:#d4dfde;font-size:15px}

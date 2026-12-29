@@ -587,13 +587,20 @@ export function fieldbook(root,go,currentDate=()=>0){
  const show=(index=0,date=currentDate(),table=false)=>{
    const file=files[index]
    const picker=index===9?controlPlan(file.places):index===0?lanePlan():directories[index]?roomDirectory(directories[index],floors[index]):index===3?theatreDirectory(row):''
-   const links=index===9?file.places.filter(([id])=>!Object.hasOwn(controlIcons,id)):file.places
+   const river=index===4||index===5
+   const links=river?file.places.filter(([id])=>id!=='flussbild'&&id!=='bootsblick'):index===9?file.places.filter(([id])=>!Object.hasOwn(controlIcons,id)):file.places
    const area=(index===8||index===9)?'KRAFTWERK':'PRYPJAT'
    root.innerHTML=table?tableSheet(file.places,date):`<div class="title"><b>${area} &nbsp; / &nbsp; QUELLEN</b><button aria-label="Schließen" id="closeNotes">×</button></div>
     <nav>${files.map((f,i)=>`<button data-file="${i}" aria-pressed="${i===index}">${f.tab}</button>`).join('')}</nav>
     <article>
       <h2>${file.title}</h2>
-      ${picker?visitDate(date)+picker:''}
+      ${picker||river?visitDate(date):''}
+      ${river?`<div class="riverStops" role="group" aria-label="Vom Flussbild zum Anleger">
+       <button data-visit="flussbild"><small>Hotel Polissja</small>Flussbild · Zimmer 414</button>
+       <span aria-hidden="true">↔</span>
+       <button data-visit="bootsblick"><small>Schiffsanleger</small>Liegeplatz am Café</button>
+      </div>`:''}
+      ${picker}
       ${index===9?'<button id="readTable">Raumplan mit Erklärungen öffnen →</button>':''}
       ${drawingFor(index)}
       <div class="provenance">

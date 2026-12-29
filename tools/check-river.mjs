@@ -11,7 +11,19 @@ try{
   await p.waitForFunction(()=>window.lab&&lab.times.length>=5&&!document.querySelector('#loading').getClientRects().length)
   p.setDefaultTimeout(12000)
   for(const [index,suffix] of ['', '-1986','-2019'].entries()){
-   if(index)await p.evaluate(id=>lab.arrival(id),'flussbild'+suffix)
+   const press=selector=>mobile?p.tap(selector):p.click(selector)
+   const notes=async()=>{
+    if(mobile){
+     if(await p.isVisible('[data-do="menu"]'))await p.tap('[data-do="menu"]')
+     await p.tap('#openNotes')
+    }else await p.keyboard.press('q')
+    await p.waitForSelector('#archive[open] .riverStops')
+   }
+   await notes()
+   await press('[data-date="'+index+'"]')
+   if(process.env.CAPTURE&&!index)await p.screenshot({path:'/tmp/river-notes-'+mobile+'.png'})
+   await press('[data-visit="flussbild"]')
+   await p.waitForFunction(hash=>location.hash===hash,'#flussbild'+suffix)
    if(mobile&&await p.isVisible('#enter'))await p.tap('#enter')
    await p.waitForFunction(()=>document.querySelector('#use span').textContent.includes('Schiffsanleger'))
    if(process.env.CAPTURE&&!index)await p.screenshot({path:'/tmp/print-'+mobile+'.png'})
@@ -19,6 +31,10 @@ try{
    else await p.keyboard.press('e')
    await p.waitForFunction(hash=>location.hash===hash&&lab.player().city&&lab.player().house==null,'#bootsblick'+suffix)
    if(process.env.CAPTURE&&!index)await p.screenshot({path:'/tmp/pier-'+mobile+'.png'})
+   await notes()
+   assert.equal(await p.getAttribute('[data-date="'+index+'"]','aria-pressed'),'true')
+   await press('[data-visit="flussbild"]')
+   await p.waitForFunction(hash=>location.hash===hash&&lab.player().house!=null,'#flussbild'+suffix)
   }
   assert.deepEqual(errors,[])
   console.log(mobile?'Touch':'Keyboard','river excursion OK')
