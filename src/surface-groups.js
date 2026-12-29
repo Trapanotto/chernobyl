@@ -9,14 +9,21 @@ export function groupOf(kind){
  for(let i=bounds.length-1;i>0;i--)if(kind>bounds[i][0]-.5)return bounds[i][0]
  return 0
 }
-const holds={'==':(a,b)=>a===b,'!=':(a,b)=>a!==b,'<':(a,b)=>a<b,'>':(a,b)=>a>b,'<=':(a,b)=>a<=b,'>=':(a,b)=>a>=b}
+const holds={'<':(a,b)=>a<b,'>':(a,b)=>a>b,'<=':(a,b)=>a<=b,'>=':(a,b)=>a>=b}
 /** Settle every comparison that has one answer within the group, so the compiler drops the other surfaces. */
 export function only(source,group){
  if(elaborate.includes(group))return source.replace('float kind=mat.x;','const float kind='+group+'.;')
- const [,from,to]=bounds.find(([name])=>name===group),members=[]
- for(let k=from;k<=to;k++)if(!elaborate.includes(k))members.push(k)
+ const [,from,to]=bounds.find(([name])=>name===group)
  return source.replace(/\bkind(==|!=|<=|>=|<|>)(-?[\d.]+)/g,(text,sign,value)=>{
-  const yes=members.filter(k=>holds[sign](k,+value)).length
-  return yes===members.length?'true':yes?text:'false'
+  const n=+value
+  // Every range has at least two members. Equality can only be constant
+  // for absent values, including the single-material exceptions inside it.
+  if(sign==='=='||sign==='!='){
+   if(Number.isInteger(n)&&n>=from&&n<=to&&!elaborate.includes(n))return text
+   return sign==='=='?'false':'true'
+  }
+  // Ordered comparisons are monotone. Both endpoints belong to the group.
+  const test=holds[sign],first=test(from,n)
+  return first===test(to,n)?String(first):text
  })
 }
