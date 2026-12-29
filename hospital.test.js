@@ -5,6 +5,7 @@ import {named,study,roomAt,featured} from './src/town-plans.js'
 import {homeSpawn,homeBlocked,buildHome,crossFlight} from './src/homes.js'
 import {cityBlocked,nearbyHouse,places} from './src/prypjat.js'
 import {passageFor,carry,inDoorway,place} from './src/passages.js'
+import {homes} from './src/arrivals.js'
 import {recordAt} from './src/fieldbook.js'
 import {Batch} from './src/geometry.js'
 
@@ -159,4 +160,16 @@ test('Hospital ground floors remain above exterior plinths in both buildings',()
    assert.ok(y-h/2>=1||y+h/2<.001,'Exterior intersects ground floor of '+building.id)
   }
  }
+})
+
+test('Hospital directory matches all 36 numbered rooms on the upper floors',()=>{
+ for(let f=1;f<=4;f++){
+  const rooms=study(mainB,f).rooms.filter(c=>c.k==='ward')
+  for(let n=1;n<=9;n++){
+   const key='station-'+(100*f+n)
+   assert.deepEqual(homes[key],[6,f,'ward',n])
+   assert.equal(rooms.filter(c=>c.ward===n).length,1)
+  }
+ }
+ for(const n of [100,110,410,501])assert.equal(homes['station-'+n],undefined)
 })

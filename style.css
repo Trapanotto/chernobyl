@@ -510,8 +510,11 @@ p.touch{display:none}
 .hotelDirectory button{justify-content:center;text-align:center}
 .hotelDirectory button:hover,.hotelDirectory button:focus-visible{background:#ffda99;color:#13292c}
 .hotelDirectory .hotelSide{display:grid;grid-template-columns:84px repeat(8,1fr);margin-top:8px;color:#c1d8d7;font-size:14px}
+.station-wahl .hotelSide{grid-template-columns:84px repeat(5,1fr)}
 @media(max-width:650px){
  .hotelDirectory .hotelSide{grid-template-columns:repeat(4,1fr)}
+ .station-wahl .hotelSide{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+ .station-wahl .hotelSide button{padding:0;min-height:42px}
  .hotelDirectory .hotelSide span{grid-column:1/-1}
 }
 .theatreDirectory button{flex:1;padding:4px}

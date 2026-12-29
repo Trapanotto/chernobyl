@@ -82,6 +82,9 @@ for(let row=1;row<=20;row++)for(const [side,name] of aisles.entries()){
 for(let f=1;f<=5;f++)for(let guest=1;guest<=16;guest++){
  homes['zimmer-'+(100*f+guest)]=[2,f,'hotel',guest]
 }
+for(let floor=1;floor<=4;floor++)for(let ward=1;ward<=9;ward++){
+ homes['station-'+(100*floor+ward)]=[6,floor,'ward',ward]
+}
 export const arrivalView=slug=>slug==='autowerkstatt-1986'?'autowerkstatt':slug.replace(/-2019$/,'')
 export function blockView(view){
  const key=view.replace(/-1986$/,'')

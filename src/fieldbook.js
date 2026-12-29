@@ -81,7 +81,7 @@ const files=[
   title:'Krankenhaus Nr. 126 (МСЧ-126)',tab:'МСЧ-126',
   places:[['krankenhaus','Zufahrt'],['notaufnahme','Unfallnacht'],['empfang','Aufnahme'],['schleuse','Schleuse'],['klinikfoyer','Foyer'],['behandlung','Eingriffsraum'],['roentgen','Röntgen'],['klinik','Station'],['physiotherapie','Physiotherapie'],['sanitaetslager','Zivilschutzlager'],['blutspende','Blutspende-Pavillon']],
   known:'In der Nacht zum 26. April 1986 brachte die Feuerwehr die ersten Verletzten in das Krankenhaus Nr. 126 (МСЧ-126) an der vul. Druzhby Narodiv 16. Der fünfgeschossige Hauptbau und der vorgelagerte flache Empfangsbau folgen heutigen OpenStreetMap-Umrissen (ca. 103 × 14 m und 35 × 5 m).',
-  model:'Vordach, Krankenwagen, Raumfolge, OP-/Röntgeneinrichtung und die begehbare Sanitärschleuse mit abgelegter Einsatzkleidung am 26./27. April sind Modellinterpretationen. Der reale Keller ist heute behördlich versiegelt und im Modell nicht begehbar.',
+  model:'Vordach, Krankenwagen, Raumfolge, Zimmernummern, OP-/Röntgeneinrichtung und die begehbare Sanitärschleuse mit abgelegter Einsatzkleidung am 26./27. April sind Modellinterpretationen. Der reale Keller ist heute behördlich versiegelt und im Modell nicht begehbar.',
   links:[['Hauptbau (OSM)','https://www.openstreetmap.org/way/776890387'],['Empfang (OSM)','https://www.openstreetmap.org/way/783440881'],['INSAG-7','https://www.ilankelman.org/miscellany/chernobyl.pdf'],['Fotoreihe · Chernobyl Gallery','https://www.chernobylgallery.com/galleries/pripyat-hospital/'],['Wikimedia Commons','https://commons.wikimedia.org/wiki/Category:Pripyat_hospital']]
  },
  {
@@ -514,17 +514,24 @@ function theatreDirectory(row){
    <div>${['Links','Mittelgang','Rechts'].map((text,i)=>`<button data-visit="saal-${row}-${aisles[i]}">${text}</button>`).join('')}</div>
  </section>`
 }
-function hotelDirectory(floor){
- return `<section class="hotelDirectory" aria-label="Zimmerwahl">
-  <div><b>Zimmer wählen</b><select aria-label="Etage im Hotel">${[1,2,3,4,5].map(f=>`<option value="${f}" ${floor===f?'selected':''}>${f}. Etage</option>`).join('')}</select></div>
-  ${['Rückseite','Platzseite'].map((label,side)=>`<div class="hotelSide"><span>${label}</span>${Array.from({length:8},(_,i)=>{
-   const n=floor*100+side*8+i+1
-   return `<button data-visit="zimmer-${n}" aria-label="Zimmer ${n}">${n}</button>`
+const directories={
+ 5:{title:'Zimmer wählen',place:'Hotel',prefix:'zimmer-',floors:5,sides:[['Rückseite',8],['Platzseite',8]]},
+ 7:{title:'Zimmer wählen',place:'Krankenhaus',prefix:'station-',floors:4,sides:[['Westseite',4],['Ostseite',5]]}
+}
+function roomDirectory(config,floor){
+ const {title,place,prefix,floors,sides}=config
+ let n=floor*100
+ return `<section class="hotelDirectory ${prefix}wahl" aria-label="${title}">
+  <div><b>${title}</b><select aria-label="Etage im ${place}">${Array.from({length:floors},(_,i)=>`<option value="${i+1}" ${floor===i+1?'selected':''}>${i+1}. Etage</option>`).join('')}</select></div>
+  ${sides.map(([label,count])=>`<div class="hotelSide"><span>${label}</span>${Array.from({length:count},()=>{
+   n++
+   return `<button data-visit="${prefix}${n}" aria-label="Zimmer ${n}">${n}</button>`
   }).join('')}</div>`).join('')}
  </section>`
 }
 export function fieldbook(root,go){
- let floor=4,row=10
+ const floors={5:4,7:1}
+ let row=10
  const show=(index=0)=>{
    const file=files[index]
    const area=(index===8||index===9)?'KRAFTWERK':'PRYPJAT'
@@ -532,7 +539,7 @@ export function fieldbook(root,go){
     <nav>${files.map((f,i)=>`<button data-file="${i}" aria-pressed="${i===index}">${f.tab}</button>`).join('')}</nav>
     <article>
       <h2>${file.title}</h2>
-      ${index===5?hotelDirectory(floor):index===3?theatreDirectory(row):''}
+      ${directories[index]?roomDirectory(directories[index],floors[index]):index===3?theatreDirectory(row):''}
       ${drawingFor(index)}
       <div class="provenance">
        <div><b>ÖFFENTLICHE QUELLEN</b>${file.known}</div>
@@ -552,11 +559,11 @@ export function fieldbook(root,go){
    if(directory){
     const select=directory.querySelector('select')
     select.onchange=()=>{
-     floor=Number(select.value)
+     const floor=floors[index]=Number(select.value)
      directory.querySelectorAll('[data-visit]').forEach((button,i)=>{
       const n=floor*100+i+1
       button.textContent=n
-      button.dataset.visit='zimmer-'+n
+      button.dataset.visit=directories[index].prefix+n
       button.setAttribute('aria-label','Zimmer '+n)
      })
     }
