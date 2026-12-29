@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {hotel,fromHotel,plazaBlock} from './src/polissya.js'
+import {hotel,fromHotel,plazaBlock,receptionView} from './src/polissya.js'
 import {named,study,roomType} from './src/town-plans.js'
 import {homeSpawn,homeBlocked,buildHome,crossFlight} from './src/homes.js'
 import {cityBlocked,nearbyHouse} from './src/prypjat.js'
@@ -88,4 +88,13 @@ test('Polissja restaurant retains the same settings across visits and clears the
  assert.deepEqual(dishes(1),first)
  assert.deepEqual(dishes(2),[])
  assert.deepEqual(dishes(0),first)
+})
+test('Reception close-up keeps the hotel desk and the approach accessible',()=>{
+ const c=study(b,0).rooms.find(c=>c.k==='foyer')
+ const p={...homeSpawn(b,0,c),...receptionView(c)}
+ for(const era of [0,1,2]){
+  const {barriers}=buildHome(b.key,0,era)
+  for(let z=p.z;z<=c.z;z+=.1)assert.ok(!homeBlocked(barriers,p.x,z,[],p))
+  assert.ok(homeBlocked(barriers,p.x,c.t+2.41,[],p))
+ }
 })

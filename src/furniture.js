@@ -1,6 +1,6 @@
 // Seats and tables shared by the public rooms, after common Soviet models of the
 // 1970s. Each piece faces -z and stands on y = 0 of the current frame.
-import {rot} from './math.js'
+import {rot,PI,cos,sin} from './math.js'
 import {surface as s,tint} from './geometry.js'
 const tubeSteel=s(0xa9adab,2,.27,.86,.5),worn=s(0x7a5038,4,.79,.38,.42),rubber=s(0x1b1b1a,1,.86,.02,.8)
 const cast=s(0x2b2c2b,2,.5,.4,.5),beech=s(0xa9713e,27,.36,.09,.3),edge=s(0x8d9391,2,.33,.8,.4)
@@ -135,4 +135,36 @@ export function coatStand(b,x,z,R,late=false){
  b.cyl(x,.02,z,.24,.04,cast);b.link([x,0,z],[x,1.78,z],.045,late?worn:beech)
  for(let i=0;i<6;i++){const a=i*Math.PI/3,X=x+Math.sin(a)*.2,Z=z+Math.cos(a)*.2;b.link([x,1.6,z],[X,1.72,Z],.02,late?worn:beech)
   if(!late&&R()<.75){const m=s([0x4b4a52,0x7a5b3e,0x2f3d52,0x6b2f2a,0x8d8468,0x3f4c45][Math.floor(R()*6)],28,.88,0,1),l=.8+.3*R();b.group(X-Math.sin(a)*.02,1.715,Z-Math.cos(a)*.02,rot(a+(R()-.5)*.5),()=>b.shape('coatHung'+i%2,0,0,0,.95,l,1.1,m))}}
+}
+
+export function rotaryPhone(b){
+ const B=b.box.bind(b),C=b.cyl.bind(b),G=b.group.bind(b),M=b.shape.bind(b),L=b.link.bind(b)
+ const black=s(0x1a1d1e,3,.35,.05,1),bezel=s(0x1e2223,3,.42,.1,.5),cord=s(0x17191a,3,.6,0,1)
+ const ivory=s(0xd9d3bd,3,.4,.02,1),steel=s(0xa9afae,2,.3,.75,.4),face=s(0xeee9da,3,.7,0,1),pit=s(0x0f1212,3,.9,0,1)
+ // Bakelite handset in a cradle, finger wheel and a short curled lead.
+ B(0,.013,0,.205,.026,.17,black)
+ B(0,.04,0,.186,.035,.154,bezel,rot(0,-.12))
+ G(0,.057,-.027,rot(0,-.12),()=>{
+  C(0,.001,0,.052,.005,ivory,undefined,'tube')
+  C(0,.005,0,.049,.004,steel,undefined,'tube')
+  C(0,.008,0,.023,.003,black)
+  C(0,.01,0,.016,.002,face)
+  for(let k=0;k<10;k++){
+   const a=.55+k*.52
+   C(.037*sin(a),.008,.037*cos(a),.008,.003,pit)
+  }
+ })
+ for(const f of [-1,1]){
+  B(f*.066,.069,.052,.018,.05,.032,black)
+  C(f*.101,.084,.052,.033,.039,cord)
+  C(f*.101,.065,.052,.036,.009,bezel)
+ }
+ M('pillow',0,.102,.052,.235,.031,.041,black)
+ let last=[-.101,.084,.052]
+ for(let k=0;k<=30;k++){
+  const t=k/30,a=t*10*PI
+  const q=[-.143-.034*sin(t*PI)+.009*cos(a),.071-.063*t+.008*sin(a),.05-.095*t]
+  L(last,q,.005,cord);last=q
+ }
+ L(last,[-.099,.016,-.045],.005,cord)
 }

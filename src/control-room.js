@@ -2,6 +2,7 @@
 // board of position dials, a second round board of channel tiles, recorders in rows and
 // three desks for reactor, unit and turbine. The order of the single instruments, their
 // readings and the lit windows are invented.
+import {rotaryPhone} from './furniture.js'
 import {surface as s,lit} from './geometry.js'
 import {PI,TAU,rot,rng,sin,cos} from './math.js'
 const H=PI/2,facing=rot(0,H)
@@ -152,34 +153,7 @@ export function controlRoom(b,era,block){
    }
    return
   }
-  if(phone)G(-.23,.795,-.36,rot(-.06),()=>{
-   // Bakelite handset in a cradle, finger wheel and a short curled lead.
-   B(0,.013,0,.205,.026,.17,black)
-   B(0,.04,0,.186,.035,.154,bezel,rot(0,-.12))
-   G(0,.057,-.027,rot(0,-.12),()=>{
-    C(0,.001,0,.052,.005,ivory,undefined,'tube')
-    C(0,.005,0,.049,.004,steel,undefined,'tube')
-    C(0,.008,0,.023,.003,black)
-    C(0,.01,0,.016,.002,face)
-    for(let k=0;k<10;k++){
-     const a=.55+k*.52
-     C(.037*sin(a),.008,.037*cos(a),.008,.003,pit)
-    }
-   })
-   for(const f of [-1,1]){
-    B(f*.066,.069,.052,.018,.05,.032,black)
-    C(f*.101,.084,.052,.033,.039,cord)
-    C(f*.101,.065,.052,.036,.009,bezel)
-   }
-   M('pillow',0,.102,.052,.235,.031,.041,black)
-   let last=[-.101,.084,.052]
-   for(let k=0;k<=30;k++){
-    const t=k/30,a=t*10*PI
-    const q=[-.143-.034*sin(t*PI)+.009*cos(a),.071-.063*t+.008*sin(a),.05-.095*t]
-    L(last,q,.005,cord);last=q
-   }
-   L(last,[-.099,.016,-.045],.005,cord)
-  })
+  if(phone)G(-.23,.795,-.36,rot(-.06),()=>rotaryPhone(b))
   if(kind===2){
    G(.12,.796,-.374,rot(.07),()=>{
     B(0,.006,0,.30,.012,.21,wood)

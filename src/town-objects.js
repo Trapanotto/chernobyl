@@ -1,5 +1,5 @@
 // Instanced period furnishings. Placement stays deterministic across epochs.
-import {ironBed,bedding,stackingChair,canteenTable,theatreSeat,placeSetting,cruet,coatStand,housePlant} from './furniture.js'
+import {rotaryPhone,ironBed,bedding,stackingChair,canteenTable,theatreSeat,placeSetting,cruet,coatStand,housePlant} from './furniture.js'
 import {surface as s,lit,tint} from './geometry.js'
 import {sin,cos,PI,rot,rng,add,transform} from './math.js'
 import {woven,poster} from './murals.js'
@@ -235,10 +235,19 @@ export function furnish(ctx,c,kind){
      for(let j=-37;j<=37;j++)B(j*.089,.627,.362,.056,.813,.062,oak)
      S(0,.653,.41,2.8,.426,120,undefined,late?.01:.367)
      for(const j of [-1,1]){
-      B(2.71*j,1.267,0,.42,.144,.302,ink)
-      B(2.71*j,1.371,0,.474,.081,.116,ink,rot(.122))
-      B(1.723*j,1.212,.066,.586,.052,.354,paper,rot(.26*j))
-      B(1.682*j,1.249,.111,.253,.012,.021,brass,rot(-.55))
+      b.group(2.71*j,1.187,-.04,rot(.12*j),()=>rotaryPhone(b))
+      b.group(1.78*j,1.187,.06,rot(.15*j),()=>{
+       B(0,.009,0,.55,.018,.352,velvet)
+       for(const page of [-1,1]){
+        const u=page*.132
+        B(u,.027,0,.257,.019,.329,paper)
+        B(u,.037,.114,.23,.002,.003,red)
+        for(let line=0;line<10;line++)B(u,.037,.091-line*.023,.228,.001,.0015,blue)
+        for(const col of [-.08,.063])B(u+col,.037,-.01,.0015,.001,.247,blue)
+       }
+       B(.034,.044,.014,.159,.009,.009,ink,rot(-.55))
+      })
+      for(const k of [-1,1])B(j*2.23+k*.986,1.11,-1.18,.091,2.22,.162,wood)
       C(1.151*j,1.221,-.131,.12,.074,brass)
       C(1.151*j,1.47,-.131,.022,.496,brass)
       C(1.151*j,1.69,-.131,.216,.226,lamp)
@@ -254,10 +263,17 @@ export function furnish(ctx,c,kind){
         }
       }
      }
-     C(0,1.218,.117,.116,.058,ink);C(0,1.292,.117,.077,.091,brass);C(0,1.348,.117,.021,.037,brass)
+     C(0,1.204,.117,.106,.034,ink)
+     C(0,1.226,.117,.094,.016,brass)
+     b.shape('globe',0,1.244,.117,.165,.134,.165,brass)
+     C(0,1.315,.117,.009,.041,iron)
+     C(0,1.34,.117,.026,.012,brass)
+     B(0,1.515,-1.24,2.18,1.411,.128,wood)
+     B(0,.41,-1.24,2.18,.82,.128,wood)
+     C(0,1.641,-1.156,.405,.049,ink,rot(0,H),'drum')
      B(0,2.413,-1.08,7.11,.39,.175,wood)
      S(0,2.413,-.982,5.144,.36,120,undefined,late?0:.591)
-     S(0,1.641,-1.171,.813,.813,7)
+     S(0,1.641,-1.127,.813,.813,7)
     })
     for(const k of [-1,1]){
      const u=x+k*4.54
