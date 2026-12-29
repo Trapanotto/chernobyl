@@ -593,11 +593,12 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
   gl.framebufferTexture2D(FB,RGB,D,tex,0);gl.framebufferTexture2D(FB,DEP,D,depth,0)
   return {w,h,tex,depth:own,z:depth,fb,extra:[]}
  }
- /** Colour and depth of an existing target, for blended drawing. */
- function lightOf(t,depth){
+ /** Single-output view of an existing colour texture, optionally with depth. */
+ function colourView(t,depth=null){
   const fb=gl.createFramebuffer();gl.bindFramebuffer(FB,fb)
-  gl.framebufferTexture2D(FB,RGB,D,t.tex,0);gl.framebufferTexture2D(FB,DEP,D,depth,0)
-  return {w:t.w,h:t.h,fb,extra:[]}
+  gl.framebufferTexture2D(FB,RGB,D,t.tex,0)
+  if(depth)gl.framebufferTexture2D(FB,DEP,D,depth,0)
+  return {w:t.w,h:t.h,fb,tex:t.tex,borrowed:true,extra:[]}
  }
  function clearRaw(t){bind(t);gl.clearBufferuiv(gl.COLOR,0,[0,0,0,0]);gl.clear(gl.DEPTH_BUFFER_BIT)}
  /** Write packed outputs into the bound target. */
@@ -661,27 +662,30 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
    // Auto can switch tiers without changing resolution. Rebuild when the
    // required passes change too, so disabled passes own no GPU attachments.
    if(W===w&&H===h&&!!targets.mirror===!!quality.mirror&&
-      !!targets.ssr===!!quality.reflections&&!!targets.blurred===quality.blur)return
+      !!targets.blurred===quality.blur)return
    for(const t of Object.values(targets).flat()){
-    gl.deleteFramebuffer(t.fb);for(const x of [t.tex,t.depth,...t.extra])if(x)gl.deleteTexture(x)
+    gl.deleteFramebuffer(t.fb)
+    if(!t.borrowed)for(const x of [t.tex,t.depth,...t.extra])if(x)gl.deleteTexture(x)
    }
    fresh=true;samples=0;w=canvas.width=W;h=canvas.height=H
    const F=gl.RGBA16F,hw=w>>1,hh=h>>1
+   // Once the indirect light has been filtered, its first attachment can
+   // hold reflections, then bloom. Only the first pass writes both outputs.
+   const bounce=target(hw,hh,false,false,[F])
    targets={
     next:target(w,h),previous:target(w,h),current:target(w,h,false,false,[F]),frame:target(w,h,true,true,[F,F]),
-    atmos:target(w>>2,h>>2),bounce:target(hw,hh,false,false,[F]),bounceCalm:target(hw,hh,false,false,[F]),
-    halo:[1,2,3,4,5,6].map(k=>target(Math.max(2,w>>k),Math.max(2,h>>k)))
+    bounce,bounceCalm:target(hw,hh,false,false,[F]),
+    halo:[colourView(bounce),...[2,3,4,5,6].map(k=>target(Math.max(2,w>>k),Math.max(2,h>>k)))]
    }
    // The unpacking pass reads this depth, so it may not be attached at the same time.
    gl.bindFramebuffer(FB,targets.frame.fb);gl.framebufferTexture2D(FB,DEP,D,null,0)
    targets.raw=rawTarget(w,h,targets.frame.depth)
-   targets.light=lightOf(targets.frame,targets.frame.depth)
+   targets.light=colourView(targets.frame,targets.frame.depth)
    if(quality.mirror){
     targets.mirror=target(hw,hh,false,true)
     targets.rawMirror=rawTarget(hw,hh)
-    targets.mirrorLight=lightOf(targets.mirror,targets.rawMirror.z)
+    targets.mirrorLight=colourView(targets.mirror,targets.rawMirror.z)
    }
-   if(quality.reflections)targets.ssr=target(hw,hh)
    if(quality.blur){
     targets.tile=target(Math.ceil(w/20),Math.ceil(h/20))
     targets.tileWide=target(Math.ceil(w/20),Math.ceil(h/20))
@@ -705,7 +709,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
   if(mapsReady&&!shot&&!gate&&look.tier!==3&&profile==='auto'&&!navigator.connection?.saveData)sharpen(areas.get(scene),eye,time)
   for(const cache of visibilityLists)cache.parts=null
   standing=eye;resize();if(!shot&&!(frameIndex&1)&&(!handheld||frameIndex>=6))warmUp()
-  const {frame,mirror,atmos,raw,rawMirror,light,mirrorLight}=targets
+  const {frame,mirror,raw,rawMirror,light,mirrorLight}=targets
   inHall=site&&!zone&&eye[2]>hall.front-2&&eye[2]<hall.back+2&&eye[0]>hall.west-90&&eye[0]<hall.east+90&&eye[1]<33
   // Between closed walls no plant and no lake can be seen.
   const enclosed=inHall&&eye[2]>hall.front+.6&&eye[2]<hall.back-.6&&eye[0]>hall.west+1&&eye[0]<hall.east-1
@@ -981,7 +985,9 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
    const {sampler}=setup('gateCopy');sampler('frame',frame.tex);sampler('ztex',frame.depth);full()
    return
   }
-  const {bounce,bounceCalm,ssr,current,tile,tileWide,blurred,halo}=targets
+  const {bounce,bounceCalm,current,tile,tileWide,blurred,halo}=targets
+  // Composition consumes both images before the bloom pyramid is built.
+  const ssr=quality.reflections?halo[0]:null,atmos=halo[1]
   const scene3=(sampler)=>{sampler('ztex',frame.depth);sampler('surfaceTex',frame.extra[0]);sampler('motionTex',frame.extra[1])}
   let pass
   bind(bounce);pass=setup('occlusion');scene3(pass.sampler);pass.sampler('frame',frame.tex)
