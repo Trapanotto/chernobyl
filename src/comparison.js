@@ -131,7 +131,9 @@ export function createComparison(dialog,shoot,go){
  </div>
  <div class="plate"><div><b>ZEITVERGLEICH &nbsp; / &nbsp; 33 JAHRE</b><strong id="caption"></strong></div><div class="pairActions"><button id="pairFocus" aria-controls="pairPresets" aria-expanded="false">Freie Sicht</button><button id="leavePair" aria-label="Zeitvergleich schließen">Zurück <kbd>Esc</kbd></button></div></div>
  <div id="pairPresets" role="group" aria-label="Zeitansicht" hidden>
-  <div id="zoomTools" hidden><span>Bild ziehen</span><button id="zoomCenter" title="Zur Bildmitte (Pos1)">Zentrieren</button><button id="exportZoom" title="Beide Ausschnitte als JPEG speichern">Ausschnitt ↓</button></div>
+  <div id="zoomTools" hidden><select id="zoomScale" aria-label="Vergrößerung beider Ausschnitte">
+    <option value="1.5">1,5×</option><option value="2" selected>2×</option><option value="3">3×</option><option value="4">4×</option>
+   </select><button id="zoomCenter" title="Zur Bildmitte (Pos1)">Zentrieren</button><button id="exportZoom" title="Beide Ausschnitte als JPEG speichern">Ausschnitt ↓</button></div>
   <button data-split="100">1986</button><button data-split="50">Geteilt</button><button data-split="0">2019</button>
   <button id="pairZoom" aria-pressed="false" title="Gleichen Ausschnitt in beiden Jahren vergrößern">Lupe</button>
   <button id="pairPlay" title="Automatischer Zeitvergleich">Abspielen</button>
@@ -185,13 +187,16 @@ export function createComparison(dialog,shoot,go){
  const presets=$('#pairPresets'),focusButton=$('#pairFocus')
  const choices=presets.querySelectorAll('[data-split]'),play=$('#pairPlay')
  const loupe=$('#pairZoom')
- let drag=null,offsetX=0,offsetY=0
- function pan(x,y){
+ const zoomScale=$('#zoomScale')
+ let drag=null,offsetX=0,offsetY=0,scaleX=1,scaleY=1
+ function pan(x,y,relative=false){
    // Keep the captured aspect ratio when the phone rotates after shooting.
    const box=left.parentElement
    if(!box.clientWidth||!box.clientHeight)return
-   const scale=2*Math.max(pair.clientWidth/left.width,pair.clientHeight/left.height)
+   const scale=Number(zoomScale.value)*Math.max(pair.clientWidth/left.width,pair.clientHeight/left.height)
    const sx=scale*left.width/box.clientWidth,sy=scale*left.height/box.clientHeight
+   if(relative){x*=sx/scaleX;y*=sy/scaleY}
+   scaleX=sx;scaleY=sy
    pair.style.setProperty('--enlarge', 'scale('+sx+','+sy+')')
    const maxX=(sx-1)/2,maxY=(sy-1)/2
    offsetX=Math.max(-maxX,Math.min(maxX,x))
@@ -208,6 +213,7 @@ export function createComparison(dialog,shoot,go){
    loupe.setAttribute('aria-pressed',String(enabled))
    if(enabled){
      pause()
+     zoomScale.value="2"
      pan(0,0)
      pair.tabIndex=0
      pair.setAttribute('aria-label','Beide Ausschnitte mit Pfeiltasten oder durch Ziehen verschieben')
@@ -217,7 +223,16 @@ export function createComparison(dialog,shoot,go){
      pair.removeAttribute('aria-label')
    }
  }
- new ResizeObserver(()=>{if(slider.hidden)pan(0,0)}).observe(pair)
+ // Track the same point in the original image, even when the panels rotate.
+ function reframe(){
+   if(!slider.hidden)return
+   pan(offsetX,offsetY,true)
+ }
+ new ResizeObserver(reframe).observe(pair)
+ zoomScale.onchange=()=>{
+   reframe()
+   pair.focus({preventScroll:true})
+ }
  $('#zoomCenter').onclick=()=>{
    pan(0,0)
    pair.focus({preventScroll:true})

@@ -52,11 +52,21 @@ try{
     const views=page.locator('#pair canvas')
     const session=await page.context().newCDPSession(page)
     const touch=(type,x,y)=>session.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y}]})
+    const center=()=>views.first().evaluate(el=>{
+     const r=el.getBoundingClientRect(),box=el.parentElement.getBoundingClientRect()
+     return [(box.x+box.width/2-r.x)/r.width,(box.y+box.height/2-r.y)/r.height]
+    })
+    let previous
     for(const [width,height] of [[320,568],[740,360]]){
      await page.setViewportSize({width,height})
      await page.waitForTimeout(150)
      const buttons=await page.locator('#pairPresets').boundingBox()
      assert.ok(buttons.x>=0&&buttons.x+buttons.width<=width)
+     if(previous){
+      const rotated=await center()
+      assert.ok(rotated.every((x,i)=>Math.abs(x-previous[i])<.001))
+     }
+     await page.locator('#zoomCenter').tap()
      const start=await views.first().boundingBox()
      assert.ok(Math.abs(start.width/start.height-await views.first().evaluate(el=>el.width/el.height))<.005)
      await touch('touchStart',120,130)
@@ -75,6 +85,13 @@ try{
      const moved=await views.first().boundingBox()
      assert.ok(Math.abs(moved.x-start.x-30)<1&&Math.abs(moved.y-start.y+20)<1)
      assert.equal(await views.evaluateAll(list=>new Set(list.map(c=>getComputedStyle(c).transform)).size),1)
+     previous=await center()
+     for(const factor of [3,4,1.5,2]){
+      await page.selectOption('#zoomScale',String(factor))
+      const scaled=await views.first().boundingBox()
+      assert.ok(Math.abs(scaled.width/start.width-factor/2)<.001)
+      assert.ok((await center()).every((x,i)=>Math.abs(x-previous[i])<.001))
+     }
      const [detail]=await Promise.all([page.waitForEvent('download'),page.locator('#exportZoom').tap()])
      assert.equal(detail.suggestedFilename(),'Tschernobyl-leitwarte-Detail.jpg')
      const bytes=await readFile(await detail.path())
