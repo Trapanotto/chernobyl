@@ -30,6 +30,26 @@ try{
    await p.waitForFunction(id=>location.hash==='#'+id&&!document.querySelector('#chapters').open,slug)
    await p.waitForFunction(text=>!document.querySelector('#use').hidden&&document.querySelector('#use span').textContent===text,label)
   }
+  const route=['plantisch','hotelfernseher','lichtbruecke','leuchtkasten','trainingsuhr']
+  for(const i of [0,1,2,3,4,0]){
+   if(mobile)await press('#openChapters')
+   else await p.keyboard.press('0')
+   const nav=p.locator('.stopRoute')
+   assert.ok((await nav.innerText()).includes((i+1)+'/5'))
+   assert.deepEqual(await nav.locator('button').evaluateAll(bs=>bs.map(b=>b.dataset.stop)),[route[(i+4)%5],route[(i+1)%5]])
+   assert.ok(await p.locator('#chapters').evaluate(d=>d.scrollWidth<=d.clientWidth))
+   const next='[data-stop="'+route[(i+1)%5]+'"]'
+   if(mobile)await press(next)
+   else await p.press(next,'Enter')
+   await p.waitForFunction(id=>location.hash==='#'+id&&!document.querySelector('#chapters').open,route[(i+1)%5])
+  }
+  await press('#openChapters')
+  await press('[data-stop="plantisch"]')
+  await p.waitForFunction(()=>location.hash==='#plantisch')
+  await press('#openChapters')
+  await press('[data-chapter="galerie"]')
+  await press('#openChapters')
+  assert.equal(await p.locator('.stopRoute').count(),0)
   assert.deepEqual(errors,[])
   console.log(edition,'5 interactive stations OK')
   await p.close()

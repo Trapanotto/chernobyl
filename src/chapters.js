@@ -346,7 +346,18 @@ export function chapterMenu(dialog,onSelect,onTour){
  const filters=[['all','Alle'],['0','25. Apr 1986'],['1','26.–27. Apr'],['2','2019'],['interactive','Interaktiv']]
  const show=(activeId='')=>{
   let query='',eraFilter='all'
+  const index=interactiveStops.findIndex(stop=>stop.id===activeId)
+  const count=interactiveStops.length
+  const step=(delta,label)=>{
+   const stop=interactiveStops[(index+delta+count)%count]
+   return `<button data-stop="${stop.id}" aria-label="${label} · ${stop.title}"><span>${label}</span>${stop.title.split(' · ')[0]}</button>`
+  }
   dialog.innerHTML=`<div class="title"><b>TSCHERNOBYL &nbsp; / &nbsp; STATIONEN &amp; ZEITSTÄNDE (${chapters.length})</b><button id="closeChapters" aria-label="Schließen">×</button></div>
+   ${index<0?'':`<nav class="stopRoute" aria-label="Interaktiver Rundgang">
+    ${step(-1,'← Zurück')}
+    <strong>Rundgang · ${index+1}/${count}<small>${interactiveStops[index].title.split(' · ')[0]}</small></strong>
+    ${step(1,'Weiter →')}
+   </nav>`}
    <div class="chapterBar">
     <input id="chapterSearch" type="search" placeholder="Station suchen (z. B. Barboter, Schule, 2019)" aria-label="Station suchen">
     <div class="chapterFilters">${filters.map(([v,label])=>`<button data-era="${v}" aria-pressed="${v==='all'}">${label}</button>`).join('')}</div>
@@ -368,15 +379,19 @@ export function chapterMenu(dialog,onSelect,onTour){
    }).join('')
    body.innerHTML=sections||'<p class="chapterEmpty">Keine passenden Stationen gefunden.</p>'
   }
+  const visit=id=>{
+   dialog.close()
+   onSelect(chapters.find(c=>c.id===id))
+  }
+  for(const button of dialog.querySelectorAll('[data-stop]'))button.onclick=()=>visit(button.dataset.stop)
   body.onclick=e=>{
     const btn=e.target.closest('[data-chapter]')
     if(!btn)return
-    const chapter=chapters.find(c=>c.id===btn.dataset.chapter)
-    dialog.close()
-    onSelect(chapter)
+    visit(btn.dataset.chapter)
   }
   render()
   if(!dialog.open)dialog.showModal()
+  dialog.scrollTop=0
   dialog.querySelector('#closeChapters').onclick=()=>dialog.close()
   dialog.querySelector('#startTour').onclick=()=>{dialog.close();onTour()}
   const search=dialog.querySelector('#chapterSearch')
