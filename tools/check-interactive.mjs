@@ -3,8 +3,11 @@ import {createRequire} from 'node:module'
 const {chromium}=createRequire(import.meta.url)('playwright')
 const browser=await chromium.launch({channel:process.argv.includes('--edge')?'msedge':undefined})
 try{
- for(const [width,height,edition] of [[390,780,'Block-04-Kompakt'],[1100,720,'Block-04']]){
-  const mobile=width===390
+ const phones=process.argv.includes('--phones')
+ for(const [width,height,edition] of phones
+  ?[[320,568,'Block-04-Kompakt'],[740,360,'Block-04']]
+  :[[390,780,'Block-04-Kompakt'],[1100,720,'Block-04']]){
+  const mobile=phones||width===390
   const p=await browser.newPage({viewport:{width,height},isMobile:mobile,hasTouch:mobile,offline:true})
   const errors=[]
   p.on('pageerror',e=>errors.push(e.message))
@@ -35,6 +38,10 @@ try{
    if(mobile)await press('#openChapters')
    else await p.keyboard.press('0')
    const nav=p.locator('.stopRoute')
+   assert.ok(await nav.evaluate(n=>Array.from(n.children).every(c=>{
+    const r=c.getBoundingClientRect()
+    return r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth&&c.scrollWidth<=c.clientWidth
+   })),width+'px navigation fits')
    assert.ok((await nav.innerText()).includes((i+1)+'/5'))
    assert.deepEqual(await nav.locator('button').evaluateAll(bs=>bs.map(b=>b.dataset.stop)),[route[(i+4)%5],route[(i+1)%5]])
    assert.ok(await p.locator('#chapters').evaluate(d=>d.scrollWidth<=d.clientWidth))
