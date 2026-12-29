@@ -251,10 +251,9 @@ for(const b of [...houses].sort((a,b)=>a.l-b.l)){
  b.visitId=houseIds.has(b.id)?-b.id:b.id
  houseIds.add(b.id)
 }
-// A reactor-only visit never needs the thousands of movable objects in town.
-let streetPlan
-function streets(){
- if(streetPlan)return streetPlan
+// Build the street layout only after the opening frame, or on first use.
+let streetPlan,planning
+function beginStreets(){
  const custom=new Set([hotel.id,hospital.id,reception.id,cafe.id,riverPort.id])
  const approaches=places.flatMap(q=>[0,2,4,6].map(j=>[q.x+j*sin(q.yaw),q.z-j*cos(q.yaw)]))
  function free(x,z){
@@ -262,8 +261,31 @@ function streets(){
    for(const [u,v] of approaches)if(Math.abs(u-x)<2.2&&Math.hypot(u-x,v-z)<2.2)return false
    return true
  }
- streetPlan=layout({houses:houses.filter(b=>!custom.has(b.id)),roads,free})
- return streetPlan
+ return layout({houses:houses.filter(b=>!custom.has(b.id)),roads,free})
+}
+// A visit during background preparation finishes the same deterministic job.
+// Only the complete plan can participate in collision or route queries.
+function streets(until=Infinity){
+ if(streetPlan)return streetPlan
+ planning??=beginStreets()
+ do{
+   const step=planning.next()
+   if(step.done){
+     planning=null
+     streetPlan=step.value
+     return streetPlan
+   }
+ }while(until===Infinity||performance.now()<until)
+}
+export function warmStreets(){
+ if(streetPlan||!globalThis.requestIdleCallback)return
+ function prepare(deadline){
+   if(streetPlan)return
+   const budget=Math.min(2,deadline.timeRemaining()-1)
+   if(budget>0&&streets(performance.now()+budget))return
+   requestAnimationFrame(()=>requestIdleCallback(prepare))
+ }
+ requestIdleCallback(prepare)
 }
 // Keep one stable view for houses, routes and builds across all eras.
 export const life={

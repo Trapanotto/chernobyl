@@ -11,7 +11,8 @@ const cars=[0xb74d32,0x86aba3,0xd9ccaa,0x3f5b74,0x7d8f63,0xc9c5b6,0x8f2f28,0x5c7
 const reach={bench:1.05,pram:.7,bicycle:.95,car:0,swing:0,climber:1.45,sandbox:1.9,truck:0,washing:0,bed:1.25,bin:.3,slide:0,motorbike:1.1,beater:0,dumpster:0,garden:0,board:0,substation:0,postbox:.4,column:.85,sign:.12,domino:1.15,dovecote:1.25,tennis:0,bars:0,hedge:0,logs:0,pump:.4,busstop:0}
 /** Extent of long objects along and across their own axis. */
 const box={car:[2.3,.95],swing:[1.75,.3],truck:[2.3,.95],washing:[3.3,.25],slide:[2.1,.45],beater:[1.6,.2],dumpster:[2.6,1.1],garden:[2.9,.75],board:[1.05,.2],substation:[2.5,1.9],tennis:[1.45,.85],bars:[2.3,.25],hedge:[3.2,.55],logs:[1.3,.6],busstop:[2.5,1.05]}
-export function layout({houses,roads,free}){
+// Pause between independent lots or road segments, never inside a placement.
+export function* layout({houses,roads,free}){
  const R=rng(26041),items=[],bins=new Map(),cell=(x,z)=>Math.floor(x/16)*65536+Math.floor(z/16),none=[],around=new Map()
  const near=(x,z,r)=>{for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const o of bins.get(cell(x+i*16,z+j*16))||none){const dx=o.x-x,dz=o.z-z,l=r+(box[o.kind]?.[0]??reach[o.kind]);if(l>0&&dx*dx+dz*dz<l*l)return true}return false}
  /** Everything near a cell, prepared for the many questions whether a place is free. */
@@ -31,11 +32,14 @@ export function layout({houses,roads,free}){
    const o={kind,x,z,a,seed};items.push(o);const k=cell(x,z);bins.has(k)||bins.set(k,[]);bins.get(k).push(o);return true
  }
  const strips=new Map()
- for(const [w,p] of roads)for(let i=2;i<p.length;i+=2){const x=p[i-2],z=p[i-1],u=p[i],v=p[i+1];if(Math.abs(x)>1700||Math.abs(z)>1700)continue
+ for(const [w,p] of roads)for(let i=2;i<p.length;i+=2){
+   yield
+   const x=p[i-2],z=p[i-1],u=p[i],v=p[i+1];if(Math.abs(x)>1700||Math.abs(z)>1700)continue
    const q=[x,z,u,v,w],n=Math.ceil(Math.hypot(u-x,v-z)/20)+1,seen=new Set()
    for(let j=0;j<=n;j++)for(let a=-1;a<=1;a++)for(let c=-1;c<=1;c++){const k=square(x+(u-x)*j/n+a*24,z+(v-z)*j/n+c*24);if(!seen.has(k)){seen.add(k);strips.has(k)||strips.set(k,[]);strips.get(k).push(q)}}}
  const lane=(x,z,m)=>(strips.get(square(x,z))||[]).some(([a,b,c,d,w])=>{const l=(c-a)**2+(d-b)**2,t=Math.max(0,Math.min(1,((x-a)*(c-a)+(z-b)*(d-b))/l));return Math.hypot(x-a-t*(c-a),z-b-t*(d-b))<w/2+m})
  for(const b of houses){
+   yield
    if(b.n<4||b.type==='industrial'||Math.hypot(b.l,b.t)>1700)continue
    const {x,z,a}=b.entry,at=(u,v)=>[x+cos(a)*u+sin(a)*v,z-sin(a)*u+cos(a)*v]
    // The bench beside the door, turned towards the path.
@@ -59,6 +63,8 @@ export function layout({houses,roads,free}){
  }
  // Traffic of a quiet town: cars at the kerb, more of them close to the centre.
  for(const [w,p] of roads)if(w>5)for(let i=2;i<p.length;i+=2){
+   yield
+
    const [x,z,u,v]=p.slice(i-2,i+2),len=Math.hypot(u-x,v-z),a=Math.atan2(z-v,u-x);if(len<14)continue
    for(let d=9+R()*50;d<len-7;d+=26+R()*85){
      const X=x+(u-x)*d/len,Z=z+(v-z)*d/len,far=Math.hypot(X-150,Z-120);if(far>950||R()<far/1300)continue
@@ -66,12 +72,15 @@ export function layout({houses,roads,free}){
    }
  }
  // Bus stops on the wide streets, a few hundred metres apart.
- {const stops=[];for(const [w,p] of roads)if(w>=7)for(let i=2;i<p.length;i+=2){const [x,z,u,v]=p.slice(i-2,i+2),len=Math.hypot(u-x,v-z),a=Math.atan2(z-v,u-x);if(len<24)continue
+ {const stops=[];for(const [w,p] of roads)if(w>=7)for(let i=2;i<p.length;i+=2){
+   yield
+   const [x,z,u,v]=p.slice(i-2,i+2),len=Math.hypot(u-x,v-z),a=Math.atan2(z-v,u-x);if(len<24)continue
   for(let d=12;d<len-10;d+=9){const side=(d/9|0)%2?1:-1,X=x+(u-x)*d/len+sin(a)*side*(w/2+2.9),Z=z+(v-z)*d/len+cos(a)*side*(w/2+2.9);if(Math.hypot(X-120,Z-60)>850||stops.some(q=>Math.hypot(q[0]-X,q[1]-Z)<185)||lane(X,Z,1.2))continue
    if(put('busstop',X,Z,a+(side>0?PI:0),.1))stops.push([X,Z])}}}
  // Front gardens, notice boards, carpet frames, bins and transformer houses in the yards.
  let blockNo=0
  for(const b of houses){
+   yield
    if(b.n<4||b.type==='industrial'||Math.hypot(b.l-150,b.t-120)>1150)continue
    const {x,z,a}=b.entry,at=(u,v)=>[x+cos(a)*u+sin(a)*v,z-sin(a)*u+cos(a)*v];blockNo++
    for(let u=11;u<34;u+=6.6)for(const k of [-1,1]){const q=at(k*u,1.75);if(!lane(...q,.8)&&R()<.85)put('garden',...q,a,-.2)}
@@ -80,12 +89,15 @@ export function layout({houses,roads,free}){
    spread('beater',14);if(blockNo%2)spread('dumpster',20,H);if(blockNo%5===2)spread('substation',24);if(blockNo%3===0)put('postbox',...at(7.4,2.6),a);if(blockNo%4===1)spread('column',12)
  }
  for(const [w,p] of roads)if(w>5)for(let i=2;i<p.length;i+=2){
+   yield
+
    const [x,z,u,v]=p.slice(i-2,i+2),len=Math.hypot(u-x,v-z),a=Math.atan2(z-v,u-x);if(len<30||Math.hypot((x+u)/2-150,(z+v)/2-120)>1000)continue
    for(const [d,side] of [[9,1],[len-9,-1]])put('sign',x+(u-x)*d/len+sin(a)*side*(w/2+.7),z+(v-z)*d/len+cos(a)*side*(w/2+.7),a+side*H)
  }
  // What filled the open lawns between the blocks: domino table, table tennis, bars, a dovecote, hedges.
  const Y=rng(51977);let yard=0
  for(const b of houses){
+   yield
    if(b.n<4||b.type==='industrial'||Math.hypot(b.l-150,b.t-120)>1250)continue
    const {x,z,a}=b.entry,at=(u,v)=>[x+cos(a)*u+sin(a)*v,z-sin(a)*u+cos(a)*v],n=yard++
    const lay=(kind,from,span,turn=0,tries=18)=>{for(let i=0;i<tries;i++){const q=at((Y()-.5)*56,from+Y()*span);if(!lane(...q,2)&&put(kind,...q,a+turn,.3,Y()))return true}}
@@ -96,13 +108,16 @@ export function layout({houses,roads,free}){
  }
  // Forecourts of shops, schools, the clinic: beds with benches back to back, bins, a poster column, prams and bicycles by the wall.
  const V=rng(33911);for(const b of houses){
+   yield
   if(!b.entry||b.n>=4&&b.type==='apartments'||b.type==='industrial'||b.type==='greenhouse'||b.r-b.l<14||Math.hypot(b.l-130,b.t-60)>850)continue
   const {x,z,a}=b.entry,at=(u,v)=>[x+cos(a)*u+sin(a)*v,z-sin(a)*u+cos(a)*v],lay=(kind,u,v,turn=0)=>{const q=at(u,v);return !lane(...q,1.4)&&put(kind,...q,a+turn,.1,V())}
   for(const u of [-26,-17,-8.5,8.5,17,26])for(const v of [8.5,17,26])if(V()<.62&&lay('bed',u,v)){lay('bench',u,v-2.5,PI);if(V()<.6)lay('bench',u,v+2.5);if(V()<.4)lay('bin',u+1.9,v-2.4)}
   lay('column',5,11);lay('pram',-3.4,2.1,V());lay('pram',-5,2.2,V());lay('bicycle',4,1.6,H);lay('bicycle',5.2,1.7,H);if(V()<.5)lay('board',-6.4,5,0)
  }
  // Meeting places on the wide lawns of the centre: benches round a table, a sandpit, washing, a swing.
- const G=rng(80451);for(let i=0,k=0;i<9000&&k<150;i++){const t=G()*PI*2,q=60+G()*560,x=110+sin(t)*q,z=20+cos(t)*q,a=G()*PI*2,at=(u,v)=>[x+cos(a)*u+sin(a)*v,z-sin(a)*u+cos(a)*v]
+ const G=rng(80451);for(let i=0,k=0;i<9000&&k<150;i++){
+  yield
+  const t=G()*PI*2,q=60+G()*560,x=110+sin(t)*q,z=20+cos(t)*q,a=G()*PI*2,at=(u,v)=>[x+cos(a)*u+sin(a)*v,z-sin(a)*u+cos(a)*v]
   if(lane(x,z,7)||near(x,z,11))continue
   const lay=(kind,u,v,turn=0)=>{const p=at(u,v);return !lane(...p,2)&&put(kind,...p,a+turn,.2,G())},sort=k%5
   if(!lay(['domino','sandbox','washing','swing','tennis'][sort],0,0))continue
@@ -110,6 +125,8 @@ export function layout({houses,roads,free}){
  }
  // Hedges along the pavements.
  for(const [w,p] of roads)if(w>5)for(let i=2;i<p.length;i+=2){
+   yield
+
    const [x,z,u,v]=p.slice(i-2,i+2),len=Math.hypot(u-x,v-z),a=Math.atan2(z-v,u-x);if(len<20||Math.hypot((x+u)/2-150,(z+v)/2-120)>850)continue
    for(const side of [-1,1]){if(Y()<.45)continue;for(let d=8;d<len-6;d+=6.4){const X=x+(u-x)*d/len+sin(a)*side*(w/2+4.6),Z=z+(v-z)*d/len+cos(a)*side*(w/2+4.6);if(!lane(X,Z,1.6))put('hedge',X,Z,a,-.2,Y())}}
  }

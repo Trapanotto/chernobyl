@@ -35,7 +35,7 @@ import {onDuty,nightCrew} from './staff.js'
 import {guests} from './guests.js'
 import {cast} from './cast.js'
 import {buildBlock,leaves,createRoomVisibility} from './block.js'
-import {citySurface,buildCity,cityInParts,places,blocks,cityDestinationBlocked,nearbyHouse,inhabitants,setEvacuation} from './prypjat.js'
+import {citySurface,warmStreets,buildCity,cityInParts,places,blocks,cityDestinationBlocked,nearbyHouse,inhabitants,setEvacuation} from './prypjat.js'
 import {live,heard,shining} from './crowd.js'
 import {setupOptics} from './optics.js'
 import {createMinimap} from './minimap.js'
@@ -1368,7 +1368,7 @@ async function start(){
  tick(performance.now())
  progress.set('frame',1)
  // Let the first scene paint before decoding the 34 optional material maps.
- requestAnimationFrame(()=>requestAnimationFrame(renderer.refine))
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{renderer.refine();warmStreets()}))
  hud.hidden=false;loading.classList.add('done');setTimeout(()=>{loading.hidden=true},450)
  if(!lab&&!location.hash)setTimeout(()=>hints.hint('welcome','0 Stationen · X Zeitvergleich · H Steuerung'),700)
 }
