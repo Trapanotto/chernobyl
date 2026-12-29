@@ -364,30 +364,39 @@ export function controlRoom(b,era,block){
  block(5.3,26.6,.85,1.75)
  // Keep the placement RNG independent of the spine decoration.
  G(4.55,0,35.6,rot(H),()=>{
-  B(0,1,0,1.5,2,.36,wood)
+  // Open bays reveal the backboard where files have disappeared.
+  B(0,1,-.164,1.5,2,.032,wood)
+  for(const side of [-1,1])B(side*.73,1,.043,.04,2,.382,wood)
+  B(0,1.958,.043,1.42,.084,.382,wood)
+  B(0,.034,.043,1.42,.068,.382,wood)
   const colors=[red,blue,green,black,ivory,grey,amber]
   for(let j=0;j<5;j++){
    const base=.081+j*.38
-   B(0,base+.159,.03,1.42,.32,.34,pit)
-   B(0,base-.012,.185,1.42,.023,.102,wood)
-   let u=-.68,i=0
+   B(0,base-.012,.043,1.42,.024,.382,wood)
+   let u=-.68,i=0,gap=0
    while(u<.62){
     const q=range(.035,.075)
     if(!lost(.4)){
-     const x=u+q/2,z=.232+range(-.01,.01),h=range(.25,.3),cover=pick(colors)
-     B(x,base+h/2,z-.11,q*.94,h,.22,cover)
-     if(j>=2&&(!late||(j+i)%3)){
-      const y=base+h-.079
-      B(x,y,z+.001,q*.76,.102,.002,late?paper:face)
-      B(x,y+.032,z+.003,q*.63,.011,.002,[red,green,blue][j-2])
+     const x=q*.47,z=.232+range(-.01,.01),h=range(.25,.3),cover=pick(colors)
+     // Only lean into narrow gaps where the next file can support the top.
+     const angle=gap<h*.44?Math.asin(gap/h):0
+     G(u+q*.03,base,z,rot(0,0,angle),()=>{
+      B(x,h/2,-.11,q*.94,h,.22,cover)
+      if(j<2)return
+      M('sheet',x,h+.001,-.112,q*.76,.198,.001,paper,rot(0,-H))
+      if(late&&(j+i)%3===0)return
+      const y=h-.079
+      M('sheet',x,y,.001,q*.76,.102,.001,late?paper:face)
+      M('sheet',x,y+.032,.002,q*.63,.011,.001,[red,green,blue][j-2])
       if(q>.049){
-       B(x,y+.005,z+.003,q*.55,.004,.002,grey)
-       B(x,y-.011,z+.003,q*.39,.004,.002,grey)
-       C(x,base+.049,z+.002,.012,.004,steel,facing)
-       C(x,base+.049,z+.005,.008,.003,pit,facing)
+       M('sheet',x,y+.005,.002,q*.55,.004,.001,grey)
+       M('sheet',x,y-.011,.002,q*.39,.004,.001,grey)
+       M('dialFace',x,.049,.001,.024,.024,.001,steel)
+       M('dialFace',x,.049,.002,.016,.016,.001,pit)
       }
-     }
-    }
+     })
+     gap=0
+    }else gap+=q
     u+=q
     i++
    }
