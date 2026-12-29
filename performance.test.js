@@ -7,6 +7,32 @@ import {indexSurfaces,proximity,colourLayer} from './src/near-textures.js'
 import {getSettings} from './src/optics.js'
 import {Batch,surface} from './src/geometry.js'
 
+import {createGround} from './src/ground.js'
+
+test('terrain probe follows grass quality, camera height and scene changes',()=>{
+ let allocations=0,draws=0
+ const gl=new Proxy({
+   createFramebuffer(){allocations++;return {}},
+   getExtension(){return null}
+ },{get:(object,key)=>object[key]??(()=>{})})
+ const quality={grass:0},ground=createGround(gl,()=>({}),quality,{})
+ const visit=(x,y)=>ground.probe([x,y,0],()=>({l:{}}),()=>draws++)
+ visit(0,1)
+ quality.grass=1
+ visit(0,46)
+ assert.equal(allocations,0)
+ visit(0,45);visit(4,1)
+ assert.equal(draws,1)
+ quality.grass=0
+ visit(30,1)
+ assert.equal(draws,1)
+ quality.grass=3
+ visit(30,1)
+ ground.reset();visit(30,1)
+ assert.equal(draws,3)
+ assert.equal(allocations,1)
+})
+
 test('Choose textures without changing controls or overriding the offline edition',()=>{
  const auto={online:true,mobile:false}
  assert.equal(textureProfile(auto),'auto')

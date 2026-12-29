@@ -89,12 +89,21 @@ export function createGround(gl,program,quality,flora){
  }
  const release=o=>{for(const k of ['canopy','shore'])if(o?.[k]&&o[k]!==none)gl.deleteTexture(o[k])}
  const SIZE=704,SPAN=176
- const map=flat(gl.RGBA16F,SIZE,SIZE,gl.NEAREST),depth=gl.createRenderbuffer(),fb=gl.createFramebuffer()
- gl.bindFramebuffer(FB,fb);gl.bindRenderbuffer(gl.RENDERBUFFER,depth);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,SIZE,SIZE)
- gl.framebufferTexture2D(FB,gl.COLOR_ATTACHMENT0,D,map,0);gl.framebufferRenderbuffer(FB,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,depth);gl.bindFramebuffer(FB,null)
- let centre=null
+ // Only grass and weeds read the top-down height and surface codes.
+ // Allocate both attachments on the first frame that can use them.
+ const needsProbe=eye=>quality.grass>0&&eye[1]<=45
+ let centre=null,map,fb
  const reset=()=>{centre=null}
  function probe(eye,setup,drawScene){
+  if(!needsProbe(eye))return
+  if(!fb){
+   gl.activeTexture(gl.TEXTURE0)
+   map=flat(gl.RG16F,SIZE,SIZE,gl.NEAREST)
+   const depth=gl.createRenderbuffer()
+   fb=gl.createFramebuffer()
+   gl.bindFramebuffer(FB,fb);gl.bindRenderbuffer(gl.RENDERBUFFER,depth);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,SIZE,SIZE)
+   gl.framebufferTexture2D(FB,gl.COLOR_ATTACHMENT0,D,map,0);gl.framebufferRenderbuffer(FB,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,depth)
+  }
   if(centre&&Math.max(Math.abs(centre[0]-eye[0]),Math.abs(centre[1]-eye[2]))<15)return
   centre=[Math.round(eye[0]/4)*4,Math.round(eye[2]/4)*4]
   const vp=product(ortho(SPAN/2,1,190),view([centre[0],140,centre[1]],[0,-1,0],[0,0,-1])),{l}=setup('probe')
@@ -110,7 +119,8 @@ export function createGround(gl,program,quality,flora){
   }
  }
  function grass({vp,eye,setup,late,zoom=1}){
-  const q=quality.grass;if(!q||eye[1]>45)return
+  if(!needsProbe(eye))return
+  const q=quality.grass
   gl.disable(gl.CULL_FACE);gl.bindVertexArray(empty)
   const dress=name=>{
    const {l,sampler}=setup(name);gl.uniformMatrix4fv(l.vp,false,vp);sampler('probeMap',map);const unit=sampler.count()
