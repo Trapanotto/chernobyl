@@ -122,7 +122,26 @@ export function cityBlocked(player,x,z,era=0){
 let town=null,evac=null,leaving=false
 const standAt=(x,z)=>cityGround(x,z)+(Math.hypot(x-50,z+71)<36||inPark(x,z)?.01:.055)
 /** The afternoon of 27 April 1986. */
-export const evacuation=()=>evac??=planEvacuation({houses,roads,items:life.items,free:(x,z)=>!cityBlocked(null,x,z),groundAt:standAt})
+let evacuationPlan
+// A landing test can finish the same plan while idle work is paused.
+function* prepareEvacuation(){
+ while(!evac){
+   evacuationPlan??=planEvacuation({houses,roads,items:life.items,free:(x,z)=>!cityBlocked(null,x,z),groundAt:standAt})
+   const step=evacuationPlan.next()
+   if(step.done){evac=step.value;evacuationPlan=null}
+   else yield
+ }
+ return evac
+}
+function finishPlan(work){
+ for(;;){
+   const step=work.next()
+   if(step.done)return step.value
+ }
+}
+export function evacuation(){
+ return evac??finishPlan(prepareEvacuation())
+}
 // A map jump can start indoors, before the outdoor convoy is active.
 export function cityDestinationBlocked(x,z,era,day){
  return cityBlocked(null,x,z,era)||era===1&&day&&evacuation().blocked(x,z)
@@ -362,9 +381,14 @@ export function citySurface(x,z){
  return onRoad(x,z,0)||pavingAt(x,z).some(a=>inside(a,x,z))||inPark(x,z)?'paving':'soil'
 }
 /** Build the town in one go. */
-export function buildCity(era){const work=cityInParts(era);for(;;){const {done,value}=work.next();if(done)return value}}
+export function buildCity(era){return finishPlan(cityInParts(era))}
+function* buildConvoy(){
+ const batch=new Batch()
+ yield* furnishEvacuation(batch,yield* prepareEvacuation())
+ return batch
+}
 /** The same in steps, so that the page can breathe in between. */
-export function* cityInParts(era,withInhabitants=false){
+export function* cityInParts(era,withInhabitants=false,deferConvoy=false){
  const b=new Batch(),B=b.box.bind(b),C=b.cyl.bind(b),S=b.sign.bind(b),L=b.link.bind(b),rnd=rng(182),late=era===2
  const lamp=lit(0xf8d293,late?.02:1.4)
  const rusty=late?s(0xcc8357,22,.66,.45,.46):steel
@@ -757,7 +781,10 @@ export function* cityInParts(era,withInhabitants=false){
    if(h>.7&&!cityBlocked(null,x,z,era))b.tree('shrub',x,0,z,.6+h,{seed:i,autumn:.4,full:.8})
   }
  }
- if(!late){b.convoy=new Batch();furnishEvacuation(b.convoy,evacuation())}
+ // The 25th and 27th share a city. Keep the factory independent of the
+ // city batch so the GPU cache need not retain its source geometry.
+ if(era===0&&deferConvoy)b.buildConvoy=buildConvoy
+ else if(!late)b.convoy=finishPlan(buildConvoy())
  b.small.finishInstances()
  if(withInhabitants&&!late){
    yield .7

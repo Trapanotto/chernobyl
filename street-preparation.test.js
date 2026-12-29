@@ -46,3 +46,24 @@ test('Street collisions include the corners of rotated cars across cell boundari
  }
  assert.ok(crossings>0)
 })
+
+test('A landing check during mobile preparation finishes the same evacuation plan',async()=>{
+ const {cityInParts,evacuation,cityDestinationBlocked}=await import('./src/prypjat.js?mobile-convoy')
+ const finish=work=>{
+   for(;;){
+     const step=work.next()
+     if(step.done)return step.value
+   }
+ }
+ const {batch}=finish(cityInParts(0,false,true))
+ assert.equal(batch.convoy,undefined)
+ const work=batch.buildConvoy()
+ assert.equal(work.next().done,false)
+ const plan=evacuation(),bus=plan.parked.find(q=>q.kind==='bus')
+ assert.equal(cityDestinationBlocked(bus.x,bus.z,1,true),true)
+ assert.equal(cityDestinationBlocked(bus.x,bus.z,1,false),false)
+ const convoy=finish(work)
+ assert.equal(evacuation(),plan)
+ assert.ok(convoy.sets.box.length>0)
+ assert.deepEqual(convoy.sets,finish(batch.buildConvoy()).sets)
+})

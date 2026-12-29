@@ -17,7 +17,7 @@ function officer(seed){
 /** One of those who leave, with a bag or a suitcase in the hand. */
 function leaving(R,kind){const p=person(R(),kind);if(!p.child&&R()<.8)p.bag=R()<.6?'manCase':'manBag';return p}
 
-export function planEvacuation({houses,roads,free,items,groundAt}){
+export function* planEvacuation({houses,roads,free,items,groundAt}){
  const R=rng(270486),near=(x,z)=>Math.hypot(x-heart[0],z-heart[1]),parked=[],luggage=[],walkers=[],still=[],cars=[]
  const gap=(x,z,line)=>{let best=1e9;for(let i=2;i<line.length;i+=2){const a=line[i-2],c=line[i-1],u=line[i]-a,v=line[i+1]-c,t=Math.max(0,Math.min(1,((x-a)*u+(z-c)*v)/(u*u+v*v||1)));best=Math.min(best,Math.hypot(x-a-u*t,z-c-v*t))}return best}
  const vehicles=new Map()
@@ -53,6 +53,7 @@ export function planEvacuation({houses,roads,free,items,groundAt}){
  // The columns stand at the kerb, facing the road to Kyiv, and leave the junctions open.
  const wide=roads.filter(([w])=>w>=7.4),far=p=>p.some((_,i)=>i%2===0&&near(p[i],p[i+1])<760)
  for(const [w,f] of wide){
+  yield
   if(!far(f))continue
   let carry=8
   for(let i=2;i<f.length;i+=2){
@@ -74,6 +75,7 @@ export function planEvacuation({houses,roads,free,items,groundAt}){
  const boarding=new Map()
  for(const q of stops)indexBounds(boarding,q,q.x-85,q.z-85,q.x+85,q.z+85)
  for(const e of doors){
+  yield
   const ox=e.out.x,oz=e.out.z
   for(let g=0,n=2+Math.floor(R()*3);g<n;g++){
    const t=e.a+(R()-.5)*2.4,r=2.6+R()*6,x=ox+sin(t)*r,z=oz+cos(t)*r;if(!place(x,z)||!place(x+1,z)||!place(x,z+1))continue
@@ -88,6 +90,7 @@ export function planEvacuation({houses,roads,free,items,groundAt}){
  }
  // Queues at the front doors of the buses.
  for(const q of stops){
+  yield
   const n=near(q.x,q.z)<560?3+Math.floor(R()*10):Math.floor(R()*4)
   for(let i=0;i<n;i++){const [x,z]=at(q,-3.6+(i>>1)*.78+(R()-.5)*.3,-1.85-(i%2)*(.5+.25*R()));if(place(x,z))still.push({p:leaving(R),x,z,yaw:Math.atan2(-cos(q.a),sin(q.a))+(R()-.5)*.9,mode:'stand',talk:R()<.4?R()*6:null})}
   if(n>3){const [x,z]=at(q,.8+R()*2,-2.7);put(x,z,2+Math.floor(R()*3))}
@@ -103,17 +106,24 @@ export function planEvacuation({houses,roads,free,items,groundAt}){
 }
 const cases=[0x5a3a26,0x2c2f36,0x7a2f28,0x35503f,0x8a6a42,0x24384f],sacks=[0x6f7a5c,0x8c8778,0x4a5a72,0x9a4f3e,0xcfc7b2],metal=s(0xb9bbb5,3,.35,.7,2)
 /** Buses, patrol cars and luggage as fixed scenery. They are only drawn on the day itself. */
-export function furnishEvacuation(b,{parked,luggage}){
- for(const q of parked)b.group(q.x,.036,q.z,rot(q.a),()=>{
-  if(q.kind==='bus')bus(b,0,0,0,...q.which<.5?[]:q.which<.72?[0x3d6a86]:q.which<.88?[0xc9862a,0xe9e2cf]:[0x8f9a58,0xe6dfc6])
-  else if(q.kind==='lorry')lorry(b,0,0,0)
-  else{sedan(b,1e-3,0,0xd9a92e);for(const k of [-1,1])b.box(.1,.72,k*.815,3.1,.13,.012,s(0x2b4a8c,3,.35,.03,3));b.box(.2,1.47,0,.12,.05,1.0,metal);for(const k of [-.32,.32])b.shape('globe',.1,1.56,k,.28,.2,.2,s(0xc9ccc8,3,.4,.3,2));b.shape('globe',.24,1.57,0,.14,.16,.14,s(0x2c55b0,3,.12,.1,2))}
- })
- for(const q of luggage)b.group(q.x,q.y,q.z,rot(q.a),()=>{
-  const m=q.seed*97%1
-  if(q.seed<.58){const w=.5+.22*m,h=.34+.12*m,c=s(cases[Math.floor(m*cases.length)],3,.55,.03,2),flat=m>.86;b.group(0,flat?.09:h/2,0,rot(0,flat?H:0),()=>{b.shape('pad',0,0,0,w,h,.17,c);for(const k of [-1,1]){b.box(k*w*.3,h*.3,.088,.045,.05,.008,metal);b.box(k*w*.36,0,0,.03,h+.006,.176,s(0x2a1f18,3,.6,0,2))}b.link([-.07,h/2+.045,0],[.07,h/2+.045,0],.012,s(0x1d1917,3,.5,0,1));for(const k of [-1,1])b.link([k*.07,h/2,0],[k*.07,h/2+.045,0],.009,metal)})}
-  else if(q.seed<.86){const c=s(sacks[Math.floor(m*sacks.length)],28,.92,0,1);b.shape('pillow',0,.17,0,.55+.15*m,.36,.34,c);for(const k of [-1,1])b.link([k*.1,.33,.03],[0,.47,.03],.011,c)}
-  else{const c=s(0xb39468,3,.9,0,1);b.box(0,.16,0,.42,.32,.32,c);b.box(0,.161,0,.425,.322,.02,s(0xd8cfae,3,.9,0,1));b.box(0,.161,0,.02,.323,.325,s(0xd8cfae,3,.9,0,1))}
- })
+export function* furnishEvacuation(b,{parked,luggage}){
+ for(const q of parked){
+  yield
+  b.group(q.x,.036,q.z,rot(q.a),()=>{
+   if(q.kind==='bus')bus(b,0,0,0,...q.which<.5?[]:q.which<.72?[0x3d6a86]:q.which<.88?[0xc9862a,0xe9e2cf]:[0x8f9a58,0xe6dfc6])
+   else if(q.kind==='lorry')lorry(b,0,0,0)
+   else{sedan(b,1e-3,0,0xd9a92e);for(const k of [-1,1])b.box(.1,.72,k*.815,3.1,.13,.012,s(0x2b4a8c,3,.35,.03,3));b.box(.2,1.47,0,.12,.05,1.0,metal);for(const k of [-.32,.32])b.shape('globe',.1,1.56,k,.28,.2,.2,s(0xc9ccc8,3,.4,.3,2));b.shape('globe',.24,1.57,0,.14,.16,.14,s(0x2c55b0,3,.12,.1,2))}
+  })
+ }
+ let count=0
+ for(const q of luggage){
+  if(++count%32===0)yield
+  b.group(q.x,q.y,q.z,rot(q.a),()=>{
+   const m=q.seed*97%1
+   if(q.seed<.58){const w=.5+.22*m,h=.34+.12*m,c=s(cases[Math.floor(m*cases.length)],3,.55,.03,2),flat=m>.86;b.group(0,flat?.09:h/2,0,rot(0,flat?H:0),()=>{b.shape('pad',0,0,0,w,h,.17,c);for(const k of [-1,1]){b.box(k*w*.3,h*.3,.088,.045,.05,.008,metal);b.box(k*w*.36,0,0,.03,h+.006,.176,s(0x2a1f18,3,.6,0,2))}b.link([-.07,h/2+.045,0],[.07,h/2+.045,0],.012,s(0x1d1917,3,.5,0,1));for(const k of [-1,1])b.link([k*.07,h/2,0],[k*.07,h/2+.045,0],.009,metal)})}
+   else if(q.seed<.86){const c=s(sacks[Math.floor(m*sacks.length)],28,.92,0,1);b.shape('pillow',0,.17,0,.55+.15*m,.36,.34,c);for(const k of [-1,1])b.link([k*.1,.33,.03],[0,.47,.03],.011,c)}
+   else{const c=s(0xb39468,3,.9,0,1);b.box(0,.16,0,.42,.32,.32,c);b.box(0,.161,0,.425,.322,.02,s(0xd8cfae,3,.9,0,1));b.box(0,.161,0,.02,.323,.325,s(0xd8cfae,3,.9,0,1))}
+  })
+ }
 }
 const H=PI/2

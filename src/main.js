@@ -114,7 +114,7 @@ async function start(){
   }
   if(zone!==2)return
   progress.say('Prypjat entsteht');await progress.breathe()
-  const slug=location.hash.slice(1),era=arrivalEra(slug),work=cityInParts(era,slug!=='evakuierung')
+  const slug=location.hash.slice(1),era=arrivalEra(slug),work=cityInParts(era,slug!=='evakuierung',handheld)
   prepared={slug,era,world:await runStages(work)}
   progress.set('world',.8)
  })

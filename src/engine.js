@@ -270,7 +270,33 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  let standing=[0,0,0]
  // Buses and luggage of the evacuation belong to one day only.
  let convoy=false
- const evacuate=on=>{if(on!==convoy){convoy=on;bake=true;samples=0}}
+ function* uploadConvoy(batch){
+   const parts=yield* uploadParts(batch,96,true)
+   for(const p of parts){p.only=true;p.reach=Math.min(p.reach,520)}
+   return parts
+ }
+ function* prepareConvoy(city,build){
+   const parts=yield* uploadConvoy(yield* build())
+   // Publish only complete geometry, preserving the surface index key.
+   city.parts.unshift(...parts)
+   city.pendingConvoy=null
+ }
+ function warmConvoy(){
+   const city=towns.get(false)
+   if(!city?.pendingConvoy||!globalThis.requestIdleCallback)return
+   function advance(deadline){
+     if(gl.isContextLost()||!city.pendingConvoy)return
+     const end=performance.now()+Math.min(3,deadline.timeRemaining()-1)
+     while(performance.now()<end)if(city.pendingConvoy.next().done)return
+     requestAnimationFrame(()=>requestIdleCallback(advance))
+   }
+   requestIdleCallback(advance)
+ }
+ function evacuate(on){
+   const city=on&&towns.get(false)
+   if(city?.pendingConvoy)finish(city.pendingConvoy)
+   if(on!==convoy){convoy=on;bake=true;samples=0}
+ }
  // glass: true draws panes, a number the parts with that shader, false everything opaque.
  // One view is drawn once per material. Which parts it shows is found out only the first time.
  // Material passes alternate between scenery, doors and moving objects.
@@ -415,6 +441,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  // Start with neutral micro-normals and scalar roughness. Limit simultaneous
  // decodes and publish both complete mip chains atomically.
  async function refine(){
+   warmConvoy()
    // An immediate trip outside can build synchronously. adoptModels keeps
    // that library if the background worker finishes after the trip.
    if(!complete)order('furnishings').then(supply)
@@ -1003,11 +1030,12 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
      const small=batch.small?yield* uploadParts(batch.small,96,true,true):[]
      for(const p of small){p.reach=Math.min(p.reach,p.name.startsWith('bed')?110:p.name.startsWith('car')?420:260);p.loose=p.reach<50}
      const rooms=[];for(const [room,sets] of batch.rooms??[])for(const p of upload({sets})){p.room=room;rooms.push(p)}
-     const column=batch.convoy?yield* uploadParts(batch.convoy,96,true):[];for(const p of column){p.only=true;p.reach=Math.min(p.reach,520)}
+     const column=batch.convoy?yield* uploadConvoy(batch.convoy):[]
      // Out of doors small and round parts of the main batch step down with the distance as well.
      const open=yield* uploadParts(batch,city!=null?320:72,!!batch.land);if(batch.land)for(const p of open){if(p.reach<50)p.reach=140;else if(p.reach<1e3)p.reach=340}
      yield
      const item={parts:[...column,...rooms,...open,...small,...wreck,...inner],flora:flora.upload(batch.flora),barriers,plots}
+     if(batch.buildConvoy)item.pendingConvoy=prepareConvoy(item,batch.buildConvoy)
      if(profile==='auto')areas.set(item.parts,indexSurfaces(batch))
      yield
      item.ground=terrain.survey(item.flora,batch.land)
