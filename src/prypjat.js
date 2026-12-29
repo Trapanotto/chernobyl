@@ -390,6 +390,8 @@ function* buildConvoy(){
 /** The same in steps, so that the page can breathe in between. */
 export function* cityInParts(era,withInhabitants=false,deferConvoy=false){
  const b=new Batch(),B=b.box.bind(b),C=b.cyl.bind(b),S=b.sign.bind(b),L=b.link.bind(b),rnd=rng(182),late=era===2
+ // Allow for the denser woodland of 2019 without growing the buffer on every visit.
+ b.flora.reserve(late?230400:94208)
  const lamp=lit(0xf8d293,late?.02:1.4)
  const rusty=late?s(0xcc8357,22,.66,.45,.46):steel
  function plane(p,y,m){

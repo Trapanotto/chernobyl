@@ -176,8 +176,16 @@ export function adoptModels(list){library??=list.map((m,i)=>({...m,spec:species[
 /** Instances are 12 floats: x,y,z,scale · yaw,autumn,fullness,seed · r,g,b,model. */
 export const INSTANCE=12
 export class Grove{
- constructor(){this.data=[]}
- get count(){return this.data.length/INSTANCE}
+ constructor(){this.buffer=null;this.count=0}
+ // Keep double precision until cell assignment and bounding boxes are done.
+ // The renderer reads a single view containing only populated records.
+ get data(){return this.buffer?.subarray(0,this.count*INSTANCE)??new Float64Array(0)}
+ reserve(count){
+   if(count*INSTANCE<=(this.buffer?.length??0))return
+   const next=new Float64Array(count*INSTANCE)
+   if(this.buffer)next.set(this.buffer)
+   this.buffer=next
+ }
  add(kind,x,y,z,height,{seed=0,autumn=0,full=1,tint=[1,1,1],yaw=null}={}){
    const list=kinds[kind],h=(v)=>{v=Math.sin(v*12.9898+seed*78.233)*43758.5453;return v-Math.floor(v)}
    const a=h(x+z*.37),b=h(z-x*.71)
@@ -188,6 +196,12 @@ export class Grove{
      const score=Math.abs(Math.log(height/species[i].height))+.62*h(i*3.1+x*1.7+z)
      if(score<best){best=score;pick=i}
    }
-   this.data.push(x,y,z,height/species[pick].height,yaw??a*TAU,autumn,full,b,...tint,pick)
+   let i=this.count*INSTANCE
+   if(!this.buffer||i===this.buffer.length)this.reserve(Math.max(32,2*this.count))
+   const dst=this.buffer
+   dst[i++]=x;dst[i++]=y;dst[i++]=z;dst[i++]=height/species[pick].height
+   dst[i++]=yaw??a*TAU;dst[i++]=autumn;dst[i++]=full;dst[i++]=b
+   dst[i++]=tint[0];dst[i++]=tint[1];dst[i++]=tint[2];dst[i]=pick
+   this.count++
  }
 }

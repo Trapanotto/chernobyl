@@ -11,6 +11,17 @@ import {buildSite} from './src/site.js'
 import {Batch,surface} from './src/geometry.js'
 import {identity} from './src/math.js'
 
+test('Tree storage grows without changing precision or exposing unused slots',()=>{
+ const {flora}=new Batch()
+ assert.equal(flora.data.length,0)
+ flora.reserve(2)
+ for(let i=0;i<65;i++)flora.add('shrub',i+.1,2,3,1,{seed:i})
+ assert.equal(flora.count,65)
+ const data=flora.data
+ assert.equal(data.length,65*INSTANCE)
+ for(let i=0;i<65;i++)assert.equal(data[i*INSTANCE],i+.1)
+})
+
 test('Forest and grouped trees share world coordinates, yaw and deterministic model selection',()=>{
  const direct=new Batch(),grouped=new Batch(),quarterTurn=[[0,0,-1],[0,1,0],[1,0,0]]
  const material=surface(0x957143)
