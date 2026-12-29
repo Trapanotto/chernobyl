@@ -2,7 +2,7 @@
 
 [Rundgang auf GitHub Pages starten](https://trapanotto.github.io/chernobyl/) und ins Bild klicken. Für den Offline-Betrieb [Block-04.html herunterladen](https://github.com/Trapanotto/chernobyl/releases/latest/download/Block-04.html) und lokal im Browser öffnen. Die einzelne Datei enthält die Engine, Geometrie, Beschriftungen und Texturen. Sie kann auf einen anderen Rechner kopiert werden. Benötigt wird ein Browser mit WebGL2, aktiviertem Hardware-Rendering und der Erweiterung `EXT_color_buffer_float`. Die Steuerung funktioniert mit Tastatur und Maus oder per Touch. Für die verlustfreie Dekomprimierung des Himmels in der Offline-Datei muss der Browser auch `DecompressionStream` unterstützen. Getestet wurde mit Microsoft Edge und einer GeForce RTX 3080.
 
-**Kompaktversion** · [Block-04-Kompakt.html](https://github.com/Trapanotto/chernobyl/releases/latest/download/Block-04-Kompakt.html) enthält dieselben Orte, Zeitstände und Funktionen in rund 10,3 MiB statt 49,1 MiB. Texturen und Himmel haben die halbe Kantenlänge. Das spart Speicher, feine Oberflächendetails sind aus der Nähe weniger scharf. Beide Dateien funktionieren einzeln ohne Internet. Die Steuerung richtet sich in beiden Varianten nach dem Gerät. Für den lokalen Server lädt `?compact` die kleineren Texturen auch mit Maus und Tastatur.
+**Kompaktversion** · [Block-04-Kompakt.html](https://github.com/Trapanotto/chernobyl/releases/latest/download/Block-04-Kompakt.html) enthält dieselben Orte, Zeitstände und Funktionen in rund 10,4 MiB statt 49,3 MiB. Texturen und Himmel haben die halbe Kantenlänge. Das spart Speicher, feine Oberflächendetails sind aus der Nähe weniger scharf. Beide Dateien funktionieren einzeln ohne Internet. Die Steuerung richtet sich in beiden Varianten nach dem Gerät. Für den lokalen Server lädt `?compact` die kleineren Texturen auch mit Maus und Tastatur.
 
 **Meine Orte** öffnest du mit **9** oder über den gleichnamigen Knopf. Der Rundgang speichert alle fünf Sekunden und beim Verlassen der Seite, sobald die Position stabil ist. Öffne die [Startseite](https://trapanotto.github.io/chernobyl/) ohne Ortslink zum Fortsetzen. Ein direkter Link hat Vorrang. Spielstand, Türstellungen, Besuche und Favoriten bleiben im jeweiligen Browserprofil. Bei gesperrtem Speicher stehen die Orte nur während der Sitzung zur Verfügung. Das Löschen der Websitedaten entfernt die gespeicherten Daten.
 
@@ -17,13 +17,24 @@
 
 **Direkte Einstiege** · [Block 4](https://trapanotto.github.io/chernobyl/#block-4) · [Leitwarte 4](https://trapanotto.github.io/chernobyl/#leitwarte) · [Pumpensaal](https://trapanotto.github.io/chernobyl/#pumpensaal) · [Unfallnacht](https://trapanotto.github.io/chernobyl/#unfallnacht) · [Krankenhaus Nr. 126](https://trapanotto.github.io/chernobyl/#notaufnahme) · [Kraftwerksgelände](https://trapanotto.github.io/chernobyl/#gelaende) · [Stadtplan](https://trapanotto.github.io/chernobyl/#stadtplan) · [Riesenrad 1986](https://trapanotto.github.io/chernobyl/#prypjat) · [Riesenrad 2019](https://trapanotto.github.io/chernobyl/#prypjat-2019)
 
-### Zehn Stationen zum Ausprobieren
+### Fototour und interaktiver Rundgang in Version 1.11
 
-Unter **0 → Interaktiv** liegen jeweils zwei Stationen pro Ort direkt hintereinander. Ein Häkchen markiert besuchte Stationen. **Fortsetzen** führt zur ersten noch offenen Station. Der Fortschritt bleibt lokal gespeichert, sofern der Browser dies erlaubt. Über **9 → Besuche löschen** setzt du ihn zusammen mit den Gebäudebesuchen zurück. Auch nach dem Wechsel zum Projektor, zur Tasse, zur Rezeption, zu Zimmer 106 oder zum Rettungsring findest du mit **0** den nächsten Halt.
+Öffne den [Zeitvergleich in Leitwarte 4](https://trapanotto.github.io/chernobyl/#leitwarte) mit **X**. Unter **Motive** kannst du die **25 Fotomotive** nach Ort filtern und mit **Noch offen** die fehlenden Aufnahmen finden. **Freie Sicht → Lupe** vergrößert beide Jahre gemeinsam bis auf das Vierfache. Mit **Ausschnitt ↓** speicherst du den Vergleich als JPEG.
+
+Für einen geführten Rundgang wähle **0 → Interaktiv**. Zehn Stationen verteilen sich auf fünf Gebäude. **Fortsetzen** führt zur ersten offenen Station, sofern dein Browser den Fortschritt speichern konnte.
+
+- Im Hotel Polissja wechselst du mit **E** zwischen [Teewagen](https://trapanotto.github.io/chernobyl/#samowar) und Speisesaal.
+- Im [Lehrbecken](https://trapanotto.github.io/chernobyl/#lehrbecken) führt **E** zu den Möwen, weiter zur Sonne im Fliesenbild und zurück ans Becken.
+- An der [Kasse des Energetik](https://trapanotto.github.io/chernobyl/#kasse) öffnet **E** den Saalplan. Wähle einen der drei Schalter und folge der Karte mit **E** zur Sitzreihe. **Q** zeigt im Gang deinen Standort.
+- Im [Dienstzimmer von Krankenhaus 126](https://trapanotto.github.io/chernobyl/#dienstzimmer) führt **E** im Jahr 1986 vom Rufsignal zum Zimmer, weiter zum Taster am Bett und zurück. Über **Q** wählst du die Etage. 2019 bleibt die Anzeige dunkel.
+
+Die Ausstattung und die Wege zwischen den Ansichten sind frei gestaltet. Beide HTML-Dateien enthalten den vollständigen Rundgang und funktionieren einzeln offline.
+
+Ein Häkchen markiert besuchte Stationen im Menü **0 → Interaktiv**. Über **9 → Besuche löschen** setzt du ihn zusammen mit den Gebäudebesuchen zurück. Auch nach dem Wechsel zum Projektor, zur Tasse, zur Rezeption, zu Zimmer 106 oder zum Rettungsring findest du mit **0** den nächsten Halt.
 
 ### Fotogalerie und Filmtisch in Version 1.10
 
-Die [Fototour](https://trapanotto.github.io/chernobyl/#leitwarte) hat jetzt **20 Motive**. Öffne den Zeitvergleich mit **X**, speichere ein Motiv und wähle **Fotos ansehen**. Mit den Pfeiltasten oder einer Wischgeste blätterst du durch die Galerie. **Zum Ort** bringt dich zum Ausgangspunkt des Motivs.
+Die [Fototour](https://trapanotto.github.io/chernobyl/#leitwarte) umfasste in Version 1.10 **20 Motive**. Öffne den Zeitvergleich mit **X**, speichere ein Motiv und wähle **Fotos ansehen**. Mit den Pfeiltasten oder einer Wischgeste blätterst du durch die Galerie. **Zum Ort** bringt dich zum Ausgangspunkt des Motivs.
 
 - In Leitwarte 4 wechselst du mit **E** zwischen [Schichtbuch](https://trapanotto.github.io/chernobyl/#schichtbuch) und Tasse. Vergleiche das Mittelpult an den drei Daten. Die Einträge sind frei gestaltet.
 - Im Hotel Polissja führt **E** vom [Nachttisch in Zimmer 414](https://trapanotto.github.io/chernobyl/#reisewecker) zur Rezeption.
