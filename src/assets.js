@@ -19,7 +19,7 @@ function address(file,high=false){
  * `show` receives 0…1 and the name of the current step.
  */
 export function createProgress(show){
- const parts=new Map();let best=0,label=''
+ const parts=new Map();let best=0,label='',resumed=-Infinity
  const report=()=>{
   let sum=0,all=0
   for(const {weight,share} of parts.values()){sum+=weight*share;all+=weight}
@@ -29,8 +29,16 @@ export function createProgress(show){
   plan(list){for(const [name,weight] of Object.entries(list))parts.set(name,{weight,share:0})},
   set(name,share){const p=parts.get(name);if(p&&share>p.share){p.share=Math.min(1,share);report()}},
   say(text){label=text;report()},
-  /** Let the browser paint the bar before the next long step. A hidden page does not paint. */
-  breathe:()=>new Promise(done=>{const t=setTimeout(done,60);requestAnimationFrame(()=>setTimeout(()=>{clearTimeout(t);done()},0))})
+  // Several small loading steps can share one frame, especially at 30 Hz.
+  // Keep the first paint and a timeout for pages with suspended animation.
+  async breathe(){
+   if(performance.now()-resumed<8)return
+   await new Promise(done=>{
+    const timer=setTimeout(()=>{cancelAnimationFrame(frame);done()},60)
+    const frame=requestAnimationFrame(()=>{clearTimeout(timer);setTimeout(done,0)})
+   })
+   resumed=performance.now()
+  }
  }
 }
 async function get(file,url=address(file)){

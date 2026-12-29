@@ -3,12 +3,36 @@ import assert from 'node:assert/strict'
 import {existsSync,readFileSync,readdirSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {groups,groupOf,only} from './src/surface-groups.js'
+import {createProgress} from './src/assets.js'
 import {materialFor} from './src/shaders.js'
 import {instanceBands,sortOut,squares,partition,tileSize} from './src/visibility.js'
 import {panorama,radiance} from './src/sky.js'
 import {compact} from './src/compact.js'
 import {block} from './tools/preload.mjs'
 
+test('small loading steps share a paint without postponing the next frame indefinitely',async t=>{
+ let now=0,frames=0
+ t.mock.method(performance,'now',()=>now)
+ const prior=globalThis.requestAnimationFrame
+ t.after(()=>{if(prior)globalThis.requestAnimationFrame=prior;else delete globalThis.requestAnimationFrame})
+ globalThis.requestAnimationFrame=fn=>{frames++;queueMicrotask(fn)}
+ const progress=createProgress(()=>{})
+ await progress.breathe()
+ assert.equal(frames,1)
+ for(now=1;now<=8;now++)await progress.breathe()
+ assert.equal(frames,2)
+})
+test('loading continues when a hidden page suspends animation frames',async t=>{
+ let cancelled
+ for(const name of ['requestAnimationFrame','cancelAnimationFrame']){
+   const prior=globalThis[name]
+   t.after(()=>{if(prior)globalThis[name]=prior;else delete globalThis[name]})
+ }
+ globalThis.requestAnimationFrame=()=>42
+ globalThis.cancelAnimationFrame=id=>{cancelled=id}
+ await createProgress(()=>{}).breathe()
+ assert.equal(cancelled,42)
+})
 test('the page asks for every module at once',()=>{
  assert.ok(readFileSync('index.html','utf8').replaceAll('\r\n','\n').includes(block()),'run node tools/preload.mjs')
 })
