@@ -406,19 +406,25 @@ export function controlRoom(b,era,block){
   B(.033,0,.082,.194,.332,.086,green)
   B(.033,.113,.128,.119,.034,.008,ivory)
   for(const y of [.107,.119])B(.033,y,.133,.083,.003,.002,black)
-  C(.033,-.022,.134,.084,.017,black,facing)
-  C(.033,-.022,.145,.071,.009,steel,facing)
-  C(.033,-.022,.151,.032,.005,ivory,facing)
+  C(.033,-.022,.134,.084,.017,black,facing,'tube')
+  C(.033,-.022,.145,.073,.009,steel,facing,'tube')
+  M('dialFace',.033,-.022,.15,.063,.063,.001,ivory)
+  for(const y of [-.029,-.016])M('sheet',.033,y,.151,.039,.002,.001,grey)
+  // Leave the sector beside the finger stop clear of holes.
   for(let i=0;i<10;i++){
-   const a=i*.53+.46
-   C(.033+.054*sin(a),-.022+.054*cos(a),.151,.01,.004,pit,facing)
+   const a=1.06-i*PI/6,u=.033+.054*sin(a),v=-.022+.054*cos(a)
+   M('dialFace',u,v,.151,.023,.023,.001,pit)
+   S(u,v,.152,.041,.022,64+(i+1)%10)
   }
-  B(.094,-.071,.159,.014,.04,.012,black)
+  B(.096,-.065,.154,.017,.018,.04,black)
+  B(.086,-.058,.173,.039,.012,.006,steel,rot(0,0,-.56))
   B(-.099,.091,.093,.082,.022,.097,steel)
-  B(-.103,0,.146,.041,.265,.036,cord)
+  const bakelite=s(0x353331,3,.26,.08,.14)
+  B(-.103,0,.146,.041,.265,.036,bakelite)
   for(const j of [-1,1]){
-   C(-.103,.123*j,.116,.043,.088,cord,facing)
+   C(-.103,.123*j,.116,.043,.088,bakelite,facing,'tube')
    C(-.103,.123*j,.078,.047,.018,black,facing)
+   C(-.103,.123*j,.162,.033,.012,bakelite,facing,'tube')
   }
   W([-.103,-.147,.141],[.049,-.161,.097],.39,.009,cord,24)
  })

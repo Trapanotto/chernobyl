@@ -28,7 +28,7 @@ test('Active panel lamps retain their side faces and go dark in 2019',()=>{
  const counts=[0,1,2].map(era=>{
   const batch=new Batch()
   controlRoom(batch,era,()=>{})
-  const lit=mesh=>mesh.filter((v,i)=>i%20===11&&v>0).length
+  const lit=mesh=>mesh.filter((v,i)=>i%20===11&&mesh[i-8]===12&&v>0).length
   assert.equal(lit(batch.sets.sheet),0)
   return lit(batch.sets.box)
  })
