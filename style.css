@@ -634,7 +634,10 @@ p.touch{display:none}
 #gallery button:disabled{opacity:.4}
 
 #archive #filmViewer{max-width:780px;margin:auto;display:grid;gap:12px}
-#archive #filmChoice{min-width:0;width:100%;background:#142a2e;color:#ffda99;border:1px solid #567071;border-radius:5px;font:inherit;font-weight:600;min-height:42px;padding:4px}
+#archive #filmChoice,#archive #filmRate{min-width:0;width:100%;background:#142a2e;color:#ffda99;border:1px solid #567071;border-radius:5px;font:inherit;font-weight:600;min-height:42px;padding:4px}
+#archive #filmViewer .filmSettings{display:grid;grid-template-columns:minmax(70px,1fr) minmax(114px,1.2fr);gap:6px}
+#archive #filmRepeat{font-size:14px;padding:4px}
+#archive #filmRepeat[aria-pressed=true]{background:#a4c0ae;color:#13292c}
 #archive #filmViewer svg{width:100%;height:auto;max-height:44dvh;margin:0;background:#101414;border-block:8px dashed #dacda9}
 #filmViewer input{width:100%;height:32px;accent-color:#f2be75}
 #filmViewer div{display:flex;justify-content:space-between;align-items:center;font-variant-numeric:tabular-nums}
@@ -651,8 +654,8 @@ p.touch{display:none}
 @media(max-height:440px) and (min-width:490px){
  #archive:has(#filmViewer) .title{padding:2px 16px}
  #archive #filmViewer{grid-template-columns:minmax(0,1fr) 194px;align-items:center;gap:6px 14px;padding:6px 14px}
- #archive #filmViewer h2{margin:0;font-size:17px}
- #archive #filmViewer svg{grid-column:1;grid-row:1/4}
+ #archive #filmViewer .filmSettings{grid-column:2}
+ #archive #filmViewer svg{grid-column:1;grid-row:1/5}
  #archive #filmViewer p{grid-column:1/-1;margin:0;font-size:12px}
  #archive #filmViewer div{justify-content:center}
  #archive #filmPlay{padding:6px 10px}

@@ -659,12 +659,25 @@ function inspectFilm(root){
    <button id="filmPlay">Abspielen</button>
    <button id="filmNext" aria-label="Nächstes Einzelbild">→</button>
    <output aria-live="off"></output></div>
-  <p>Frei gezeichnete Modellsequenz · 24 Bilder pro Sekunde. Ziehe den Regler, um einzelne Bilder zu betrachten.</p>
+  <div class="filmSettings">
+   <select id="filmRate" aria-label="Wiedergabetempo">
+    <option value="6">0,25×</option><option value="12">0,5×</option><option value="24" selected>1×</option><option value="48">2×</option>
+   </select>
+   <button id="filmRepeat" aria-pressed="false">Wiederholen</button>
+  </div>
+  <p>Frei gezeichnet · 24 Bilder pro Sekunde bei 1×</p>
  </article>`
  const range=root.querySelector('input'),play=root.querySelector('#filmPlay'),counter=root.querySelector('output')
  const prev=root.querySelector('#filmPrev'),next=root.querySelector('#filmNext')
  const choice=root.querySelector('#filmChoice'),river=root.querySelector('svg')
- let timer,wheel,cabins
+ const rate=root.querySelector('#filmRate'),repeat=root.querySelector('#filmRepeat')
+ let timer,wheel,cabins,loop=false
+ repeat.onclick=()=>{
+   loop=!loop
+   repeat.setAttribute('aria-pressed',String(loop))
+   if(timer)run()
+ }
+ rate.onchange=()=>{if(timer)run()}
  choice.onchange=()=>{
    stop()
    const current=root.querySelector('svg')
@@ -695,17 +708,25 @@ function inspectFilm(root){
    timer=null
    play.textContent='Abspielen'
  }
+ function run(){
+   clearInterval(timer)
+   play.textContent='Pause'
+   const start=performance.now(),first=Number(range.value),fps=Number(rate.value)
+   timer=setInterval(()=>{
+     const frame=first+Math.floor((performance.now()-start)*fps/1000)
+     const n=loop?1+(frame-1)%96:Math.min(96,frame)
+     if(n!==Number(range.value)){
+       range.value=n
+       draw()
+     }
+     if(!loop&&frame>=96)stop()
+   },1000/fps)
+ }
  play.onclick=()=>{
    if(timer)return stop()
    if(range.value==='96')range.value='1'
    draw()
-   play.textContent='Pause'
-   const start=performance.now(),first=Number(range.value)
-   timer=setInterval(()=>{
-     range.value=Math.min(96,first+Math.floor((performance.now()-start)*.024))
-     draw()
-     if(range.value==='96')stop()
-   },1000/24)
+   run()
  }
  function step(delta){
    stop()

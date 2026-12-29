@@ -197,7 +197,7 @@ Am [Leuchtkasten im Röntgenraum](https://trapanotto.github.io/chernobyl/#leucht
 
 ### Bühnenlicht im Energetik
 
-Im Vorführraum des Energetik wechselst du mit **E** zwischen dem [Filmtisch](https://trapanotto.github.io/chernobyl/#filmtisch) und dem [Projektor](https://trapanotto.github.io/chernobyl/#projektor). Über **Q** kannst du beide Ansichten für alle drei Zeitstände öffnen. Am Filmtisch öffnest du 1986 mit **4** oder **Film ansehen** die Filmauswahl. Wähle „Auf dem Prypjat“ oder „Das Riesenrad“. Beide frei gezeichneten Szenen haben 96 Einzelbilder. Mit dem Regler kannst du die Fahrt anhalten und die Aufhängung der Gondeln Bild für Bild verfolgen. Die Ausstattung ist frei gestaltet.
+Im Vorführraum des Energetik wechselst du mit **E** zwischen dem [Filmtisch](https://trapanotto.github.io/chernobyl/#filmtisch) und dem [Projektor](https://trapanotto.github.io/chernobyl/#projektor). Über **Q** kannst du beide Ansichten für alle drei Zeitstände öffnen. Am Filmtisch öffnest du 1986 mit **4** oder **Film ansehen** die Filmauswahl. Wähle „Auf dem Prypjat“ oder „Das Riesenrad“. Beide frei gezeichneten Szenen haben 96 Einzelbilder. Wähle das Tempo von 0,25× bis 2×. Mit **Wiederholen** läuft der Film in einer Schleife. Mit dem Regler kannst du die Fahrt anhalten und die Aufhängung der Gondeln Bild für Bild verfolgen. Die Ausstattung ist frei gestaltet.
 
 Öffne die [Lichtbrücke](https://trapanotto.github.io/chernobyl/#lichtbruecke) oder die [Bandprobe](https://trapanotto.github.io/chernobyl/#bandprobe). Im Mittelgang wechselst du mit **E** oder per Touch zwischen Warmweiß, Blau und Sololicht. Der Pfeil am unteren Bildrand zeigt vom aktuellen Licht zum nächsten. Die Beleuchtung ist eine Modellannahme und bleibt im Zeitstand 2019 ausgeschaltet.
 

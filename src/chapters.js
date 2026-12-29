@@ -8,7 +8,7 @@ export const interactiveStops=[
  ['hotelfernseher','Fernseher · Hotel Polissja','In Zimmer 414 mit E einschalten und mit 4 zwischen drei Testbildern wechseln.'],
  ['reisewecker','Reisewecker · Hotel Polissja','Den Schlüssel in Zimmer 414 betrachten und mit E zur Rezeption gehen.'],
  ['lichtbruecke','Lichtbrücke · Kulturpalast Energetik','Vom Mittelgang aus mit E Warmweiß, Blau und Sololicht auf der Bühne vergleichen.'],
- ['filmtisch','Filmtisch · Kulturpalast Energetik','Mit 4 die gezeichnete Flussfahrt ansehen oder mit E zum Projektor wechseln.'],
+ ['filmtisch','Filmtisch · Kulturpalast Energetik','Mit 4 zwischen Flussfahrt und Riesenrad wählen oder mit E zum Projektor wechseln.'],
  ['leuchtkasten','Leuchtkasten · Krankenhaus 126','Mit E die Röntgenbilder von Brustkorb und Hand einzeln beleuchten.'],
  ['dienstzimmer','Dienstzimmer · Krankenhaus 126','Am Stationspult mit E der leuchtenden Rufanzeige zu Zimmer 106 folgen.'],
  ['trainingsuhr','Trainingsuhr · Schwimmbad Lasurnyj','Mit E starten, stoppen und zurücksetzen. Mit 4 Zwischenzeiten festhalten.'],

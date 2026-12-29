@@ -40,7 +40,18 @@ try{
      assert.ok(await p.isDisabled('#filmNext'))
      await press('#filmPrev')
      assert.equal(await p.textContent('#filmViewer output'),'Bild 95 / 96')
+     await p.selectOption('#filmRate','48')
+     await press('#filmRepeat')
+     await press('#filmPlay')
+     await p.waitForFunction(()=>Number(document.querySelector('#filmViewer input').value)<35)
+     await p.selectOption('#filmRate','6')
+     assert.equal(await p.textContent('#filmPlay'),'Pause')
+     await press('#filmRepeat')
+     assert.equal(await p.getAttribute('#filmRepeat','aria-pressed'),'false')
      await p.selectOption('#filmChoice',{index:1})
+     assert.equal(await p.textContent('#filmPlay'),'Abspielen')
+     assert.equal(await p.inputValue('#filmRate'),'6')
+     await p.selectOption('#filmRate','24')
      assert.equal(await p.textContent('#filmViewer output'),'Bild 1 / 96')
      assert.equal(await p.locator('.fairCabin').count(),20)
      await press('#filmPlay')
@@ -52,7 +63,7 @@ try{
       for(const [width,height] of [[320,568],[568,320]]){
        await p.setViewportSize({width,height})
        assert.ok(await p.locator('#archive').evaluate(el=>el.scrollWidth<=el.clientWidth))
-       for(const id of ['filmPrev','filmNext','filmPlay','closeNotes']){
+       for(const id of ['filmPrev','filmNext','filmPlay','filmRate','filmRepeat','closeNotes']){
         const box=await p.locator('#'+id).boundingBox()
         assert.ok(box.y>=0&&box.y+box.height<=height,id)
        }
