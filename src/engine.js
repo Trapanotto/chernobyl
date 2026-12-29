@@ -113,7 +113,8 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  const formed=await shapes??Object.entries(meshes()).map(([name,points])=>[name,new Float32Array(points)])
  const steps=handheld?pocket:ladder,key=handheld?'block04.pocket.v1':'block04.level.v1'
  let remembered;try{remembered=JSON.parse(localStorage.getItem(key))}catch{}
- const governor=createGovernor(Number.isInteger(remembered)?remembered:handheld?2:5,steps),quality={scale:1}
+ const constrained=navigator.deviceMemory<=4||navigator.hardwareConcurrency<=4
+ const governor=createGovernor(Number.isInteger(remembered)?remembered:handheld?2:constrained?2:5,steps),quality={scale:1}
  function adopt(first){
   const [tier,scale]=look.tier<0?steps[governor.level]:[look.tier,look.tier===3 ? .72 : 1],{impostor}=quality
   Object.assign(quality,tiers[tier],{scale})
@@ -446,22 +447,36 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  function resize(){
    const scale=Math.min(devicePixelRatio,Math.sqrt((handheld?950000:2410000)/(innerWidth*innerHeight)))*look.scale*quality.scale
    const W=Math.max(16,Math.floor(innerWidth*scale)),H=Math.max(16,Math.floor(innerHeight*scale))
-   if(W===w&&H===h)return
+   // Auto can switch tiers without changing resolution. Rebuild when the
+   // required passes change too, so disabled passes own no GPU attachments.
+   if(W===w&&H===h&&!!targets.mirror===!!quality.mirror&&
+      !!targets.ssr===!!quality.reflections&&!!targets.blurred===quality.blur)return
    for(const t of Object.values(targets).flat()){
     gl.deleteFramebuffer(t.fb);for(const x of [t.tex,t.depth,...t.extra])if(x)gl.deleteTexture(x)
    }
    fresh=true;samples=0;w=canvas.width=W;h=canvas.height=H
    const F=gl.RGBA16F,hw=w>>1,hh=h>>1
    targets={
-    next:target(w,h),previous:target(w,h),current:target(w,h,false,false,[F]),frame:target(w,h,true,true,[F,F]),mirror:target(hw,hh,false,true),
-    atmos:target(w>>2,h>>2),bounce:target(hw,hh,false,false,[F]),bounceCalm:target(hw,hh,false,false,[F]),ssr:target(hw,hh),
-    tile:target(Math.ceil(w/20),Math.ceil(h/20)),tileWide:target(Math.ceil(w/20),Math.ceil(h/20)),blurred:target(w,h),graded:target(w,h),
+    next:target(w,h),previous:target(w,h),current:target(w,h,false,false,[F]),frame:target(w,h,true,true,[F,F]),
+    atmos:target(w>>2,h>>2),bounce:target(hw,hh,false,false,[F]),bounceCalm:target(hw,hh,false,false,[F]),
+    graded:target(w,h),
     halo:[1,2,3,4,5,6].map(k=>target(Math.max(2,w>>k),Math.max(2,h>>k)))
    }
    // The unpacking pass reads this depth, so it may not be attached at the same time.
    gl.bindFramebuffer(FB,targets.frame.fb);gl.framebufferTexture2D(FB,DEP,D,null,0)
-   targets.raw=rawTarget(w,h,targets.frame.depth);targets.rawMirror=rawTarget(hw,hh)
-   targets.light=lightOf(targets.frame,targets.frame.depth);targets.mirrorLight=lightOf(targets.mirror,targets.rawMirror.z)
+   targets.raw=rawTarget(w,h,targets.frame.depth)
+   targets.light=lightOf(targets.frame,targets.frame.depth)
+   if(quality.mirror){
+    targets.mirror=target(hw,hh,false,true)
+    targets.rawMirror=rawTarget(hw,hh)
+    targets.mirrorLight=lightOf(targets.mirror,targets.rawMirror.z)
+   }
+   if(quality.reflections)targets.ssr=target(hw,hh)
+   if(quality.blur){
+    targets.tile=target(Math.ceil(w/20),Math.ceil(h/20))
+    targets.tileWide=target(Math.ceil(w/20),Math.ceil(h/20))
+    targets.blurred=target(w,h)
+   }
  }
  function bind(t){
    gl.bindFramebuffer(FB,t?.fb??null);gl.viewport(0,0,t?.w??w,t?.h??h)
@@ -656,7 +671,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
    const surfaces=name=>{
     const {l,sampler}=setup(name,cam)
     gl.uniformMatrix4fv(l.vp,false,mat);gl.uniform1i(l.reflected,i)
-    materialMaps(sampler,i?firstTarget.tex:mirror.tex)
+    materialMaps(sampler,i||!mirror?firstTarget.tex:mirror.tex)
    }
    const early=!i&&!gate&&quality.prepass&&(!site||inHall||zone===2)
    if(early){
@@ -737,7 +752,10 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
   bind(bounce);pass=setup('occlusion');scene3(pass.sampler);pass.sampler('frame',frame.tex)
   gl.uniform2i(pass.l.effort,...quality.occlusion);full()
   bind(bounceCalm);pass=setup('calm');pass.sampler('source',bounce.tex);pass.sampler('nearTex',bounce.extra[0]);full()
-  bind(ssr);pass=setup('reflections');scene3(pass.sampler);pass.sampler('frame',frame.tex);gl.uniform1i(pass.l.steps,quality.reflections);if(quality.reflections)full();else{gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT)}
+  if(ssr){
+   bind(ssr);pass=setup('reflections');scene3(pass.sampler);pass.sampler('frame',frame.tex)
+   gl.uniform1i(pass.l.steps,quality.reflections);full()
+  }
   bind(atmos)
   setup('air').sampler('ztex',frame.depth)
   full()
@@ -745,7 +763,8 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
   pass=use('adapt');pass.sampler('frame',frame.tex);pass.sampler('previous',exposure[1].tex)
   gl.uniform1f(pass.l.dt,first?10:dt);full();first=false
   bind(current);pass=setup('compose');scene3(pass.sampler)
-  pass.sampler('frame',frame.tex);pass.sampler('bounceTex',bounceCalm.tex);pass.sampler('nearTex',bounceCalm.extra[0]);pass.sampler('ssr',ssr.tex);pass.sampler('atmos',atmos.tex)
+  pass.sampler('frame',frame.tex);pass.sampler('bounceTex',bounceCalm.tex);pass.sampler('nearTex',bounceCalm.extra[0]);pass.sampler('ssr',ssr?.tex??firstTarget.tex);pass.sampler('atmos',atmos.tex)
+  gl.uniform1i(pass.l.hasSSR,+!!ssr)
   gl.uniformMatrix4fv(pass.l.lastVP,false,lastVP||VP);full()
   bind(targets.next);pass=setup('temporal')
   pass.sampler('current',current.tex);pass.sampler('velocityTex',current.extra[0]);pass.sampler('history',targets.previous.tex)

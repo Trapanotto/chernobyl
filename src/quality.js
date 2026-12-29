@@ -7,7 +7,7 @@ export const tiers=[
  {name:'Mobil',rubble:0.35,impostor:128,near:5,mid:20,grass:0,mirror:0,occlusion:[1,3],reflections:0,blur:false,prepass:false}
 ]
 // From weak laptops to desktop cards: tier and render scale.
-export const ladder=[[0,.55],[0,.7],[0,.85],[0,1],[1,.85],[1,1],[2,1]]
+export const ladder=[[3,.55],[0,.7],[0,.85],[0,1],[1,.85],[1,1],[2,1]]
 // Phones: always the plainest plants, no traced reflections, down to half the pixels each way.
 export const pocket=[[3,.5],[3,.62],[3,.76],[3,.9],[3,1],[0,1]]
 const median=a=>a.slice().sort((x,y)=>x-y)[a.length>>1]
@@ -24,11 +24,17 @@ export function createGovernor(start=5,steps=ladder){
   sample(dt,turning=false){
    if(rest>0){rest-=dt;return false}
    // A long gap is a loading pause or a hidden page, not a rendering speed.
-   if(dt>.35)return false
+   if(!(dt>0&&dt<=.35))return false
    frames.push(dt*1000)
+   // A 50-frame window can take several seconds on a struggling GPU.
+   // Ignore isolated stalls, but react early even during a sustained turn.
+   if(level>0&&frames.length===16&&median(frames)>45){
+    ceiling=level-1;level=Math.max(0,level-2)
+    frames=[];rest=1;good=0;return true
+   }
    if(frames.length<50)return false
    const time=median(frames)
-   if(turning&&time<60){frames.shift();return false}
+   if(turning&&time<32){frames.shift();return false}
    frames=[]
    if(time>21.5&&level>0){
     ceiling=level-1;level-=time>60&&level>1?2:1;rest=1;good=0;return true

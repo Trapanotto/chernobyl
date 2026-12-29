@@ -103,6 +103,7 @@ void main(){
 export const compose=head+read+`
 layout(location=0) out vec4 result;layout(location=1) out vec4 velocity;
 uniform sampler2D frame,bounceTex,nearTex,ssr,atmos;uniform mat4 lastVP;
+uniform bool hasSSR;
 void main(){
  vec2 cell=uv*screen;ivec2 at=ivec2(cell);
  float depth=texelFetch(ztex,at,0).r,z=depthAt(depth);vec3 d=ray(uv),c=texelFetch(frame,at,0).rgb;
@@ -142,7 +143,9 @@ void main(){
    for(int i=0;i<4;i++){
      ivec2 o=ivec2(i&1,i>>1),t=clamp(q+o,ivec2(0),ivec2(size)-1);vec4 n=texelFetch(nearTex,t,0);
      float w=(o.x==1?f.x:1.-f.x)*(o.y==1?f.y:1.-f.y)+.002;w*=1./(.004+abs(n.y-z)/z);
-     b+=texelFetch(bounceTex,t,0)*w;r+=texelFetch(ssr,t,0)*w;near+=n.x*w;all+=w;
+     b+=texelFetch(bounceTex,t,0)*w;
+     if(hasSSR)r+=texelFetch(ssr,t,0)*w;
+     near+=n.x*w;all+=w;
    }
    b/=all;r/=all;near/=all;
    float share=abs(m.b),ao=b.a;vec3 tint=c/max(max(c.r,max(c.g,c.b)),.0001);

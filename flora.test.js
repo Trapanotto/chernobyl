@@ -55,6 +55,19 @@ test('The plant grounds have woods on the horizon but none on the open yards',()
  each(batch.flora,(kind,x,y,z)=>{if(Math.hypot(x-600,z-150)>1500)far++;if(x>-100&&x<760&&z>-60&&z<60)yard++})
  assert.ok(far>5000,String(far));assert.equal(yard,0)
 })
+test('Sustained overload during a turn drops detail early, brief stalls do not',()=>{
+ const slow=createGovernor(2),steady=createGovernor(2)
+ for(let i=0;i<16;i++){
+  slow.sample(.055,true)
+  steady.sample(i<3?.11:.016,true)
+ }
+ assert.equal(slow.level,0)
+ assert.equal(tiers[ladder[slow.level][0]].reflections,0)
+ assert.equal(steady.level,2)
+ for(let i=0;i<50;i++)steady.sample(.034,true)
+ assert.equal(steady.level,1)
+})
+
 test('The governor lowers detail when slow, recovers when fast and never flips back and forth',()=>{
  const run=(g,ms,seconds)=>{let changes=0;for(let t=0;t<seconds;t+=ms/1000)if(g.sample(ms/1000))changes++;return changes}
  const slow=createGovernor(6);run(slow,30,60);assert.equal(slow.level,0)
