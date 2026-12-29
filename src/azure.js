@@ -558,12 +558,11 @@ export function bathhouse(spec,c,Y,base){
      if(!late)for(let i=0;i<34;i++){const a=i*.74,r=.17+.0075*i;C(w/2-.75+r*cos(a),.55+r*sin(a),-8.3+(i*.37)%1.2,.05,.24,i%5?white:blue,rot(0,H),'pipe')}
      obstacles.push([x+w/2-1.3,z-8.65,x+w/2-.2,z-6.75])
      for(const u of [-4.8,4.8])b.group(u,1.6,wall-.12,rot(),()=>{
-       const foam=late?stone:s(0xe65332,3,.5,.05,.4)
+       const foam=late?s(0xac6242,3,.84,.02,.4):s(0xe65332,3,.5,.05,.4)
        B(0,.356,.037,.052,.13,.151,metal)
-       for(const [r,y] of [[.323,.052],[.341,0],[.323,-.052]])C(0,0,y,r,.052,foam,rot(0,H),'ring')
-       C(0,0,0,.289,.116,foam,rot(0,H),'ring')
+       C(0,0,0,.35,.11,foam,rot(0,H),'lifebuoy')
        for(let j=0;j<4;j++)b.group(0,0,0,rot(0,0,j*H),()=>{
-         B(0,.293,0,.106,.105,.165,late?stone:white)
+         C(0,.293,0,.06,.098,late?stone:white,rot(0,0,H),'tube')
          if(late)return
          const rope=t=>[(.352+.055*sin(t*PI))*sin(t*H),(.352+.055*sin(t*PI))*cos(t*H),-.016]
          for(let i=0;i<8;i++)L(rope(i/8),rope((i+1)/8),.014,white)
