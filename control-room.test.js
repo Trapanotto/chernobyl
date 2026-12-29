@@ -24,6 +24,18 @@ for(const era of [0,1,2])test('Nine control desk key fields face upwards in era 
  }
 })
 
+test('Active panel lamps retain their side faces and go dark in 2019',()=>{
+ const counts=[0,1,2].map(era=>{
+  const batch=new Batch()
+  controlRoom(batch,era,()=>{})
+  const lit=mesh=>mesh.filter((v,i)=>i%20===11&&v>0).length
+  assert.equal(lit(batch.sets.sheet),0)
+  return lit(batch.sets.box)
+ })
+ assert.ok(counts[0]>0&&counts[1]>counts[0])
+ assert.equal(counts[2],0)
+})
+
 test('Panel buttons keep the exposed cap and omit the hidden back',()=>{
  const {panelButton,pipe}=meshes()
  assert.ok(panelButton.length<pipe.length)

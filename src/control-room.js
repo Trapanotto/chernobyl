@@ -80,13 +80,23 @@ export function controlRoom(b,era,block){
   B(x,y,.008,cols*w+.02,rows*h+.02,.016,bezel)
   for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){
    const q=rnd(),m=lost(.25)?pit:q<alarm*.3?hot:q<alarm?gold:q<alarm+.05?white:q<.9?dim:q<.95?dimRed:dimGreen
-   M('sheet',x+(i-(cols-1)/2)*w,y+(j-(rows-1)/2)*h,.017,w*.9,h*.86,.001,m)
+   const u=x+(i-(cols-1)/2)*w,v=y+(j-(rows-1)/2)*h
+   // Keep glowing lenses with the other illuminated boxes, including their side light.
+   if(m[6])B(u,v,.017,w*.9,h*.86,.002,m)
+   else M('sheet',u,v,.017,w*.9,h*.86,.001,m)
   }
  }
  function keys(x,y,cols,rows,step=.062,z=0){
   for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){const u=x+(i-(cols-1)/2)*step,v=y+(j-(rows-1)/2)*step,q=rnd()
    if(lost(.2)){M('dialFace',u,v,z+.001,step*.44,step*.44,.001,pit);continue}
-   if(q<.56){B(u,v,z+.007,step*.62,step*.62,.014,pick([ivory,ivory,grey,black]));if(q<.2)B(u,v,z+.0145,step*.34,step*.34,.002,pick([dimRed,dimGreen,mint,dim]))}
+   if(q<.56){
+    B(u,v,z+.007,step*.62,step*.62,.014,pick([ivory,ivory,grey,black]))
+    if(q<.2){
+     const lens=pick([dimRed,dimGreen,mint,dim])
+     if(lens[6])B(u,v,z+.0145,step*.34,step*.34,.002,lens)
+     else M('sheet',u,v,z+.015,step*.34,step*.34,.001,lens)
+    }
+   }
    else if(q<.86){
     C(u,v,z+.007,step*.3,.014,steel,facing,'panelButton')
     C(u,v,z+.02,step*.21,.016,pick([red,black,black,green]),facing,'panelButton')
@@ -94,11 +104,11 @@ export function controlRoom(b,era,block){
     const a=range(-.8,.8),turn=rot(0,0,a)
     C(u,v,z+.006,step*.32,.012,bezel,facing,'panelButton')
     B(u,v,z+.022,step*.16,step*.52,.028,black,turn)
-    B(u-sin(a)*step*.15,v+cos(a)*step*.15,z+.0363,step*.056,step*.17,.001,late?grey:ivory,turn)
+    M('sheet',u-sin(a)*step*.15,v+cos(a)*step*.15,z+.0368,step*.056,step*.17,.001,late?grey:ivory,turn)
    }
   }
  }
- const tag=(x,y,w=.12)=>{B(x,y,.002,w,.026,.004,ivory);B(x,y,.0045,w*.7,.007,.001,black)}
+ const tag=(x,y,w=.12)=>{B(x,y,.002,w,.026,.004,ivory);M('sheet',x,y,.005,w*.7,.007,.001,black)}
  /** Flow diagram: coloured lines with pumps, valves and drums. */
  function mimic(x,y,w,h){
   B(x,y,.004,w,h,.008,s(late?0x9b957f:0xdcdccd,3,.4,.02,.4))
