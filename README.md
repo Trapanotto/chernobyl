@@ -17,6 +17,16 @@
 
 **Direkte Einstiege** · [Block 4](https://trapanotto.github.io/chernobyl/#block-4) · [Leitwarte 4](https://trapanotto.github.io/chernobyl/#leitwarte) · [Pumpensaal](https://trapanotto.github.io/chernobyl/#pumpensaal) · [Unfallnacht](https://trapanotto.github.io/chernobyl/#unfallnacht) · [Krankenhaus Nr. 126](https://trapanotto.github.io/chernobyl/#notaufnahme) · [Kraftwerksgelände](https://trapanotto.github.io/chernobyl/#gelaende) · [Stadtplan](https://trapanotto.github.io/chernobyl/#stadtplan) · [Riesenrad 1986](https://trapanotto.github.io/chernobyl/#prypjat) · [Riesenrad 2019](https://trapanotto.github.io/chernobyl/#prypjat-2019)
 
+### Rundgang und Nahansichten in Version 1.9
+
+Über **0 → Interaktiv** erreichst du den Rundgang mit fünf Stationen. Öffne die Stationen erneut, um vor- oder zurückzuspringen.
+
+- In [Leitwarte 4](https://trapanotto.github.io/chernobyl/#schreiber) vergrößerst du mit **E** die Papierstreifen der Kurvenschreiber. Die Kurven sind frei gestaltet.
+- Im [Hotel Polissja](https://trapanotto.github.io/chernobyl/#flussbild) führt **E** vom Flussbild zum Schiffsanleger. Mit **Q** kommst du zurück.
+- Auf der Bühne des Energetik siehst du [Orgel](https://trapanotto.github.io/chernobyl/#buehnenorgel) und [Schlagzeug](https://trapanotto.github.io/chernobyl/#schlagzeug) aus der Nähe. Mit **E** kehrst du in den Mittelgang zurück.
+- Im [Eingriffsraum](https://trapanotto.github.io/chernobyl/#behandlung) schaltest du die OP-Leuchte mit **E**. Über **Q** kannst du den Instrumentenwagen 1986 und 2019 vergleichen.
+- Im Lasurnyj hältst du an der [Trainingsuhr](https://trapanotto.github.io/chernobyl/#trainingsuhr) mit **4** Zwischenzeiten fest. Öffne über **Q** den Trainertisch und lies mit **E** die letzten zwölf Abschnitts- und Gesamtzeiten ab.
+
 ### Fünf interaktive Orte in Version 1.8
 
 Bei den [Kurvenschreibern](https://trapanotto.github.io/chernobyl/#schreiber) vergrößerst du mit **E** oder per Touch einen der sechs Papierstreifen. Die Kurven sind frei gestaltet. In der [Ansicht von 2019](https://trapanotto.github.io/chernobyl/#schreiber-2019) fehlen zwei Geräte.
