@@ -420,7 +420,7 @@ async function start(){
      return c?.kind==='l'&&player.z<c.z+1?'archive':''
    }
    if(!player.site&&Math.abs(player.x+3.55)<1.34&&player.z>19.39&&player.z<21.5&&Math.abs(player.y)<.1)return 'toPlans'
-   if(!player.site&&player.plan==null&&Math.abs(player.y-controlY)<1.5&&player.x>10&&player.x<16.5&&Math.abs(player.z-38)<4.5&&Math.sin(player.yaw)>.35)return 'controlHistory'
+   if(!player.site&&player.plan==null&&Math.abs(player.y-controlY)<1.5&&player.x>6.5&&player.x<19.2&&Math.abs(player.z-38)<4.5&&Math.sin(player.yaw)>.35)return 'controlHistory'
    if(!player.site&&player.plan==null&&player.y>5.9&&player.z>13.1&&player.z<14.3&&Math.abs(player.x)<4.5&&Math.cos(player.yaw)>.4)return 'hallHistory'
    if(player.seated)return 'stand'
    const seat=seatAt(player)

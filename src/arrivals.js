@@ -16,8 +16,13 @@ import {districtsViews} from './districts.js'
 import {mosaicsViews} from './mosaics.js'
 import {civicSchoolsViews} from './civic-schools.js'
 
-// Visitor positions in the clear aisle in front of the three panel types.
+// The three desks follow the same arc as the console segments in control-room.js.
+// Allow enough space for both the occupied and the abandoned chair positions.
+const deskView=t=>({x:11.4+1.35*Math.cos(t),z:38+1.35*1.12*Math.sin(t),yaw:Math.PI/2+t,pitch:-.33})
 export const instrumentViews={
+ 'pult-links':deskView(-.98),
+ 'pult-mitte':deskView(0),
+ 'pult-rechts':deskView(.98),
  schreiber:{x:18.27,z:35.24,yaw:1.08,pitch:0},
  kanaltafel:{x:17.8,z:38,yaw:Math.PI/2,pitch:-.06},
  zeigertafel:{x:16.4,z:34.7,yaw:Math.PI/4,pitch:-.06}
