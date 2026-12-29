@@ -81,6 +81,9 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
    }
    list.forEach(settle);if(step)progress.set(step,1)
  }
+ // Cache sampler bindings while enumerating uniforms, avoiding a second
+ // driver query for every uniform during the first draw of each area.
+ const warmUnits=new Map([[gl.SAMPLER_2D,12],[gl.SAMPLER_CUBE,13],[gl.SAMPLER_2D_ARRAY,14],[gl.SAMPLER_2D_ARRAY_SHADOW,15]])
  function settle(entry){
    const at=pending.indexOf(entry);if(at<0)return
    const {program,shaders,loc}=entry
@@ -92,9 +95,12 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
    for(const sh of shaders)gl.detachShader(program,sh)
    gl.deleteShader(shaders[1]);entry.shaders=null
    const count=gl.getProgramParameter(program,gl.ACTIVE_UNIFORMS)
+   if(entry.area)entry.samplers=[]
    for(let i=0;i<count;i++){
-     const n=gl.getActiveUniform(program,i).name
-     loc[n.replace('[0]','')]=gl.getUniformLocation(program,n)
+     const {name,type}=gl.getActiveUniform(program,i)
+     const location=gl.getUniformLocation(program,name)
+     loc[name.replace('[0]','')]=location
+     if(entry.area&&warmUnits.has(type))entry.samplers.push(location,warmUnits.get(type))
    }
  }
  const programs={}
@@ -953,11 +959,8 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
   gl.useProgram(prog.program);bind(targets.raw);gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE)
   gl.uniformMatrix4fv(prog.loc.vp,false,new Float32Array([.02,0,0,0,0,.02,0,0,0,0,.01,0,-.95,-.95,0,1]))
   // Give each sampler type its own unit, otherwise the draw is refused.
-  const kinds={};let unit=0
-  for(let i=0,n=gl.getProgramParameter(prog.program,gl.ACTIVE_UNIFORMS);i<n;i++){
-   const {name,type}=gl.getActiveUniform(prog.program,i)
-   if([gl.SAMPLER_2D,gl.SAMPLER_CUBE,gl.SAMPLER_2D_ARRAY,gl.SAMPLER_2D_ARRAY_SHADOW].includes(type))gl.uniform1i(prog.loc[name],kinds[type]??=12+unit++)
-  }
+  const bindings=prog.samplers
+  for(let i=0;i<bindings.length;i+=2)gl.uniform1i(bindings[i],bindings[i+1])
   for(let k=12;k<16;k++){gl.activeTexture(gl.TEXTURE0+k);gl.bindTexture(D,null);gl.bindTexture(A,null);gl.bindTexture(CUBE,null)}
   gl.beginQuery(gl.ANY_SAMPLES_PASSED,proof);draw(box,null);gl.endQuery(gl.ANY_SAMPLES_PASSED);testing=area
  }

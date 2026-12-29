@@ -46,6 +46,15 @@ try{
        // Track submitted RGBA8 bytes, not physical GPU allocations.
        const proto=WebGL2RenderingContext.prototype,upload=proto.texSubImage3D
        const make=proto.createShader,source=proto.shaderSource,vertices=new Set(),texts=new Set()
+       const inspect=proto.getActiveUniform,seen=new WeakMap()
+       window.uniformReads={total:0,duplicates:0}
+       proto.getActiveUniform=function(program,index){
+         if(!seen.has(program))seen.set(program,new Set())
+         const indices=seen.get(program)
+         if(indices.has(index))uniformReads.duplicates++
+         indices.add(index);uniformReads.total++
+         return inspect.apply(this,arguments)
+       }
        window.vertexStages={count:0,unique:0}
        proto.createShader=function(type){
          const shader=make.apply(this,arguments)
@@ -91,7 +100,7 @@ try{
      const base=files.find(f=>f.name.includes('/base-')),nature=files.find(f=>f.name.includes('/nature-'))
      const details=files.find(f=>f.name.includes('/details-'))
      return {first,full,crownCopies,materialArrays,decals:window.decals,detailsStart:details?.startTime,detailsEnd:details?.responseEnd,natureEnd:nature?.responseEnd,
-       staticBytes:window.staticBytes,vertexStages:window.vertexStages,previewBytes:window.previewBytes,baseBytes:base?.encodedBodySize,baseEnd:base?.responseEnd,natureStart:nature?.startTime,profile:document.querySelector('#view').dataset.textures,requests:files.length,
+       uniformReads:window.uniformReads,staticBytes:window.staticBytes,vertexStages:window.vertexStages,previewBytes:window.previewBytes,baseBytes:base?.encodedBodySize,baseEnd:base?.responseEnd,natureStart:nature?.startTime,profile:document.querySelector('#view').dataset.textures,requests:files.length,
        MiB:+(files.reduce((n,f)=>n+f.transferSize,0)/1048576).toFixed(2),
        extras:files.filter(f=>/fieldbook-|house-map-|photo-dialog-/.test(f.name)).length,
        early:files.filter(f=>/\/(base-|nature-|details-|.*\.hdr)/.test(f.name)&&f.startTime<first-1).length,
@@ -118,6 +127,8 @@ try{
      assert.ok(info.materialArrays.slice(1).every(a=>a.layers<=info.materialArrays[0].layers-4))
      assert.ok(info.staticBytes>0&&info.staticBytes<6*1024*1024)
      assert.equal(info.decals,'ImageBitmap')
+     assert.ok(info.uniformReads.total>0)
+     assert.equal(info.uniformReads.duplicates,0)
      assert.ok(info.vertexStages.unique>0)
      assert.equal(info.vertexStages.count,info.vertexStages.unique)
      assert.equal(info.previewBytes,(4*256*256+8*128*128)*4)
