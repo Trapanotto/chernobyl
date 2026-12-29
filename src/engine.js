@@ -497,10 +497,16 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
   const {l,sampler}=use('unpack');sampler('raw',t.tex);sampler('ztex',t.z);gl.uniform4fv(l.empty,empty)
   gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);full();gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE)
  }
+ // The compiler removes many settings from specialised material shaders.
+ function setInt(location,value){if(location!=null)gl.uniform1i(location,value)}
  function use(name,bindings){
   const prog=programs[name];if(prog.area&&pending.includes(prog))settle(prog)
   gl.useProgram(prog.program)
   let unit=0
+  // Sampler uniforms live on the program. Material slots are fixed until
+  // warmUp temporarily assigns the program its test units.
+  const assign=!bindings||!prog.fixedUnits
+  if(prog.area)prog.fixedUnits=!!bindings
   const l=prog.loc
   function sampler(n,t,type=D){
    // Consecutive material passes use the same 14 slots even if the
@@ -510,7 +516,8 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
     gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(type,t)
     if(bindings)bindings[unit]=t
    }
-   gl.uniform1i(l[n],unit++)
+   if(assign)gl.uniform1i(l[n],unit)
+   unit++
   }
   sampler.count=()=>unit
   return {l,sampler}
@@ -683,10 +690,10 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
   function setup(name,cam=eye,bare=false,bindings){
    const {l,sampler}=use(name.startsWith?.('material')?(areaShader(site,zone,+name.slice(9)),areaOf(site,zone,+name.slice(9)||'')):name,bindings)
    climate(l);gl.uniform1f(l.rainfall,rainfall);gl.uniform1f(l.frameIndex,frameIndex);gl.uniform1f(l.timeStep,dt)
-   gl.uniform1i(l.hallView,+inHall);gl.uniform1i(l.probing,0);gl.uniform1i(l.planarMirror,+planar)
-   gl.uniform1i(l.mapsReady,+mapsReady)
+   setInt(l.hallView,+inHall);setInt(l.probing,0);setInt(l.planarMirror,+planar)
+   setInt(l.mapsReady,+mapsReady)
    cut(l)
-   gl.uniform1i(l.zone,zone);gl.uniform3fv(l.roomSun,roomSun)
+   setInt(l.zone,zone);gl.uniform3fv(l.roomSun,roomSun)
    gl.uniform4fv(l.dayWindow,windowLight||[0,0,0,0])
    gl.uniform4fv(l.basin,lights?.basin||[0,0,0,0])
    if(l.paceDial)gl.uniform4fv(l.paceDial,lights?.timer?.dial||[0,0,0,-1])
@@ -697,16 +704,16 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
    gl.uniform4f(l.optics,lens,look.ev,look.sun,look.shafts)
    gl.uniform2f(l.lightMix,look.bounce,look.glow)
    gl.uniform3fv(l.localLamp,lamp||[0,-200,0]);gl.uniform1f(l.mirrorY,mirrorY);gl.uniform3fv(l.eye,cam);gl.uniform3fv(l.front,front);gl.uniform1f(l.time,time)
-   gl.uniform1i(l.site,+site);gl.uniform1i(l.day,+day);gl.uniform1i(l.bodycam,+bodycam)
-   gl.uniform1i(l.era,era);gl.uniform1i(l.torch,+torch)
+   setInt(l.site,+site);setInt(l.day,+day);setInt(l.bodycam,+bodycam)
+   setInt(l.era,era);setInt(l.torch,+torch)
    gl.uniformMatrix4fv(l.lightVP,false,levels)
    gl.uniform2f(l.screen,w,h);gl.uniform2f(l.fov,fx,fy)
    gl.uniformMatrix3fv(l.axes,false,[...x,...y,...front])
-   gl.uniform4fv(l.canopyFrame,ground.canopyFrame);gl.uniform4fv(l.shoreFrame,ground.shoreFrame);gl.uniform1i(l.mirrored,+mirrorsWater)
+   gl.uniform4fv(l.canopyFrame,ground.canopyFrame);gl.uniform4fv(l.shoreFrame,ground.shoreFrame);setInt(l.mirrored,+mirrorsWater)
    sampler('maps',maps,A);sampler('horizon',horizon);sampler('canopy',ground.canopy);sampler('shore',ground.shore)
    // While a probe is being written it cannot be read.
    sampler('skyProbe',bare?blank:probes.sky,CUBE);sampler('roomProbe',bare?blank:probes.room,CUBE)
-   sampler('stance',bonesTex);gl.uniform1i(l.walkers,shadeCount);if(shadeCount&&l.walker)gl.uniform4fv(l.walker,shades)
+   sampler('stance',bonesTex);setInt(l.walkers,shadeCount);if(shadeCount&&l.walker)gl.uniform4fv(l.walker,shades)
    return {l,sampler,unit:sampler.count()}
   }
   gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LESS);gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK)
@@ -978,6 +985,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
   gl.useProgram(prog.program);bind(targets.raw);gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE)
   gl.uniformMatrix4fv(prog.loc.vp,false,new Float32Array([.02,0,0,0,0,.02,0,0,0,0,.01,0,-.95,-.95,0,1]))
   // Give each sampler type its own unit, otherwise the draw is refused.
+  prog.fixedUnits=false
   const bindings=prog.samplers
   for(let i=0;i<bindings.length;i+=2)gl.uniform1i(bindings[i],bindings[i+1])
   for(let k=12;k<16;k++){gl.activeTexture(gl.TEXTURE0+k);gl.bindTexture(D,null);gl.bindTexture(A,null);gl.bindTexture(CUBE,null)}

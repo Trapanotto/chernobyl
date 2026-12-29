@@ -32,13 +32,27 @@ async function run(url,mode){
  if(mode==='outside')target.hash='zentrum'
  await page.goto(target.href,{waitUntil:'domcontentloaded'})
  await page.waitForFunction(()=>window.full&&window.first&&window.started,null,{timeout:60000})
- const result=await page.evaluate(async()=>{
+ const result=await page.evaluate(async verifySlots=>{
   const before=performance.now(),city=lab.player().city
   if(!city)lab.arrival('zentrum')
   for(let n=0;n<2;n++)await new Promise(requestAnimationFrame)
   const gl=document.querySelector('#view').getContext('webgl2')
-  return {first,full,started,transition:city?0:performance.now()-before,city:lab.player().city,error:gl.getError(),lost:gl.isContextLost()}
- })
+  const transition=city?0:performance.now()-before
+  if(verifySlots){
+   const slots=['maps','horizon','canopy','shore','skyProbe','roomProbe','stance','albedo','details','roughness','signs','mirror','soil','soilNormals']
+   let checked=0
+   for(const shader of Object.values(lab.renderer.programs)){
+    if(!shader.fixedUnits)continue
+    for(const [unit,name] of slots.entries()){
+     if(!shader.loc[name])continue
+     if(gl.getUniform(shader.program,shader.loc[name])!==unit)throw Error('Unexpected texture unit for '+name)
+     checked++
+    }
+   }
+   if(!checked)throw Error('No active material samplers')
+  }
+  return {first,full,started,transition,city:lab.player().city,error:gl.getError(),lost:gl.isContextLost()}
+ },mode!=='before')
  console.log(mode,Object.fromEntries(Object.entries(result).map(([k,v])=>[k,typeof v==='number'?Math.round(v):v])))
  if(process.env.CAPTURE)await page.screenshot({path:process.env.CAPTURE+'-'+mode+'.jpg',scale:'css'})
  await page.close()
