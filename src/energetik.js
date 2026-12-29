@@ -54,6 +54,13 @@ export function palacePlan(add,f){
 export const ticketRows=[3,8,16]
 export const ticketView=(c,i)=>({x:c.x+.02,z:c.z-(i-1)*1.45,yaw:-PI/2,pitch:-.66})
 export const aisles=['links','mitte','rechts']
+export const ticketStops=ticketRows.map((row,i)=>({
+ id:'eintritt-'+(i+1),row,target:'saal-'+row+'-'+aisles[i]
+}))
+export function ticketAt(p,c){
+ if(!c||p.pitch>-.31||sin(p.yaw)>-.72||Math.abs(p.x-c.x-.02)>.65)return
+ return ticketStops.find((_,i)=>Math.abs(p.z-ticketView(c,i).z)<.56)
+}
 export const rowDistance=row=>2.23+(row-1)*1.287+(row>10?1.32:0)
 export function auditoriumView(c,row,side){
  const x=c.l+6.7+rowDistance(row),offset=(1-side)*12.56

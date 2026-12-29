@@ -1,6 +1,6 @@
 import {wheel,cabin,track,canopy,cars} from './park.js'
 // The section is plotted at the same horizontal and vertical scale as the mesh.
-import {palace,pitch,aisles} from './energetik.js'
+import {palace,pitch,aisles,ticketStops} from './energetik.js'
 import {hotel} from './polissya.js'
 import {hospital,reception,dutySlug} from './hospital.js'
 import {cinema,musicSchool} from './cinema.js'
@@ -557,7 +557,9 @@ function theatreDirectory(row){
     <select aria-label="Reihe im Zuschauersaal">${Array.from({length:20},(_,i)=>`<option value="${i+1}" ${row===i+1?'selected':''}>Reihe ${i+1}</option>`).join('')}</select>
    </div>
    <div class="hallRows" aria-hidden="true">${Array.from({length:20},(_,i)=>`<i class="${row===i+1?'chosen':''}"></i>`).join('')}</div>
-   <div>${['Links','Mittelgang','Rechts'].map((text,i)=>`<button data-visit="saal-${row}-${aisles[i]}">${text}</button>`).join('')}</div>
+   <div class="seatLinks">${['Links','Mittelgang','Rechts'].map((text,i)=>`<button data-visit="saal-${row}-${aisles[i]}">${text}</button>`).join('')}</div>
+   <p>Am Kassenschalter</p>
+   <div>${ticketStops.map(({id,row},i)=>`<button data-visit="${id}">Kasse ${i+1}<br>Reihe ${row}</button>`).join('')}</div>
  </section>`
 }
 const directories={
@@ -766,7 +768,7 @@ export function fieldbook(root,go,currentDate=()=>0,wardFloor=()=>0){
    if(hall)hall.querySelector('select').onchange=e=>{
      row=Number(e.target.value)
      hall.querySelectorAll('i').forEach((line,i)=>line.classList.toggle('chosen',row===i+1))
-     hall.querySelectorAll('[data-visit]').forEach((button,i)=>button.dataset.visit='saal-'+row+'-'+aisles[i])
+     hall.querySelectorAll('.seatLinks [data-visit]').forEach((button,i)=>button.dataset.visit='saal-'+row+'-'+aisles[i])
    }
    const directory=root.querySelector('.hotelDirectory:not(.theatreDirectory)')
    if(directory){

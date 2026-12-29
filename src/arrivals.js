@@ -1,7 +1,7 @@
 import {startingBlocks,divingViews} from './azure.js'
 import {places} from './prypjat.js'
 import {postcard} from './polissya.js'
-import {outsideViews,aisles} from './energetik.js'
+import {outsideViews,aisles,ticketStops} from './energetik.js'
 import {parkViews} from './park.js'
 import {hospitalViews,dutySlug} from './hospital.js'
 import {cafeViews} from './cafe.js'
@@ -84,6 +84,7 @@ const plans={
  'tankkammer':{plan:12,site:false,x:43.4,y:0,z:-21.0,yaw:Math.PI/2,pitch:-.04},
  'schlotgalerie':{plan:16,site:false,x:39.5,y:0,z:-15.0,yaw:-.42,pitch:-.04},
 }
+for(const {id} of ticketStops)homes[id]=[1,0,'tickets']
 const directoryRooms={}
 for(let row=1;row<=20;row++)for(const [side,name] of aisles.entries()){
  directoryRooms['saal-'+row+'-'+name]=[1,0,'cinema',row,side]
@@ -103,7 +104,7 @@ Object.assign(homes,directoryRooms)
 // their own lighting or a dedicated accident viewpoint.
 const directoryViews=new Set([...Object.keys(instrumentViews),...Object.keys(directoryRooms)])
 export const isDirectoryView=id=>directoryViews.has(id)
-const datedViews=new Set(['lehrbecken','fliesenbild','abendsonne','samowar','restaurant','sporttasche','rettungsring','filmtisch','projektor','trainertisch','trainingsuhr','flussbild','reisewecker','gaestebuch','hotelfernseher','bootsblick','buehnenorgel','schlagzeug','bandprobe','station','behandlung','instrumentenwagen'])
+const datedViews=new Set([...ticketStops.map(t=>t.id),'lehrbecken','fliesenbild','abendsonne','samowar','restaurant','sporttasche','rettungsring','filmtisch','projektor','trainertisch','trainingsuhr','flussbild','reisewecker','gaestebuch','hotelfernseher','bootsblick','buehnenorgel','schlagzeug','bandprobe','station','behandlung','instrumentenwagen'])
 export const supportsDate=id=>isDirectoryView(id)||datedViews.has(id)
 export function arrivalView(slug){
  if(slug==='autowerkstatt-1986')return 'autowerkstatt'

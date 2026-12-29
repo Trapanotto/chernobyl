@@ -44,7 +44,7 @@ test('All 198 directory links reopen at their selected viewpoint and date',()=>{
 })
 
 test('River excursion and musician views retain the chosen date on reload',()=>{
- for(const id of ['lehrbecken','fliesenbild','abendsonne','samowar','restaurant','sporttasche','rettungsring','filmtisch','projektor','flussbild','reisewecker','gaestebuch','hotelfernseher','bootsblick','buehnenorgel','schlagzeug','bandprobe'])for(const at of [0,1,2]){
+ for(const id of ['eintritt-1','eintritt-2','eintritt-3','lehrbecken','fliesenbild','abendsonne','samowar','restaurant','sporttasche','rettungsring','filmtisch','projektor','flussbild','reisewecker','gaestebuch','hotelfernseher','bootsblick','buehnenorgel','schlagzeug','bandprobe'])for(const at of [0,1,2]){
   const {slug}=recordDestination(id,at)
   assert.equal(arrivalView(slug),id)
   assert.equal(arrivalEra(slug),at)
