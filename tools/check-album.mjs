@@ -46,8 +46,15 @@ try{
     await date.waitFor({state:'hidden'})
     await page.locator('#pairFocus').tap()
     assert.ok(await page.locator('.film').isHidden())
+    const play=page.locator('#pairPlay')
+    await play.tap()
+    await page.waitForFunction(()=>Number(document.querySelector('#curtain').value)>80)
+    await play.tap()
+    assert.equal(await play.textContent(),'Abspielen')
+    await play.tap()
     for(const split of ['100','0','50']){
      await page.locator('[data-split="'+split+'"]').tap()
+     assert.equal(await play.textContent(),'Abspielen')
      assert.equal(await page.locator('#curtain').inputValue(),split)
      assert.equal(await page.locator('#seam').isVisible(),split==='50')
     }

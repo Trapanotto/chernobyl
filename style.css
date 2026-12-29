@@ -502,3 +502,4 @@ p.touch{display:none}
  #compare .plate>div:first-child{min-width:0}
  #compare #caption{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 }
+#compare #pairPlay{min-width:7em}

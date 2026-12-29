@@ -110,6 +110,7 @@ export function createComparison(dialog,shoot,go){
  <div class="plate"><div><b>ZEITVERGLEICH &nbsp; / &nbsp; 33 JAHRE</b><strong id="caption"></strong></div><div class="pairActions"><button id="pairFocus" aria-controls="pairPresets" aria-expanded="false">Freie Sicht</button><button id="leavePair" aria-label="Zeitvergleich schließen">Zurück <kbd>Esc</kbd></button></div></div>
  <div id="pairPresets" role="group" aria-label="Zeitansicht" hidden>
   <button data-split="100">1986</button><button data-split="50">Geteilt</button><button data-split="0">2019</button>
+  <button id="pairPlay" title="Automatischer Zeitvergleich">Abspielen</button>
  </div>
  <div class="film">
    <div class="captionRow"><div><b id="motif"></b><div id="hint"></div></div>
@@ -144,13 +145,46 @@ export function createComparison(dialog,shoot,go){
  new ResizeObserver(measureDates).observe(pair)
  function slide(){
    $('#pair').classList.toggle('single',slider.value==='0'||slider.value==='100')
-   for(const button of presets.children)button.setAttribute('aria-pressed',String(button.dataset.split===slider.value))
+   for(const button of choices)button.setAttribute('aria-pressed',String(button.dataset.split===slider.value))
    $('#pair').style.setProperty('--split',slider.value+'%')
    dateVisibility()
    slider.setAttribute('aria-valuetext',slider.value+' % von 1986')
  }
  const presets=$('#pairPresets'),focusButton=$('#pairFocus')
+ const choices=presets.querySelectorAll('[data-split]'),play=$('#pairPlay')
+ let sweep=null,phase=0,direction=1
+ function pause(){
+   if(sweep!==null)cancelAnimationFrame(sweep)
+   sweep=null
+   play.textContent='Abspielen'
+ }
+ function animate(previous,now){
+   if(!dialog.open||document.hidden||presets.hidden)return pause()
+   // Six seconds per crossing, with a short hold at each end.
+   phase+=Math.min(100,now-previous)*direction
+   if(phase>=6800)direction=-1
+   if(phase<=-800)direction=1
+   const progress=Math.max(0,Math.min(1,phase/6000))
+   const split=50-50*Math.cos(Math.PI*progress)
+   const rounded=progress===0?0:progress===1?100:Math.min(99,Math.max(1,Math.round(split)))
+   if(+slider.value!==rounded){
+     slider.value=String(rounded)
+     slide()
+   }
+   if(progress>0&&progress<1)pair.style.setProperty('--split',split+'%')
+   sweep=requestAnimationFrame(time=>animate(now,time))
+ }
+ play.onclick=()=>{
+   if(sweep!==null)return pause()
+   phase=Math.acos(1-Number(slider.value)/50)*6000/Math.PI
+   if(phase===6000)direction=-1
+   else if(!phase)direction=1
+   play.textContent='Pause'
+   sweep=requestAnimationFrame(time=>animate(time,time))
+ }
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&sweep!==null)pause()})
  function setFocusMode(enabled){
+   pause()
    presets.hidden=!enabled
    $('.film').hidden=enabled
    focusButton.textContent=enabled?'Fototour':'Freie Sicht'
@@ -158,12 +192,15 @@ export function createComparison(dialog,shoot,go){
    dialog.classList.toggle('focusedPair',enabled)
  }
  focusButton.onclick=()=>setFocusMode(presets.hidden)
- for(const button of presets.children)button.onclick=()=>{
+ for(const button of choices)button.onclick=()=>{
+   pause()
    slider.value=button.dataset.split
    slide()
  }
- slider.oninput=slide
+ slider.onpointerdown=pause
+ slider.oninput=()=>{pause();slide()}
  function close(){
+   pause()
    if(pending!==null)cancelAnimationFrame(pending)
    pending=null
    busy=false
