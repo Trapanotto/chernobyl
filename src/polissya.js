@@ -32,6 +32,12 @@ export function diningAction(p,c){
  const dx=c.x+2.71-p.x,dz=c.t+.55-p.z,d=Math.hypot(dx,dz)
  if(d<2.15&&dx*sin(p.yaw)-dz*cos(p.yaw)>.87*d&&p.pitch<-.08)return 'toDining'
 }
+export const keyView=c=>({x:c.x-.29,z:c.t+3.36,yaw:0,pitch:-.51})
+export function facesKey(p,c){
+ if(!c||p.pitch>-.26||p.pitch<-.82)return false
+ const v=keyView(c)
+ return Math.hypot(p.x-v.x,p.z-v.z)<.51&&cos(p.yaw)>.92
+}
 export const receptionView=c=>({x:c.x-1.97,z:c.t+3.8,yaw:.33,pitch:-.16})
 const {w,d,h}=hotel
 export function fromHotel(x,z){

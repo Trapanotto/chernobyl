@@ -2,7 +2,7 @@ import {riverArt} from './src/murals.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {homes,openingArea} from './src/arrivals.js'
-import {hotel,fromHotel,plazaBlock,diningView,teaView,diningAction,receptionView,hotelTVView,bedsideView,facesNightstand,riverPrintView,facesRiverPrint} from './src/polissya.js'
+import {hotel,fromHotel,plazaBlock,diningView,teaView,diningAction,keyView,facesKey,receptionView,hotelTVView,bedsideView,facesNightstand,riverPrintView,facesRiverPrint} from './src/polissya.js'
 import {named,study,roomType} from './src/town-plans.js'
 import {homeSpawn,homeBlocked,buildHome,crossFlight,receiverInView} from './src/homes.js'
 import {cityBlocked,nearbyHouse} from './src/prypjat.js'
@@ -94,8 +94,13 @@ test('Polissja restaurant retains the same settings across visits and clears the
 test('Reception close-up keeps the hotel desk and the approach accessible',()=>{
  const c=study(b,0).rooms.find(c=>c.k==='foyer')
  const p={...homeSpawn(b,0,c),...receptionView(c)}
+ const key={...p,...keyView(c)}
+ assert.ok(facesKey(key,c))
+ assert.ok(!facesKey(p,c))
+ assert.ok(!facesKey({...key,yaw:Math.PI},c))
  for(const era of [0,1,2]){
   const {barriers}=buildHome(b.key,0,era)
+  assert.ok(!homeBlocked(barriers,key.x,key.z,[],key))
   for(let z=p.z;z<=c.z;z+=.1)assert.ok(!homeBlocked(barriers,p.x,z,[],p))
   assert.ok(homeBlocked(barriers,p.x,c.t+2.41,[],p))
  }

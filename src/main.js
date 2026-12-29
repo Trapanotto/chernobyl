@@ -11,7 +11,7 @@ import {createProgress} from './assets.js'
 import {touchControls} from './touch.js'
 import {seatAt,inPark} from './park.js'
 import {palace,auditoriumPosition,ticketAt,ticketView,ticketStops,toPalace,stageView,projectionView,projectionAction,musicianView,rigView,nextStageCue,stageCues,auditoriumView} from './energetik.js'
-import {hotel,fromHotel,diningView,teaView,diningAction,receptionView,hotelTVView,bedsideView,facesNightstand,riverPrintView,facesRiverPrint} from './polissya.js'
+import {hotel,fromHotel,diningView,teaView,diningAction,keyView,facesKey,receptionView,hotelTVView,bedsideView,facesNightstand,riverPrintView,facesRiverPrint} from './polissya.js'
 import {inHospitalYard,atOperatingLight,lightboxView,atLightbox,filmSettings,nextFilm,xrayView,cartView,atDutyDesk,dutyView,dutySlug,callView,wardAction,procedureView,triageView} from './hospital.js'
 import {inCafeArea} from './cafe.js'
 import {inCinemaArea} from './cinema.js'
@@ -413,6 +413,7 @@ async function start(){
      if(home().id===palace.id&&nextStageCue(player,lights?.stage,era))return 'stageLight'
      if(home().id===hotel.id){
        if(!player.floor){
+         if(facesKey(player,barriers.plan.rooms.find(c=>c.k==='foyer')))return 'toRoom414'
          const dining=diningAction(player,barriers.plan.rooms.find(c=>c.k==='cafe'))
          if(dining)return dining
        }
@@ -614,7 +615,7 @@ async function start(){
   if(archive.open)archive.close()
   if(chaptersDialog.open)chaptersDialog.close()
   const view=arrivalView(slug)
-  zoom=(view==='schichtbuch'||view==='schichttasse')?(innerWidth>innerHeight?1.8:1.59):view==='reisewecker'?(innerWidth>innerHeight?1.95:1.14):view==='flussbild'&&innerWidth>innerHeight?1.59:view==='hotelplatz'?1.8:view==='kulturpalast'?1.59:1
+  zoom=(view==='schichtbuch'||view==='schichttasse')?(innerWidth>innerHeight?1.8:1.59):view==='zimmerschluessel'?(innerWidth>innerHeight?1.86:1.12):view==='reisewecker'?(innerWidth>innerHeight?1.95:1.14):view==='flussbild'&&innerWidth>innerHeight?1.59:view==='hotelplatz'?1.8:view==='kulturpalast'?1.59:1
   const dest=cityView(view),plan=blockView(view)
   player=spawn()
   const room=homes[view]
@@ -650,6 +651,7 @@ async function start(){
     if(view==='flussbild')Object.assign(player,riverPrintView(c))
     if(view==='hotelfernseher')Object.assign(player,hotelTVView(c))
     if(view==='hotelzimmer')Object.assign(player,{x:c.x-.32,z:c.t+.61,yaw:2.994,pitch:-.152})
+    if(view==='zimmerschluessel')Object.assign(player,keyView(c))
     if(view==='gaestebuch')Object.assign(player,receptionView(c))
     if(view==='restaurant')Object.assign(player,diningView(c))
     if(view==='samowar')Object.assign(player,teaView(c,innerWidth/innerHeight))
@@ -887,7 +889,7 @@ async function start(){
    try{await canvas.requestPointerLock({unadjustedMovement:true})}
    catch{try{await canvas.requestPointerLock()}catch{note('Erneut klicken, um die Maus zu aktivieren')}}
  }
- const actions={...Object.fromEntries(ticketStops.map(t=>[t.target,'Zum Saal · Reihe '+t.row])),inspectStrips:'Papierstreifen vergrößern',coachLog:'Trainingsprotokoll öffnen',leaveStage:'Zurück in den Mittelgang',toDuty:'Zum Dienstzimmer',get toSwitch(){return era===2?'Zum Nachttisch':'Zum Ruftaster'},get wardCall(){return 'Ruf · Zimmer '+(player.floor*100+6)},toShelf:'Zum Aktenregal',toExtinguisher:'Zum Feuerlöscher',get toWallPhone(){return era===2?'Zur Telefonhalterung':'Zum Wandtelefon'},toCup:'Zur Tasse',toLogbook:'Zum Schichtbuch',toGulls:'Fliesenbild · Möwen',toSun:'Fliesenbild · Sonne',toLearner:'Zurück zum Lehrbecken',toRing:'Zum Rettungsring',toBenchSeat:'Zur Sitzbank',toBench:'Zum Filmtisch',toProjector:'Zum Projektor',toTea:'Zum Teewagen',toDining:'Zum Speisesaal',toReception:'Zur Hotelrezeption',riverTrip:'Zum Schiffsanleger springen',readPlan:'Plantisch · Raumplan lesen',closeGate:'Tür schließen',openGate:'Tür öffnen',stand:'Aussteigen',gondola:'In die Gondel setzen',dodgem:'Am Lenkrad Platz nehmen',program:'Kasse · Räume und Geschichte',reception:'Rezeption · Zimmer und Geschichte',hotelLift:'Aufzug · Etage wählen',poolHistory:'Lasurnyj · Bahnen und Geschichte',hospitalHistory:'МСЧ-126 · Stationen und Quellen',controlHistory:'Leitwarte 4 · Instrumente und Quellen',hallHistory:'Reaktorhalle · Maße und Quellen',turbineHistory:'Maschinenhalle · Turbinen und Quellen',toHospitalMain:'Zum Hauptbau · Poliklinik & Stationen',toHospitalReception:'Zur Notaufnahme · Empfang',tvOff:'Fernseher ausschalten',tvOn:'Fernseher einschalten',deadTV:'Fernseher · kein Strom',street:'Tür nach draußen öffnen',storeys:'Etage wählen',house:'Tür öffnen',toPlans:'Block 4 · Zum Transportgang',toHall:'Zur Reaktorhalle',archive:'Aufzug · Planebene wählen',works:'Zum Kraftwerk',town:'Nach Prypjat',main:'Zum Goldenen Korridor',forecourt:'Zum Vorplatz',gate:'Eingang · Block 3',outside:'Zum Gelände',machines:'Zur Maschinenhalle',turbine:'Zum Goldenen Korridor',lift:'Aufzug · Etage wählen'}
+ const actions={...Object.fromEntries(ticketStops.map(t=>[t.target,'Zum Saal · Reihe '+t.row])),inspectStrips:'Papierstreifen vergrößern',coachLog:'Trainingsprotokoll öffnen',leaveStage:'Zurück in den Mittelgang',toDuty:'Zum Dienstzimmer',get toSwitch(){return era===2?'Zum Nachttisch':'Zum Ruftaster'},get wardCall(){return 'Ruf · Zimmer '+(player.floor*100+6)},toShelf:'Zum Aktenregal',toExtinguisher:'Zum Feuerlöscher',get toWallPhone(){return era===2?'Zur Telefonhalterung':'Zum Wandtelefon'},toCup:'Zur Tasse',toLogbook:'Zum Schichtbuch',toGulls:'Fliesenbild · Möwen',toSun:'Fliesenbild · Sonne',toLearner:'Zurück zum Lehrbecken',toRing:'Zum Rettungsring',toBenchSeat:'Zur Sitzbank',toBench:'Zum Filmtisch',toProjector:'Zum Projektor',toTea:'Zum Teewagen',toDining:'Zum Speisesaal',toRoom414:'Zu Zimmer 414',toReception:'Zur Hotelrezeption',riverTrip:'Zum Schiffsanleger springen',readPlan:'Plantisch · Raumplan lesen',closeGate:'Tür schließen',openGate:'Tür öffnen',stand:'Aussteigen',gondola:'In die Gondel setzen',dodgem:'Am Lenkrad Platz nehmen',program:'Kasse · Räume und Geschichte',reception:'Rezeption · Zimmer und Geschichte',hotelLift:'Aufzug · Etage wählen',poolHistory:'Lasurnyj · Bahnen und Geschichte',hospitalHistory:'МСЧ-126 · Stationen und Quellen',controlHistory:'Leitwarte 4 · Instrumente und Quellen',hallHistory:'Reaktorhalle · Maße und Quellen',turbineHistory:'Maschinenhalle · Turbinen und Quellen',toHospitalMain:'Zum Hauptbau · Poliklinik & Stationen',toHospitalReception:'Zur Notaufnahme · Empfang',tvOff:'Fernseher ausschalten',tvOn:'Fernseher einschalten',deadTV:'Fernseher · kein Strom',street:'Tür nach draußen öffnen',storeys:'Etage wählen',house:'Tür öffnen',toPlans:'Block 4 · Zum Transportgang',toHall:'Zur Reaktorhalle',archive:'Aufzug · Planebene wählen',works:'Zum Kraftwerk',town:'Nach Prypjat',main:'Zum Goldenen Korridor',forecourt:'Zum Vorplatz',gate:'Eingang · Block 3',outside:'Zum Gelände',machines:'Zur Maschinenhalle',turbine:'Zum Goldenen Korridor',lift:'Aufzug · Etage wählen'}
  function stand(){
    const {oldYaw,oldPitch,instrument}=player.seated
    Object.assign(player,{yaw:oldYaw,pitch:oldPitch,seated:null})
@@ -958,6 +960,7 @@ async function start(){
    if(action==='wardCall')return openRecord('station-'+(player.floor*100+6))
    if(action==='toBench'||action==='toProjector')return openRecord(action==='toBench'?'filmtisch':'projektor')
    if(action==='toTea'||action==='toDining')return openRecord(action==='toTea'?'samowar':'restaurant')
+   if(action==='toRoom414')return openRecord('reisewecker')
    if(action==='toReception')return openRecord('gaestebuch')
    if(action==='riverTrip')return openRecord('bootsblick')
    if(action==='readPlan')return notes(true)
