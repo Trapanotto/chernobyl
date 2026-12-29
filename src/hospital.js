@@ -397,4 +397,10 @@ export function cartView(c,aspect=1){
  const d=aspect<.81?1.48:1.02
  return {x:x-.22,z:z+d,yaw:Math.atan2(.22,d),pitch:-Math.atan2(.83,d)}
 }
+export function atDutyDesk(p,c){
+ if(!c||p.pitch>-.12||p.pitch<-.92)return false
+ const dx=c.x+2.4-p.x,dz=c.b-.89-p.z,d=Math.hypot(dx,dz)
+ return dz>.35&&d<2.28&&dx*sin(p.yaw)-dz*cos(p.yaw)>.87*d
+}
+export const dutyView=(c,aspect=1)=>({x:c.x+2.4,z:c.b-(aspect<1?2.68:2.12),yaw:PI,pitch:aspect<1?-.41:-.57})
 export const procedureView=c=>({x:c.x-.5,z:c.z+1.87,yaw:.97,pitch:-.102})

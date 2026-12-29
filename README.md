@@ -152,6 +152,8 @@ An der [Trainingsuhr](https://trapanotto.github.io/chernobyl/#trainingsuhr) star
 
 Im [Eingriffsraum](https://trapanotto.github.io/chernobyl/#behandlung) kannst du die sieben Lichtfelder über dem OP-Tisch mit **E** oder per Touch gemeinsam ein- und ausschalten. Über **Q** wechselst du zum [Instrumentenwagen](https://trapanotto.github.io/chernobyl/#instrumentenwagen) und vergleichst die Ausstattung von 1986 mit dem verrosteten Wagen von 2019. In der verlassenen Klinik bleibt die Leuchte aus.
 
+Im [Dienstzimmer des Krankenhauses 126](https://trapanotto.github.io/chernobyl/#dienstzimmer) leuchtet 1986 die sechste Rufanzeige. Mit **E** gelangst du zu Zimmer 106. Die Anzeige und das leere Stationsbuch sind frei gestaltet. In der Ansicht von 2019 fehlen Telefon und Akten, die Anzeige bleibt dunkel.
+
 Am [Leuchtkasten im Röntgenraum](https://trapanotto.github.io/chernobyl/#leuchtkasten) wechselst du mit **E** oder per Touch zwischen den beiden schematischen Filmen. Die Kontrolllampen zeigen, welche Seite eingeschaltet ist. Du kannst auch beide Seiten gleichzeitig beleuchten oder ausschalten. Im Jahr 2019 fehlen die Filme und das Gerät hat keinen Strom.
 
 ### Bühnenlicht im Energetik

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {hospital,reception,triageView,cartView,cartPosition,procedureView,atOperatingLight,atLightbox,nextFilm,lightboxView,xrayView,hospitalBlock,hospitalViews,hospitalExterior,ambulances,inHospitalYard} from './src/hospital.js'
+import {hospital,reception,dutyView,atDutyDesk,triageView,cartView,cartPosition,procedureView,atOperatingLight,atLightbox,nextFilm,lightboxView,xrayView,hospitalBlock,hospitalViews,hospitalExterior,ambulances,inHospitalYard} from './src/hospital.js'
 import {named,study,roomAt,featured} from './src/town-plans.js'
 import {homeSpawn,homeBlocked,buildHome,crossFlight} from './src/homes.js'
 import {cityBlocked,nearbyHouse,places} from './src/prypjat.js'
@@ -202,4 +202,20 @@ test('Hospital directory matches all 36 numbered rooms on the upper floors',()=>
   }
  }
  for(const n of [100,110,410,501])assert.equal(homes['station-'+n],undefined)
+})
+
+test('Duty desk views face the panel from a clear position on each ward floor',()=>{
+ for(let f=1;f<=4;f++){
+  const c=study(mainB,f).rooms.find(c=>c.k==='duty')
+  const p=homeSpawn(mainB,f,c)
+  for(const era of [0,1,2]){
+   const {barriers}=buildHome(mainB.key,f,era)
+   for(const aspect of [.5,1.7]){
+    const view=dutyView(c,aspect)
+    assert.ok(!homeBlocked(barriers,view.x,view.z,[],p))
+    assert.ok(atDutyDesk(view,c))
+    assert.ok(!atDutyDesk({...view,yaw:0},c))
+   }
+  }
+ }
 })

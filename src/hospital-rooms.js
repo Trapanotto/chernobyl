@@ -316,6 +316,42 @@ function operatingLight({B,C,late}){
  C(0,-.96,0,.021,.207,trim)
  C(0,-1.064,0,.043,.021,paint)
 }
+// Illustrative ward call panel. The nine positions correspond to the rooms
+// on this floor, with no patient details on the desk.
+function dutyDesk({b,B,C,late}){
+ B(0,.982,-.21,.784,.294,.209,late?rust:mint)
+ B(0,.984,-.101,.739,.25,.016,late?steel:cream)
+ const face=rot(0,H)
+ for(let i=0;i<9;i++){
+   const x=(i-4)*.078
+   B(x,1.052,-.09,.06,.046,.008,dark)
+   if(late&&i%3===1)continue
+   C(x,1.052,-.082,.016,.013,late?dark:i===5?lit(0xff9839,2.2):red,face)
+   C(x,.965,-.088,.023,.016,steel,face)
+   C(x,.965,-.073,.017,.019,late?rust:dark,face)
+ }
+ for(const k of [-1,1])B(k*.301,.889,-.087,.089,.012,.019,dark)
+ if(late){
+   B(-.31,.839,.118,.25,.006,.19,paper,rot(-.22))
+   return
+ }
+ b.group(.492,.836,.097,rot(PI+.16),()=>rotaryPhone(b))
+ b.group(-.263,.84,.119,rot(.11),()=>{
+   B(0,.009,0,.463,.017,.308,blue)
+   for(const k of [-1,1]){
+     B(.11*k,.023,0,.212,.013,.29,paper)
+     B(.11*k,.031,-.117,.184,.002,.013,blue)
+     for(let i=0;i<9;i++)B(.11*k,.031,-.086+.025*i,.186,.002,.002,steel)
+     B(.11*k-.046,.032,.018,.002,.002,.214,red)
+   }
+   B(0,.035,.032,.011,.011,.161,dark)
+   B(0,.035,-.041,.012,.012,.024,steel)
+ })
+ for(let j=0;j<3;j++){
+   B(-.665,.872+j*.067,-.105,.31,.06,.36,[blue,wood,dark][j])
+   B(-.665,.872+j*.067,.076,.165,.036,.004,paper)
+ }
+}
 export function hospitalRoom(spec,c,k){
  const {b,B,C,S,R,m,f,era,late,obstacles,lamps}=spec
  const isMain=m.b.id===hospital.id,isRec=m.b.id===reception.id
@@ -622,6 +658,7 @@ export function hospitalRoom(spec,c,k){
   b.group(dx,0,dz,rot(outerSouth?PI:0),()=>{
    B(0,.39,0,1.8,.78,.72,late?rust:oak)
    B(0,.81,0,1.9,.05,.78,enamel)
+   if(k==='duty'&&isMain&&f>0)return dutyDesk(spec)
    B(-.4,.86,.1,.28,.02,.21,paper)
    B(.45,.89,.1,.22,.1,.17,dark)
    if(k==='pharmacy'&&!late){

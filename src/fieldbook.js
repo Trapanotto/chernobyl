@@ -79,9 +79,9 @@ const files=[
  },
  {
   title:'Krankenhaus Nr. 126 (МСЧ-126)',tab:'МСЧ-126',
-  places:[['krankenhaus','Zufahrt'],['notaufnahme','Unfallnacht'],['empfang','Aufnahme'],['schleuse','Schleuse'],['klinikfoyer','Foyer'],['behandlung','Eingriffsraum'],['instrumentenwagen','Instrumentenwagen'],['roentgen','Röntgen'],['leuchtkasten','Leuchtkasten'],['klinik','Station'],['physiotherapie','Physiotherapie'],['sanitaetslager','Zivilschutzlager'],['blutspende','Blutspende-Pavillon']],
+  places:[['krankenhaus','Zufahrt'],['notaufnahme','Unfallnacht'],['empfang','Aufnahme'],['schleuse','Schleuse'],['klinikfoyer','Foyer'],['behandlung','Eingriffsraum'],['instrumentenwagen','Instrumentenwagen'],['roentgen','Röntgen'],['leuchtkasten','Leuchtkasten'],['dienstzimmer','Dienstzimmer'],['klinik','Station'],['physiotherapie','Physiotherapie'],['sanitaetslager','Zivilschutzlager'],['blutspende','Blutspende-Pavillon']],
   known:'In der Nacht zum 26. April 1986 brachte die Feuerwehr die ersten Verletzten in das Krankenhaus Nr. 126 (МСЧ-126) an der vul. Druzhby Narodiv 16. Der fünfgeschossige Hauptbau und der vorgelagerte flache Empfangsbau folgen heutigen OpenStreetMap-Umrissen (ca. 103 × 14 m und 35 × 5 m).',
-  model:'Vordach, Krankenwagen, Raumfolge, Zimmernummern, OP-/Röntgeneinrichtung und die begehbare Sanitärschleuse mit abgelegter Einsatzkleidung am 26./27. April sind Modellinterpretationen. Die beiden Filme am Leuchtkasten sind schematische Zeichnungen ohne Patientendaten. Der reale Keller ist heute behördlich versiegelt und im Modell nicht begehbar.',
+  model:'Vordach, Krankenwagen, Raumfolge, Zimmernummern, OP-/Röntgeneinrichtung und die begehbare Sanitärschleuse mit abgelegter Einsatzkleidung am 26./27. April sind Modellinterpretationen. Die leuchtende Taste im Dienstzimmer führt mit E zum sechsten Zimmer der Etage. Die Rufanzeige ist frei gestaltet. Die beiden Filme am Leuchtkasten sind schematische Zeichnungen ohne Patientendaten. Der reale Keller ist heute behördlich versiegelt und im Modell nicht begehbar.',
   links:[['Hauptbau (OSM)','https://www.openstreetmap.org/way/776890387'],['Empfang (OSM)','https://www.openstreetmap.org/way/783440881'],['INSAG-7','https://www.ilankelman.org/miscellany/chernobyl.pdf'],['Fotoreihe · Chernobyl Gallery','https://www.chernobylgallery.com/galleries/pripyat-hospital/'],['Wikimedia Commons','https://commons.wikimedia.org/wiki/Category:Pripyat_hospital']]
  },
  {
@@ -716,6 +716,7 @@ export function fieldbook(root,go,currentDate=()=>0){
    const file=files[index]
    const picker=index===9?controlPlan(file.places):index===0?lanePlan():directories[index]?roomDirectory(directories[index],floors[index]):index===3?theatreDirectory(row):''
    const pairs=pairedViews[index]?[pairedViews[index]]:[]
+   if(index===7)pairs.push({label:'Stationsdienst',stops:[['dienstzimmer','1. OG','Dienstzimmer'],['station','1. OG','Krankenzimmer']]})
    if(index===3)pairs.push({label:'Vorführraum',stops:[['filmtisch','Vorführraum','Filmtisch'],['projektor','Vorführraum','Projektor']]})
    if(index===5)pairs.push({label:'Zimmer 414',stops:[['hotelfernseher','Zimmer 414','Fernseher'],['reisewecker','Zimmer 414','Reisewecker']]})
    const links=file.places.filter(([id])=>!pairs.some(pair=>pair.stops.some(([slug])=>id===slug))&&!(index===9&&Object.hasOwn(controlIcons,id)))

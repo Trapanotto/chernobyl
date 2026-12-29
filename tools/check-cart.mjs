@@ -11,7 +11,7 @@ try{
   await p.waitForFunction(()=>window.lab&&lab.times.length>=5&&!document.querySelector('#loading').getClientRects().length)
   p.setDefaultTimeout(12000)
   for(const [i,suffix] of ['', '-1986', '-2019'].entries()){
-   for(const id of ['instrumentenwagen','behandlung']){
+   for(const id of ['instrumentenwagen','behandlung','dienstzimmer']){
     if(mobile)await p.tap('#openNotes')
     else await p.keyboard.press('q')
     const press=selector=>mobile?p.tap(selector):p.click(selector)
@@ -23,11 +23,20 @@ try{
     await p.evaluate(()=>{lab.times.length=0})
     await p.waitForFunction(()=>lab.times.length>=4)
     if(process.env.CAPTURE&&i!==1)await p.screenshot({path:'/tmp/'+id+'-'+mobile+i+'.png'})
+    if(id==='dienstzimmer'){
+     if(i===2)assert.ok(await p.isHidden('#use'))
+     else{
+      await p.waitForFunction(()=>document.querySelector('#use span').textContent.includes('Zimmer 106'))
+      if(mobile)await p.tap('#use')
+      else await p.keyboard.press('e')
+      await p.waitForFunction(hash=>location.hash===hash&&lab.player().floor===1,'#station-106'+suffix)
+     }
+    }
     if(mobile)await p.tap('[data-do="menu"]')
    }
   }
   assert.deepEqual(errors,[])
-  console.log(mobile?'Touch':'Keyboard','procedure room and trolley OK')
+  console.log(mobile?'Touch':'Keyboard','procedure room, trolley and ward call OK')
   await p.close()
  }
 }finally{await browser.close()}
