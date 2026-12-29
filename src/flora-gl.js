@@ -65,13 +65,13 @@ export function createFlora(gl,program,quality){
   else{gl.disableVertexAttribArray(7);gl.vertexAttrib1f(7,1)}
  }
  let crowns,crownShape
- const tiles=8
+ const tiles=8,baked=new Uint8Array(N*2)
  // Interior starts need neither the tree views nor their temporary render targets.
  // The renderer fixes the impostor resolution at creation, even in automatic mode.
- function bake(){
+ function bake(needed){
   const size=quality.impostor
   const W=size*tiles,H=size*2
-  ;[crowns,crownShape]=[0,1].map(()=>{
+  if(!crowns)[crowns,crownShape]=[0,1].map(()=>{
    const t=gl.createTexture();gl.bindTexture(A,t);gl.texStorage3D(A,5,gl.RGBA8,W,H,N*2)
    gl.texParameteri(A,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(A,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(A,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);return t
   })
@@ -87,6 +87,8 @@ export function createFlora(gl,program,quality){
   gl.uniform1f(l.time,0);gl.uniform1f(l.rainfall,0);gl.uniform1f(l.gust,0)
   gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.disable(gl.BLEND);gl.clearColor(0,0,0,0)
   for(let k=0;k<N;k++)for(let gold=0;gold<2;gold++){
+   const layer=k+gold*N
+   if(!needed[layer]||baked[layer])continue
    gl.uniform1f(l.height,species[k].height)
    gl.bindVertexArray(meshes[k][0].vao);for(let i=4;i<8;i++)gl.disableVertexAttribArray(i)
    gl.vertexAttrib4f(4,0,0,0,1);gl.vertexAttrib4f(5,0,gold?.86:.04,1,.3);gl.vertexAttrib4f(6,1,1,1,k);gl.vertexAttrib1f(7,1)
@@ -102,10 +104,11 @@ export function createFlora(gl,program,quality){
     for(const [j,t] of temp.entries()){
      gl.activeTexture(gl.TEXTURE15);gl.bindTexture(D,t);gl.generateMipmap(D)
      gl.bindFramebuffer(gl.READ_FRAMEBUFFER,read);gl.framebufferTexture2D(gl.READ_FRAMEBUFFER,gl.COLOR_ATTACHMENT0,D,t,level)
-     gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,write);gl.framebufferTextureLayer(gl.DRAW_FRAMEBUFFER,gl.COLOR_ATTACHMENT0,[crowns,crownShape][j],0,k+gold*N)
+     gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,write);gl.framebufferTextureLayer(gl.DRAW_FRAMEBUFFER,gl.COLOR_ATTACHMENT0,[crowns,crownShape][j],0,layer)
      gl.blitFramebuffer(0,0,size*4,size*2,half8*size*4,0,(half8+1)*size*4,size*2,gl.COLOR_BUFFER_BIT,gl.NEAREST)
     }
    }
+   baked[layer]=1
    for(let i=4;i<8;i++)gl.enableVertexAttribArray(i)
   }
   gl.bindVertexArray(null);gl.activeTexture(gl.TEXTURE15)
@@ -120,15 +123,20 @@ export function createFlora(gl,program,quality){
  }
  function upload(grove){
   const count=grove?.count||0;if(!count)return null
-  if(!crowns){uploadModels();bake()}
+  if(!meshes)uploadModels()
+  // Match the Float32 instance attributes and the shader's autumn cutoff.
+  // Spring scenes need no yellow crowns. Later visits fill only missing layers.
+  const needed=new Uint8Array(N*2)
   const cells=new Map(),src=grove.data
   for(let i=0;i<src.length;i+=INSTANCE){
+   needed[src[i+11]+(Math.fround(src[i+5])>.5?N:0)]=1
    const id=Math.floor(src[i]/CELL)+','+Math.floor(src[i+2]/CELL)
    let c=cells.get(id);if(!c)cells.set(id,c={list:[],min:[1e9,1e9,1e9],max:[-1e9,-1e9,-1e9]})
    const {reach}=boxes[src[i+11]],s=src[i+3]*reach
    for(let k=0;k<3;k++){c.min[k]=Math.min(c.min[k],src[i+k]-(k===1?1:s));c.max[k]=Math.max(c.max[k],src[i+k]+s)}
    c.list.push(i)
   }
+  if(needed.some((used,i)=>used&&!baked[i]))bake(needed)
   // Neighbouring cells are stored together. Distant runs become one draw call.
   const sorted=[...cells.entries()].map(([id,c])=>{const [x,z]=id.split(',').map(Number);return {c,k:(Math.floor(z/8)+99)*1e6+(Math.floor(x/8)+99)*1e3+((z&7)<<3|x&7)}}).sort((a,b)=>a.k-b.k).map(q=>q.c)
   const data=new Float32Array(src.length);let head=0

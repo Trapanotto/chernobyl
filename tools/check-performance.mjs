@@ -22,6 +22,12 @@ try{
        }
      }
      const gl=WebGL2RenderingContext.prototype,send=gl.texImage2D
+     const blit=gl.blitFramebuffer
+     window.crownCopies=0
+     gl.blitFramebuffer=function(x,y,w,h){
+       if(!window.first&&w===512&&h===256)window.crownCopies++
+       return blit.apply(this,arguments)
+     }
      const storage=gl.texStorage3D
      window.materialArrays=[]
      gl.texStorage3D=function(target,levels,format,w,h,layers){
@@ -83,7 +89,7 @@ try{
      const files=performance.getEntriesByType('resource')
      const base=files.find(f=>f.name.includes('/base-')),nature=files.find(f=>f.name.includes('/nature-'))
      const details=files.find(f=>f.name.includes('/details-'))
-     return {first,full,materialArrays,decals:window.decals,detailsStart:details?.startTime,detailsEnd:details?.responseEnd,natureEnd:nature?.responseEnd,
+     return {first,full,crownCopies,materialArrays,decals:window.decals,detailsStart:details?.startTime,detailsEnd:details?.responseEnd,natureEnd:nature?.responseEnd,
        staticBytes:window.staticBytes,vertexStages:window.vertexStages,previewBytes:window.previewBytes,baseBytes:base?.encodedBodySize,baseEnd:base?.responseEnd,natureStart:nature?.startTime,profile:document.querySelector('#view').dataset.textures,requests:files.length,
        MiB:+(files.reduce((n,f)=>n+f.transferSize,0)/1048576).toFixed(2),
        extras:files.filter(f=>/fieldbook-|house-map-/.test(f.name)).length,
@@ -115,7 +121,10 @@ try{
      assert.ok(info.baseEnd<=info.detailsStart&&info.detailsEnd<=info.natureStart)
      assert.ok(info.startBytes>0&&info.startBytes<=128*1024)
    }
-   if(mode==='outside')assert.ok(info.baseEnd<=info.natureStart&&info.natureEnd<=info.detailsStart)
+   if(mode==='outside'){
+     assert.ok(info.baseEnd<=info.natureStart&&info.natureEnd<=info.detailsStart)
+     assert.ok(info.crownCopies>0&&info.crownCopies<=56)
+   }
    if(mode==='missingStart')assert.ok(info.early>0)
    if(mobile)assert.equal(info.profile,'compact')
    await page.keyboard.press('q')
