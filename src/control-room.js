@@ -32,11 +32,13 @@ export function controlRoom(b,era,block){
  }
  function meter(x,y,w,h){
   if(lost(.3))return hole(x,y,w*.9,h*.9)
-  B(x,y,.014,w,h,.028,bezel);B(x,y+h*.06,.029,w*.82,h*.66,.002,face)
+  B(x,y,.014,w,h,.028,bezel);M('sheet',x,y+h*.06,.029,w*.82,h*.66,.001,face)
   const upright=h>w*1.3
   if(upright)M('meterScale',x-w*.22,y+h*.064,.031,h*.544,w*.3,.001,black,rot(0,0,H))
   else M('meterScale',x,y+h*.24,.031,w*.68,h*.13,.001,black)
-  const v=range(-.25,.3);upright?B(x+w*.1,y+h*(.06+v),.032,w*.4,h*.02,.002,red):B(x+w*v*.55,y+h*.02,.032,w*.013,h*.46,.002,black,rot(0,0,-v*1.5))
+  const v=range(-.25,.3)
+  if(upright)M('sheet',x+w*.1,y+h*(.06+v),.032,w*.4,h*.02,.001,red)
+  else M('sheet',x+w*v*.55,y+h*.02,.032,w*.013,h*.46,.001,black,rot(0,0,-v*1.5))
   M('sheet',x,y-h*.38,.029,w*.4,h*.06,.001,ivory)
  }
  // The six recorders facing the inspection point share their actual pen
@@ -76,7 +78,10 @@ export function controlRoom(b,era,block){
  }
  function windows(x,y,cols,rows,w=.074,h=.044){
   B(x,y,.008,cols*w+.02,rows*h+.02,.016,bezel)
-  for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){const q=rnd(),m=lost(.25)?pit:q<alarm*.3?hot:q<alarm?gold:q<alarm+.05?white:q<.9?dim:q<.95?dimRed:dimGreen;B(x+(i-(cols-1)/2)*w,y+(j-(rows-1)/2)*h,.018,w*.9,h*.86,.006,m)}
+  for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){
+   const q=rnd(),m=lost(.25)?pit:q<alarm*.3?hot:q<alarm?gold:q<alarm+.05?white:q<.9?dim:q<.95?dimRed:dimGreen
+   M('sheet',x+(i-(cols-1)/2)*w,y+(j-(rows-1)/2)*h,.017,w*.9,h*.86,.001,m)
+  }
  }
  function keys(x,y,cols,rows,step=.062,z=0){
   for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){const u=x+(i-(cols-1)/2)*step,v=y+(j-(rows-1)/2)*step,q=rnd()
