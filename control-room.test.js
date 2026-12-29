@@ -24,6 +24,21 @@ for(const era of [0,1,2])test('Nine control desk key fields face upwards in era 
  }
 })
 
+test('Panel buttons keep the exposed cap and omit the hidden back',()=>{
+ const {panelButton,pipe}=meshes()
+ assert.ok(panelButton.length<pipe.length)
+ let front=0
+ for(let i=0;i<panelButton.length;i+=11){
+  const ny=panelButton[i+4]
+  assert.ok(ny>=0)
+  if(ny===1){
+   assert.equal(panelButton[i+1],.5)
+   front++
+  }
+ }
+ assert.equal(front,8*3)
+})
+
 test('Rectangular gauges share a printed scale of thirteen ticks',()=>{
  const scale=meshes().meterScale
  assert.equal(scale.length,13*6*11)

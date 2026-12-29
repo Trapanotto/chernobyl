@@ -33,7 +33,7 @@ export function meshes(){
      }
      out.push(...quad(v(i,-1,1,1),v(i+1,-1,1,1),v(i+1,1,1,1),v(i,1,1,1)))
      if(!caps)continue
-     for(const y of [-1,1]){
+     for(const y of caps==='front'?[1]:[-1,1]){
        const j=y>0?i:i+1,k=y>0?i+1:i
        if(inner<0) out.push(...v(j,y,0),...v(j,y),...v(k,y))
        else out.push(...quad(v(j,y,inner),v(j,y),v(k,y),v(k,y,inner)))
@@ -123,6 +123,8 @@ export function meshes(){
  // Plainer versions for the distance.
  shapes.ball=[];for(let i=0;i<24;i+=4)for(let j=0;j<14;j+=3.5)shapes.ball.push(...quad(globe(i,j),globe(i+4,j),globe(i+4,j+3.5),globe(i,j+3.5)))
  shapes.stick=round(5);shapes.band=round(12,.85)
+ // Panel buttons are flush with their backing plate, so the rear cap is hidden.
+ shapes.panelButton=round(8,-1,'front')
  shapes.box=cube()
  shapes.sheet=shapes.box.slice(2*66,3*66)
  shapes.trunk=round(12,-1,false);shapes.twig=round(6,-1,false)

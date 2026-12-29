@@ -80,10 +80,18 @@ export function controlRoom(b,era,block){
  }
  function keys(x,y,cols,rows,step=.062,z=0){
   for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){const u=x+(i-(cols-1)/2)*step,v=y+(j-(rows-1)/2)*step,q=rnd()
-   if(lost(.2)){C(u,v,z+.002,step*.22,.004,pit,facing,'pipe');continue}
+   if(lost(.2)){M('dialFace',u,v,z+.001,step*.44,step*.44,.001,pit);continue}
    if(q<.56){B(u,v,z+.007,step*.62,step*.62,.014,pick([ivory,ivory,grey,black]));if(q<.2)B(u,v,z+.0145,step*.34,step*.34,.002,pick([dimRed,dimGreen,mint,dim]))}
-   else if(q<.86){C(u,v,z+.007,step*.3,.014,steel,facing,'pipe');C(u,v,z+.02,step*.21,.016,pick([red,black,black,green]),facing,'pipe')}
-   else{C(u,v,z+.006,step*.32,.012,bezel,facing,'pipe');B(u,v,z+.022,step*.16,step*.52,.028,black,rot(0,0,range(-.8,.8)))}}
+   else if(q<.86){
+    C(u,v,z+.007,step*.3,.014,steel,facing,'panelButton')
+    C(u,v,z+.02,step*.21,.016,pick([red,black,black,green]),facing,'panelButton')
+   }else{
+    const a=range(-.8,.8),turn=rot(0,0,a)
+    C(u,v,z+.006,step*.32,.012,bezel,facing,'panelButton')
+    B(u,v,z+.022,step*.16,step*.52,.028,black,turn)
+    B(u-sin(a)*step*.15,v+cos(a)*step*.15,z+.0363,step*.056,step*.17,.001,late?grey:ivory,turn)
+   }
+  }
  }
  const tag=(x,y,w=.12)=>{B(x,y,.002,w,.026,.004,ivory);B(x,y,.0045,w*.7,.007,.001,black)}
  /** Flow diagram: coloured lines with pumps, valves and drums. */
@@ -111,7 +119,7 @@ export function controlRoom(b,era,block){
   if(kind==='mimic'){windows(0,2.3,13,2);mimic(0,1.77,w-.12,.82);for(let i=0;i<5;i++)meter((i-2)*.21,1.22,.17,.17);keys(0,.98,16,3,.066)}
   if(kind==='switches'){windows(0,2.24,13,4);for(let i=0;i<4;i++)recorder((i-1.5)*.275,1.88,.25,.3);keys(0,1.42,15,5,.072);for(let i=0;i<6;i++)meter((i-2.5)*.18,1.1,.15,.15);keys(0,.94,16,1,.066)}
   if(kind==='tall'){windows(0,2.29,13,2);for(let i=0;i<8;i++){meter((i-3.5)*.136,1.92,.095,.44);tag((i-3.5)*.136,1.67,.09)}for(let i=0;i<4;i++)recorder((i-1.5)*.275,1.44,.25,.28);for(let i=0;i<8;i++)dial((i-3.5)*.135,1.16,.05);keys(0,.99,16,2,.066)}
-  if(kind==='blank'){B(0,1.65,.006,w-.16,1.1,.01,frame);keys(0,1.65,12,12,.08)}
+  if(kind==='blank'){B(0,1.65,.006,w-.16,1.1,.01,frame);keys(0,1.65,12,12,.08,.011)}
  }
  /** Round boards over two fields: dials that show the rod positions, tiles for the channels. */
  function core(kind,w){
@@ -180,7 +188,7 @@ export function controlRoom(b,era,block){
   // Sloping key field, then the riser with meters.
   G(0,.87,.02,rot(PI,-H+.24),()=>{ // local z points out of the slope
    B(0,0,-.03,w-.02,.56,.05,panel)
-   for(let j=0;j<3;j++)keys(0,-.18+j*.15,Math.floor((w-.12)/.066),2,.066)
+   for(let j=0;j<3;j++)keys(0,-.18+j*.15,Math.floor((w-.12)/.066),2,.066,-.005)
   })
   G(0,.93,.29,rot(PI),()=>{B(0,.13,-.09,w,.36,.18,panel);B(0,.32,-.09,w+.01,.03,.22,frame);const c=Math.floor((w-.06)/.2);for(let i=0;i<c;i++)(i+side)%3?meter((i-(c-1)/2)*.2,.18,.16,.17):dial((i-(c-1)/2)*.2,.18,.075);windows(0,.035,Math.floor((w-.08)/.074),1)})
   // Keep the same random draw for the other furniture in the abandoned room.
