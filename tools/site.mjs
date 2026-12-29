@@ -3,20 +3,29 @@ import {icon} from "./icon.mjs"
 // editions keep their native ES modules and need no bundler.
 import {execFileSync} from 'node:child_process'
 import {createHash} from 'node:crypto'
-import {unlinkSync,mkdirSync,readFileSync,readdirSync,writeFileSync,cpSync} from 'node:fs'
+import {rmSync,unlinkSync,mkdirSync,readFileSync,readdirSync,writeFileSync,cpSync} from 'node:fs'
 import {gzipSync} from 'node:zlib'
 import {panorama} from '../src/sky.js'
+import * as city from '../src/city-data.js'
+import {compactCity} from './pack-city.mjs'
 import {materials} from '../src/textures.js'
 const root='_site',hash=bytes=>createHash('sha256').update(bytes).digest('hex').slice(0,16)
 const read=file=>readFileSync(file,'utf8')
-const rev=hash(readdirSync('src').sort().filter(s=>s.endsWith('.js')).map(s=>read('src/'+s)).join('\n')+read('tools/site.mjs'))
+const rev=hash(readdirSync('src').sort().filter(s=>s.endsWith('.js')).map(s=>read('src/'+s)).join('\n')+read('tools/site.mjs')+read('tools/pack-city.mjs'))
 const dir='app-'+rev
 mkdirSync(root+'/'+dir,{recursive:true})
 for(const name of ['assets','dist','README.md','SOURCES.md','style.css'])cpSync(name,root+'/'+name,{recursive:true})
 const bundle=process.env.ESBUILD_BINARY_PATH||'esbuild'
 if(execFileSync(bundle,['--version'],{encoding:'utf8'}).trim()!=='0.25.12')throw Error('Expected esbuild 0.25.12')
 const metafile=root+'/bundle-meta.json'
-execFileSync(bundle,['src/main.js','src/forge.js','src/plants-worker.js','--bundle','--format=esm','--target=es2022','--minify','--splitting','--outdir='+root+'/'+dir,'--metafile='+metafile])
+// Bundle from an isolated copy to keep offline and development sources intact.
+const stage=root+'/'+dir+'/src'
+mkdirSync(stage)
+try{
+ cpSync('src',stage,{recursive:true})
+ writeFileSync(stage+'/city-data.js',compactCity(city))
+ execFileSync(bundle,[stage+'/main.js',stage+'/forge.js',stage+'/plants-worker.js','--bundle','--format=esm','--target=es2022','--minify','--splitting','--outdir='+root+'/'+dir,'--metafile='+metafile])
+}finally{rmSync(stage,{recursive:true,force:true})}
 const meta=JSON.parse(read(metafile))
 unlinkSync(metafile)
 const initial=new Set()
