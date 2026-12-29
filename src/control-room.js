@@ -136,8 +136,24 @@ export function controlRoom(b,era,block){
  // The wall above and behind the boards.
  const wall=s(late?0xa09a86:0xe2dfd1,late?7:3,.8,.02,.25)
  for(const f of [-1,1])B(12.37,2.6,31+f*7.72,17.2,5.2,.04,wall)
- for(let k=0;k<2;k++)B(20.74,2.6,31,.04,5.2,15.4,wall)
- S(20.7,3.55,31,.9,.9,7,rot(-H));S(20.7,3.55,34.2,2.3,.9,9,rot(-H))
+ B(20.74,2.6,31,.04,5.2,15.4,wall)
+ // Keep the illustrative hand positions and numerals of atlas cell 7.
+ G(20.72,3.55,31,rot(-H),()=>{
+  C(0,0,.045,.45,.09,bezel,facing,'drum')
+  S(0,0,.092,.9,.9,7)
+  const unit=.9/256
+  for(let i=0;i<60;i++){
+   const a=i*TAU/60,length=i%5?6:14,r=(109-length/2)*unit
+   M('sheet',sin(a)*r,cos(a)*r,.094,(i%5?4:6)*unit,length*unit,.001,black,rot(0,0,-a))
+  }
+  for(const [angle,tip,tail,width,z,m] of [[.69,65,11,9,.096,black],[2.09,95,15,7,.098,black],[2.49,102,28,3,.1,red]]){
+   const r=(tip-tail)*unit/2
+   M('sheet',sin(angle)*r,cos(angle)*r,z,width*unit,(tip+tail)*unit,.001,m,rot(0,0,-angle))
+  }
+  C(0,0,.102,.022,.009,bezel,facing)
+  C(0,0,.108,.011,.005,red,facing)
+ })
+ S(20.7,3.55,34.2,2.3,.9,9,rot(-H))
 
  const rib=s(late?0x8b8371:0xcdc8b5,late?7:3,.78,.02,.3)
  const upper=(n,build)=>{for(let k=0;k<n;k++)build(k)}
