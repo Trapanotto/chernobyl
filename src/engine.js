@@ -5,7 +5,7 @@ import * as hall from './survey.js'
 import {radiance,panorama} from './sky.js'
 import {closestFloor} from './levels.js'
 import {meshes,furnishings} from './geometry.js'
-import {materials,atlas} from './textures.js'
+import {materials,atlas,deferredColors} from './textures.js'
 import {artwork,artLayers} from './murals.js'
 import {PI,view,perspective,ortho,product,mul,add,norm,cross,sub} from './math.js'
 import * as shader from './shaders.js'
@@ -394,12 +394,13 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
        await layer(i>>1,1+i%2,mapFile(i>>1,1+i%2))
      }
    }
-   async function colors(){
+   async function colors(deferred){
      // Four compact colour layers fit the shared 4 MiB frame budget.
      let index=0
      async function color(){
        while(index<=materials.length&&!gl.isContextLost()){
          const k=index++
+         if(deferredColors.has(materials[k]??'herringbone_parquet')!==deferred)continue
          await layer(k,0,k===materials.length?woodFile:mapFile(k,0),true)
        }
      }
@@ -444,8 +445,12 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
    if(preview)await preloadPack(mapFile(0,0))
    const outside=!!grove
    if(preview&&!gl.isContextLost()){
-     preloadPack(outside?terrainFile:detailFile)
-     await attempt(colors)
+     // Publish common surfaces while the larger colour maps are in flight.
+     const remaining=preloadPack(woodFile)
+     await attempt(()=>colors(false))
+     await remaining
+     if(!gl.isContextLost())preloadPack(outside?terrainFile:detailFile)
+     await attempt(()=>colors(true))
      if(outside)await attempt(nature)
      else{
        await preloadPack(detailFile)

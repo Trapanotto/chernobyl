@@ -99,8 +99,17 @@ try{
          if(!window.full)requestAnimationFrame(reset)
        })
        window.previewBytes=0
+       const mip=proto.generateMipmap,colors=[]
+       window.colorPasses=[]
+       proto.generateMipmap=function(target){
+         if(target===this.TEXTURE_2D_ARRAY&&colors.length&&colorPasses.length<2){
+           colorPasses.push({time:performance.now(),layers:colors.splice(0)})
+         }
+         return mip.apply(this,arguments)
+       }
        proto.texSubImage3D=function(target,level,x,y,z,width,height,depth,format){
          if(window.first&&!window.full&&target===this.TEXTURE_2D_ARRAY){
+           if(colorPasses.length<2)colors.push(z)
            frameBytes+=width*height*depth*(format===this.RED?1:4)
            window.peakUpload=Math.max(window.peakUpload,frameBytes)
          }
@@ -131,12 +140,13 @@ try{
    const info=await page.evaluate(()=>{
      const files=performance.getEntriesByType('resource')
      const base=files.find(f=>f.name.includes('/base-')),nature=files.find(f=>f.name.includes('/nature-'))
+     const finish=files.find(f=>f.name.includes('/finish-'))
      const details=files.find(f=>f.name.includes('/details-'))
-     return {first,full,fade,crownCopies,materialArrays,decals:window.decals,detailsStart:details?.startTime,detailsEnd:details?.responseEnd,natureEnd:nature?.responseEnd,
+     return {first,full,fade,colorPasses:window.colorPasses,finishStart:finish?.startTime,finishEnd:finish?.responseEnd,crownCopies,materialArrays,decals:window.decals,detailsStart:details?.startTime,detailsEnd:details?.responseEnd,natureEnd:nature?.responseEnd,
        peakUpload:window.peakUpload,bitmapPixels:window.bitmapPixels,uniformReads:window.uniformReads,staticBytes:window.staticBytes,vertexStages:window.vertexStages,previewBytes:window.previewBytes,baseBytes:base?.encodedBodySize,baseEnd:base?.responseEnd,natureStart:nature?.startTime,profile:document.querySelector('#view').dataset.textures,requests:files.length,
        MiB:+(files.reduce((n,f)=>n+f.transferSize,0)/1048576).toFixed(2),
        extras:files.filter(f=>/fieldbook-|map-dialog-|photo-dialog-/.test(f.name)).length,
-       early:files.filter(f=>/\/(base-|nature-|details-|.*\.hdr)/.test(f.name)&&f.startTime<first-1).length,
+       early:files.filter(f=>/\/(base-|finish-|nature-|details-|.*\.hdr)/.test(f.name)&&f.startTime<first-1).length,
        skyBytes:files.find(f=>f.name.endsWith('.hdr.d2.gz'))?.encodedBodySize,
        rawSky:files.some(f=>f.name.endsWith('.hdr')),
        startBytes:files.find(f=>f.name.includes('/start-'))?.encodedBodySize,
@@ -154,7 +164,7 @@ try{
    }
    assert.ok(info.requests<80&&info.MiB<15)
    assert.equal(info.extras,0)
-   assert.equal(info.packs,mobile?4:3)
+   assert.equal(info.packs,mobile?5:4)
    if(mode==='fallback'){assert.ok(info.rawSky);assert.ok(info.singles>0);assert.equal(info.decals,'HTMLCanvasElement')}
    else assert.equal(info.singles,0)
    if(mode==='fast'){
@@ -176,12 +186,15 @@ try{
      assert.ok(info.vertexStages.unique>0)
      assert.equal(info.vertexStages.count,info.vertexStages.unique)
      assert.equal(info.previewBytes,(4*256*256+8*128*128)*4)
-     assert.ok(info.baseBytes>0&&info.baseBytes<700*1024)
-     assert.ok(info.baseEnd<=info.detailsStart&&info.detailsEnd<=info.natureStart)
+     assert.ok(info.baseBytes>0&&info.baseBytes<240*1024)
+     const [common,remaining]=info.colorPasses
+     assert.ok(common.time>=info.baseEnd&&common.time<remaining.time&&remaining.time>=info.finishEnd)
+     assert.deepEqual(common.layers.concat(remaining.layers).sort((a,b)=>a-b),Array.from({length:18},(_,i)=>i))
+     assert.ok(info.baseEnd<=info.finishStart&&info.finishEnd<=info.detailsStart&&info.detailsEnd<=info.natureStart)
      assert.ok(info.startBytes>0&&info.startBytes<=128*1024)
    }
    if(mode==='outside'){
-     assert.ok(info.baseEnd<=info.natureStart&&info.natureEnd<=info.detailsStart)
+     assert.ok(info.baseEnd<=info.finishStart&&info.finishEnd<=info.natureStart&&info.natureEnd<=info.detailsStart)
      assert.ok(info.crownCopies>0&&info.crownCopies<=56)
    }
    if(mode==='missingStart')assert.ok(info.early>0)

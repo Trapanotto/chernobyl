@@ -9,7 +9,7 @@ import {deltaSky} from './pack-sky.mjs'
 import {panorama} from '../src/sky.js'
 import * as city from '../src/city-data.js'
 import {compactCity} from './pack-city.mjs'
-import {materials} from '../src/textures.js'
+import {materials,deferredColors} from '../src/textures.js'
 const root='_site',hash=bytes=>createHash('sha256').update(bytes).digest('hex').slice(0,16)
 const read=file=>readFileSync(file,'utf8')
 const rev=hash(readdirSync('src').sort().filter(s=>s.endsWith('.js')).map(s=>read('src/'+s)).join('\n')+read('tools/site.mjs')+read('tools/pack-city.mjs'))
@@ -53,12 +53,13 @@ preload(root+'/'+dir+'/main.js')
 const late=new Set(materials.flatMap(name=>[name+'_nor_gl.webp',name+'_Rough.webp']))
 const colors=new Set([...materials,'herringbone_parquet'].map(name=>name+'_Diffuse.webp'))
 const webps=readdirSync('assets/mobile').filter(file=>file.endsWith('.webp')).sort()
-const group=file=>late.has(file)?'details':colors.has(file)?'base':'nature'
+const extra=new Set([...deferredColors].map(name=>name+'_Diffuse.webp'))
+const group=file=>late.has(file)?'details':extra.has(file)?'finish':colors.has(file)?'base':'nature'
 const manifest={}
 for(const sky of ['assets/mobile/'+panorama,'assets/'+panorama]){
  writeFileSync(root+'/'+sky+'.d2.gz',gzipSync(deltaSky(readFileSync(sky)),{level:9}))
 }
-for(const name of ['base','nature','details']){
+for(const name of ['base','finish','nature','details']){
  const chunks=[],files={}
  let offset=0
  for(const file of webps){

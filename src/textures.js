@@ -1,6 +1,8 @@
 import {floors} from './levels.js'
 import {rng,PI,TAU,cos,sin} from './math.js'
 export const materials=['concrete_wall_004','hangar_concrete_floor','metal_plate','painted_plaster_wall','rusty_painted_metal','concrete_debris','asphalt_02','peeling_painted_wall','dirty_tiles','blue_metal_plate','grass_path_2','concrete_panels','square_concrete_pavers','rusty_metal_04','concrete_floor_worn_02','concrete_tile_facade','sparse_grass']
+// These large colour maps travel after the common walls, floors and metal.
+export const deferredColors=new Set(['concrete_debris','asphalt_02','grass_path_2','rusty_metal_04','sparse_grass','herringbone_parquet'])
 export const names={unit:0,crane:1,warn:2,hazard:3,exit:4,main:5,console:6,clock:7,grill:8,door:9,number:10,plate:11,room:12,sign:13,diagram:14,caution:15,banner:16,facade:17,meter:18,poster:19,levels:20,cable:21,channel:22,glass:23,vent:24}
 // Cyrillic stencil work and instrument faces share a single mipmapped decal atlas.
 function surface(w,h){
