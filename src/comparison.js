@@ -192,7 +192,10 @@ export function createComparison(dialog,shoot,go){
    <div class="pickerBar"><select id="motifSite" aria-label="Fotomotive nach Ort filtern"></select><button id="closePicker" aria-label="Übersicht schließen">×</button></div>
    <div class="motifFilters"><button id="allMotifs">Alle</button><button id="missingMotifs">Noch offen</button></div>
    <div id="motifGrid"></div>
-   <button id="exportPlace" hidden></button>
+   <div id="placeActions" hidden>
+    <button id="browsePlace">Ansehen</button>
+    <button id="exportPlace"></button>
+   </div>
    <span id="placeError" role="status" hidden></span>
  </dialog>
  <dialog id="gallery" aria-labelledby="photoTitle">
@@ -358,8 +361,8 @@ export function createComparison(dialog,shoot,go){
    pending=null
    busy=false
    dialog.classList.remove('busy')
-   picker.close()
    gallery.close()
+   picker.close()
    dialog.close()
  }
  $('#cancelPair').onclick=close
@@ -398,7 +401,7 @@ export function createComparison(dialog,shoot,go){
    const open=items.filter(item=>!saved.has(item.slug))
    const count=items.length-open.length
    placeError.hidden=true
-   exportPlace.hidden=!site.value||!count
+   $('#placeActions').hidden=!site.value||!count
    exportPlace.textContent='Ortsalbum ↓ · '+count+(count===1?' Foto':' Fotos')
    all.textContent='Alle · '+items.length
    missing.textContent='Noch offen · '+open.length
@@ -436,9 +439,12 @@ export function createComparison(dialog,shoot,go){
    $('#savedPhoto').alt=item.name
    $('#photoTitle').textContent=(photoIndex+1)+' / '+photos.length+'  ·  '+item.name
  }
- $('#browsePhotos').onclick=()=>{
-   photos=stops.filter(item=>saved.has(item.slug))
+ $('#browsePhotos').onclick=()=>showGallery('')
+ $('#browsePlace').onclick=()=>showGallery(site.value)
+ function showGallery(place){
+   photos=siteStops(place).filter(item=>saved.has(item.slug))
    if(busy||!photos.length)return
+   $('#closeGallery').setAttribute('aria-label',place?'Zurück zur Motivübersicht':'Zurück zum Zeitvergleich')
    photoIndex=Math.max(0,photos.indexOf(current))
    $('#prevPhoto').disabled=$('#nextPhoto').disabled=photos.length===1
    showPhoto(0)
