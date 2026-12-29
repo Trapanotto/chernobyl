@@ -151,3 +151,18 @@ test('Web sky preserves every mobile HDR sample and rejects truncated planes',as
  assert.deepEqual(radiance(packed),radiance(source))
  assert.throws(()=>radiance(packed.subarray(0,-1)),/HDR-Daten/)
 })
+
+test('HD web sky tries the lossless pack, then the original gzip on damaged downloads',async t=>{
+ const previous=globalThis.document
+ globalThis.document={getElementById:id=>id==='texturePacks'?{textContent:'{}'}:null}
+ t.after(()=>{if(previous===undefined)delete globalThis.document;else globalThis.document=previous})
+ const {panoramaBytes}=await import('./src/assets.js?hd-sky')
+ const requests=[]
+ t.mock.method(globalThis,'fetch',async url=>{
+   requests.push(url)
+   return new Response(url.endsWith('.d1.gz')?'broken':readFileSync(url))
+ })
+ const data=await panoramaBytes(panorama)
+ assert.deepEqual(requests,['assets/'+panorama+'.d1.gz','assets/'+panorama+'.gz'])
+ assert.ok(readFileSync('assets/'+panorama).equals(data))
+})

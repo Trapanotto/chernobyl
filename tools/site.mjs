@@ -55,8 +55,9 @@ const colors=new Set([...materials,'herringbone_parquet'].map(name=>name+'_Diffu
 const webps=readdirSync('assets/mobile').filter(file=>file.endsWith('.webp')).sort()
 const group=file=>late.has(file)?'details':colors.has(file)?'base':'nature'
 const manifest={}
-const sky='assets/mobile/'+panorama
-writeFileSync(root+'/'+sky+'.d1.gz',gzipSync(deltaSky(readFileSync(sky))))
+for(const sky of ['assets/mobile/'+panorama,'assets/'+panorama]){
+ writeFileSync(root+'/'+sky+'.d1.gz',gzipSync(deltaSky(readFileSync(sky))))
+}
 for(const name of ['base','nature','details']){
  const chunks=[],files={}
  let offset=0
