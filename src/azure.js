@@ -557,7 +557,7 @@ export function bathhouse(spec,c,Y,base){
      B(u,1.74,wall-.105,2.2,.12,.044,wood)
      for(let j=0;j<7;j++){
        const peg=u-.9+j*.3
-       C(peg,1.74,wall-.17,.013,.1,metal,rot(0,H))
+       C(peg,1.74,wall-.17,.013,.1,metal,rot(0,H),'stick')
        if(!late&&j%3){
          const h=.58+.036*((i+j)%4)
          b.shape('towel',peg,1.74-h/2,wall-.19,.227,h,.054,cloth([0xe9e4d6,0x4f86a8,0xc9584a,0xe0bf5c,0x7fa58c][(i*2+j)%5]))
@@ -568,8 +568,9 @@ export function bathhouse(spec,c,Y,base){
        else b.shape('pillow',u+.55,.56,wall-.4,.42,.24,.26,cloth([0x33506e,0x7a3b34,0x55624a][i%3]))
        const sole=cloth(i%2?0xa33b30:0x2f6f95)
        for(const side of [-1,1])b.group(u-.41+side*.081,0,wall-.78+side*.019,rot(side*.13),()=>{
-         b.shape('pad',0,.011,0,.106,.022,.264,rubber)
-         b.shape('pad',0,.025,0,.103,.01,.261,sole)
+         // Turn the bevelled seat profile flat for the two thin sole layers.
+         b.shape('theatreBack',0,.011,0,.022,.106,.264,rubber,rot(0,0,H))
+         b.shape('theatreBack',0,.025,0,.01,.103,.261,sole,rot(0,0,H))
          // The instep strap arches over the footbed, leaving the toe open.
          let p=[-.049,.019,.049]
          for(let j=1;j<=6;j++){
@@ -587,7 +588,7 @@ export function bathhouse(spec,c,Y,base){
      if(!late)for(let i=0;i<13;i++)B(-w/2+.5,.545+i*.034,d/2-2.1+.012*(i%3),.3,.03,.44,cloth([0xe0b13a,0x2f63a0,0xc9483a][i%3]),rot(.05*(i%4-1.5)))
      obstacles.push([x-w/2,z+d/2-2.55,x-w/2+.8,z+d/2-1.25])
      for(const q of [-.8,.8]){C(w/2-.75,.55,q-7.7,.5,.05,late?rust:blue,rot(0,H),'tube');for(const e of [-.3,.3])B(w/2-.75+e,.1,q-7.7,.06,.2,.3,metal)}C(w/2-.75,.55,-7.7,.12,1.6,metal,rot(0,H))
-     if(!late)for(let i=0;i<34;i++){const a=i*.74,r=.17+.0075*i;C(w/2-.75+r*cos(a),.55+r*sin(a),-8.3+(i*.37)%1.2,.05,.24,i%5?white:blue,rot(0,H),'pipe')}
+     if(!late)for(let i=0;i<34;i++){const a=i*.74,r=.17+.0075*i;C(w/2-.75+r*cos(a),.55+r*sin(a),-8.3+(i*.37)%1.2,.05,.24,i%5?white:blue,rot(0,H),'stick')}
      obstacles.push([x+w/2-1.3,z-8.65,x+w/2-.2,z-6.75])
      for(const u of [-4.8,4.8])b.group(u,1.6,wall-.186,rot(),()=>{
        const foam=late?s(0xac6242,3,.84,.02,.4):s(0xe65332,3,.5,.05,.4)
@@ -659,7 +660,7 @@ export function bathhouse(spec,c,Y,base){
      const u=(i-2.5)*w/6
      B(u,h/2,rim+.258,.216,h,.248,post)
      if(!f)obstacles.push([x+u-.11,z+rim+.134,x+u+.11,z+rim+.382])
-     for(let j=0;j<2;j++)B(u,h*.52,d/2-.124,.041,h,.046,metal)
+     B(u,h*.52,d/2-.124,.041,h,.046,metal)
    }
    // Close the part of the double-height doorway which is on the other level.
    const lintel=(f+1)*h
