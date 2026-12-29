@@ -9,7 +9,10 @@ const H=PI/2
 
 const steel=s(0xa2a9a7,2,.32,.72,.4),dark=s(0x252829,2,.55,.25,.45)
 const rust=s(0x834e30,22,.78,.32,.4),enamel=s(0xe2e4dc,31,.28,.08,.35)
-const wornMint=s(0x788f82,31,.76,.09,.3),wornTop=s(0x908879,3,.83,.03,.32)
+// Painted metal without the grout lines used on the ward walls.
+const paintedMint=s(0x8db2ab,3,.34,.08,.3),paintedWhite=s(0xe2e4dc,3,.28,.08,.35)
+const wornMint=s(0xa4b9a9,3,.76,.06,.3),wornTop=s(0x908879,3,.83,.03,.32)
+const wornPull=s(0xc2bba5,2,.57,.29,.21)
 const cream=s(0xe4dfd0,3,.56,.06,.4),mint=s(0x8db2ab,31,.34,.08,.3)
 const wood=s(0x6d472e,27,.48,.1,.5),oak=s(0xa67044,27,.42,.12,.45)
 const red=s(0xb13326,3,.42,.08,.3),blue=s(0x366480,3,.45,.08,.35)
@@ -82,8 +85,17 @@ function dosimeter(b,x,y,z){
 // Bench along local x axis.
 // Local +Z faces the aisle. Keep the bedside furniture clear of radiators.
 function bedside({B,C,L,late},id,close){
- const frame=late?wornMint:enamel
- B(0,.36,0,.48,.62,.44,frame)
+ const frame=late?wornMint:paintedWhite
+ const missing=late&&id%2===1
+ if(missing){
+  // The empty drawer bay exposes its actual shelf under the window light.
+  B(0,.265,0,.48,.43,.44,frame)
+  B(0,.575,-.211,.442,.19,.018,dark)
+  for(const side of [-1,1]){
+   B(side*.23,.575,0,.02,.19,.44,frame)
+   if(close)B(side*.211,.493,.014,.018,.026,.404,rust)
+  }
+ }else B(0,.36,0,.48,.62,.44,frame)
  B(0,.69,0,.52,.04,.48,late?wornTop:cream)
  for(const x of [-.2,.2])for(const z of [-.18,.18])B(x,.037,z,.032,.074,.032,late?rust:frame)
  if(late&&close){
@@ -92,15 +104,18 @@ function bedside({B,C,L,late},id,close){
   B(-.23,.121,.221,.017,.096,.005,rust)
  }
  for(const [y,h] of [[.268,.39],[.567,.163]]){
-  const missing=late&&y>.5&&id%2
-  B(0,y,.227,.438,h,.018,missing?dark:late?wornMint:mint)
-  if(!missing)B(0,y+.041,.251,.116,.018,.032,late?rust:steel)
+  if(missing&&y>.5)continue
+  B(0,y,.227,.438,h,.018,late?wornMint:paintedMint)
+  if(close){
+   for(const side of [-1,1])B(side*.051,y+.041,.25,.014,.02,.03,late?rust:steel)
+   B(0,y+.041,.27,.118,.018,.015,late?wornPull:steel)
+  }else B(0,y+.041,.251,.116,.018,.032,late?wornPull:steel)
  }
  if(late)return
  const rim=id%2?blue:dark
  // Keep the tea below the rolled enamel lip, including in the close-up.
  const body=close?'tube':'pipe'
- C(-.093,.754,.09,.048,.088,enamel,undefined,body)
+ C(-.093,.754,.09,.048,.088,paintedWhite,undefined,body)
  C(-.093,.806,.09,.05,.017,rim,undefined,close?'ring':'band')
  C(-.093,.799,.09,.044,.004,s(0x633317,3,.16,.02,.4),undefined,body)
  for(const y of [.738,.789])B(-.159,y,.09,.042,.009,.012,rim)
@@ -110,9 +125,9 @@ function bedside({B,C,L,late},id,close){
   for(const y of [.738,.789])B(-.143,y,.09,.014,.015,.017,rim)
  }
  if(id%3){
-  C(.081,.808,-.059,.077,.196,mint,undefined,body)
-  C(.081,.915,-.059,.058,.044,mint,undefined,body)
-  C(.081,.961,-.059,.039,.062,mint,undefined,body)
+  C(.081,.808,-.059,.077,.196,paintedMint,undefined,body)
+  C(.081,.915,-.059,.058,.044,paintedMint,undefined,body)
+  C(.081,.961,-.059,.039,.062,paintedMint,undefined,body)
   C(.081,.994,-.059,.049,.013,steel,undefined,body)
   if(close)for(const y of [.728,.889])C(.081,y,-.059,.078,.007,steel,undefined,body)
   L([.146,.881,-.059],[.204,.902,-.059],.018,steel)
