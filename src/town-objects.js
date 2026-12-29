@@ -226,7 +226,41 @@ export function furnish(ctx,c,kind){
        B(0,.473,0,6.61,.94,.673,stone)
        B(0,.981,0,6.86,.076,.77,s(0x847762,7,.956,.06,.4))
        for(let i=-21;i<=21;i++)if(rnd()<.46)B(i*.144,.41,.35,.072,.732,.047,wood,rot(0,0,rnd()*.084))
-       for(let i=0;i<33;i++)B(rnd()*6-3,1.027,rnd()*.62-.31,.163,.021,.101,stone,rot(rnd()*PI))
+       // The key and bell are missing. Keep the split tray and the empty
+       // bell mounting in the same sightline as the 1986 counter.
+       const oxide=s(0x805238,22,.76,.22,.28),worn=s(0x725a4b,27,.88,.06,.45)
+       b.group(-.351,1.019,.146,rot(-.18),()=>{
+         for(let i=0;i<4;i++){
+           const u=(i-1.5)*.078
+           B(u,.009,0,.075,.018,.197,worn)
+           if(i!==2)B(u,.019,0,.073,.003,.179,s(0x6f413b,28,.9,.03,.34))
+         }
+         B(0,.021,-.096,.318,.017,.009,oxide)
+         B(-.153,.021,0,.009,.017,.191,oxide)
+         B(-.094,.021,.097,.129,.017,.008,oxide)
+         B(.103,.008,.137,.178,.009,.012,oxide,rot(-.23))
+       })
+       C(0,1.025,.117,.105,.012,oxide)
+       C(0,1.033,.117,.097,.005,ink)
+       C(0,1.042,.117,.093,.019,oxide,undefined,'ring')
+       C(0,1.05,.117,.017,.034,iron)
+       for(let i=0;i<3;i++){
+         const angle=i*2*PI/3
+         C(.065*sin(angle),1.039,.117+.065*cos(angle),.006,.009,iron)
+       }
+       for(const j of [-1,1]){
+         const u=j*2.23
+         for(const k of [-1,1])B(u+k*.986,1.05,-1.18,.089,2.10,.156,worn)
+         for(let k=0;k<5;k++)if(k!==2+j)B(u,1.29+k*.205,-1.088,2.04,.024,.087,worn)
+         for(let i=0;i<8;i++)if((i+j)%3)B(u+(i-3.5)*.261,1.59,-1.073,.018,.611,.084,oxide)
+       }
+       const flakes=rng(414)
+       for(let i=0;i<82;i++){
+         const u=flakes()*6.54-3.27,v=flakes()*.58-.29
+         if(u>-.63&&u<.2&&v>-.05)continue
+         const size=.022+.132*flakes()**2
+         b.shape('stone'+i%3,u,1.023,v,size,.012+size*.13,size*.68,i%4?stone:worn,rot(flakes()*PI))
+       }
        return
      }
      B(0,.57,0,6.68,1.113,.693,wood)
