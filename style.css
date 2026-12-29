@@ -692,6 +692,7 @@ p.touch{display:none}
 
 #compare #motif{font-size:12px;color:#ffd18b;padding:5px 10px}
 #motifPicker{margin:auto;padding:14px;background:#101b1e;color:#f3dfbc;border:1px solid #647572;border-radius:10px;width:min(92vw,880px);max-height:92dvh}
+#compare #exportPlace{flex:none;min-height:42px;background:#a4c0ae;color:#13292c}
 #motifPicker::backdrop{background:#050c0ee8}
 #motifPicker[open]{display:flex;flex-direction:column;gap:10px}
 .pickerBar,.motifFilters{display:flex;align-items:center;justify-content:space-between;gap:8px}

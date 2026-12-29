@@ -107,8 +107,13 @@ export function albumLayout(images){
  }
  return {width,height:y+48,cells}
 }
-async function albumPicture(saved){
- const items=stops.filter(item=>saved.has(item.slug))
+function siteStops(place){
+ const group=photoSites.get(place)
+ return group?stops.filter(item=>group.includes(item.slug)):stops
+}
+async function albumPicture(saved,place){
+ const collection=siteStops(place)
+ const items=collection.filter(item=>saved.has(item.slug))
  const images=await Promise.all(items.map(async item=>{
    const image=new Image()
    image.src=saved.get(item.slug)
@@ -121,11 +126,11 @@ async function albumPicture(saved){
  const ctx=canvas.getContext('2d')
  ctx.fillStyle='#0b1619';ctx.fillRect(0,0,width,height)
  ctx.fillStyle='#efc585';ctx.font='bold 26px sans-serif'
- ctx.fillText('TSCHERNOBYL   /   FOTOTOUR',24,42)
+ ctx.fillText('TSCHERNOBYL   /   '+(place||'Fototour').toUpperCase(),24,42,width-48)
  ctx.fillStyle='#bed1d0';ctx.font='16px sans-serif'
  ctx.fillText('Zeitvergleich   ·   25. April 1986 und 2019',24,70)
  ctx.textAlign='right'
- ctx.fillText(items.length+' / '+stops.length+' Motive',width-24,70)
+ ctx.fillText(items.length+' / '+collection.length+' Motive',width-24,70)
  ctx.textAlign='left'
  cells.forEach(({x,y,width:w,height:h,rowHeight},i)=>{
    ctx.fillStyle='#1b2d30';ctx.fillRect(x,y,320,rowHeight+42)
@@ -187,6 +192,8 @@ export function createComparison(dialog,shoot,go){
    <div class="pickerBar"><select id="motifSite" aria-label="Fotomotive nach Ort filtern"></select><button id="closePicker" aria-label="Übersicht schließen">×</button></div>
    <div class="motifFilters"><button id="allMotifs">Alle</button><button id="missingMotifs">Noch offen</button></div>
    <div id="motifGrid"></div>
+   <button id="exportPlace" hidden></button>
+   <span id="placeError" role="status" hidden></span>
  </dialog>
  <dialog id="gallery" aria-labelledby="photoTitle">
    <strong id="photoTitle" aria-live="polite"></strong>
@@ -385,11 +392,14 @@ export function createComparison(dialog,shoot,go){
      return btn
  }
  const picker=$('#motifPicker'),all=$('#allMotifs'),missing=$('#missingMotifs')
- const site=$('#motifSite')
+ const site=$('#motifSite'),exportPlace=$('#exportPlace'),placeError=$('#placeError')
  function listMotifs(onlyMissing){
-   const group=photoSites.get(site.value)
-   const items=group?stops.filter(item=>group.includes(item.slug)):stops
+   const items=siteStops(site.value)
    const open=items.filter(item=>!saved.has(item.slug))
+   const count=items.length-open.length
+   placeError.hidden=true
+   exportPlace.hidden=!site.value||!count
+   exportPlace.textContent='Ortsalbum ↓ · '+count+(count===1?' Foto':' Fotos')
    all.textContent='Alle · '+items.length
    missing.textContent='Noch offen · '+open.length
    missing.disabled=!open.length
@@ -523,17 +533,24 @@ export function createComparison(dialog,shoot,go){
  $('#exportPair').onclick=()=>{
    if(!busy)download(compose(left.width,true),'Tschernobyl-'+(current?.slug||'Vergleich')+'.jpg')
  }
- $('#exportAlbum').onclick=async()=>{
-   if(busy||!saved.size)return
-   const button=$('#exportAlbum')
+ $('#exportAlbum').onclick=()=>exportPhotos($('#exportAlbum'),'')
+ exportPlace.onclick=()=>exportPhotos(exportPlace,site.value)
+ async function exportPhotos(button,place){
+   if(busy||!saved.size||button.disabled)return
    button.disabled=true
-   try{download(await albumPicture(saved),'Tschernobyl-Fototour.jpg')}
-   catch{log.textContent='Das Album konnte nicht erstellt werden. Prüfe die gespeicherten Motive.'}
+   const name=(place||'Fototour').replaceAll(' ','-')
+   const fail=()=>{
+     const message=place&&picker.open?placeError:log
+     message.hidden=false
+     message.textContent='Das Album konnte nicht erstellt werden. Prüfe die gespeicherten Motive.'
+   }
+   try{download(await albumPicture(saved,place),'Tschernobyl-'+name+'.jpg',fail)}
+   catch{fail()}
    finally{button.disabled=false}
  }
- function download(picture,name){
+ function download(picture,name,fail){
    picture.toBlob(blob=>{
-     if(!blob){log.textContent='Bild konnte nicht gespeichert werden.';return}
+     if(!blob){if(fail)return fail();log.textContent='Bild konnte nicht gespeichert werden.';return}
      const a=document.createElement('a')
      a.href=URL.createObjectURL(blob);a.download=name;a.click()
      setTimeout(()=>URL.revokeObjectURL(a.href),30000)

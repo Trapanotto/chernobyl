@@ -33,6 +33,17 @@ try{
     const site=page.locator('#motifSite')
     await site.selectOption(i===1?'Block 4':'Hotel Polissja')
     assert.equal(await grid.count(),i===1?4:2)
+    if(i===1){
+     const [one]=await Promise.all([page.waitForEvent('download'),page.tap('#exportPlace')])
+     assert.equal(one.suggestedFilename(),'Tschernobyl-Block-4.jpg')
+     const bytes=await readFile(await one.path())
+     assert.equal(await page.evaluate(async src=>{
+      const img=new Image();img.src=src;await img.decode();return img.width
+     },'data:image/jpeg;base64,'+bytes.toString('base64')),640)
+     await site.selectOption('Energetik')
+     assert.ok(await page.isHidden('#exportPlace'))
+     await site.selectOption('Block 4')
+    }
     if(i===21){
      assert.ok((await grid.first().textContent()).endsWith('Teewagen'))
      await page.locator('#allMotifs').tap()
@@ -151,6 +162,12 @@ try{
   await page.locator('#motif').tap()
   assert.ok(await page.isDisabled('#missingMotifs'))
   assert.equal(await page.locator('#motifGrid .recorded').count(),stops.length)
+  assert.ok(await page.isHidden('#exportPlace'))
+  await page.selectOption('#motifSite','Hotel Polissja')
+  assert.match(await page.textContent('#exportPlace'),/5 Fotos/)
+  const [local]=await Promise.all([page.waitForEvent('download'),page.tap('#exportPlace')])
+  assert.equal(local.suggestedFilename(),'Tschernobyl-Hotel-Polissja.jpg')
+  if(process.argv.includes('--shots'))await local.saveAs('/tmp/cn-hotel-album.jpg')
   await page.keyboard.press('Escape')
   await page.locator('#motifPicker').waitFor({state:'hidden'})
   const gallery=page.locator('#gallery')
