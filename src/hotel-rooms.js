@@ -165,16 +165,23 @@ function guest(spec,c){
    if(twin||id%3===1)towels(spec,x,v-.55)
  }
  const night=x-(twin?2.101:.78)
- B(night,.295,v+.731,.491,.571,.488,late?fadedOak:oak)
- B(night,.594,v+.731,.533,.047,.511,late?fadedWalnut:walnut)
- for(let i=0;i<2;i++){
-   if(late&&i===1&&id%3!==1){
-     B(night,.431,v+.47,.447,.205,.037,dark)
-     B(night,.338,v+.456,.46,.012,.057,rust)
-     continue
+ const missing=late&&id%3!==1
+ if(missing){
+   // The lower cabinet doubles as the floor of the empty drawer bay.
+   B(night,.17,v+.731,.491,.32,.488,fadedOak)
+   for(const side of [-1,1]){
+     B(night+side*.234,.451,v+.731,.023,.242,.488,fadedOak)
    }
+   B(night,.451,v+.964,.445,.242,.022,dark)
+   if(id===414){
+     for(const side of [-1,1])B(night+side*.213,.343,v+.703,.019,.026,.43,rust)
+     B(night,.316,v+.473,.449,.015,.04,fadedWalnut)
+   }
+ }else B(night,.295,v+.731,.491,.571,.488,late?fadedOak:oak)
+ B(night,.594,v+.731,.533,.047,.511,late?fadedWalnut:walnut)
+ for(let i=0;i<(missing?1:2);i++){
    B(night,.209+i*.222,v+.471,.441,.202,.034,late?fadedOak:oak)
-   B(night,.209+i*.222,v+.439,.135,.021,.041,gold)
+   B(night,.209+i*.222,v+.439,.135,.021,.041,late?rust:gold)
  }
  at(night,v+.731,.51,.552)
  if(!late){
