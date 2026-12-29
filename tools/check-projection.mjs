@@ -28,12 +28,30 @@ try{
     if(id==='filmtisch'&&index!==2){
      if(mobile)await p.tap('#splitTime')
      else await p.keyboard.press('4')
+     assert.ok(await p.isDisabled('#filmPrev'))
+     await press('#filmNext')
+     assert.equal(await p.textContent('#filmViewer output'),'Bild 2 / 96')
      await press('#filmPlay')
      await p.waitForFunction(()=>Number(document.querySelector('#filmViewer input').value)>24)
      await press('#filmPlay')
      if(process.env.CAPTURE)await p.screenshot({path:'/tmp/filmviewer-'+mobile+'.png'})
      await p.locator('#filmViewer input').evaluate(el=>{el.value='96';el.dispatchEvent(new Event('input'))})
      assert.equal(await p.textContent('#filmViewer output'),'Bild 96 / 96')
+     assert.ok(await p.isDisabled('#filmNext'))
+     await press('#filmPrev')
+     assert.equal(await p.textContent('#filmViewer output'),'Bild 95 / 96')
+     if(mobile&&!index){
+      for(const [width,height] of [[320,568],[568,320]]){
+       await p.setViewportSize({width,height})
+       assert.ok(await p.locator('#archive').evaluate(el=>el.scrollWidth<=el.clientWidth))
+       for(const id of ['filmPrev','filmNext','filmPlay','closeNotes']){
+        const box=await p.locator('#'+id).boundingBox()
+        assert.ok(box.y>=0&&box.y+box.height<=height,id)
+       }
+       if(process.env.CAPTURE)await p.locator('#archive').screenshot({path:'/tmp/film-'+width+'.png'})
+      }
+      await p.setViewportSize({width:390,height:780})
+     }
      await press('#closeNotes')
      if(mobile&&await p.isVisible('#enter'))await p.tap('#enter')
     }else assert.ok(await p.isHidden('#splitTime'))

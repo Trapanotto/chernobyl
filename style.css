@@ -631,3 +631,21 @@ p.touch{display:none}
 #filmViewer div{display:flex;justify-content:space-between;align-items:center;font-variant-numeric:tabular-nums}
 #archive #filmPlay{background:#f2be75;color:#151e20;padding:10px 18px;min-height:44px;border-radius:5px}
 #archive #filmViewer p{display:block;white-space:normal;font-size:14px;color:#c3d2d1}
+#archive #filmViewer div{gap:5px;flex-wrap:wrap}
+#archive #filmViewer button{min-width:44px;min-height:44px;justify-content:center;border:1px solid #f2be7577;border-radius:5px}
+#filmViewer button:disabled{opacity:.5}
+#filmViewer output{margin-left:auto;font-size:14px}
+@media(max-width:380px){
+ #archive #filmViewer div{justify-content:center}
+ #filmViewer output{width:100%;text-align:center}
+}
+@media(max-height:440px) and (min-width:490px){
+ #archive:has(#filmViewer) .title{padding:2px 16px}
+ #archive #filmViewer{grid-template-columns:minmax(0,1fr) 194px;align-items:center;gap:6px 14px;padding:6px 14px}
+ #archive #filmViewer h2{margin:0;font-size:17px}
+ #archive #filmViewer svg{grid-column:1;grid-row:1/4}
+ #archive #filmViewer p{grid-column:1/-1;margin:0;font-size:12px}
+ #archive #filmViewer div{justify-content:center}
+ #archive #filmPlay{padding:6px 10px}
+ #filmViewer output{width:100%;text-align:center}
+}

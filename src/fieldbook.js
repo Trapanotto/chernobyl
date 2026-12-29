@@ -613,14 +613,20 @@ function inspectFilm(root){
    </g>
   </svg>
   <input type="range" min="1" max="96" value="1" aria-label="Einzelbild">
-  <div><button id="filmPlay">Abspielen</button><output></output></div>
+  <div><button id="filmPrev" aria-label="Vorheriges Einzelbild">←</button>
+   <button id="filmPlay">Abspielen</button>
+   <button id="filmNext" aria-label="Nächstes Einzelbild">→</button>
+   <output aria-live="off"></output></div>
   <p>Frei gezeichnete Modellsequenz · 24 Bilder pro Sekunde. Ziehe den Regler, um einzelne Bilder zu betrachten.</p>
  </article>`
  const range=root.querySelector('input'),boat=root.querySelector('#boat'),play=root.querySelector('#filmPlay'),counter=root.querySelector('output')
+ const prev=root.querySelector('#filmPrev'),next=root.querySelector('#filmNext')
  let timer
  function draw(){
    const n=Number(range.value)
    boat.setAttribute('transform','translate('+(57+3.7*n)+' '+(169+1.3*Math.sin(n*.22))+')')
+   prev.disabled=n===1
+   next.disabled=n===96
    counter.textContent='Bild '+n+' / 96'
  }
  function stop(){
@@ -640,6 +646,13 @@ function inspectFilm(root){
      if(range.value==='96')stop()
    },1000/24)
  }
+ function step(delta){
+   stop()
+   range.value=Number(range.value)+delta
+   draw()
+ }
+ prev.onclick=()=>step(-1)
+ next.onclick=()=>step(1)
  range.oninput=()=>{stop();draw()}
  root.addEventListener('close',stop,{once:true})
  root.querySelector('#closeNotes').onclick=()=>root.close()
