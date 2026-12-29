@@ -107,6 +107,14 @@ export function meshes(){
  shapes.sheet=shapes.box.slice(2*66,3*66)
  shapes.trunk=round(12,-1,false);shapes.twig=round(6,-1,false)
  shapes.pane=shapes.sheet
+ // One flat, reusable printed grid per chart recorder.
+ shapes.gridPaper=[]
+ function gridLine(x,y,w,h){
+   const point=(i,j)=>vertex([x+i*w,y+j*h,0],[0,0,1],[1,0,0],i+.5,j+.5)
+   shapes.gridPaper.push(...quad(point(-.5,-.5),point(.5,-.5),point(.5,.5),point(-.5,.5)))
+ }
+ for(let j=-3;j<=3;j++)gridLine(j/8,0,.006,1)
+ for(let j=-4;j<=4;j++)gridLine(0,j*.1125,1,.004)
  // A two-sided cloth triangle anchored at the midpoint of the upper edge.
  shapes.pennant=[]
  for(const side of [-1,1]){

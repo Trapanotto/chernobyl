@@ -37,8 +37,15 @@ export function controlRoom(b,era,block){
  function recorder(x,y,w=.32,h=.36){
   if(lost(.45))return hole(x,y,w*.9,h*.9)
   B(x,y,.028,w,h,.056,bezel);B(x-w*.06,y,.057,w*.72,h*.8,.003,paper)
-  for(let k=1;k<8;k++)B(x-w*.42+k*w*.09,y,.059,.0012,h*.8,.001,green);for(let k=0;k<9;k++)B(x-w*.06,y-h*.36+k*h*.09,.059,w*.72,.001,.001,green)
-  let v=range(-.15,.15);for(let k=0;k<11;k++){const q=v+range(-.05,.05);L([x-w*.06+v*w,y-h*.38+k*h*.068,.0605],[x-w*.06+q*w,y-h*.38+(k+1)*h*.068,.0605],.0035,k%2?red:blue);v=q}
+  const center=x-w*.06,dy=h*.068
+  M('gridPaper',center,y,.0595,w*.72,h*.8,.001,green)
+  // Printed traces lie on the page. Slight overlap joins adjacent strokes.
+  let v=range(-.15,.15)
+  for(let k=0;k<11;k++){
+   const q=v+range(-.05,.05),dx=(q-v)*w
+   M('sheet',center+(v+q)*w*.5,y-h*.38+(k+.5)*dy,.061,.0035,Math.hypot(dx,dy)+.001,.001,k%2?red:blue,rot(0,0,-Math.atan2(dx,dy)))
+   v=q
+  }
   B(x+w*.39,y,.058,w*.12,h*.82,.004,face);B(x+w*.38,y+range(-.3,.3)*h,.062,w*.12,.006,.004,red);B(x,y-h*.46,.058,w*.35,h*.04,.003,ivory)
  }
  function windows(x,y,cols,rows,w=.074,h=.044){
