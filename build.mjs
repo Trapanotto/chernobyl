@@ -1,7 +1,9 @@
-// Offline packaging. Data URLs keep ES modules intact and remove file:// cross-origin requests.
+// Offline packaging. Blob URLs keep ES modules intact without file:// requests.
 import { existsSync, readFileSync, readdirSync, writeFileSync, mkdirSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 import { deltaSky } from './tools/pack-sky.mjs'
+import { compactCity } from './tools/pack-city.mjs'
+import * as city from './src/city-data.js'
 import { panorama } from './src/sky.js'
 import { materials } from './src/textures.js'
 import { floraFiles } from './src/flora-gl.js'
@@ -21,12 +23,21 @@ const decalsWorker=workerModule('decals-worker.js')
 const imports={}
 for(const name of readdirSync('src').sort().filter(name=>name.endsWith('.js'))){
   if(name.endsWith('-worker.js')||name==='forge.js')continue
-  const js=text('src/'+name).replace(/(from\s+|import\()(['"])\.\//g,'$1$2block04/')
-  imports['block04/'+name]=moduleURL(js)
+  const js=name==='city-data.js'?compactCity(city):text('src/'+name)
+  imports['block04/'+name]=js.replace(/(from\s+|import\()(['"])\.\//g,'$1$2block04/')
 }
 const template=text('index.html').replace(/\s*<!-- modules -->[\s\S]*?<!-- \/modules -->/,'')
   .replace('<link rel="stylesheet" href="style.css">',()=>'<style>'+text('style.css')+'</style>')
-const importMap='<script type="importmap">'+JSON.stringify({imports})+'</script>\n'
+// Keep the URLs short even for modules imported by many other modules.
+// The page owns the blobs until unload, including for later dynamic imports.
+const importMap=`<script>{
+ const imports=${JSON.stringify(imports).replaceAll('<','\\u003c')}
+ for(const name in imports)imports[name]=URL.createObjectURL(new Blob([imports[name]],{type:'text/javascript'}))
+ const map=document.createElement('script')
+ map.type="importmap"
+ map.textContent=JSON.stringify({imports})
+ document.head.appendChild(map)
+}</script>\n`
 const files=['herringbone_parquet_Diffuse.jpg']
 for(const material of materials)for(const type of ['Diffuse','nor_gl','Rough'])files.push(material+'_'+type+'.jpg')
 for(const [,,name] of [...floraFiles,...soilFiles])files.push(name+'.jpg')
