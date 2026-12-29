@@ -6,6 +6,8 @@ import {pathToFileURL} from 'node:url'
 const {chromium}=createRequire(import.meta.url)('playwright')
 const inputs=process.argv.slice(2).filter(arg=>!arg.startsWith('--'))
 const scene=process.argv.find(arg=>arg.startsWith('--scene='))?.slice(8)||'saal-8-mitte'
+const tier=Number(process.argv.find(arg=>arg.startsWith('--tier='))?.slice(7)??2)
+assert.ok([0,1,2,3].includes(tier),'Expected --tier=0, 1, 2 or 3')
 const pan=process.argv.includes('--pan')
 const samples=Number(process.argv.find(arg=>arg.startsWith('--frames='))?.slice(9)??(pan?300:25))
 assert.ok(Number.isInteger(samples)&&samples>=10&&samples<=10000,'Expected 10–10000 frames')
@@ -39,11 +41,11 @@ try{
    url.hash=scene
    await page.goto(url.href)
    await page.waitForFunction(()=>window.lab&&lab.times.length>=5&&!document.querySelector('#loading').getClientRects().length,null,{timeout:60000})
-   const stats=await page.evaluate(async({pan,samples})=>{
+   const stats=await page.evaluate(async({pan,samples,tier})=>{
     const {profile}=await import('block04/device.js')
-    Object.assign(lab.look,{bodycam:false,grain:0,scale:1,tier:2})
+    Object.assign(lab.look,{bodycam:false,grain:0,scale:1,tier})
     const canvas=document.querySelector('#view')
-    const metadata=()=>({profile,size:[canvas.width,canvas.height]})
+    const metadata=()=>({profile,tier,size:[canvas.width,canvas.height]})
     if(pan){
      const player=lab.player(),start=player.yaw
      for(let i=0;i<15;i++)await new Promise(requestAnimationFrame)
@@ -66,7 +68,7 @@ try{
     }
     const median=key=>frames.map(f=>f[key]).sort((a,b)=>a-b)[Math.floor(frames.length/2)]
     return {...metadata(),samples:frames.length,calls:median('calls'),triangles:median('triangles')}
-   },{pan,samples})
+   },{pan,samples,tier})
    assert.deepEqual(errors,[])
    if(pan)assert.ok(stats.samples===samples&&stats.medianMs>0&&stats.p95Ms>=stats.medianMs)
    else assert.ok(stats.samples>=10&&stats.triangles>0)

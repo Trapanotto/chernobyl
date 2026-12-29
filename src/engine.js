@@ -159,7 +159,11 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
    const parts=[]
    for(const [name,points] of Object.entries(batch.baked??{})){parts.push(baked(points,batch.sets[name]));delete batch.sets[name];delete batch.baked[name]}
    for(const [name,all] of Object.entries(batch.sets))for(const [kind,some] of byShader(new Float32Array(all)))for(const [arr,reach] of sized?bySize(some):[[some,Infinity]]){
-     const buf=gl.createBuffer(),{buffer,count}=geo[sized&&reach<50&&name==='globe'?'ball':name],low=sized&&!(reach===Infinity&&(name==='globe'||name==='ring'))&&geo[plainer[name]]
+     // Interior rubble is batched without distance bands. Reuse the same
+     // instances with lighter fragments on the two economy settings.
+     const fragments=!sized&&/^(bit[0-3]|gravel[0-2])$/.test(name)
+     const buf=gl.createBuffer(),{buffer,count}=geo[sized&&reach<50&&name==='globe'?'ball':name]
+     const low=(fragments||sized&&!(reach===Infinity&&(name==='globe'||name==='ring')))&&geo[plainer[name]]
      // A few dozen swept shells may cost more vertices than thousands of boxes.
      const detailed=tile>48&&count>=288&&count*arr.length/20>92000
      const grouped=tile&&(sized||arr.length>50000||detailed)&&name!=='patch'&&!name.startsWith('stone')
@@ -183,7 +187,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
        }
        return vao}
        const vao=lay(buffer)
-       parts.push({name,fine:sized&&reach<1e3,reach:/^(rebar|gravel)/.test(name)?Math.min(reach,65):reach,low:low?{vao:lay(low.buffer),count:low.count}:null,glass:name==='pane'?true:kind,buf:g.start===0?buf:null,vao,count,instances:g.size,box:grouped?g:null})
+       parts.push({name,fragments,fine:sized&&reach<1e3,reach:/^(rebar|gravel)/.test(name)?Math.min(reach,65):reach,low:low?{vao:lay(low.buffer),count:low.count}:null,glass:name==='pane'?true:kind,buf:g.start===0?buf:null,vao,count,instances:g.size,box:grouped?g:null})
      }
      gl.bindVertexArray(null)
    }
@@ -247,11 +251,11 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
    if(inner&&!inHall)continue
    // Nothing outside can be seen through the frosted panes of the closed hall.
    if(shut&&coarse!==true&&!inner&&box&&(box.max[2]<hall.front-1||box.min[2]>hall.back+1)&&Math.min(Math.abs(box.min[2]-near[2]),Math.abs(box.max[2]-near[2]))>9)continue
-   let simple=false
-   if(box&&(low||reach<1e3)){
+   let simple=part.fragments&&fine<=.5
+   if(box&&(reach<1e3||low&&!part.fragments)){
     const {min,max}=box,x=Math.max(min[0]-near[0],0,near[0]-max[0]),y=Math.max(min[1]-near[1],0,near[1]-max[1]),z=Math.max(min[2]-near[2],0,near[2]-max[2]),away=Math.sqrt(x*x+y*y+z*z)
     if(away>(loose&&fine<1?Math.min(reach,170)*fine:reach)*(coarse===2?.45:1))continue
-    if(low&&away>(loose?15:soon?20:38)*fine*(coarse===2?.3:1))simple=true
+    if(low&&!part.fragments&&away>(loose?15:soon?20:38)*fine*(coarse===2?.3:1))simple=true
    }
    if(box&&!visible(box,vp))continue
    list.push(part);plain.push(simple)
