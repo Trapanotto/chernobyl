@@ -510,17 +510,22 @@ export function bathhouse(spec,c,Y,base){
    if(late){
      for(let j=0;j<3320;j++){
        const u=rand()*24.91-12.455,v=rand()*12.31-6.155,size=.037+rand()**3*.204
-       b.shape('stone'+j%3,u,level-depth(u)+.016,v,size,.014+.31*size,size*.69,j%8===0?ceramic:j%5?stone:rust,rot(rand()*PI))
+       const small=size<.095,height=.014+.31*size
+       b.shape(small?'grit0':'stone'+(j>>1)%2,u,level-depth(u)+height*.42,v,size,small?height*1.65:height,size*.69,j%8===0?ceramic:j%5?stone:rust,rot(rand()*PI))
      }
+     // The fallen strips lie entirely on the shallow section of the tiled floor.
+     const slope=rot(0,0,-Math.atan2(grade[1][1]-grade[0][1],grade[1][0]-grade[0][0]))
      for(let j=0;j<32;j++){
        const u=-10+rand()*6,v=rand()*10.8-5.4
-       B(u,level-depth(u)+.04,v,rand()*2.71+.2,.015,.045,j%2?metal:post,rot(rand()*PI,.04))
+       const length=Math.min(rand()*2.71+.2,2*(side-Math.abs(v)-.03))
+       b.group(u,level-depth(u),v,slope,()=>B(0,.009,0,length,.015,.045,j%2?metal:post,rot(rand()*PI)))
      }
      for(let i=0;i<430;i++){
        const u=(rand()-.5)*(w-.7),v=(rand()-.5)*(d-.79)
        if(Math.abs(u)<half+.27&&Math.abs(v)<side+.2)continue
-       const a=rand()*.247
-       b.shape('stone'+i%3,u,.017,v,a,.036,a*.7,i%4===0?white:stone,rot(rand()*PI))
+       const a=rand()*.247,angle=rand()*PI
+       if(a<.015)continue
+       b.shape('stone'+(i>>1)%2,u,.017,v,a,.036,a*.7,i%4===0?white:stone,rot(angle))
      }
    }
    // Along the wall under the balcony: benches, towels, boards, lane reel, lifebuoys, notices.
@@ -704,7 +709,7 @@ export function learnerPool(spec,c){
      const u=deck?a+.48+R()*.98:a-.21-R()**2*4.8
      const v=(R()-.5)*(deck?7.44:4.1)
      if(!deck&&Math.abs(Math.abs(v)-.82)<.16)continue
-     b.shape('stone'+i%3,u,deck?.014:-.936,v,size,.029,size*.82,i%5?tile:blue,rot(R()*PI))
+     b.shape('stone'+(i>>1)%2,u,deck?.014:-.936,v,size,.029,size*.82,i%5?tile:blue,rot(R()*PI))
     }
    }
    ladder(spec,-1.69,-r+.15,.8)
