@@ -223,7 +223,11 @@ try{
      await page.waitForFunction(()=>performance.getEntriesByType('resource').some(r=>r.name.includes('/offline/')))
    }
    if(mode==='mobile'){
-     assert.equal(info.early,0)
+     // Only the common colour archive can overlap the control room build.
+     // No high-resolution layer may be published before the first HUD.
+     assert.ok(info.startEnd<=info.baseStart&&info.baseStart<info.first)
+     assert.equal(info.early,1)
+     assert.ok(info.finishStart>=info.first-1&&info.colorPasses[0].time>=info.first-1)
      assert.ok(info.peakUpload>0&&info.peakUpload<=4*1024*1024)
      assert.equal(info.bitmapPixels.live,0)
      assert.ok(info.bitmapPixels.peak>0&&info.bitmapPixels.peak<=2*1024*1024)

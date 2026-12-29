@@ -1,11 +1,11 @@
-// Optional browser regression check for the mobile city's two colour packs.
+// Optional browser regression check for mobile colour downloads.
 import assert from 'node:assert/strict'
 import {createRequire} from 'node:module'
 const {chromium}=createRequire(import.meta.url)('playwright')
 const root=process.argv.find(arg=>/^https?:/.test(arg))||'http://127.0.0.1:4173/_site/index.html'
 const browser=await chromium.launch({channel:process.argv.includes('--edge')?'msedge':undefined})
 try{
- for(const mode of ['saveData','delayed','truncated']){
+ for(const scene of ['zentrum','schichttasse'])for(const mode of ['saveData','delayed','truncated']){
    const page=await browser.newPage({isMobile:true,hasTouch:true,deviceScaleFactor:2,viewport:{width:390,height:844}})
    const errors=[]
    page.on('pageerror',error=>errors.push(error.message))
@@ -28,7 +28,7 @@ try{
    })
    // A held response must never block the playable view.
    try{
-     await page.goto(root+'#zentrum',{waitUntil:'domcontentloaded'})
+     await page.goto(root+'#'+scene,{waitUntil:'domcontentloaded'})
      await page.waitForFunction(()=>window.first)
    }finally{release()}
    await page.waitForSelector('#view[data-detail=ready]',{timeout:60000})
@@ -48,7 +48,7 @@ try{
    assert.equal(result.beforeHud,mode!=='saveData')
    if(mode==='delayed')assert.ok(result.endedAfterHud)
    assert.equal(result.singles>0,mode==='truncated')
-   console.log(mode,result)
+   console.log(scene,mode,result)
    await page.close()
  }
 }finally{await browser.close()}

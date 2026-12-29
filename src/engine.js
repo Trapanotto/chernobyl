@@ -57,13 +57,16 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  for(const [set,,file] of floraFiles)expect(file+'.jpg',set==='leaves'||set==='detail'?natureSize*2:natureSize)
  for(const [,,file] of soilFiles)expect(file+'.jpg',natureSize)
  expect(woodFile);for(let k=0;k<materials.length;k++)expect(mapFile(k,0))
- // City geometry takes several frames. Once the preview has arrived, use
+ // Geometry takes several frames. Once the preview has arrived, use
  // the idle connection for colour bytes only. Decoding and GPU uploads still
  // wait for the first interactive frame and share the normal upload budget.
- if(preview&&opening[1]===2&&!navigator.connection?.saveData){
+ if(preview&&!navigator.connection?.saveData){
    const ready=previewDownloaded()?Promise.resolve():expect(mapFile(0,0))
    ready.then(async()=>{
-     if(!gl.isContextLost()&&await preloadPack(mapFile(0,0))&&!gl.isContextLost())await preloadPack(woodFile)
+     if(gl.isContextLost())return
+     const base=await preloadPack(mapFile(0,0))
+     // The longer city and room builds leave time for a second download.
+     if(base&&opening[1]>=2&&!gl.isContextLost())await preloadPack(woodFile)
    }).catch(()=>{}) // refine() handles missing packs through individual files.
  }
  const peopleLayers=cast.shown?castLayers:0;for(let i=0;i<peopleLayers;i++)expect(layerFile(i))
