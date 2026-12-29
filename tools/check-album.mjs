@@ -21,7 +21,7 @@ try{
    await page.waitForSelector('#compare[open]:not(.busy)')
    assert.equal(await cards.count(),stops.length)
   }
-  for(const [i,slug] of ['leitwarte','hotelzimmer','station','roentgen','lehrbecken'].entries()){
+  for(const [i,slug] of ['leitwarte','hotelzimmer','station','roentgen','lehrbecken','schreiber','flussbild','schlagzeug','behandlung','trainertisch'].entries()){
    const item=stops.find(s=>s.slug===slug)
    if(i){
     await cards.filter({hasText:item.name}).tap()
@@ -60,13 +60,14 @@ try{
     }
     await page.locator('#pairFocus').tap()
    }
+   if(process.argv.includes('--shots')&&i>=5)await page.screenshot({path:'/tmp/cn-album-'+edition+'-'+slug+'.png'})
    await page.locator('#saveMotif').tap()
    assert.equal(await current.textContent(),'✓'+item.name)
   }
   await page.reload()
   await ready()
   await open()
-  assert.equal(await page.locator('#contactSheet .recorded').count(),5)
+  assert.equal(await page.locator('#contactSheet .recorded').count(),10)
   const [download]=await Promise.all([page.waitForEvent('download'),album.tap()])
   assert.equal(download.suggestedFilename(),'Tschernobyl-Fototour.jpg')
   const data=await readFile(await download.path())
@@ -79,6 +80,6 @@ try{
   assert.ok(size[0]>900&&size[1]>1000)
   assert.deepEqual(errors,[])
   await page.close()
-  console.log(edition+' · 5 Motive nach Neustart erhalten, JPEG '+size.join(' × '))
+  console.log(edition+' · 10 Motive nach Neustart erhalten, JPEG '+size.join(' × '))
  }
 }finally{await browser.close()}

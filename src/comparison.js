@@ -1,3 +1,5 @@
+import {facesRiverPrint} from './polissya.js'
+import {instrumentViews} from './arrivals.js'
 import {controlY,shift} from './levels.js'
 import {blocks,places} from './prypjat.js'
 import {featured,roomAt,study} from './town-plans.js'
@@ -18,13 +20,22 @@ export const stops=[
  ['hotelzimmer','Hotelzimmer','Rahme beide Betten ein und achte auf Gepäck und Nachttische.',2,'hotel'],
  ['station','Station 126','Vergleiche Bettgestelle, Kurvenblätter und Nachttische am Fenster.',6,'ward'],
  ['roentgen','Röntgenraum','Halte den Gelenkarm vor dem Leuchtkasten an der Stirnwand fest.',6,'xray'],
- ['lehrbecken','Lehrbecken','Suche die Möwen über den Wellen im Fliesenbild.',0,'learner']
+ ['lehrbecken','Lehrbecken','Suche die Möwen über den Wellen im Fliesenbild.',0,'learner'],
+ ['schreiber','Kurvenschreiber','Vergleiche die sechs Papierstreifen mit den leeren Ausschnitten der oberen Reihe.'],
+ ['flussbild','Flussbild','Achte auf die helle Spur an der Tapete, wo das gerahmte Bild hing.'],
+ ['schlagzeug','Schlagzeug','Halte die Trommeln und den Mittelgang aus der Bühnenperspektive fest.'],
+ ['behandlung','OP-Tisch','Vergleiche die Lichtfelder über dem Tisch und den Wagen daneben.',6,'surgery'],
+ ['trainertisch','Trainertisch','Rahme die Stoppuhr und den Papierbogen unter der Trainingsuhr ein.']
 ].map(([slug,name,hint,building,room])=>({slug,name,hint,building,room}))
 
 const bySlug=new Map(stops.map(item=>[item.slug,item]))
 export function motif(p){
  if(p.house!=null){
    const b=blocks[p.house],room=roomAt(study(b,p.floor),p)
+   if(b.id===featured[2]&&p.floor===4&&room?.guest===14&&facesRiverPrint(p,room))return bySlug.get('flussbild')
+   if(b.id===featured[1]&&p.seated?.instrument==='schlagzeug')return bySlug.get('schlagzeug')
+   if(b.id===featured[0]&&room?.k==='pool'&&!p.floor&&p.pitch<=-.3&&Math.sin(p.yaw)<-.4&&
+      p.x-room.l<2.4&&Math.abs(p.z-room.z-room.d*.202)<1.1)return bySlug.get('trainertisch')
    return stops.find(a=>featured[a.building]===b.id&&a.room===room?.k)
  }
  if(p.city){
@@ -32,6 +43,8 @@ export function motif(p){
      if(Math.hypot(places[i].x-p.x,places[i].z-p.z)<36)return bySlug.get(slug)
    }
  }else if(!p.site&&p.plan==null){
+   const recorder=instrumentViews.schreiber
+   if(Math.abs(p.y-controlY)<1.5&&Math.hypot(p.x-recorder.x,p.z-recorder.z)<.87&&Math.cos(p.yaw-recorder.yaw)>.89)return bySlug.get('schreiber')
    if(Math.abs(p.y-controlY)<1.5&&p.x>3&&p.x<21&&p.z>=shift+23&&p.z<shift+39)return bySlug.get('leitwarte')
    if(p.y>5.95&&p.z>12&&p.z<22.86)return bySlug.get('galerie')
  }

@@ -4,6 +4,11 @@ import {Batch,meshes,surface} from './src/geometry.js'
 import {norm,product,perspective,view,rot} from './src/math.js'
 import {partition,visible} from './src/visibility.js'
 import {albumLayout,motif,stops,nextStop} from './src/comparison.js'
+import {instrumentViews} from './src/arrivals.js'
+import {riverPrintView} from './src/polissya.js'
+import {musicianView} from './src/energetik.js'
+import {procedureView} from './src/hospital.js'
+import {coachView} from './src/azure.js'
 import {places} from './src/prypjat.js'
 import {spawn} from './src/walk.js'
 import {controlY} from './src/levels.js'
@@ -55,7 +60,7 @@ test('Photographic route covers each motif once and respects the current room',(
    item=nextStop(item,stamps)
  }
  assert.equal(item,undefined)
- assert.equal(stamps.size,15)
+ assert.equal(stamps.size,20)
  assert.equal(motif({x:7.2,y:controlY,z:38}).slug,'leitwarte')
  assert.equal(motif({x:54.4,y:controlY,z:49.4}),undefined)
  for(const [slug,f] of [['hotelzimmer',4],['station',1],['roentgen',0],['lehrbecken',0]]){
@@ -76,8 +81,8 @@ test('Television interaction checks sight direction, range and room',()=>{
  assert.equal(receiverInView({...p,yaw:p.yaw+Math.PI},receivers),undefined)
  assert.equal(receiverInView({...p,x:c.r+1},receivers),undefined)
 })
-test('Album fits all 15 motifs and preserves narrow and wide frames without overlap',()=>{
- for(const n of [1,2,5,15]){
+test('Album fits all 20 motifs and preserves narrow and wide frames without overlap',()=>{
+ for(const n of [1,2,5,15,20]){
   const images=Array.from({length:n},(_,i)=>({width:320,height:[180,640,320][i%3]}))
   const {cells,width,height}=albumLayout(images)
   assert.equal(cells.length,n)
@@ -87,5 +92,23 @@ test('Album fits all 15 motifs and preserves narrow and wide frames without over
    assert.ok(Math.abs(c.height/c.width-images[i].height/320)<.01)
    for(const p of cells.slice(0,i))assert.ok(c.x>=p.x+320||c.y>=p.y+p.rowHeight+42)
   }
+ }
+})
+
+test('Close-ups and room views keep separate album slots',()=>{
+ const writer={...instrumentViews.schreiber,y:controlY}
+ assert.equal(motif(writer).slug,'schreiber')
+ assert.equal(motif({...writer,yaw:writer.yaw+Math.PI}).slug,'leitwarte')
+ for(const [index,f,kind,view,id,wide] of [
+  [2,4,'hotel',riverPrintView,'flussbild','hotelzimmer'],
+  [1,0,'cinema',c=>musicianView(c,'schlagzeug',.5),'schlagzeug','energetik'],
+  [6,0,'surgery',procedureView,'behandlung','behandlung'],
+  [0,0,'pool',c=>coachView(c,.5),'trainertisch','schwimmbad']
+ ]){
+  const building=named(featured[index])
+  const room=study(building,f).rooms.find(c=>c.k===kind&&(kind!=='hotel'||c.guest===14))
+  const spawn=homeSpawn(building,f,room)
+  assert.equal(motif({...spawn,...view(room)}).slug,id)
+  assert.equal(motif(spawn).slug,wide)
  }
 })
