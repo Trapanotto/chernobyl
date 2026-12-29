@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {depth,grade,pool} from './src/azure.js'
+import {depth,grade,pool,startingBlocks} from './src/azure.js'
 import {buildHome,homeSpawn,homeBlocked} from './src/homes.js'
 import {named,study} from './src/town-plans.js'
 import {recordAt} from './src/fieldbook.js'
@@ -40,7 +40,16 @@ test('Modelled pools, starting blocks and deck are consistent across the three e
    assert.ok(!blocked(c.r-1.37,c.z-4.88))
    assert.ok(!blocked(c.l+1.57,c.z+3.45))
    assert.ok(blocked(c.x,c.z))
-   for(const k of [-1,1])for(let i=-2;i<=2;i++)assert.ok(blocked(c.x+k*13.02,c.z+2.5*i))
+   const plinths=instances(batch,'box',31).filter(t=>Math.abs(t[0]-.86)<.001&&Math.abs(t[10]-.92)<.001)
+   assert.equal(plinths.length,8)
+   for(const {u,v} of startingBlocks){
+    assert.ok(blocked(c.x+u,c.z+v))
+    assert.ok(plinths.some(t=>Math.hypot(t[12]-c.x-u,t[14]-c.z-v)<.07))
+   }
+   for(const v of [0,2.93]){
+    assert.ok(blocked(c.x+13.02,c.z+v))
+    assert.ok(!plinths.some(t=>t[12]>c.x&&Math.abs(t[14]-c.z-v)<.9))
+   }
    const {barriers:balcony}=buildHome(house.key,1,era)
    const q=homeSpawn(house,1,room(1,'pool'))
    assert.ok(!homeBlocked(balcony,q.x,q.z,[],q))

@@ -4,6 +4,10 @@ import {PI,rot,sin,cos,rng} from './math.js'
 import {surface as s,lit} from './geometry.js'
 const H=PI/2
 export const pool={half:12.5,side:6.25,lane:2.5,water:-.16,balcony:2.56}
+// The deep-end tower and springboard occupy the ends of lanes 3 and 4.
+export const startingBlocks=[-1,1].flatMap(end=>[1,2,3,4,5]
+ .filter(lane=>end<0||lane!==3&&lane!==4)
+ .map(lane=>({end,lane,u:end*(pool.half+.52),v:(lane-3)*pool.lane})))
 export const grade=[[-12.5,1.2],[-2,1.62],[4.6,4],[12.5,4]]
 export function depth(x){
  for(let i=1;i<grade.length;i++){
@@ -203,10 +207,7 @@ export function bathhouse(spec,c,Y,base){
  const rand=rng(532)
  if(!f){
    obstacles.push([x-half,z-side,x+half,z+side,1],[x+half,z-.85,x+14.9,z+.85],[x+half,z+2.54,x+14.5,z+3.26])
-   for(let j=-2;j<=2;j++)for(const k of [-1,1]){
-     const u=x+k*13.02
-     obstacles.push([u-.34,z+j*2.5-.34,u+.34,z+j*2.5+.34])
-   }
+   for(const {u,v} of startingBlocks)obstacles.push([x+u-.43,z+v-.46,x+u+.43,z+v+.46])
  }else obstacles.push([c.l,c.t,c.r,z+rim,1])
  b.group(x,base,z,rot(),()=>{
    walkway(B,w,d,half,side)
@@ -235,18 +236,21 @@ export function bathhouse(spec,c,Y,base){
        }
      })
    }
-   for(let i=-2;i<=2;i++){
-     const v=i*pool.lane
-     for(let k of [-1,1]){
-       const u=k*(half+.52)
-       // Tiled blocks on a low plinth; the lane number is on the back and on the sloping top.
-       B(u+.06*k,.11,v,.86,.22,.92,ivory)
-       B(u,.36,v,.52,.5,.56,ivory)
-       B(u,.665,v,.6,.1,.6,ceramic,rot(0,0,-.13*k))
-       if(!late)B(u,.722,v,.56,.014,.56,blue,rot(0,0,-.13*k))
-       S(u+.263*k,.4,v,.3,.32,67+i,rot(k*H))
-       B(u-k*.295,.537,v,.086,.043,.574,metal)
-     }
+   for(const {end:k,lane,u,v} of startingBlocks){
+     B(u+.06*k,.11,v,.86,.22,.92,ivory)
+     B(u,.414,v,.52,.406,.56,ivory)
+     // Pitch the grip mat toward the water and leave the number visible from the deck.
+     b.group(u,.65,v,rot(0,0,.13*k),()=>{
+       B(0,0,0,.62,.12,.62,ceramic)
+       if(!late){
+         B(0,.068,0,.59,.016,.59,blue)
+         for(let j=-3;j<=3;j++)B(j*.075,.079,0,.016,.006,.55,cobalt)
+       }
+     })
+     B(u+.265*k,.405,v,.014,.33,.34,cobalt)
+     S(u+.274*k,.405,v,.29,.31,64+lane,rot(k*H))
+     for(const q of [-1,1])B(u-.354*k,.465,v+q*.226,.21,.036,.036,metal)
+     C(u-.453*k,.465,v,.019,.502,metal,rot(0,H))
    }
    if(!late){
      B(0,level-.02,0,25,.04,12.5,water)
