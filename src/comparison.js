@@ -141,7 +141,8 @@ export function createComparison(dialog,shoot,go){
    <strong id="photoTitle" aria-live="polite"></strong>
    <img id="savedPhoto" alt="">
    <div><button id="prevPhoto" aria-label="Vorheriges Foto">←</button>
-   <button id="closeGallery">Zum Vergleich</button>
+   <button id="closeGallery" aria-label="Zurück zum Zeitvergleich">Zurück</button>
+   <button id="visitPhoto" title="Zum Ausgangspunkt des Motivs">Zum Ort</button>
    <button id="nextPhoto" aria-label="Nächstes Foto">→</button></div>
  </dialog>
  <div id="develop"><div>Vergleich wird vorbereitet …<button id="cancelPair">Abbrechen</button></div></div>`
@@ -232,7 +233,7 @@ export function createComparison(dialog,shoot,go){
  dialog.oncancel=e=>{e.preventDefault();close()}
  $('#leavePair').onclick=close
  function travel(to){
-   if(!busy){dialog.close();go(to)}
+   if(!busy){close();go(to)}
  }
  function refresh(){
    next=nextStop(current,saved)
@@ -276,6 +277,7 @@ export function createComparison(dialog,shoot,go){
  $('#prevPhoto').onclick=()=>showPhoto(-1)
  $('#nextPhoto').onclick=()=>showPhoto(1)
  $('#closeGallery').onclick=()=>gallery.close()
+ $('#visitPhoto').onclick=()=>travel(photos[photoIndex])
  const preview=$('#savedPhoto')
  let start=null
  preview.draggable=false

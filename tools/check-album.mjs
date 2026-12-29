@@ -98,6 +98,26 @@ try{
    return [image.width,image.height]
   },'data:image/jpeg;base64,'+data.toString('base64'))
   assert.ok(size[0]>900&&size[1]>1000)
+  await page.locator('#browsePhotos').tap()
+  await page.locator('#nextPhoto').tap()
+  assert.equal(await photo.getAttribute('alt'),'Leitwarte 4')
+  for(const [width,height] of [[320,568],[568,320]]){
+   await page.setViewportSize({width,height})
+   await photo.evaluate(img=>img.decode())
+   assert.ok(await gallery.evaluate(g=>g.scrollHeight<=g.clientHeight&&g.scrollWidth<=g.clientWidth))
+   assert.ok(await gallery.evaluate(g=>{
+    const r=g.getBoundingClientRect()
+    return r.top>=0&&r.left>=0&&r.right<=visualViewport.width&&r.bottom<=visualViewport.height
+   }))
+   if(process.argv.includes('--shots'))await gallery.screenshot({path:'/tmp/cn-gallery-'+edition+'-'+width+'.png'})
+  }
+  await page.locator('#visitPhoto').tap()
+  await page.waitForFunction(()=>location.hash==='#leitwarte'&&!document.querySelector('#compare').open)
+  assert.ok(await gallery.isHidden())
+  await page.setViewportSize({width:390,height:780})
+  await open()
+  assert.ok((await current.textContent()).endsWith('Leitwarte 4'))
+  assert.equal(await page.locator('#contactSheet .recorded').count(),10)
   assert.deepEqual(errors,[])
   await page.close()
   console.log(edition+' · 10 Motive nach Neustart erhalten, JPEG '+size.join(' × '))

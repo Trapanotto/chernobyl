@@ -612,6 +612,15 @@ p.touch{display:none}
 #gallery::backdrop{background:#020809ed}
 #gallery[open]{display:grid;gap:10px;justify-items:center}
 #gallery img{touch-action:pan-y pinch-zoom;user-select:none;width:min(78vw,640px);height:min(65dvh,100dvh - 120px);object-fit:contain}
-#gallery div{display:flex;gap:10px}
+#gallery div{display:flex;gap:6px}
+#compare #visitPhoto{background:#f3c57e;color:#1c211e;font-weight:600}
+@media(max-width:400px){#gallery div{font-size:13px}}
+@media(max-height:400px){
+ #gallery[open]{grid-template-columns:1fr auto;align-items:center;gap:6px;padding:6px}
+ #gallery img{grid-row:1/3;width:min(54vw,calc(100vw - 210px));height:calc(100dvh - 58px)}
+ #gallery div{display:grid;grid-template-columns:1fr 1fr}
+ #gallery #nextPhoto{grid-area:1/2}
+ #gallery #photoTitle{max-width:150px}
+}
 #compare #gallery button{min-width:44px;min-height:44px}
 #gallery button:disabled{opacity:.4}
