@@ -167,9 +167,29 @@ try{
   await page.locator('#motif').tap()
   assert.ok(await page.isDisabled('#missingMotifs'))
   assert.equal(await page.locator('#motifGrid .recorded').count(),stops.length)
+  const tiles=page.locator('#motifGrid button')
+  const move=async(key,index)=>{
+   await page.keyboard.press(key)
+   assert.ok(await tiles.nth(index).evaluate(b=>document.activeElement===b),key+' → '+index)
+  }
+  for(const [width,columns] of [[960,5],[568,3],[320,2]]){
+   await page.setViewportSize({width,height:568})
+   await tiles.first().focus()
+   await move('ArrowRight',1)
+   await move('ArrowDown',columns+1)
+   await move('ArrowUp',1)
+   await move('ArrowLeft',0)
+   await move('End',stops.length-1)
+   assert.ok(await tiles.last().evaluate(b=>b.getBoundingClientRect().bottom<=b.parentElement.getBoundingClientRect().bottom+1))
+   await move('Home',0)
+  }
   assert.ok(await page.isHidden('#exportPlace'))
   await page.selectOption('#motifSite','Hotel Polissja')
   assert.match(await page.textContent('#exportPlace'),/5 Fotos/)
+  await tiles.nth(3).focus()
+  await move('ArrowDown',4)
+  await move('ArrowRight',4)
+  await move('ArrowUp',2)
   for(const [w,h] of [[320,568],[568,320]]){
    await page.setViewportSize({width:w,height:h})
    assert.ok(await page.locator('#motifPicker').evaluate(d=>d.scrollWidth<=d.clientWidth&&d.scrollHeight<=d.clientHeight))

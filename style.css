@@ -708,5 +708,6 @@ p.touch{display:none}
 @media(max-width:440px){#motifGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #motifSite{flex:1;min-width:0;height:42px;padding:0 9px;font:inherit;font-size:15px;background:#1b3134;color:#ffda99;border:1px solid #668782;border-radius:5px;pointer-events:auto}
 #compare #motifGrid button[data-place]{flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:3px;text-align:left;min-height:76px;font-weight:600}
+#compare #motifGrid button:focus-visible{outline:3px solid #ffda99;outline-offset:-3px}
 #motifGrid button:after{content:attr(data-place);font-weight:400;font-size:11px;color:#9fc2c3}
 #motifGrid button.recorded:after{color:#f5e8cc}

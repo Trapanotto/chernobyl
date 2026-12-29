@@ -191,7 +191,7 @@ export function createComparison(dialog,shoot,go){
  <dialog id="motifPicker" aria-label="Motivübersicht">
    <div class="pickerBar"><select id="motifSite" aria-label="Fotomotive nach Ort filtern"></select><button id="closePicker" aria-label="Übersicht schließen">×</button></div>
    <div class="motifFilters"><button id="allMotifs">Alle</button><button id="missingMotifs">Noch offen</button></div>
-   <div id="motifGrid"></div>
+   <div id="motifGrid" role="group" aria-label="Motive mit Pfeiltasten, Pos1 oder Ende auswählen"></div>
    <div id="placeActions" hidden>
     <button id="browsePlace">Ansehen</button>
     <button id="exportPlace"></button>
@@ -396,6 +396,28 @@ export function createComparison(dialog,shoot,go){
  }
  const picker=$('#motifPicker'),all=$('#allMotifs'),missing=$('#missingMotifs')
  const site=$('#motifSite'),exportPlace=$('#exportPlace'),placeError=$('#placeError')
+ const grid=$('#motifGrid')
+ grid.onkeydown=e=>{
+   if(e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)return
+   const buttons=Array.from(grid.children),i=buttons.indexOf(e.target)
+   if(i<0)return
+   // Follow the actual columns after rotation, including partial last rows.
+   const columns=buttons.filter(b=>b.offsetTop===buttons[0].offsetTop).length
+   const last=buttons.length-1
+   let target=i
+   switch(e.key){
+    case 'Home':target=0;break
+    case 'End':target=last;break
+    case 'ArrowLeft':target=Math.max(0,i-1);break
+    case 'ArrowRight':target=Math.min(last,i+1);break
+    case 'ArrowUp':if(i>=columns)target=i-columns;break
+    case 'ArrowDown':if((Math.floor(i/columns)+1)*columns<=last)target=Math.min(last,i+columns);break
+    default:return
+   }
+   e.preventDefault()
+   buttons[target].focus({preventScroll:true})
+   buttons[target].scrollIntoView({block:'nearest',inline:'nearest'})
+ }
  function listMotifs(onlyMissing){
    const items=siteStops(site.value)
    const open=items.filter(item=>!saved.has(item.slug))
@@ -409,7 +431,6 @@ export function createComparison(dialog,shoot,go){
    onlyMissing=onlyMissing&&open.length>0
    all.setAttribute('aria-pressed',String(!onlyMissing))
    missing.setAttribute('aria-pressed',String(onlyMissing))
-   const grid=$('#motifGrid')
    grid.replaceChildren(...(onlyMissing?open:items).map(item=>{
      const button=motifCard(item,stops.indexOf(item))
      const [place]=[...photoSites].find(([,ids])=>ids.includes(item.slug))
