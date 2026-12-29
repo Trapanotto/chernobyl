@@ -497,14 +497,19 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
   const {l,sampler}=use('unpack');sampler('raw',t.tex);sampler('ztex',t.z);gl.uniform4fv(l.empty,empty)
   gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);full();gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE)
  }
- function use(name){
+ function use(name,bindings){
   const prog=programs[name];if(prog.area&&pending.includes(prog))settle(prog)
   gl.useProgram(prog.program)
   let unit=0
   const l=prog.loc
   function sampler(n,t,type=D){
-   if(l[n]===undefined)return
-   gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(type,t)
+   // Consecutive material passes use the same 14 slots even if the
+   // compiler eliminates some uniforms. Other passes still pack their units.
+   if(l[n]===undefined){if(bindings)unit++;return}
+   if(!bindings||bindings[unit]!==t){
+    gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(type,t)
+    if(bindings)bindings[unit]=t
+   }
    gl.uniform1i(l[n],unit++)
   }
   sampler.count=()=>unit
@@ -675,8 +680,8 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
    const d=on&&gate?.side
    gl.uniform4fv(l.doorway,d?[d.x,d.z,d.a,(d.clear?.[0]??d.w)/2]:[0,0,0,0]);if(d)gl.uniform3f(l.doorSize,d.y,d.clear?.[1]??d.h,d.front+.36)
   }
-  function setup(name,cam=eye,bare=false){
-   const {l,sampler}=use(name.startsWith?.('material')?(areaShader(site,zone,+name.slice(9)),areaOf(site,zone,+name.slice(9)||'')):name)
+  function setup(name,cam=eye,bare=false,bindings){
+   const {l,sampler}=use(name.startsWith?.('material')?(areaShader(site,zone,+name.slice(9)),areaOf(site,zone,+name.slice(9)||'')):name,bindings)
    climate(l);gl.uniform1f(l.rainfall,rainfall);gl.uniform1f(l.frameIndex,frameIndex);gl.uniform1f(l.timeStep,dt)
    gl.uniform1i(l.hallView,+inHall);gl.uniform1i(l.probing,0);gl.uniform1i(l.planarMirror,+planar)
    gl.uniform1i(l.mapsReady,+mapsReady)
@@ -741,10 +746,11 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
   probes.updateSky([era,site,zone===3,day,Math.round(rainfall*12),Math.round(mist*8),Math.round(sun*24)].join(),setup)
   // The turbine hall belongs to the outdoor scene but is closed.
   if(!site||(zone===0&&eye[2]>50&&eye[2]<107&&eye[0]>-127&&eye[0]<629&&eye[1]<33))probes.updateRoom(eye,setup,mat=>{
+   const bindings=[]
    const scenery=visibleParts(scene,mat).kinds,moving=visibleParts(dynamic,mat).kinds
    for(const kind of whole){
     if(!scenery.has(kind)&&!moving.has(kind))continue
-    const {l,sampler}=setup('material#'+kind,eye);materialMaps(sampler,firstTarget.tex)
+    const {l,sampler}=setup('material#'+kind,eye,false,bindings);materialMaps(sampler,firstTarget.tex)
     gl.uniform1i(l.probing,1);gl.uniform1i(l.torch,0);gl.uniform1i(l.reflected,0);gl.uniformMatrix4fv(l.vp,false,mat)
     draw(scene,mat,kind);draw(dynamic,mat,kind)
    }
@@ -760,8 +766,10 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
    // The light probes above leave depth testing off.
    gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);gl.depthMask(true)
    clearRaw(i?rawMirror:raw);gl.cullFace(i?gl.FRONT:gl.BACK)
+   // A fresh cache per view. Glass follows other GL passes and must rebind.
+   const bindings=[]
    const surfaces=name=>{
-    const {l,sampler}=setup(name,cam)
+    const {l,sampler}=setup(name,cam,false,name==='glass'?null:bindings)
     gl.uniformMatrix4fv(l.vp,false,mat);gl.uniform1i(l.reflected,i)
     materialMaps(sampler,i||!mirror?firstTarget.tex:mirror.tex)
    }
