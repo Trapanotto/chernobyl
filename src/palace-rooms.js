@@ -2,7 +2,7 @@ import {projector} from './cinema-rooms.js'
 import {theatreSeat,housePlant} from './furniture.js'
 import {sin,cos,PI,rot,rng} from './math.js'
 import {surface as s,tint,lit} from './geometry.js'
-import {palace,axis,pitch,rowDistance,stageCues} from './energetik.js'
+import {ticketRows,palace,axis,pitch,rowDistance,stageCues} from './energetik.js'
 import {birch} from './palace-exterior.js'
 import {art,poster} from './murals.js'
 const H=PI/2
@@ -672,6 +672,22 @@ function ticketWindow({b,B,C,S,late},number){
    for(let j=-1;j<=1;j++)B(.025,.04,j*.022,.116,.002,.004,dark)
   })
  }
+ // Perforated admission ticket in the tray. The digits match the row
+ // reached from this window, even with texture filtering disabled.
+ b.group(.015,1.166,.489,rot(.075),()=>{
+  B(0,0,0,.212,.002,.107,stock)
+  for(const k of [-1,1])B(0,.0015,k*.046,.203,.001,.003,red)
+  for(let j=-3;j<=3;j++)B(-.059,.0015,j*.012,.002,.001,.006,dark)
+  for(let j=0;j<3;j++)B(-.018,.0015,.019*j-.02,.051-j*.006,.001,.004,dark)
+  B(-.082,.0015,0,.022,.001,.059,red)
+  const digits=String(ticketRows[number-1])
+  for(let j=0;j<digits.length;j++){
+   const u=.058+(j-(digits.length-1)/2)*.038
+   const lines={1:'bc',3:'abcdg',6:'acdefg',8:'abcdefg'}[digits[j]]
+   for(const [i,ch] of [...'agd'].entries())if(lines.includes(ch))B(u,.0015,(i-1)*.029,.03,.001,.005,red)
+   for(const [i,ch] of [...'fbec'].entries())if(lines.includes(ch))B(u+(i%2?1:-1)*.0125,.0015,i<2?-.0145:.0145,.005,.001,.025,red)
+  }
+ })
  // Clerk's side of the counter.
  B(-.446,1.184,-.113,.366,.084,.31,dark)
  B(-.446,1.285,-.148,.326,.12,.232,mint)

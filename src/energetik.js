@@ -50,6 +50,9 @@ export function palacePlan(add,f){
    add(34.32,-35.18,42.66,-15.29,'office')
  }
 }
+// Representative rows for the three model ticket windows.
+export const ticketRows=[3,8,16]
+export const ticketView=(c,i)=>({x:c.x+.02,z:c.z-(i-1)*1.45,yaw:-PI/2,pitch:-.66})
 export const aisles=['links','mitte','rechts']
 export const rowDistance=row=>2.23+(row-1)*1.287+(row>10?1.32:0)
 export function auditoriumView(c,row,side){
