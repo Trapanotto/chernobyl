@@ -670,7 +670,6 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
    targets={
     next:target(w,h),previous:target(w,h),current:target(w,h,false,false,[F]),frame:target(w,h,true,true,[F,F]),
     atmos:target(w>>2,h>>2),bounce:target(hw,hh,false,false,[F]),bounceCalm:target(hw,hh,false,false,[F]),
-    graded:target(w,h),
     halo:[1,2,3,4,5,6].map(k=>target(Math.max(2,w>>k),Math.max(2,h>>k)))
    }
    // The unpacking pass reads this depth, so it may not be attached at the same time.
@@ -982,7 +981,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
    const {sampler}=setup('gateCopy');sampler('frame',frame.tex);sampler('ztex',frame.depth);full()
    return
   }
-  const {bounce,bounceCalm,ssr,current,tile,tileWide,blurred,halo,graded}=targets
+  const {bounce,bounceCalm,ssr,current,tile,tileWide,blurred,halo}=targets
   const scene3=(sampler)=>{sampler('ztex',frame.depth);sampler('surfaceTex',frame.extra[0]);sampler('motionTex',frame.extra[1])}
   let pass
   bind(bounce);pass=setup('occlusion');scene3(pass.sampler);pass.sampler('frame',frame.tex)
@@ -1021,6 +1020,9 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)
   for(let k=halo.length-2;k>=0;k--){bind(halo[k]);pass=use('widen');pass.sampler('source',halo[k+1].tex);gl.uniform1f(pass.l.amount,.62);full()}
   gl.disable(gl.BLEND)
+  // Temporal accumulation has finished reading the old history. Grade into
+  // it now, then swap so the next frame overwrites it, keeping the new history.
+  const graded=targets.previous
   bind(graded);pass=setup('grade');pass.sampler('source',image.tex);pass.sampler('haloTex',halo[0].tex);pass.sampler('exposure',exposure[0].tex);full()
   bind(null)
   const show=use('present')
