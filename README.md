@@ -48,7 +48,7 @@ Bei einem Grafikfehler öffnet **Neu laden** die aktuelle Adresse erneut. Verlin
 
 ## Krankenhaus Nr. 126 (МСЧ-126)
 
-[Zufahrt](https://trapanotto.github.io/chernobyl/#krankenhaus) · [Unfallnacht](https://trapanotto.github.io/chernobyl/#notaufnahme) · [Aufnahme](https://trapanotto.github.io/chernobyl/#empfang) · [Sanitärschleuse](https://trapanotto.github.io/chernobyl/#schleuse) · [Poliklinik-Foyer](https://trapanotto.github.io/chernobyl/#klinikfoyer) · [Eingriffsraum](https://trapanotto.github.io/chernobyl/#behandlung) · [Röntgen](https://trapanotto.github.io/chernobyl/#roentgen) · [Bettenstation](https://trapanotto.github.io/chernobyl/#klinik)
+[Zufahrt](https://trapanotto.github.io/chernobyl/#krankenhaus) · [Unfallnacht](https://trapanotto.github.io/chernobyl/#notaufnahme) · [Aufnahme](https://trapanotto.github.io/chernobyl/#empfang) · [Sanitärschleuse](https://trapanotto.github.io/chernobyl/#schleuse) · [Poliklinik-Foyer](https://trapanotto.github.io/chernobyl/#klinikfoyer) · [Eingriffsraum](https://trapanotto.github.io/chernobyl/#behandlung) · [Instrumentenwagen](https://trapanotto.github.io/chernobyl/#instrumentenwagen) · [Röntgen](https://trapanotto.github.io/chernobyl/#roentgen) · [Bettenstation](https://trapanotto.github.io/chernobyl/#klinik)
 
 Das Krankenhaus verbindet den eingeschossigen Empfangsbau mit dem fünfgeschossigen Hauptbau über eine begehbare Verbindungstür (**E**). In der Ansicht vom 26. April 1986 stehen zwei Krankenwagen unter dem beleuchteten Vordach `МСЧ-126`; in Aufnahme und Sanitärschleuse liegen Trage, Messkoffer und Einsatzkleidung bereit. **Q** öffnet die [Quellennotizen und Grundriss-Skizze](SOURCES.md#krankenhaus-nr-126-мсч-126-im-detail). Der reale Keller ist im Modell nicht begehbar.
 

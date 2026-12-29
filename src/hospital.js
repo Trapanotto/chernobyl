@@ -386,4 +386,10 @@ export function lightboxView(c,aspect=1){
 export const xrayView=c=>({x:c.x-1.4,z:c.b-.82,yaw:1.02,pitch:-.155})
 
 export const triageView=c=>({x:c.r-1.85,z:c.z+.85,yaw:0,pitch:-.09})
+export const cartPosition=c=>({x:c.x+2.53,z:c.z+1.54})
+export function cartView(c,aspect=1){
+ const {x,z}=cartPosition(c)
+ const d=aspect<.81?1.48:1.02
+ return {x:x-.22,z:z+d,yaw:Math.atan2(.22,d),pitch:-Math.atan2(.83,d)}
+}
 export const procedureView=c=>({x:c.x-.5,z:c.z+1.87,yaw:.97,pitch:-.102})

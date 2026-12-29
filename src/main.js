@@ -12,7 +12,7 @@ import {touchControls} from './touch.js'
 import {seatAt,inPark} from './park.js'
 import {palace,toPalace,stageView,musicianView,rigView,nextStageCue,stageCues,auditoriumView} from './energetik.js'
 import {hotel,fromHotel,receptionView,hotelTVView,riverPrintView,facesRiverPrint} from './polissya.js'
-import {inHospitalYard,lightboxView,atLightbox,filmSettings,nextFilm,xrayView,procedureView,triageView} from './hospital.js'
+import {inHospitalYard,lightboxView,atLightbox,filmSettings,nextFilm,xrayView,cartView,procedureView,triageView} from './hospital.js'
 import {inCafeArea} from './cafe.js'
 import {inCinemaArea} from './cinema.js'
 import {inFireArea} from './firehouse.js'
@@ -589,6 +589,7 @@ async function start(){
     if(c?.k==='pool'&&slug.startsWith('sprungturm'))Object.assign(player,{x:c.r-1.37,z:c.z-4.88,yaw:-1.84,pitch:-.09})
     if(c?.k==='pool'&&slug.startsWith('fensterfront'))Object.assign(player,{x:c.l+1.57,z:c.z+3.45,yaw:1.313,pitch:-.084})
     if(view==='empfang')Object.assign(player,triageView(c))
+    if(view==='instrumentenwagen')Object.assign(player,cartView(c,innerWidth/innerHeight))
     if(view==='behandlung')Object.assign(player,procedureView(c))
     if(view==='leuchtkasten')Object.assign(player,lightboxView(c,innerWidth/innerHeight))
     if(view==='roentgen')Object.assign(player,xrayView(c))

@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict'
+import {createRequire} from 'node:module'
+const {chromium}=createRequire(import.meta.url)('playwright')
+const browser=await chromium.launch({channel:process.argv.includes('--edge')?'msedge':undefined})
+try{
+ for(const mobile of [true,false]){
+  const p=await browser.newPage({viewport:mobile?{width:320,height:568}:{width:960,height:560},isMobile:mobile,hasTouch:mobile,offline:true})
+  const errors=[]; p.on('pageerror',e=>{console.log(e.message.slice(0,300));errors.push(e.message)})
+  p.setDefaultTimeout(60000)
+  await p.goto(new URL('../dist/Block-04'+(mobile?'-Kompakt':'')+'.html?lab#behandlung',import.meta.url).href)
+  await p.waitForFunction(()=>window.lab&&lab.times.length>=5&&!document.querySelector('#loading').getClientRects().length)
+  p.setDefaultTimeout(12000)
+  for(const [i,suffix] of ['', '-1986', '-2019'].entries()){
+   for(const id of ['instrumentenwagen','behandlung']){
+    if(mobile)await p.tap('#openNotes')
+    else await p.keyboard.press('q')
+    const press=selector=>mobile?p.tap(selector):p.click(selector)
+    await press('[data-date="'+i+'"]')
+    assert.ok(await p.locator('#archive').evaluate(d=>d.scrollWidth<=d.clientWidth))
+    await press('[data-visit="'+id+'"]')
+    await p.waitForFunction(hash=>location.hash===hash&&!document.querySelector('#archive').open,'#'+id+suffix)
+    if(mobile)await p.tap('#enter')
+    await p.evaluate(()=>{lab.times.length=0})
+    await p.waitForFunction(()=>lab.times.length>=4)
+    if(process.env.CAPTURE&&i!==1)await p.screenshot({path:'/tmp/'+id+'-'+mobile+i+'.png'})
+    if(mobile)await p.tap('[data-do="menu"]')
+   }
+  }
+  assert.deepEqual(errors,[])
+  console.log(mobile?'Touch':'Keyboard','procedure room and trolley OK')
+  await p.close()
+ }
+}finally{await browser.close()}

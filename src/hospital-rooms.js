@@ -4,7 +4,7 @@ import {surface as s,lit} from './geometry.js'
 import {rng,rot,PI,sin,cos} from './math.js'
 import {ironBed,stackingChair,canteenTable,housePlant,rotaryPhone} from './furniture.js'
 import {poster} from './murals.js'
-import {hospital,reception} from './hospital.js'
+import {hospital,reception,cartPosition} from './hospital.js'
 const H=PI/2
 
 const steel=s(0xa2a9a7,2,.32,.72,.4),dark=s(0x252829,2,.55,.25,.45)
@@ -210,6 +210,61 @@ function films({B,L}){
    x=u+.009*dx;y=v+.009*dy
   }
  }
+}
+
+// A two-tier wheeled trolley. Keep its footprint unchanged across eras.
+function instrumentCart({b,B,C,late}){
+ const frame=late?rust:steel,paint=late?steel:mint
+ for(const x of [-.444,.444]){
+  for(const z of [-.235,.235]){
+   C(x,.51,z,.015,.8,frame)
+   B(x,.096,z,.032,.084,.046,frame)
+   C(x-.019,.059,z,.058,.038,dark,rot(0,H))
+   C(x-.019,.059,z,.031,.043,frame,rot(0,H))
+  }
+  C(x,.912,0,.016,.49,frame,rot(0,H))
+  C(x,.912,0,.022,.24,late?dark:mint,rot(0,H))
+ }
+ for(const y of [.282,.833]){
+  B(0,y,0,.94,.027,.524,paint)
+  for(const x of [-.459,.459])B(x,y+.023,0,.019,.047,.52,frame)
+  for(const z of [-.253,.253])B(0,y+.023,z,.92,.047,.016,frame)
+ }
+ // An enamel basin with a rolled dark rim, left empty after abandonment.
+ b.group(-.193,.847,-.092,rot(late?-.29:0),()=>{
+  B(0,.009,0,.394,.014,.216,late?steel:enamel)
+  for(const k of [-1,1]){
+   B(k*.192,.031,0,.012,.054,.217,late?rust:enamel)
+   B(0,.031,k*.104,.384,.054,.012,late?rust:enamel)
+   B(k*.192,.06,0,.014,.006,.221,dark)
+   B(0,.06,k*.104,.385,.006,.014,dark)
+  }
+  if(!late)for(let i=0;i<3;i++)C(-.099+i*.097,.052,0,.036,.159,cream,rot(0,H))
+ })
+ if(late){
+  for(const x of [-.29,-.15,.22])B(x,.848,.144,.102,.002,.065,rust,rot(x*3))
+  return
+ }
+ const amber=s(0x81431d,3,.217,.22,.44),cloth=s(0x31756c,28,.85,.01,.5)
+ for(let i=0;i<3;i++){
+  const x=.135+i*.114,h=i===1?.127:.151
+  C(x,.847+h/2,-.141,.045,h,amber)
+  C(x,.847+h*.52,-.141,.046,.064,paper)
+  C(x,.847+h*.63,-.141,.047,.009,i===1?blue:red)
+  C(x,.85+h,-.141,.03,.022,amber)
+  C(x,.873+h,-.141,.031,.026,dark)
+ }
+ for(let i=0;i<3;i++)b.shape('pad',.236,.865+i*.034,.096,.334,.036,.206,i===2?cream:cloth,rot(i*.028))
+ for(const x of [-.297,-.123]){
+  C(x,.894,.131,.074,.094,steel)
+  C(x,.944,.131,.078,.016,enamel)
+  C(x,.961,.131,.018,.021,dark)
+ }
+ for(let i=0;i<4;i++)b.shape('pad',-.219,.329+i*.064,0,.368,.066,.357,i%2?cream:cloth,rot(i*.021))
+ C(.213,.413,0,.173,.238,steel)
+ C(.213,.544,0,.181,.028,enamel)
+ for(const x of [.152,.274])B(x,.574,0,.013,.038,.018,steel)
+ B(.213,.596,0,.136,.012,.018,dark)
 }
 
 function operatingTable({b,B,C,late}){
@@ -470,14 +525,8 @@ export function hospitalRoom(spec,c,k){
   addObs(obstacles,tx-.12,tz+.11,2.32,.994)
   b.group(tx,3.26,tz,rot(late?.18:0,late?.12:0),()=>operatingLight(spec))
   if(!late)lamps.push([tx,2.2,tz])
-  // Instrument trolley & anesthesia gas cylinders along east wall.
-  const ix=c.x-2.4,iz=c.b-.85
-  b.group(ix,0,iz,rot(),()=>{
-   B(0,.78,0,.98,.04,.56,steel)
-   B(0,.34,0,.94,.03,.52,steel)
-   for(const sx of [-.44,.44])for(const sz of [-.23,.23])C(sx,.4,sz,.02,.76,steel)
-   if(!late){B(-.2,.83,0,.26,.06,.18,enamel);B(.2,.82,0,.2,.04,.16,steel)}
-  })
+  const {x:ix,z:iz}=cartPosition(c)
+  b.group(ix,0,iz,rot(),()=>instrumentCart(spec))
   addObs(obstacles,ix,iz,1.06,.64)
   // Two gas cylinders in rack.
   const gx=c.r-.7,gz=c.t+.9

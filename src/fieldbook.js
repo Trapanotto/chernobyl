@@ -79,7 +79,7 @@ const files=[
  },
  {
   title:'Krankenhaus Nr. 126 (МСЧ-126)',tab:'МСЧ-126',
-  places:[['krankenhaus','Zufahrt'],['notaufnahme','Unfallnacht'],['empfang','Aufnahme'],['schleuse','Schleuse'],['klinikfoyer','Foyer'],['behandlung','Eingriffsraum'],['roentgen','Röntgen'],['leuchtkasten','Leuchtkasten'],['klinik','Station'],['physiotherapie','Physiotherapie'],['sanitaetslager','Zivilschutzlager'],['blutspende','Blutspende-Pavillon']],
+  places:[['krankenhaus','Zufahrt'],['notaufnahme','Unfallnacht'],['empfang','Aufnahme'],['schleuse','Schleuse'],['klinikfoyer','Foyer'],['behandlung','Eingriffsraum'],['instrumentenwagen','Instrumentenwagen'],['roentgen','Röntgen'],['leuchtkasten','Leuchtkasten'],['klinik','Station'],['physiotherapie','Physiotherapie'],['sanitaetslager','Zivilschutzlager'],['blutspende','Blutspende-Pavillon']],
   known:'In der Nacht zum 26. April 1986 brachte die Feuerwehr die ersten Verletzten in das Krankenhaus Nr. 126 (МСЧ-126) an der vul. Druzhby Narodiv 16. Der fünfgeschossige Hauptbau und der vorgelagerte flache Empfangsbau folgen heutigen OpenStreetMap-Umrissen (ca. 103 × 14 m und 35 × 5 m).',
   model:'Vordach, Krankenwagen, Raumfolge, Zimmernummern, OP-/Röntgeneinrichtung und die begehbare Sanitärschleuse mit abgelegter Einsatzkleidung am 26./27. April sind Modellinterpretationen. Die beiden Filme am Leuchtkasten sind schematische Zeichnungen ohne Patientendaten. Der reale Keller ist heute behördlich versiegelt und im Modell nicht begehbar.',
   links:[['Hauptbau (OSM)','https://www.openstreetmap.org/way/776890387'],['Empfang (OSM)','https://www.openstreetmap.org/way/783440881'],['INSAG-7','https://www.ilankelman.org/miscellany/chernobyl.pdf'],['Fotoreihe · Chernobyl Gallery','https://www.chernobylgallery.com/galleries/pripyat-hospital/'],['Wikimedia Commons','https://commons.wikimedia.org/wiki/Category:Pripyat_hospital']]
@@ -580,6 +580,12 @@ function visitDate(date){
   ${['25.04.1986','26.04.1986','2019'].map((label,i)=>`<button data-date="${i}" aria-pressed="${date===i}">${label}</button>`).join('')}
  </div>`
 }
+const riverPair={label:'Vom Flussbild zum Anleger',stops:[['flussbild','Hotel Polissja','Flussbild · Zimmer 414'],['bootsblick','Schiffsanleger','Liegeplatz am Café']]}
+const pairedViews={
+ 3:{label:'Auf der Bühne',stops:[['buehnenorgel','Auf der Bühne','Orgel'],['schlagzeug','Auf der Bühne','Schlagzeug']]},
+ 4:riverPair,5:riverPair,
+ 7:{label:'Eingriffsraum',stops:[['behandlung','Eingriffsraum','OP-Tisch'],['instrumentenwagen','Eingriffsraum','Instrumenten&shy;wagen']]}
+}
 export function fieldbook(root,go,currentDate=()=>0){
  const floors={5:4,7:1}
  let selectedDesk='pult-mitte'
@@ -587,22 +593,16 @@ export function fieldbook(root,go,currentDate=()=>0){
  const show=(index=0,date=currentDate(),table=false)=>{
    const file=files[index]
    const picker=index===9?controlPlan(file.places):index===0?lanePlan():directories[index]?roomDirectory(directories[index],floors[index]):index===3?theatreDirectory(row):''
-   const river=index===4||index===5
-   const stageLinks=index===3?file.places.filter(([id])=>id==='buehnenorgel'||id==='schlagzeug'):[]
-   const links=index===3?file.places.filter(link=>!stageLinks.includes(link)):river?file.places.filter(([id])=>id!=='flussbild'&&id!=='bootsblick'):index===9?file.places.filter(([id])=>!Object.hasOwn(controlIcons,id)):file.places
+   const pair=pairedViews[index]
+   const links=file.places.filter(([id])=>!pair?.stops.some(([slug])=>id===slug)&&!(index===9&&Object.hasOwn(controlIcons,id)))
    const area=(index===8||index===9)?'KRAFTWERK':'PRYPJAT'
    root.innerHTML=table?tableSheet(file.places,date):`<div class="title"><b>${area} &nbsp; / &nbsp; QUELLEN</b><button aria-label="Schließen" id="closeNotes">×</button></div>
     <nav>${files.map((f,i)=>`<button data-file="${i}" aria-pressed="${i===index}">${f.tab}</button>`).join('')}</nav>
     <article>
       <h2>${file.title}</h2>
-      ${picker||river?visitDate(date):''}
-      ${river?`<div class="pairedStops" role="group" aria-label="Vom Flussbild zum Anleger">
-       <button data-visit="flussbild"><small>Hotel Polissja</small>Flussbild · Zimmer 414</button>
-       <span aria-hidden="true">↔</span>
-       <button data-visit="bootsblick"><small>Schiffsanleger</small>Liegeplatz am Café</button>
-      </div>`:''}
-      ${stageLinks.length?`<div class="pairedStops" role="group" aria-label="Auf der Bühne">
-       ${stageLinks.map(([id,text])=>`<button data-visit="${id}"><small>Auf der Bühne</small>${text}</button>`).join('<span aria-hidden="true">·</span>')}
+      ${picker||pair?visitDate(date):''}
+      ${pair?`<div class="pairedStops" role="group" aria-label="${pair.label}">
+       ${pair.stops.map(([id,place,text])=>`<button data-visit="${id}"><small>${place}</small>${text}</button>`).join('<span aria-hidden="true">↔</span>')}
       </div>`:''}
       ${picker}
       ${index===9?'<button id="readTable">Raumplan mit Erklärungen öffnen →</button>':''}
