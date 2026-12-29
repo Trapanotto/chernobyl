@@ -654,7 +654,9 @@ p.touch{display:none}
  #archive #filmPlay{padding:6px 10px}
  #filmViewer output{width:100%;text-align:center}
 }
-.hotelDirectory .dutyVisit{width:100%;margin-top:8px;color:#a6e4d6;min-height:44px}
+.hotelDirectory .wardLinks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,148px),1fr));margin-top:8px}
+.hotelDirectory .wardLinks button{color:#a6e4d6;min-height:44px;padding:4px}
+.hotelDirectory .wardLinks button:is(:hover,:focus-visible){color:#13292c}
 #chapters .routeVisited{color:#99e1c9;font-style:normal;margin-left:6px}
 #chapters [data-resume],#chapters .routeDone{display:flex;align-items:center;justify-content:center;width:100%;min-height:44px;margin:0 0 10px;border-radius:5px;background:#a4e0cd;color:#102423;font-size:14px;font-weight:600}
 #chapters [data-resume]:hover{background:#ffda99}

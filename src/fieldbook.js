@@ -567,12 +567,14 @@ const directories={
  5:{title:'Zimmer wählen',place:'Hotel',prefix:'zimmer-',floors:5,sides:[['Rückseite',8],['Platzseite',8]]},
  7:{title:'Zimmer wählen',place:'Krankenhaus',prefix:'station-',floors:4,sides:[['Westseite',4],['Ostseite',5]]}
 }
-function roomDirectory(config,floor){
+const bedsideLabel=(floor,date)=>(date===2?'Nachttisch':'Ruftaster')+' · '+(100*floor+6)
+function roomDirectory(config,floor,date){
  const {title,place,prefix,floors,sides}=config
  let n=floor*100
  return `<section class="hotelDirectory ${prefix}wahl" aria-label="${title}">
   <div><b>${title}</b><select aria-label="Etage im ${place}">${Array.from({length:floors},(_,i)=>`<option value="${i+1}" ${floor===i+1?'selected':''}>${i+1}. Etage</option>`).join('')}</select></div>
-  ${prefix==='station-'?`<button class="dutyVisit" data-visit="${dutySlug(floor)}">Dienstzimmer · ${floor}. OG</button>`:''}
+  ${prefix==='station-'?`<div class="wardLinks"><button class="dutyVisit" data-visit="${dutySlug(floor)}">Dienstzimmer · ${floor}. OG</button>
+   <button class="bedsideVisit" data-visit="ruftaster-${floor}">${bedsideLabel(floor,date)}</button></div>`:''}
   ${sides.map(([label,count])=>`<div class="hotelSide"><span>${label}</span>${Array.from({length:count},()=>{
    n++
    return `<button data-visit="${prefix}${n}" aria-label="Zimmer ${n}">${n}</button>`
@@ -722,7 +724,7 @@ export function fieldbook(root,go,currentDate=()=>0,wardFloor=()=>0,currentAisle
    const position=index===3?currentAisle():null
    if(position&&!root.open)row=position.row
    const file=files[index]
-   const picker=index===9?controlPlan(file.places):index===0?lanePlan():directories[index]?roomDirectory(directories[index],floors[index]):index===3?theatreDirectory(row,position):''
+   const picker=index===9?controlPlan(file.places):index===0?lanePlan():directories[index]?roomDirectory(directories[index],floors[index],date):index===3?theatreDirectory(row,position):''
    const pairs=pairedViews[index]?[pairedViews[index]]:[]
    if(index===9)pairs.push({label:'Mittelpult',stops:[['schichtbuch','Mittelpult','Schichtbuch'],['schichttasse','Mittelpult','Tasse']]})
    if(index===0)pairs.push({label:'Unter der Galerie',stops:[['sporttasche','Sitzbank','Sporttasche'],['rettungsring','Beckenrand','Rettungsring']]})
@@ -783,6 +785,9 @@ export function fieldbook(root,go,currentDate=()=>0,wardFloor=()=>0,currentAisle
      if(desk){
       desk.dataset.visit=dutySlug(floor)
       desk.textContent='Dienstzimmer · '+floor+'. OG'
+      const bed=directory.querySelector('.bedsideVisit')
+      bed.dataset.visit='ruftaster-'+floor
+      bed.textContent=bedsideLabel(floor,date)
      }
      directory.querySelectorAll('.hotelSide [data-visit]').forEach((button,i)=>{
       const n=floor*100+i+1
@@ -795,6 +800,7 @@ export function fieldbook(root,go,currentDate=()=>0,wardFloor=()=>0,currentAisle
    const dates=root.querySelectorAll('[data-date]')
    for(const button of dates)button.onclick=()=>{
     date=Number(button.dataset.date)
+    if(index===7)directory.querySelector('.bedsideVisit').textContent=bedsideLabel(floors[index],date)
     for(const option of dates)option.setAttribute('aria-pressed',String(option===button))
    }
    root.querySelector('#closeNotes').onclick=()=>root.close()
