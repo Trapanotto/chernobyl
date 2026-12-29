@@ -1,4 +1,4 @@
-import {paceView,kitView,ringView,coachView,laneView,startingBlocks,divingViews,divingView} from './azure.js'
+import {paceView,kitView,ringView,benchAction,coachView,laneView,startingBlocks,divingViews,divingView} from './azure.js'
 import {atmosphere,advanceSky,weatherNames} from './atmosphere.js'
 import {createJournal,encodeSpot,decodeSpot} from './journal.js'
 import {placesMenu} from './places-menu.js'
@@ -422,6 +422,8 @@ async function start(){
      if(action)return action
      if(home().kind==='pool'&&!player.floor){
        const c=barriers.plan.rooms.find(r=>r.k==='pool')
+       const seat=benchAction(player,c)
+       if(seat)return seat
        const atClock=Math.hypot(player.x-c.l,player.z-c.z-c.d*.202)<2.4&&Math.sin(player.yaw)<-.4
        if(atClock&&lights.timer&&player.pitch<=-.3&&Math.abs(player.z-c.z-c.d*.202)<1.1)return 'coachLog'
        if(atClock&&lights.timer&&player.pitch<.57&&player.pitch>-.3&&Math.abs(player.z-c.z-c.d*.202)<1.1)return 'trainingTimer'
@@ -858,7 +860,7 @@ async function start(){
    try{await canvas.requestPointerLock({unadjustedMovement:true})}
    catch{try{await canvas.requestPointerLock()}catch{note('Erneut klicken, um die Maus zu aktivieren')}}
  }
- const actions={inspectStrips:'Papierstreifen vergrößern',coachLog:'Trainingsprotokoll öffnen',leaveStage:'Zurück in den Mittelgang',get wardCall(){return 'Ruf · Zimmer '+(player.floor*100+6)},toBench:'Zum Filmtisch',toProjector:'Zum Projektor',toReception:'Zur Hotelrezeption',riverTrip:'Zum Schiffsanleger springen',readPlan:'Plantisch · Raumplan lesen',closeGate:'Tür schließen',openGate:'Tür öffnen',stand:'Aussteigen',gondola:'In die Gondel setzen',dodgem:'Am Lenkrad Platz nehmen',program:'Kasse · Räume und Geschichte',reception:'Rezeption · Zimmer und Geschichte',hotelLift:'Aufzug · Etage wählen',poolHistory:'Lasurnyj · Bahnen und Geschichte',hospitalHistory:'МСЧ-126 · Stationen und Quellen',controlHistory:'Leitwarte 4 · Instrumente und Quellen',hallHistory:'Reaktorhalle · Maße und Quellen',turbineHistory:'Maschinenhalle · Turbinen und Quellen',toHospitalMain:'Zum Hauptbau · Poliklinik & Stationen',toHospitalReception:'Zur Notaufnahme · Empfang',tvOff:'Fernseher ausschalten',tvOn:'Fernseher einschalten',deadTV:'Fernseher · kein Strom',street:'Tür nach draußen öffnen',storeys:'Etage wählen',house:'Tür öffnen',toPlans:'Block 4 · Zum Transportgang',toHall:'Zur Reaktorhalle',archive:'Aufzug · Planebene wählen',works:'Zum Kraftwerk',town:'Nach Prypjat',main:'Zum Goldenen Korridor',forecourt:'Zum Vorplatz',gate:'Eingang · Block 3',outside:'Zum Gelände',machines:'Zur Maschinenhalle',turbine:'Zum Goldenen Korridor',lift:'Aufzug · Etage wählen'}
+ const actions={inspectStrips:'Papierstreifen vergrößern',coachLog:'Trainingsprotokoll öffnen',leaveStage:'Zurück in den Mittelgang',get wardCall(){return 'Ruf · Zimmer '+(player.floor*100+6)},toRing:'Zum Rettungsring',toBenchSeat:'Zur Sitzbank',toBench:'Zum Filmtisch',toProjector:'Zum Projektor',toReception:'Zur Hotelrezeption',riverTrip:'Zum Schiffsanleger springen',readPlan:'Plantisch · Raumplan lesen',closeGate:'Tür schließen',openGate:'Tür öffnen',stand:'Aussteigen',gondola:'In die Gondel setzen',dodgem:'Am Lenkrad Platz nehmen',program:'Kasse · Räume und Geschichte',reception:'Rezeption · Zimmer und Geschichte',hotelLift:'Aufzug · Etage wählen',poolHistory:'Lasurnyj · Bahnen und Geschichte',hospitalHistory:'МСЧ-126 · Stationen und Quellen',controlHistory:'Leitwarte 4 · Instrumente und Quellen',hallHistory:'Reaktorhalle · Maße und Quellen',turbineHistory:'Maschinenhalle · Turbinen und Quellen',toHospitalMain:'Zum Hauptbau · Poliklinik & Stationen',toHospitalReception:'Zur Notaufnahme · Empfang',tvOff:'Fernseher ausschalten',tvOn:'Fernseher einschalten',deadTV:'Fernseher · kein Strom',street:'Tür nach draußen öffnen',storeys:'Etage wählen',house:'Tür öffnen',toPlans:'Block 4 · Zum Transportgang',toHall:'Zur Reaktorhalle',archive:'Aufzug · Planebene wählen',works:'Zum Kraftwerk',town:'Nach Prypjat',main:'Zum Goldenen Korridor',forecourt:'Zum Vorplatz',gate:'Eingang · Block 3',outside:'Zum Gelände',machines:'Zur Maschinenhalle',turbine:'Zum Goldenen Korridor',lift:'Aufzug · Etage wählen'}
  function stand(){
    const {oldYaw,oldPitch,instrument}=player.seated
    Object.assign(player,{yaw:oldYaw,pitch:oldPitch,seated:null})
@@ -916,6 +918,7 @@ async function start(){
      if(action==='reception')return notes()
      return showAtlas('homes')
    }
+   if(action==='toRing'||action==='toBenchSeat')return openRecord(action==='toRing'?'rettungsring':'sporttasche')
    if(action==='wardCall')return openRecord('station-'+(player.floor*100+6))
    if(action==='toBench'||action==='toProjector')return openRecord(action==='toBench'?'filmtisch':'projektor')
    if(action==='toReception')return openRecord('gaestebuch')
@@ -1193,7 +1196,7 @@ async function start(){
     delete use.dataset.cue
     use.removeAttribute('aria-label')
   }
-  use.classList.toggle('filmLight',action==='surgicalLight'||action==='filmLight'||action==='trainingTimer'||action==='inspectStrips'||action==='coachLog'||action==='wardCall'||action==='toBench'||action==='toProjector'||action==='toReception'||action==='riverTrip'||action==='leaveStage')
+  use.classList.toggle('filmLight',action==='surgicalLight'||action==='filmLight'||action==='trainingTimer'||action==='inspectStrips'||action==='coachLog'||action==='toRing'||action==='toBenchSeat'||action==='wardCall'||action==='toBench'||action==='toProjector'||action==='toReception'||action==='riverTrip'||action==='leaveStage')
   if(action==='trainingTimer'){
    const label=lights.timer.label(performance.now())
    if(useLabel.textContent!==label)useLabel.textContent=label

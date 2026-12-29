@@ -219,6 +219,12 @@ function backstroke({b,C,late}){
 // Illustrative training dial below the original high wall clock.
 export const kitView=(c,aspect=1)=>({x:c.x+c.w/5,z:c.b-(aspect<1?1.95:1.34),yaw:PI,pitch:aspect<1?-.61:-.87})
 export const ringView=c=>({x:c.x+4.8,z:c.b-1.39,yaw:PI,pitch:-.045})
+export function benchAction(p,c){
+ const depth=c.b-p.z
+ if(depth<.65||depth>2.4||cos(p.yaw)>-.84)return
+ if(Math.abs(p.x-c.x-c.w/5)<.86&&p.pitch<-.32)return 'toRing'
+ if(Math.abs(p.x-c.x-4.8)<.78&&Math.abs(p.pitch)<.32)return 'toBenchSeat'
+}
 export const paceView=c=>({x:c.l+1.94,z:c.z+c.d*.202,yaw:-H,pitch:.122})
 function timeLabel(ms){
  const tenths=Math.floor(ms/100)

@@ -144,6 +144,10 @@ Am [Zentralplatz](https://trapanotto.github.io/chernobyl/#zentrum) kannst du mit
 
  Wind bewegt Baumkronen, Gräser, Wolken und Wasser. Regen und Wind werden in Gebäuden gedämpft. An einer offenen Eingangstür dringen sie stärker nach innen. Schritte klingen auf nassem Pflaster, Erde und Stahl unterschiedlich.
 
+### Ausrüstung am Beckenrand
+
+Unter der Galerie wechselst du mit **E** zwischen der [Sitzbank](https://trapanotto.github.io/chernobyl/#sporttasche) und dem [Rettungsring](https://trapanotto.github.io/chernobyl/#rettungsring). Vergleiche die Sporttasche, die Schwimmbrille und den Spindschlüssel mit der [leeren Bank 2019](https://trapanotto.github.io/chernobyl/#sporttasche-2019). Die Gegenstände sind frei gestaltet.
+
 ### Trainingsuhr im Lasurnyj
 
 An der [Trainingsuhr](https://trapanotto.github.io/chernobyl/#trainingsuhr) startest und stoppst du die Messung mit **E**. Mit **4** nimmst du währenddessen eine Zwischenzeit. Die letzte Zwischenzeit bleibt nach dem Stoppen sichtbar. Erneutes Drücken von **E** setzt beide Zeiten zurück. Auf dem Touchscreen verwendest du die beiden Schaltflächen unter der Uhr. Über **Q** wechselst du zum [Trainertisch](https://trapanotto.github.io/chernobyl/#trainertisch) direkt unter der Uhr. Im selben Zeitstand läuft die Messung dabei weiter. Am Tisch öffnest du mit **E** das Trainingsprotokoll mit den letzten zwölf Zwischenzeiten und der Dauer jedes Abschnitts. Beim Zurücksetzen der Uhr wird das Protokoll geleert.
