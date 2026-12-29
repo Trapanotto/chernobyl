@@ -3,11 +3,33 @@
 // the mapped woods are interpretations, see SOURCES.md.
 import {rng,sin,cos} from './math.js'
 const floor=Math.floor
+function sample(i,j,seed){
+ const v=Math.sin(i*127.1+j*311.7+seed*74.7)*43758.5453
+ return v-floor(v)
+}
+function interpolate(u,v,a,b,c,d){
+ const s=u*u*(3-2*u),t=v*v*(3-2*v)
+ return (a*(1-s)+b*s)*(1-t)+(c*(1-s)+d*s)*t
+}
 /** Smooth value noise in the range 0 to 1. */
 export function drift(x,z,seed=0){
- const h=(i,j)=>{const v=Math.sin(i*127.1+j*311.7+seed*74.7)*43758.5453;return v-floor(v)}
- const i=floor(x),j=floor(z),u=x-i,v=z-j,s=u*u*(3-2*u),t=v*v*(3-2*v)
- return (h(i,j)*(1-s)+h(i+1,j)*s)*(1-t)+(h(i,j+1)*(1-s)+h(i+1,j+1)*s)*t
+ const i=floor(x),j=floor(z)
+ return interpolate(x-i,z-j,sample(i,j,seed),sample(i+1,j,seed),sample(i,j+1,seed),sample(i+1,j+1,seed))
+}
+// Consecutive candidates along a forest row usually share the same four
+// lattice corners. Cache just that cell for the duration of this scan.
+function rowNoise(scale,seed){
+ let left,top,a,b,c,d
+ return (x,z)=>{
+  x/=scale;z/=scale
+  const i=floor(x),j=floor(z)
+  if(left!==i||top!==j){
+   left=i;top=j
+   a=sample(i,j,seed);b=sample(i+1,j,seed)
+   c=sample(i,j+1,seed);d=sample(i+1,j+1,seed)
+  }
+  return interpolate(x-i,z-j,a,b,c,d)
+ }
 }
 // Visit only rows crossed by an edge. Keep the centre comparison explicit
 // so horizontal edges and vertices on a scan line obey the same parity rule.
@@ -88,14 +110,20 @@ export function plantCity(b,late,{blocks,water,woods,paving,roads,verges,places,
   const len=late?46:60
   mask.line(p.x,p.z,p.x+sin(p.yaw)*len,p.z-cos(p.yaw)*len,late?5.2:9,1)
  }
- const tone=(x,z,f=1)=>{const k=.9+.2*R(),y=(drift(x/23,z/23,5)-.5)*.13;return [k*f*(1+y),k*f,k*f*(1-y*.6)]}
- function put(kind,x,z,h,options={}){
+ const tone=(x,z,f=1,shade=R())=>{const k=.9+.2*shade,y=(drift(x/23,z/23,5)-.5)*.13;return [k*f*(1+y),k*f,k*f*(1-y*.6)]}
+ function put(kind,x,z,h,{tint,full,autumn}={}){
   if(!late&&mask.at(x,z)&16)return
   if(!late&&kind!=='pine'&&kind!=='shrub'){
    // Late April: some crowns are still nearly bare, the rest in thin, light leaf.
-   const q=R(),[r,g,b]=options.tint||tone(x,z);options={...options,autumn:0,full:q<.35?.06+.14*R():.24+.36*R(),tint:kind==='birch'||kind==='young'?[r*.88,g*1.17,b*.8]:[r*1.04,g*1.12,b*.86]}
+   const q=R(),[r,g,b]=tint||tone(x,z)
+   autumn=0
+   full=q<.35?.06+.14*R():.24+.36*R()
+   tint=kind==='birch'||kind==='young'?[r*.88,g*1.17,b*.8]:[r*1.04,g*1.12,b*.86]
   }
-  b.tree(kind,x,-.06,z,h,{seed:R()*97,tint:tone(x,z),...options})}
+  // Always advance both draws to preserve the placement of later trees.
+  const seed=R()*97,shade=R()
+  b.tree(kind,x,-.06,z,h,{seed,full,autumn,tint:tint??tone(x,z,1,shade)})
+ }
  // Late in the season the green has turned grey-olive.
  const olive=(x,z)=>{const [r,g,b]=tone(x,z,.88);return [r*1.02,g*.9,b*.98]}
  const gold=(x,z)=>!late?0:Math.min(.97,Math.max(.04,.5+2.1*(drift(x/47,z/47,2)-.47)+.4*(R()-.5)))
@@ -121,28 +149,30 @@ export function plantCity(b,late,{blocks,water,woods,paving,roads,verges,places,
   }else if(R()<.8)put(row<.5?'poplar':'young',x,z,row<.5?5.4+R()*2.8:3.6+R()*2.1,{full:.8,tint:tone(x,z,1.1)})
  }
  // One jittered candidate per cell avoids both clumps and visible rows.
- const step=late?6.7:9.3
+ const step=late?6.7:9.3,cover=rowNoise(38,1)
  for(let gz=core.t;gz<core.b;gz+=step)for(let gx=core.l;gx<core.r;gx+=step){
   const x=gx+(R()*.92+.04)*step,z=gz+(R()*.92+.04)*step,m=mask.at(x,z)
   if(m&3||keep(x,z))continue
-  const wood=m&8,open=drift(x/38,z/38,1)*.68+drift(x/13,z/13,7)*.32
-  if(wood){
+  if(m&8){
    if(R()<(late?.86:.72))wild(x,z,(late?11:8.5)+R()*7.5,true)
    // Saplings and brush fill the gaps between the stems.
    if(late&&R()<.5){const u=x+(R()-.5)*step,v=z+(R()-.5)*step;if(!(mask.at(u,v)&7))R()<.3?put('pine',u,v,2+R()*3.4):put('shrub',u,v,1.3+R()*2.6,{autumn:gold(u,v)*.6,full:.4+.6*R(),tint:olive(u,v)})}
    continue
   }
-  if(late){
-   if(m&4){
+  if(m&4){
+   if(late){
     // On the squares poplars seed themselves in groups. The slabs between them stay open.
     const group=drift(x/17,z/17,14)
     if(group>.6&&R()<.7)put('poplar',x,z,7+R()*7,{autumn:.15+.5*R(),tint:olive(x,z),full:.8+.2*R()})
     else if(R()<(group>.5?.16:.035))put('shrub',x,z,.6+1.5*R(),{autumn:.5+.4*R(),full:.5+.4*R()})
-    continue
    }
+   continue
+  }
+  const open=cover(x,z)*.68+drift(x/13,z/13,7)*.32
+  if(late){
    if(R()<Math.min(.93,(open-.27)*2.7))wild(x,z,6.5+R()*5.5+open*7,false)
    else if(R()<.17)put('shrub',x,z,.8+2.4*R()**2,{autumn:gold(x,z)*.7,full:.55+.45*R()})
-  }else if(!(m&4)&&R()<.052+.1*Math.max(0,open-.52)){
+  }else if(R()<.052+.1*Math.max(0,open-.52)){
    const q=R()
    if(q<.46)put('young',x,z,3.1+R()*2.4,{full:.82,tint:tone(x,z,1.1)})
    else if(q<.6)put('poplar',x,z,4.6+R()*3,{full:.8,tint:tone(x,z,1.12)})
@@ -152,6 +182,7 @@ export function plantCity(b,late,{blocks,water,woods,paving,roads,verges,places,
   }
  }
  // The plain is wooded to the horizon. Spacing grows with distance.
+ const broad=rowNoise(190,4),fine=rowNoise(52,6),pines=rowNoise(210,8)
  for(let gz=-3440;gz<3440;){
   const row=Math.max(0,Math.abs(gz-100)-900)
   let gx=-3440
@@ -160,10 +191,10 @@ export function plantCity(b,late,{blocks,water,woods,paving,roads,verges,places,
    const x=gx+R()*gap,z=gz+(R()-.5)*gap*1.35;gx+=gap*1.28
    if(x>core.l&&x<core.r&&z>core.t&&z<core.b)continue
    const m=wide.at(x,z);if(m&3)continue
-   const open=drift(x/190,z/190,4)*.7+drift(x/52,z/52,6)*.3
+   const open=broad(x,z)*.7+fine(x,z)*.3
    if(!(m&8)&&R()>(late?(open-.2)*2.4:(open-.52)*2.2))continue
    const h=10+R()*7+open*4
-   if(R()<.32+.5*drift(x/210,z/210,8))put('pine',x,z,h*1.1,{tint:tone(x,z,.92)})
+   if(R()<.32+.5*pines(x,z))put('pine',x,z,h*1.1,{tint:tone(x,z,.92)})
    else {const a=gold(x,z);put(R()<.8?'birch':'poplar',x,z,h*(.8+.4*R()),{autumn:late?a:.02,tint:late?birch(x,z,a):tone(x,z)})}
   }
   gz+=11.5+row*.0105
