@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {axis,stageView,rigView,auditoriumView,aisles,frontDoor,outsideViews,palace,pitch,toPalace,toSquare,parked} from './src/energetik.js'
+import {axis,stageView,rigView,nextStageCue,auditoriumView,aisles,frontDoor,outsideViews,palace,pitch,toPalace,toSquare,parked} from './src/energetik.js'
 import {homes} from './src/arrivals.js'
 import {Batch} from './src/geometry.js'
 import {palaceExterior} from './src/palace-exterior.js'
@@ -149,5 +149,22 @@ test('All 60 aisle addresses in Energetik face the stage and stay clear across e
    points.add(p.x+'/'+p.z)
   }
   assert.equal(points.size,60)
+ }
+})
+
+test('Energetik lighting cycles from the central aisle only while the hall has power',()=>{
+ const c=study(b,0).rooms.find(c=>c.k==='cinema')
+ for(const era of [0,1,2]){
+  const {stage}=buildHome(b.key,0,era).barriers.lamps
+  for(const view of [stageView(c),rigView(c),auditoriumView(c,20,1)]){
+   assert.equal(nextStageCue({...view,yaw:0},stage,era),null)
+   assert.equal(nextStageCue({...view,floor:1},stage,era),null)
+   if(era===2)assert.equal(nextStageCue(view,stage,era),null)
+   else for(const code of [-10,-11,-9]){
+    assert.equal(nextStageCue(view,stage,era)[1],code)
+    stage[3]=code
+   }
+  }
+  assert.equal(nextStageCue(auditoriumView(c,2,0),stage,era),null)
  }
 })

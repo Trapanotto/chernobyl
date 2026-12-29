@@ -10,7 +10,7 @@ import {handheld} from './device.js'
 import {createProgress} from './assets.js'
 import {touchControls} from './touch.js'
 import {seatAt,inPark} from './park.js'
-import {palace,toPalace,stageView,rigView,auditoriumView} from './energetik.js'
+import {palace,toPalace,stageView,rigView,nextStageCue,auditoriumView} from './energetik.js'
 import {hotel,fromHotel,receptionView,hotelTVView} from './polissya.js'
 import {inHospitalYard,xrayView,procedureView,triageView} from './hospital.js'
 import {inCafeArea} from './cafe.js'
@@ -394,6 +394,7 @@ async function start(){
      const set=receiverInView(player,barriers.receivers)
      if(set)return era===2?'deadTV':tv===set?'tvOff':'tvOn'
      if(home().id===palace.id&&player.floor===0&&player.x< -4.1&&player.z>29.46)return 'program'
+     if(home().id===palace.id&&nextStageCue(player,lights?.stage,era))return 'stageLight'
      if(home().id===hotel.id){
        if(!player.floor&&Math.abs(player.x+10.78)<3.37&&player.z< -1.68&&player.z> -4.16&&Math.cos(player.yaw)>.46)return 'reception'
        if(player.floor>0&&player.floor<6&&Math.abs(player.x+15.99)<2.47&&player.z<-.33&&player.z> -1.79&&Math.cos(player.yaw)>.54)return 'hotelLift'
@@ -834,6 +835,12 @@ async function start(){
      if(gate.goal&&local(d,player.x,player.z)[1]<.35)return note('Einen Schritt zurücktreten')
      gate.goal=1-gate.goal;sound.door([player.x,1.36,player.z],!gate.goal);return
    }
+   if(action==='stageLight'){
+     const [,code]=nextStageCue(player,lights.stage,era)
+     lights.stage[3]=code
+     sound.play('relay',.26)
+     return
+   }
    if(action==='stand')return stand()
    if(action==='gondola'||action==='dodgem'){
      const seat=seatAt(player)
@@ -1087,7 +1094,7 @@ async function start(){
   if(use.hidden===visible)use.hidden=!visible
   if(!visible)return
   use.classList.toggle('ride',action==='stand'||action==='dodgem'||action==='gondola')
-  const label=action==='house'?nearbyHouse(player).title+' · Tür öffnen':action?actions[action]:target[i]?'Tür schließen':indoors()||player.plan!=null?'Tür öffnen':i===2?'Goldener Korridor':i===0?(player.z<22?'Zum Treppenhaus':'Zur Reaktorhalle'):'Tür öffnen'
+  const label=action==='stageLight'?'Bühnenlicht · '+nextStageCue(player,lights.stage,era)[0]:action==='house'?nearbyHouse(player).title+' · Tür öffnen':action?actions[action]:target[i]?'Tür schließen':indoors()||player.plan!=null?'Tür öffnen':i===2?'Goldener Korridor':i===0?(player.z<22?'Zum Treppenhaus':'Zur Reaktorhalle'):'Tür öffnen'
   if(useLabel.textContent!==label)useLabel.textContent=label
  }
  const roomsInView=createRoomVisibility()

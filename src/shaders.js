@@ -1309,8 +1309,19 @@ if(kind==15.&&site){vec3 w=water(v);if(day)w*=vec3(1.01,.955,.9);result=vec4(aer
      if(alive>.5){
        vec3 source=stage.xyz+vec3(4.33,9.78,clamp(grid(q.z,4.52,0.),-7.,7.));
        float light=smoothstep(.73,.974,dot(normalize(P-source),normalize(vec3(-.83,-1.,0.))));
-       incoming+=local(source,vec3(36.,16.,6.)*light,18.);
-       incoming+=local(stage.xyz+vec3(.18,1.03,clamp(grid(q.z,1.67,0.),-8.,8.)),vec3(2.62,1.29,.66),5.42);
+       // Rehearsal, cool wash and a narrow centre special share the same two light evaluations.
+       vec3 key=vec3(36.,16.,6.),foot=vec3(2.62,1.29,.66);
+       if(stage.w< -10.5){
+         source.z=stage.z;
+         light=smoothstep(.934,.991,dot(normalize(P-source),normalize(vec3(-.73,-1.,0.))));
+         key=vec3(64.,53.,38.);
+         foot*=.12;
+       }else if(stage.w< -9.5){
+         key=vec3(4.,21.,68.);
+         foot=vec3(.23,1.19,4.12);
+       }
+       incoming+=local(source,key*light,18.);
+       incoming+=local(stage.xyz+vec3(.18,1.03,clamp(grid(q.z,1.67,0.),-8.,8.)),foot,5.42);
      }
    }
    if(stage.w>0.&&alive>.5){

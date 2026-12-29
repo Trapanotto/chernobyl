@@ -2,7 +2,7 @@ import {projector} from './cinema-rooms.js'
 import {theatreSeat,housePlant} from './furniture.js'
 import {sin,cos,PI,rot,rng} from './math.js'
 import {surface as s,tint,lit} from './geometry.js'
-import {palace,axis,pitch,rowDistance} from './energetik.js'
+import {palace,axis,pitch,rowDistance,stageCues} from './energetik.js'
 import {birch} from './palace-exterior.js'
 import {art,poster} from './murals.js'
 const H=PI/2
@@ -209,7 +209,7 @@ function theatre({b,B,C,L,S,late,obstacles,lamps},c,Y){
  const velvet=late?dusty:fabric,wood=late?dusty:walnut,metal=late?oxide:bronze
  rehearsal({b,B,C,L,late},front,z)
  lightingBar({b,B,C,L,late},front,z,Y)
- lamps.stage=[front,0,z,-9]
+ lamps.stage=[front,0,z,stageCues[0][1]]
  obstacles.push([c.l+1.58,z-10.34,front,z+10.34])
  // Aisles run along X, with a cross-aisle between rows ten and eleven.
  B(front-2.49,.479,z,4.98,.957,20.68,wood)
@@ -240,7 +240,7 @@ function theatre({b,B,C,L,S,late,obstacles,lamps},c,Y){
    B(front+.078,1.115,z+i*1.674,.154,.038,.537,late?white:lamp)
  }
  // Mask the gap above the curtain and the rear work light from the stalls.
- B(front-2.92,9.12,z,.15,1.16,19.04,velvet)
+ B(front-2.92,9.89,z,.15,2.7,19.04,velvet)
  for(let i=0;i<5;i++)B(front-.884-i*.075,9.122+i*.257,z,.641,.231,21.91-i*.463,i%2?wood:velvet)
  for(let i=0;i<9;i++){
    const x=front+1.91+i*3.314
