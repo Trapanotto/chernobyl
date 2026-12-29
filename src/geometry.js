@@ -128,11 +128,20 @@ export function meshes(){
  shapes.trunk=round(12,-1,false);shapes.twig=round(6,-1,false)
  shapes.pane=shapes.sheet
  // The same printed scale is shared by all round gauges in the control room.
- shapes.dialScale=[]
- for(let i=-5;i<=5;i++){
-   const a=i*.44,inner=i%5?.318:.268
+ function disk(radius,n){
+   const point=(x,y)=>vertex([x,y,0],[0,0,1],[1,0,0],x+.5,y+.5)
+   const edge=i=>point(radius*cos(i*TAU/n),radius*sin(i*TAU/n))
+   const out=[]
+   for(let i=0;i<n;i++)out.push(...point(0,0),...edge(i),...edge(i+1))
+   return out
+ }
+ shapes.dialRim=round(20,.85)
+ shapes.dialFace=disk(.5,20)
+ shapes.dialScale=disk(.054,8)
+ for(let i=-10;i<=10;i++){
+   const a=i*.22,inner=i%2?.353:i%10?.31:.254,width=i%2?.009:.015
    const tick=(x,y)=>vertex([sin(a)*y+cos(a)*x,cos(a)*y-sin(a)*x,0],[0,0,1],[1,0,0],x+.5,y+.5)
-   shapes.dialScale.push(...quad(tick(-.014,inner),tick(.014,inner),tick(.014,.392),tick(-.014,.392)))
+   shapes.dialScale.push(...quad(tick(-width,inner),tick(width,inner),tick(width,.392),tick(-width,.392)))
  }
  // Flat ink shared by the meter scales and chart recorders.
  function gridLine(x,y,w,h,target=shapes.gridPaper){

@@ -25,9 +25,10 @@ export function controlRoom(b,era,block){
  const hole=(x,y,w,h)=>{B(x,y,.004,w,h,.008,pit);if(rnd()<.4)for(let k=0;k<3;k++)W([x+range(-.3,.3)*w,y,.01],[x+range(-.8,.8)*w,y-range(.12,.4),range(.02,.09)],.03,.006,pick([cord,red,blue,ivory]),4)}
  function dial(x,y,r){
   if(lost(.3)){C(x,y,.003,r*.9,.006,pit,facing,'pipe');return}
-  C(x,y,.012,r,.024,bezel,facing,'pipe');C(x,y,.0255,r*.86,.003,face,facing,'pipe')
+  C(x,y,.012,r,.024,bezel,facing,'pipe')
+  M('dialFace',x,y,.025,r*1.72,r*1.72,.001,face)
   M('dialScale',x,y,.0275,r*2,r*2,.001,black)
-  const a=range(-2.2,2.2);B(x+sin(a)*r*.36,y+cos(a)*r*.36,.0285,r*.12,r*.84,.002,black,rot(0,0,-a))
+  const a=range(-2.2,2.2);M('sheet',x+sin(a)*r*.36,y+cos(a)*r*.36,.0285,r*.082,r*.78,.001,black,rot(0,0,-a))
  }
  function meter(x,y,w,h){
   if(lost(.3))return hole(x,y,w*.9,h*.9)
@@ -90,7 +91,7 @@ export function controlRoom(b,era,block){
   B(x,y,.004,w,h,.008,s(late?0x9b957f:0xdcdccd,3,.4,.02,.4))
   const line=(p,q,m)=>B(x+(p[0]+q[0])/2,y+(p[1]+q[1])/2,.0095,Math.abs(p[0]-q[0])+.011,Math.abs(p[1]-q[1])+.011,.003,m)
   for(const [k,m] of [[-1,blue],[1,red]]){const u=k*w*.36
-   for(let j=0;j<3;j++){const v=-h*.36+j*h*.19;line([k*.06,v],[u,v],m);C(x+u*.62,y+v,.013,.026,.008,ivory,facing,'pipe');M('ring',x+u*.62,y+v,.015,.056,.012,.056,black,facing);for(const f of [-1,1])B(x+u*.32+f*.013,y+v,.013,.02,.02,.004,m,rot(0,0,PI/4));if(rnd()<.6)C(x+u*.62,y+v+.045,.013,.009,.008,pick([mint,hot,dimGreen]),facing,'pipe')}
+   for(let j=0;j<3;j++){const v=-h*.36+j*h*.19;line([k*.06,v],[u,v],m);C(x+u*.62,y+v,.013,.026,.008,ivory,facing,'pipe');M('dialRim',x+u*.62,y+v,.015,.056,.012,.056,black,facing);for(const f of [-1,1])B(x+u*.32+f*.013,y+v,.013,.02,.02,.004,m,rot(0,0,PI/4));if(rnd()<.6)C(x+u*.62,y+v+.045,.013,.009,.008,pick([mint,hot,dimGreen]),facing,'pipe')}
    line([u,-h*.36],[u,h*.3],m);line([k*.06,-h*.36],[k*.06,h*.12],m);line([u,h*.3],[k*.1,h*.3],m)
    B(x+k*w*.17,y+h*.3,.014,w*.2,.06,.012,m);B(x+k*w*.17,y+h*.3,.021,w*.18,.04,.002,ivory)
   }
@@ -117,7 +118,7 @@ export function controlRoom(b,era,block){
   B(0,.06,-.24,w,.12,.46,plinth);B(0,(TOP+.12)/2,-.26,w-.006,TOP-.12,.5,panel);B(0,TOP+.035,-.24,w,.07,.56,frame);B(0,.62,.012,w,.026,.05,frame)
   for(let i=0;i<4;i++){const x=(i-1.5)*w/4;B(x,.37,.01,w/4-.03,.44,.012,frame);for(let k=0;k<6;k++)B(x,.25+k*.026,.018,w*.16,.009,.003,pit)}
   const cy=1.53,R=.86;C(0,cy,.004,R+.03,.008,frame,facing,'drum');C(0,cy,.009,R+.008,.006,s(late?0x8f8a77:0xb9bdb1,3,.45,.05,.3),facing,'drum')
-  if(kind==='dials'){const g=.108;for(let i=-8;i<=8;i++)for(let j=-8;j<=8;j++){if(Math.hypot(i,j)*g>R-.045)continue;const x=i*g,y=cy+j*g;if((i+j)&1){C(x,y,.014,.012,.008,rnd()<.2?gold:dim,facing);B(x,y-.024,.014,.04,.012,.003,ivory)}else{M('ring',x,y,.03,.094,.03,.094,pick([black,black,black,red,green,amber]),facing);G(0,0,.008,rot(),()=>dial(x,y,.043))}}}
+  if(kind==='dials'){const g=.108;for(let i=-8;i<=8;i++)for(let j=-8;j<=8;j++){if(Math.hypot(i,j)*g>R-.045)continue;const x=i*g,y=cy+j*g;if((i+j)&1){C(x,y,.014,.012,.008,rnd()<.2?gold:dim,facing);B(x,y-.024,.014,.04,.012,.003,ivory)}else{M('dialRim',x,y,.03,.094,.03,.094,pick([black,black,black,red,green,amber]),facing);G(0,0,.008,rot(),()=>dial(x,y,.043))}}}
   else{const g=.0355;for(let i=-24;i<=24;i++)for(let j=-24;j<=24;j++){if(Math.hypot(i,j)*g>R-.01)continue;const key=((i%4)+4)%4===2&&((j%4)+4)%4===2,q=rnd();if(lost(.06))continue
    B(i*g,cy+j*g,.015,g*.9,g*.9,.012,key?pick([red,green,amber,blue]):q<.03?(era===1?hot:gold):q<.045?white:ivory)}}
   for(const f of [-1,1]){const x=f*(w/2-.14);for(let k=0;k<4;k++)k%2?dial(x,.98+k*.36,.06):meter(x,.98+k*.36,.17,.17);windows(x,2.32,3,2,.07,.04);keys(x,.76,3,1,.066)}
