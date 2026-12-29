@@ -1,6 +1,7 @@
 // Offline packaging. Data URLs keep ES modules intact and remove file:// cross-origin requests.
 import { existsSync, readFileSync, readdirSync, writeFileSync, mkdirSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
+import { deltaSky } from './tools/pack-sky.mjs'
 import { panorama } from './src/sky.js'
 import { materials } from './src/textures.js'
 import { floraFiles } from './src/flora-gl.js'
@@ -40,7 +41,7 @@ function bundle(compact){
     images[castFile]='data:application/gzip;base64,'+readFileSync('assets/'+castFile).toString('base64')
   }
   const sky=readFileSync((compact?folder:'assets/')+panorama)
-  const packedSky=gzipSync(sky,{level:9})
+  const packedSky=gzipSync(deltaSky(sky))
   packedSky[9]=255 // RFC 1952 OS = unknown, identical header on macOS and Linux.
   images[panorama]='data:application/gzip;base64,'+packedSky.toString('base64')
   const page=compact?template.replace('<html lang="de">','<html lang="de" data-textures="compact">')

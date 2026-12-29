@@ -5,6 +5,7 @@ import {gunzipSync} from 'node:zlib'
 import {groups,groupOf,only} from './src/surface-groups.js'
 import {materialFor} from './src/shaders.js'
 import {instanceBands,sortOut,squares,partition,tileSize} from './src/visibility.js'
+import {panorama,radiance} from './src/sky.js'
 import {compact} from './src/compact.js'
 import {block} from './tools/preload.mjs'
 
@@ -65,8 +66,20 @@ test('Compact offline edition embeds the complete mobile texture set and smaller
    assert.ok(data?.startsWith('data:image/webp;base64,'),name)
    assert.ok(Buffer.from(data.split(',')[1],'base64').equals(readFileSync('assets/mobile/'+name)),name)
  }
- const sky='evening_road_01_puresky_2k.hdr'
- assert.ok(gunzipSync(Buffer.from(images[sky].split(',')[1],'base64')).equals(readFileSync('assets/mobile/'+sky)))
+ assertSky(images[panorama],'assets/mobile/')
+})
+
+function assertSky(uri,folder){
+ const bytes=gunzipSync(Buffer.from(uri.split(',')[1],'base64'))
+ assert.deepEqual(radiance(bytes),radiance(readFileSync(folder+panorama)))
+}
+
+test('Full offline edition retains every sample of the high resolution sky',()=>{
+ const html=readFileSync('dist/Block-04.html','utf8')
+ const marker='"'+panorama+'":"data:application/gzip;base64,',start=html.indexOf(marker)
+ assert.ok(start>=0)
+ const data=start+marker.length
+ assertSky('data:application/gzip;base64,'+html.slice(data,html.indexOf('"',data)),'assets/')
 })
 
 test('A missing or unreadable packed map falls back once and resizes the original',async t=>{
@@ -133,7 +146,6 @@ test('Tile selection matches full counts and contiguous batches upload without a
 })
 
 test('Web sky preserves every mobile HDR sample and rejects truncated planes',async()=>{
- const {panorama,radiance}=await import('./src/sky.js')
  const {deltaSky}=await import('./tools/pack-sky.mjs')
  const source=readFileSync('assets/mobile/'+panorama),packed=deltaSky(source)
  assert.deepEqual(radiance(packed),radiance(source))
