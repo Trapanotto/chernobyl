@@ -34,7 +34,7 @@ import {onDuty,nightCrew} from './staff.js'
 import {guests} from './guests.js'
 import {cast} from './cast.js'
 import {buildBlock,leaves,createRoomVisibility} from './block.js'
-import {citySurface,warmStreets,buildCity,cityInParts,places,blocks,cityDestinationBlocked,nearbyHouse,inhabitants,setEvacuation} from './prypjat.js'
+import {citySurface,warmStreets,prepareStreets,buildCity,cityInParts,places,blocks,cityDestinationBlocked,nearbyHouse,inhabitants,setEvacuation} from './prypjat.js'
 import {live,heard,shining} from './crowd.js'
 import {setupOptics} from './optics.js'
 import {createMinimap} from './minimap.js'
@@ -105,7 +105,14 @@ async function start(){
  progress.say('Vegetation und Geometrie')
  await progress.breathe()
  const renderer=await createRenderer(canvas,progress,look,openingArea(location.hash.slice(1)),async()=>{
-  if(openingArea(location.hash.slice(1))[1]!==2)return
+  const zone=openingArea(location.hash.slice(1))[1]
+  if(zone===3){
+    progress.say('Straßen und Innenhöfe')
+    await runStages(prepareStreets())
+    progress.set('world',.35)
+    return
+  }
+  if(zone!==2)return
   progress.say('Prypjat entsteht');await progress.breathe()
   const slug=location.hash.slice(1),era=arrivalEra(slug),work=cityInParts(era,slug!=='evakuierung')
   prepared={slug,era,world:await runStages(work)}

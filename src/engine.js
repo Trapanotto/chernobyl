@@ -28,7 +28,10 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  // The visitor can follow another link while the scripts download.
  const kind=hallStart?'interior':'shapes'
  const shapes=early?.kind===kind?early.meshes:order(kind)
- const plants=opening[0]?order('plants'):null
+ // Keep only the plant job for a later visit outside. Capturing the whole
+ // startup object in refine() would retain the original mesh arrays.
+ const earlyPlants=early?.plants
+ const plants=opening[0]||opening[1]===3?(earlyPlants??order('plants')):null
  const gl=canvas.getContext('webgl2',{powerPreference:'high-performance',antialias:false,alpha:false,depth:false,stencil:false})
  if(!gl||!gl.getExtension('EXT_color_buffer_float'))throw Error('WebGL2 mit HDR-Unterstützung wird benötigt. Bitte Hardwarebeschleunigung aktivieren.')
  const signScale=look.tier===3||gl.getParameter(gl.MAX_TEXTURE_SIZE)<4096 ? .5 : 1
@@ -136,7 +139,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  // ready() adds any others found in the actual scene before the first draw.
  const initialKinds=hallStart?[0,12,26,55]:opening[1]===3?[0,12,26,32,19]:[0,12,26,32,19,36,37,55]
  for(const kind of handheld?initialKinds:whole)areaShader(...opening,kind)
- // Only exterior starts need vegetation before the first frame.
+ // Exterior scenes and the view through town windows need vegetation on frame one.
  await progress.breathe();await meanwhile();await progress.breathe()
  if(plants){
    const grown=await plants;if(grown)adoptModels(grown)
@@ -415,7 +418,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
    // An immediate trip outside can build synchronously. adoptModels keeps
    // that library if the background worker finishes after the trip.
    if(!complete)order('furnishings').then(supply)
-   if(!plants)order('plants').then(list=>{if(list)adoptModels(list)})
+   if(!plants)(earlyPlants??order('plants')).then(list=>{if(list)adoptModels(list)})
    let next=0,failed=false,stopMaps=false
    async function worker(){
      while(!stopMaps&&next<materials.length*2&&!gl.isContextLost()){

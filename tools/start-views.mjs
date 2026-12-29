@@ -10,3 +10,7 @@ export const hallViews=[...views].filter(id=>['','-1986','-2019'].every(suffix=>
  const [outside,zone]=openingArea(id+suffix)
  return !outside&&zone===0
 }))
+
+// The list of plant-free block interiors is much shorter than the
+// directory of rooms with windows. Outdoor scenes also need trees.
+export const blockViews=[...views].filter(id=>openingArea(id)[1]===1)

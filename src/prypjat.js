@@ -298,6 +298,10 @@ function streets(until=Infinity){
    }
  }while(until===Infinity||performance.now()<until)
 }
+// Indoor views also need the surrounding streets through their windows.
+export function* prepareStreets(){
+ while(!streets(performance.now()+20))yield
+}
 export function warmStreets(){
  if(streetPlan||!globalThis.requestIdleCallback)return
  function prepare(deadline){
@@ -386,7 +390,7 @@ export function* cityInParts(era,withInhabitants=false){
  }
  // Paths and street furniture both depend on the same finished layout.
  // Complete it in slices before either asks for the synchronous result.
- while(!streets(performance.now()+20))yield
+ yield* prepareStreets()
  yield
  b.land={level,water,frame:[-1500,-1500,3000,3000],trails:late?null:trails().spots}
  for(const p of paving)plane(p,.021,pavers)

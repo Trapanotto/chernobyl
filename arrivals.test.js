@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {hallViews} from './tools/start-views.mjs'
+import {hallViews,blockViews} from './tools/start-views.mjs'
 import {arrivalView,homes,instrumentViews,isDirectoryView,blockView,cityView,openingArea} from './src/arrivals.js'
 import {files} from './src/fieldbook.js'
 import {chapters,arrivalEra,recordDestination} from './src/chapters.js'
@@ -57,6 +57,8 @@ test('Early mobile geometry matches every chapter, instrument and fieldbook dest
    ...files.flatMap(f=>f.places.map(([id])=>id))])
  for(const slug of links){
    const [outside,zone]=openingArea(slug)
-   assert.equal(hallViews.includes(slug.replace(/-(1986|2019)$/,'')),!outside&&zone===0,slug)
+   const base=slug.replace(/-(1986|2019)$/,'')
+   assert.equal(hallViews.includes(base),!outside&&zone===0,slug)
+   assert.equal(blockViews.includes(base),zone===1,slug)
  }
 })

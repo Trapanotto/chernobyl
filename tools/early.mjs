@@ -11,6 +11,7 @@ if(handheld&&materialSize===512&&globalThis.Worker){
  const view=location.hash.slice(1).replace(/-(1986|2019)$/,'')
  early.kind=HALL_VIEWS.includes(view)?'interior':'shapes'
  early.meshes=ready(MESH_FILES).then(()=>order(early.kind,null,base),()=>null)
+ if(early.kind==='shapes'&&!BLOCK_VIEWS.includes(view))early.plants=ready(PLANT_FILES).then(()=>order('plants',null,base),()=>null)
  if(globalThis.OffscreenCanvas){
    let scale=1
    try{if(JSON.parse(localStorage.getItem('block04.optics.v1'))?.tier===3)scale=.5}catch{}

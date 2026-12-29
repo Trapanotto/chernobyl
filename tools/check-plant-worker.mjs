@@ -30,6 +30,7 @@ async function run(url,mode){
  const target=new URL(url)
  target.searchParams.set('lab','')
  if(mode==='outside')target.hash='zentrum'
+ if(mode==='window')target.hash='hotelzimmer'
  await page.goto(target.href,{waitUntil:'domcontentloaded'})
  await page.waitForFunction(()=>window.full&&window.first&&window.started,null,{timeout:60000})
  const result=await page.evaluate(async verifySlots=>{
@@ -60,7 +61,7 @@ async function run(url,mode){
  assert.equal(result.city,true)
  assert.equal(result.lost,false)
  assert.equal(result.error,0)
- assert.equal(result.started<result.first,mode==='outside'||mode==='before')
+ assert.equal(result.started<result.first,mode==='outside'||mode==='window'||mode==='before')
 }
 try{
  const compare=process.argv.indexOf('--compare')
@@ -69,5 +70,5 @@ try{
   if(compare>=0)await run(process.argv[compare+1],'before')
   await run(root,'interior')
  }
- for(const mode of ['outside','blocked'])await run(root,mode)
+ for(const mode of ['outside','window','blocked'])await run(root,mode)
 }finally{await browser.close()}
