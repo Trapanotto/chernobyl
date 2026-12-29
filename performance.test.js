@@ -2,7 +2,7 @@ import test from 'node:test'
 import {createGovernor,pocket,renderScale} from './src/quality.js'
 import assert from 'node:assert/strict'
 import {textureProfile} from './src/device.js'
-import {packReader} from './src/assets.js'
+import {packReader,uploadBudget} from './src/assets.js'
 import {indexSurfaces,proximity,colourLayer} from './src/near-textures.js'
 import {getSettings} from './src/optics.js'
 import {Batch,surface} from './src/geometry.js'
@@ -99,4 +99,21 @@ test('A phone capped at 30 Hz can leave emergency resolution after loading, with
  run(60,100)
  run(1000/30,1000)
  assert.equal(g.level,0)
+})
+
+test('Mobile uploads share a frame budget and oversized layers cannot stall the queue',async()=>{
+ const frames=[],done=[]
+ const reserve=uploadBudget(4,fn=>frames.push(fn))
+ const requests=[1,3,4,5,1,1,2].map(async(size,i)=>{await reserve(size);done.push(i)})
+ await Promise.resolve()
+ assert.deepEqual(done,[])
+ for(const end of [2,3,4,7]){
+   assert.equal(frames.length,1)
+   frames.shift()()
+   await Promise.resolve()
+   assert.equal(done.length,end)
+ }
+ await Promise.all(requests)
+ assert.deepEqual(done,[0,1,2,3,4,5,6])
+ assert.equal(frames.length,0)
 })

@@ -110,3 +110,22 @@ export async function panoramaBytes(file){
  if(embedded()?.[file]?.startsWith('data:application/gzip;'))return archive(file)
  return loadVariant(file,async response=>new Uint8Array(await response.arrayBuffer()))
 }
+
+// Gate decoded mobile images by upload cost. A large image gets a frame to
+// itself, and smaller layers behind it cannot starve it by jumping the queue.
+export function uploadBudget(limit,frame=requestAnimationFrame){
+ const pending=[]
+ function flush(){
+   let used=0
+   while(pending.length&&(!used||used+pending[0].size<=limit)){
+     const {size,resolve}=pending.shift()
+     used+=size
+     resolve()
+   }
+   if(pending.length)frame(flush)
+ }
+ return size=>new Promise(resolve=>{
+   if(!pending.length)frame(flush)
+   pending.push({size,resolve})
+ })
+}

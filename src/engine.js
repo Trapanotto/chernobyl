@@ -16,7 +16,7 @@ import {growModels,adoptModels} from './flora.js'
 import {order} from './workshop.js'
 import {createGround,soilFiles} from './ground.js'
 import {tiers,ladder,pocket,createGovernor,renderScale} from './quality.js'
-import {picture,panoramaBytes,preview,firstPicture,firstSky} from './assets.js'
+import {uploadBudget,picture,panoramaBytes,preview,firstPicture,firstSky} from './assets.js'
 import {handheld,textureSize,materialSize as SIZE,profile} from './device.js'
 import {groups,groupOf} from './surface-groups.js'
 import {cast,loadCast,stance,rows,BONES,ROWS,castLayers,layerFile} from './cast.js'
@@ -329,9 +329,15 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  let mapsReady=false
  canvas.dataset.detail='loading'
  progress.set('models',1)
+ const reserve=preview&&uploadBudget(4*1024*1024)
+ async function detailPicture(file,size,channels=4){
+   const image=await picture(file,size)
+   if(reserve)await reserve(size*size*channels)
+   return image
+ }
  /** Hand one picture to the graphics card and free it. */
  async function layer(k,j,file,refresh=false){
-   const size=sizes[j],image=await (j===0&&!refresh?expect(file):picture(file,size))
+   const size=sizes[j],image=await (j?detailPicture(file,size,j===2?1:4):refresh?picture(file,size):expect(file))
    if(refresh)await new Promise(requestAnimationFrame)
    gl.activeTexture(gl.TEXTURE0)
    if(!loaded[j])loaded[j]=materialArray(j)
@@ -381,14 +387,19 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
      gl.activeTexture(gl.TEXTURE0);gl.bindTexture(A,loaded[0]);gl.generateMipmap(A)
    }
    async function nature(){
-     await terrain.load(file=>picture(file,textureSize))
-     await new Promise(requestAnimationFrame)
-     await flora.load(file=>picture(file,file.startsWith('flora_')?textureSize*2:textureSize))
-     uploadSky(radiance(await panoramaBytes(panorama)))
+     await terrain.load(file=>detailPicture(file,textureSize))
+     // Terrain and leaves share a download. Fetch the sky while the leaves
+     // are being uploaded, and decode it only once their mipmaps are ready.
+     const [sky]=await Promise.all([
+       panoramaBytes(panorama),
+       flora.load(file=>detailPicture(file,file.startsWith('flora_')?textureSize*2:textureSize))
+     ])
+     uploadSky(radiance(sky))
      samples=0;fresh=true;probes.forget()
    }
    async function surfaces(){
-     await Promise.all(Array.from({length:3},worker))
+     // Three normal/roughness pairs fit in one mobile upload frame.
+     await Promise.all(Array.from({length:preview?6:3},worker))
      for(const tex of loaded.slice(1)){
        await new Promise(requestAnimationFrame)
        if(gl.isContextLost())return
