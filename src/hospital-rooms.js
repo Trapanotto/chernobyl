@@ -80,11 +80,11 @@ function dosimeter(b,x,y,z){
 
 // Bench along local x axis.
 // Local +Z faces the aisle. Keep the bedside furniture clear of radiators.
-function bedside({B,C,L,late},id){
+function bedside({B,C,L,late},id,close){
  const frame=late?rust:enamel
  B(0,.36,0,.48,.62,.44,frame)
  B(0,.69,0,.52,.04,.48,late?wood:cream)
- for(const x of [-.2,.2])for(const z of [-.18,.18])C(x,.037,z,.018,.074,frame)
+ for(const x of [-.2,.2])for(const z of [-.18,.18])B(x,.037,z,.032,.074,.032,frame)
  for(const [y,h] of [[.268,.39],[.567,.163]]){
   const missing=late&&y>.5&&id%2
   B(0,y,.227,.438,h,.018,missing?dark:late?rust:mint)
@@ -92,16 +92,23 @@ function bedside({B,C,L,late},id){
  }
  if(late)return
  const rim=id%2?blue:dark
- C(-.093,.761,.09,.048,.102,enamel)
- C(-.093,.811,.09,.05,.008,rim)
- C(-.093,.816,.09,.043,.003,wood)
- for(const y of [.738,.789])B(-.162,y,.09,.055,.009,.012,rim)
- B(-.188,.764,.09,.01,.06,.012,rim)
+ // Keep the tea below the rolled enamel lip, including in the close-up.
+ const body=close?'tube':'pipe'
+ C(-.093,.754,.09,.048,.088,enamel,undefined,body)
+ C(-.093,.806,.09,.05,.017,rim,undefined,close?'ring':'band')
+ C(-.093,.799,.09,.044,.004,s(0x633317,3,.16,.02,.4),undefined,body)
+ for(const y of [.738,.789])B(-.159,y,.09,.042,.009,.012,rim)
+ B(-.181,.764,.09,.01,.06,.012,rim)
+ if(close){
+  C(-.093,.731,.09,.049,.005,rim,undefined,body)
+  for(const y of [.738,.789])B(-.143,y,.09,.014,.015,.017,rim)
+ }
  if(id%3){
-  C(.081,.808,-.059,.077,.196,mint)
-  C(.081,.915,-.059,.058,.044,mint)
-  C(.081,.961,-.059,.039,.062,mint)
-  C(.081,.994,-.059,.049,.013,steel)
+  C(.081,.808,-.059,.077,.196,mint,undefined,body)
+  C(.081,.915,-.059,.058,.044,mint,undefined,body)
+  C(.081,.961,-.059,.039,.062,mint,undefined,body)
+  C(.081,.994,-.059,.049,.013,steel,undefined,body)
+  if(close)for(const y of [.728,.889])C(.081,y,-.059,.078,.007,steel,undefined,body)
   L([.146,.881,-.059],[.204,.902,-.059],.018,steel)
   L([.204,.902,-.059],[.204,.793,-.059],.018,steel)
   L([.204,.793,-.059],[.146,.78,-.059],.018,steel)
@@ -712,8 +719,9 @@ export function hospitalRoom(spec,c,k){
    const nx=bx+.78
    if(nx<c.r-.6){
     b.group(nx,0,tableZ,rot(east?PI:0),()=>{
-     bedside(spec,id)
-     if(isMain&&f>0&&c.ward===6&&!i)callSwitch(spec)
+     const close=isMain&&f>0&&c.ward===6&&!i
+     bedside(spec,id,close)
+     if(close)callSwitch(spec)
     })
     addObs(obstacles,nx,tableZ,.56,.52)
    }
