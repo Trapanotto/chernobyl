@@ -24,7 +24,16 @@ try{
   const route=[stops.find(s=>s.slug==='leitwarte'),...stops.filter(s=>s.slug!=='leitwarte')]
   for(const [i,item] of route.entries()){
    const slug=item.slug
-   if(i){
+   if(i===1||i===21){
+    await page.locator('#motif').tap()
+    const grid=page.locator('#motifGrid button')
+    assert.equal(await grid.count(),stops.length)
+    await page.locator('#missingMotifs').tap()
+    assert.equal(await grid.count(),stops.length-i)
+    if(process.argv.includes('--shots'))await page.screenshot({path:'/tmp/cn-picker-'+i+'.png'})
+    await grid.filter({hasText:item.name}).tap()
+    await page.waitForFunction(slug=>location.hash==='#'+slug,slug)
+   }else if(i){
     await cards.filter({hasText:item.name}).tap()
     await page.waitForFunction(slug=>location.hash==='#'+slug,slug)
    }
@@ -131,6 +140,11 @@ try{
   await ready()
   await open()
   assert.equal(await page.locator('#contactSheet .recorded').count(),stops.length)
+  await page.locator('#motif').tap()
+  assert.ok(await page.isDisabled('#missingMotifs'))
+  assert.equal(await page.locator('#motifGrid .recorded').count(),stops.length)
+  await page.keyboard.press('Escape')
+  await page.locator('#motifPicker').waitFor({state:'hidden'})
   const gallery=page.locator('#gallery')
   await page.locator('#browsePhotos').tap()
   await gallery.waitFor()

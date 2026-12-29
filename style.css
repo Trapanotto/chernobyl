@@ -304,11 +304,11 @@ p{font-size:13px;margin:11px 0 0}
 #compare #saveMotif{background:#223637}
 #hint{margin-top:6px;font-size:clamp(13px,1.03vw,17px);line-height:1.3}
 #compare #contactSheet{margin:18px 0 12px;gap:6px;overflow:auto;pointer-events:auto}
-#compare #contactSheet button{position:relative;text-align:left;justify-content:flex-start;align-items:flex-end;flex:1;min-width:96px;height:clamp(60px,8.4vh,104px);padding:8px;border-color:#6f89884d;background:#18282af5 center/cover no-repeat;color:#b5c6c5;font-size:12px}
-#compare #contactSheet span{position:absolute;top:8px;left:9px;font:12px monospace;color:#91a3a2}
-#compare #contactSheet button:is(:hover,[aria-current=true]){color:#ffdb9e;background-color:#483d2c;border-color:#f1c680}
-#compare #contactSheet button.recorded{color:white;text-shadow:0 0 5px #000}
-#compare #contactSheet .recorded span{background:#a3ddcc;color:#0f2725;padding:1px 5px;border-radius:10px}
+#compare :is(#contactSheet,#motifGrid) button{position:relative;text-align:left;justify-content:flex-start;align-items:flex-end;flex:1;min-width:96px;height:clamp(60px,8.4vh,104px);padding:8px;border-color:#6f89884d;background:#18282af5 center/cover no-repeat;color:#b5c6c5;font-size:12px}
+#compare :is(#contactSheet,#motifGrid) span{position:absolute;top:8px;left:9px;font:12px monospace;color:#91a3a2}
+#compare :is(#contactSheet,#motifGrid) button:is(:hover,[aria-current=true]){color:#ffdb9e;background-color:#483d2c;border-color:#f1c680}
+#compare :is(#contactSheet,#motifGrid) button.recorded{color:white;text-shadow:0 0 5px #000}
+#compare :is(#contactSheet,#motifGrid) .recorded span{background:#a3ddcc;color:#0f2725;padding:1px 5px;border-radius:10px}
 .photoFoot,.photoFoot a{pointer-events:auto;color:#a6b8b7;font-size:11px}
 #develop{display:none}
 #compare.busy #develop{display:grid;place-items:center;background:#0b1417;color:#f5c584;letter-spacing:1px}
@@ -316,7 +316,7 @@ p{font-size:13px;margin:11px 0 0}
 #compare.busy>:not(#develop){visibility:hidden}
 @media(min-width:1031px) and (max-width:1200px){#buttons button{padding:0 9px;gap:6px}}
 @media(max-width:1060px){#compare .captionRow{align-items:start;flex-direction:column}#compare .film{padding-bottom:12px}#compare #contactSheet{margin:11px 0}#compare button{padding:8px 10px}}
-@media(max-width:650px),(max-height:580px){#compare .film{padding-top:35px}#compare #contactSheet button{height:48px;font-size:11px;min-width:92px;padding:4px}#compare .photoButtons{flex-wrap:wrap;gap:5px;font-size:11px}#compare .photoFoot{flex-wrap:wrap;gap:3px}#caption{font-size:14px}#compare button{padding:6px}#compare .plate{align-items:start}#compare #contactSheet span{top:4px}#pair .year{top:22%;font-size:10px}#seam span{top:37%}}
+@media(max-width:650px),(max-height:580px){#compare .film{padding-top:35px}#compare :is(#contactSheet,#motifGrid) button{height:48px;font-size:11px;min-width:92px;padding:4px}#compare .photoButtons{flex-wrap:wrap;gap:5px;font-size:11px}#compare .photoFoot{flex-wrap:wrap;gap:3px}#caption{font-size:14px}#compare button{padding:6px}#compare .plate{align-items:start}#compare :is(#contactSheet,#motifGrid) span{top:4px}#pair .year{top:22%;font-size:10px}#seam span{top:37%}}
 @media(max-height:490px){#hint,#photoStatus{display:none}#compare .captionRow{flex-direction:row}#compare .plate{padding-top:7px}}
 
 #archive{padding:0;width:min(784px,94vw);max-height:92vh;margin:auto;background:#101b1eea;backdrop-filter:blur(19px);border:1px solid #c2d6d443;border-radius:9px;color:#f1f4f4;box-shadow:0 24px 90px #0008;overflow:auto;pointer-events:auto}
@@ -680,3 +680,17 @@ p.touch{display:none}
 @media(max-width:390px){#zoomTools:not([hidden]){gap:5px;font-size:12px}#compare #zoomTools button{padding:6px 8px}}
 
 #zoomScale{font:inherit;font-weight:600;min-height:36px;color:#ffda99;background:#152022;border:1px solid #f2e6ce47;border-radius:5px;padding:4px;pointer-events:auto}
+
+#compare #motif{font-size:12px;color:#ffd18b;padding:5px 10px}
+#motifPicker{margin:auto;padding:14px;background:#101b1e;color:#f3dfbc;border:1px solid #647572;border-radius:10px;width:min(92vw,880px);max-height:92dvh}
+#motifPicker::backdrop{background:#050c0ee8}
+#motifPicker[open]{display:flex;flex-direction:column;gap:10px}
+.pickerBar,.motifFilters{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#compare #closePicker{font-size:22px;width:42px;height:40px}
+#compare .motifFilters button{flex:1;min-height:40px;font-size:13px}
+#compare .motifFilters [aria-pressed=true]{background:#f2c681;color:#112223}
+.motifFilters button:disabled{opacity:.6}
+#motifGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;overflow:auto;overscroll-behavior:contain}
+#compare #motifPicker #motifGrid button{min-width:0;white-space:normal;overflow-wrap:anywhere;height:clamp(62px,10vh,104px)}
+@media(max-width:750px){#motifGrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:440px){#motifGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}

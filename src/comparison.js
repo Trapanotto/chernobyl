@@ -153,7 +153,7 @@ export function createComparison(dialog,shoot,go){
   <button id="pairPlay" title="Automatischer Zeitvergleich">Abspielen</button>
  </div>
  <div class="film">
-   <div class="captionRow"><div><b id="motif"></b> <button id="browsePhotos" hidden>Fotos ansehen</button><div id="hint"></div></div>
+   <div class="captionRow"><div><button id="motif" aria-haspopup="dialog" title="Alle Fotomotive anzeigen"></button> <button id="browsePhotos" hidden>Fotos ansehen</button><div id="hint"></div></div>
     <div class="photoButtons">
      <button id="exportPair" title="Vergleich als JPEG herunterladen">Bild speichern ↓</button>
      <button id="exportAlbum" title="Alle gespeicherten Motive als JPEG herunterladen" hidden>Album ↓</button>
@@ -164,6 +164,11 @@ export function createComparison(dialog,shoot,go){
    <div id="contactSheet"></div>
    <div class="photoFoot"><span id="photoStatus" role="status"></span><span>Modellansichten · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap-Mitwirkende</a></span></div>
  </div>
+ <dialog id="motifPicker" aria-label="Motivübersicht">
+   <div class="pickerBar"><strong>Motiv wählen</strong><button id="closePicker" aria-label="Übersicht schließen">×</button></div>
+   <div class="motifFilters"><button id="allMotifs">Alle</button><button id="missingMotifs">Noch offen</button></div>
+   <div id="motifGrid"></div>
+ </dialog>
  <dialog id="gallery" aria-labelledby="photoTitle">
    <strong id="photoTitle" aria-live="polite"></strong>
    <img id="savedPhoto" alt="">
@@ -327,6 +332,7 @@ export function createComparison(dialog,shoot,go){
    pending=null
    busy=false
    dialog.classList.remove('busy')
+   picker.close()
    gallery.close()
    dialog.close()
  }
@@ -339,13 +345,15 @@ export function createComparison(dialog,shoot,go){
  function refresh(){
    next=nextStop(current,saved)
    $('#browsePhotos').hidden=$('#exportAlbum').hidden=!saved.size
-   $('#motif').textContent='FOTOTOUR   ·   '+saved.size+' / '+stops.length+(current?'   ·   '+current.name:'')
-   $('#hint').textContent=current?.hint||'Wähle einen Ort unten. Mit X hältst du deinen eigenen Blickwinkel fest.'
+   $('#motif').textContent='Motive '+saved.size+' / '+stops.length+' ▾'
+   $('#hint').textContent=current?current.name+' · '+current.hint:'Wähle einen Ort unten. Mit X hältst du deinen eigenen Blickwinkel fest.'
    $('#saveMotif').hidden=!current
    $('#saveMotif').textContent=saved.has(current?.slug)?'Motiv ersetzen':'Ins Album +'
    $('#nextPicture').hidden=!next||next===current
    $('#nextPicture').textContent=next?'Weiter · '+next.name+' →':''
-   $('#contactSheet').replaceChildren(...stops.map((item,i)=>{
+   $('#contactSheet').replaceChildren(...stops.map(motifCard))
+ }
+ function motifCard(item,i){
      const btn=document.createElement('button'),img=saved.get(item.slug)
      btn.textContent=item.name
      btn.title=item.hint
@@ -356,8 +364,26 @@ export function createComparison(dialog,shoot,go){
      if(img){btn.style.backgroundImage='linear-gradient(0deg,#040709e0,transparent 100%),url('+img+')';btn.className='recorded'}
      btn.onclick=()=>travel(item)
      return btn
-   }))
  }
+ const picker=$('#motifPicker'),all=$('#allMotifs'),missing=$('#missingMotifs')
+ function listMotifs(onlyMissing){
+   all.setAttribute('aria-pressed',String(!onlyMissing))
+   missing.setAttribute('aria-pressed',String(onlyMissing))
+   const grid=$('#motifGrid')
+   grid.replaceChildren(...stops.flatMap((item,i)=>onlyMissing&&saved.has(item.slug)?[]:[motifCard(item,i)]))
+   grid.scrollTop=0
+ }
+ $('#motif').onclick=()=>{
+   if(busy)return
+   all.textContent='Alle · '+stops.length
+   missing.textContent='Noch offen · '+(stops.length-saved.size)
+   missing.disabled=saved.size===stops.length
+   listMotifs(false)
+   picker.showModal()
+ }
+ all.onclick=()=>listMotifs(false)
+ missing.onclick=()=>listMotifs(true)
+ $('#closePicker').onclick=()=>picker.close()
  const gallery=$('#gallery')
  let photos=[],photoIndex=0
  function showPhoto(step){
