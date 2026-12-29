@@ -43,9 +43,23 @@ export function* layout({houses,roads,free}){
  for(const [w,p] of roads)for(let i=2;i<p.length;i+=2){
    yield
    const x=p[i-2],z=p[i-1],u=p[i],v=p[i+1];if(Math.abs(x)>1700||Math.abs(z)>1700)continue
-   const q=[x,z,u,v,w],n=Math.ceil(Math.hypot(u-x,v-z)/20)+1,seen=new Set()
+   const dx=u-x,dz=v-z,length2=dx*dx+dz*dz
+   if(!length2)continue
+   const q={x,z,dx,dz,length2,half:w/2},n=Math.ceil(Math.hypot(dx,dz)/20)+1,seen=new Set()
    for(let j=0;j<=n;j++)for(let a=-1;a<=1;a++)for(let c=-1;c<=1;c++){const k=square(x+(u-x)*j/n+a*24,z+(v-z)*j/n+c*24);if(!seen.has(k)){seen.add(k);strips.has(k)||strips.set(k,[]);strips.get(k).push(q)}}}
- const lane=(x,z,m)=>(strips.get(square(x,z))||[]).some(([a,b,c,d,w])=>{const l=(c-a)**2+(d-b)**2,t=Math.max(0,Math.min(1,((x-a)*(c-a)+(z-b)*(d-b))/l));return Math.hypot(x-a-t*(c-a),z-b-t*(d-b))<w/2+m})
+ // Many candidate positions query the same road. Project onto the
+ // cached segment and compare squared distances without an array per test.
+ function lane(x,z,margin){
+   const list=strips.get(square(x,z))
+   if(!list)return false
+   for(let i=0;i<list.length;i++){
+     const road=list[i],u=x-road.x,v=z-road.z
+     const t=Math.max(0,Math.min(1,(u*road.dx+v*road.dz)/road.length2))
+     const dx=u-t*road.dx,dz=v-t*road.dz,r=road.half+margin
+     if(dx*dx+dz*dz<r*r)return true
+   }
+   return false
+ }
  for(const b of houses){
    yield
    if(b.n<4||b.type==='industrial'||Math.hypot(b.l,b.t)>1700)continue

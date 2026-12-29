@@ -60,8 +60,10 @@ const bins=new Map()
 for(const poly of barriers)indexBounds(bins,poly,poly.l,poly.t,poly.r,poly.b)
 const coaches=[[-17.04,15.3,red],[-9.61,16.5,blue],[12.68,15.6,red],[20.11,17.1,blue]]
 const local=(dx,dz,a)=>[dx*cos(a)-dz*sin(a),dx*sin(a)+dz*cos(a)]
-function furniture(x,z,era,hop=0){
- if((x-62)*(x-62)+(z+42)*(z+42)<5625&&forecourtBlock(x,z,era))return true
+// For placement, test shared obstacles once. Only the palace trees and
+// the district ruins add obstructions to the 1986 footprint in 2019.
+function furniture(x,z,era,hop=0,bothDates=false){
+ if((x-62)*(x-62)+(z+42)*(z+42)<5625&&(forecourtBlock(x,z,era)||bothDates&&forecourtBlock(x,z,2)))return true
  if(x> -12&&x<183&&z> -116&&z<67&&plazaBlock(x,z,era===2))return true
  if(inHospitalYard(x,z)&&hospitalBlock(x,z,era))return true
  if(cafeBlock(x,z,era,hop))return true
@@ -70,7 +72,7 @@ function furniture(x,z,era,hop=0){
  if(schoolBlock(x,z))return true
  if(yanivBlock(x,z))return true
  if(boathouseBlock(x,z))return true
- if(districtsBlock(x,z,era))return true
+ if(districtsBlock(x,z,bothDates?2:era))return true
  if(civicSchoolsBlock(x,z))return true
  // The cached 1986 scene includes the construction equipment on both dates.
  if(parkBlocked(x,z,hop)||era!==2&&fairBlocked(x,z))return true
@@ -104,7 +106,7 @@ function fixedBarrier(x,z){
 // Street objects and doorways need free ground on both dates. Their placement
 // must not recursively request the completed street layout.
 function reserved(x,z){
- return fixedBarrier(x,z)??(furniture(x,z,0)||furniture(x,z,2))
+ return fixedBarrier(x,z)??furniture(x,z,0,0,true)
 }
 export function cityBlocked(player,x,z,era=0){
  const fixed=fixedBarrier(x,z)
