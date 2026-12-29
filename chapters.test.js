@@ -88,7 +88,7 @@ test('Direct links and dated archive entries open the advertised era exactly onc
 })
 
 test('Interactive detours keep their route position at each date',()=>{
- for(const [destination,origin] of [['schichttasse','schichtbuch'],['gaestebuch','reisewecker'],['projektor','filmtisch'],['station-106','dienstzimmer'],['rettungsring','sporttasche']]){
+ for(const [destination,origin] of [['schichttasse','schichtbuch'],['gaestebuch','reisewecker'],['projektor','filmtisch'],['station-106','dienstzimmer'],['ruftaster-1','dienstzimmer'],['rettungsring','sporttasche']]){
   for(const suffix of ['','-1986','-2019']){
    assert.equal(routeStop(destination+suffix),origin)
    assert.equal(routeStop(origin+suffix),origin)

@@ -16,7 +16,7 @@ export const interactiveStops=[
 ].map(([slug,title,summary])=>({id:slug,slug,title,summary,group:'Interaktive Orte',eraLabel:'25. April 1986',era:0,day:true}))
 
 // Keep the route visible on the other side of an interactive stop.
-const returnStops=new Map([['schichttasse','schichtbuch'],['gaestebuch','reisewecker'],['projektor','filmtisch'],['station-106','dienstzimmer'],['rettungsring','sporttasche']])
+const returnStops=new Map([['schichttasse','schichtbuch'],['gaestebuch','reisewecker'],['projektor','filmtisch'],['station-106','dienstzimmer'],['ruftaster-1','dienstzimmer'],['rettungsring','sporttasche']])
 export function routeStop(slug){
  const id=slug.replace(/-(1986|2019)$/,'')
  return interactiveStops.find(stop=>stop.slug===(returnStops.get(id)||id))?.id

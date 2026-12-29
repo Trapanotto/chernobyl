@@ -107,6 +107,21 @@ function bedside({B,C,L,late},id){
   L([.204,.793,-.059],[.146,.78,-.059],.018,steel)
  }
 }
+// Illustrative wired call switch on the first bedside cabinet in room 06.
+function callSwitch({B,C,L,late}){
+ B(.118,.72,.129,.082,.018,.143,late?rust:dark)
+ if(late){
+  for(const z of [.093,.161])C(.118,.73,z,.008,.003,rust)
+  return
+ }
+ B(.118,.737,.126,.074,.025,.125,cream)
+ C(.118,.751,.146,.029,.008,steel)
+ C(.118,.76,.146,.022,.013,red)
+ for(const z of [.083,.092,.101])B(.118,.75,z,.036,.002,.003,dark)
+ const cord=[[.118,.733,.067],[.156,.719,.043],[.213,.717,.018],[.264,.716,-.034],[.282,.684,-.09],[.29,.574,-.19],[.304,.536,-.27],[.33,.596,-.31],[.33,.78,-.31]]
+ for(let i=1;i<cord.length;i++)L(cord[i-1],cord[i],.009,dark)
+ B(.33,.81,-.31,.033,.073,.055,cream)
+}
 function bedChart({B}){
  B(1.022,.669,0,.012,.25,.193,oak)
  B(1.03,.669,0,.005,.23,.17,paper)
@@ -696,7 +711,10 @@ export function hospitalRoom(spec,c,k){
    addObs(obstacles,bx,bedZ,1.02,2.1)
    const nx=bx+.78
    if(nx<c.r-.6){
-    b.group(nx,0,tableZ,rot(east?PI:0),()=>bedside(spec,id))
+    b.group(nx,0,tableZ,rot(east?PI:0),()=>{
+     bedside(spec,id)
+     if(isMain&&f>0&&c.ward===6&&!i)callSwitch(spec)
+    })
     addObs(obstacles,nx,tableZ,.56,.52)
    }
    if(i===0&&(era===1||!late))ivStand(b,bx-.72,bedZ+(east?.45:-.45),late,era)

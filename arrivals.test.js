@@ -29,9 +29,9 @@ test('Block and city addresses share their lookup with shader warmup',()=>{
  assert.equal(cityView('__proto__'),null)
 })
 
-test('All 198 directory links reopen at their selected viewpoint and date',()=>{
+test('All 202 directory links reopen at their selected viewpoint and date',()=>{
  const ids=[...Object.keys(homes),...Object.keys(instrumentViews)].filter(isDirectoryView)
- assert.equal(ids.length,198)
+ assert.equal(ids.length,202)
  for(const id of ids)for(const era of [0,1,2]){
   const {slug,at}=recordDestination(id,era)
   assert.equal(at,era)

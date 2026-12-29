@@ -34,6 +34,18 @@ try{
       else await p.keyboard.press('e')
       await p.waitForFunction(([hash,f])=>location.hash===hash&&lab.player().floor===f,['#station-'+(floor*100+6)+suffix,floor])
      }
+     if(i===2){
+      await p.evaluate(hash=>{location.hash=hash},'station-'+(floor*100+6)+suffix)
+      await p.reload()
+      await p.waitForFunction(()=>window.lab&&lab.times.length>=5&&!document.querySelector('#loading').getClientRects().length)
+      if(mobile&&await p.isVisible('#enter'))await p.tap('#enter')
+     }
+     for(const [text,slug] of [[i===2?'Nachttisch':'Ruftaster','ruftaster-'+floor],['Dienstzimmer',id]]){
+      await p.waitForFunction(text=>document.querySelector('#use span').textContent.includes(text),text)
+      if(mobile)await p.tap('#use')
+      else await p.keyboard.press('e')
+      await p.waitForFunction(([hash,f])=>location.hash===hash&&lab.player().floor===f,['#'+slug+suffix,floor])
+     }
     }
     if(mobile)await p.tap('[data-do="menu"]')
    }

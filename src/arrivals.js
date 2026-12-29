@@ -97,6 +97,7 @@ for(let floor=1;floor<=4;floor++)directoryRooms[dutySlug(floor)]=[6,floor,'duty'
 for(let floor=1;floor<=4;floor++)for(let ward=1;ward<=9;ward++){
  directoryRooms['station-'+(100*floor+ward)]=[6,floor,'ward',ward]
 }
+for(let floor=1;floor<=4;floor++)directoryRooms['ruftaster-'+floor]=[6,floor,'ward',6]
 for(const key of Object.keys(divingViews))directoryRooms[key]=[0,0,'pool']
 for(const block of startingBlocks)directoryRooms[block.slug]=[0,0,'pool',block]
 Object.assign(homes,directoryRooms)

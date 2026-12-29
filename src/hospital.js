@@ -402,6 +402,12 @@ export function atDutyDesk(p,c){
  const dx=c.x+2.4-p.x,dz=c.b-.89-p.z,d=Math.hypot(dx,dz)
  return dz>.35&&d<2.28&&dx*sin(p.yaw)-dz*cos(p.yaw)>.87*d
 }
+export const callView=c=>({x:c.l+3.02,z:c.b-1.63,yaw:PI+.22,pitch:-.86})
+export function wardAction(p,c){
+ if(!c||c.ward!==6)return
+ if(Math.hypot(p.x-c.l-3.02,p.z-c.b+1.63)<.62&&p.pitch<-.4&&cos(p.yaw)<-.56)return 'toDuty'
+ if(Math.abs(p.x-c.x-.9)<1.25&&Math.abs(p.z-c.t-1.17)<1.1&&cos(p.yaw)<-.35)return 'toSwitch'
+}
 export const dutySlug=floor=>floor===1?'dienstzimmer':'dienstzimmer-'+floor
 export const dutyView=(c,aspect=1)=>({x:c.x+2.4,z:c.b-(aspect<1?2.68:2.12),yaw:PI,pitch:aspect<1?-.41:-.57})
 export const procedureView=c=>({x:c.x-.5,z:c.z+1.87,yaw:.97,pitch:-.102})
