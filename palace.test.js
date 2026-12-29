@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {axis,stageView,rigView,nextStageCue,auditoriumView,aisles,frontDoor,outsideViews,palace,pitch,toPalace,toSquare,parked} from './src/energetik.js'
+import {axis,stageView,musicianView,rigView,nextStageCue,auditoriumView,aisles,frontDoor,outsideViews,palace,pitch,toPalace,toSquare,parked} from './src/energetik.js'
 import {homes} from './src/arrivals.js'
 import {Batch} from './src/geometry.js'
 import {palaceExterior} from './src/palace-exterior.js'
@@ -183,5 +183,20 @@ test('The portable stage organ has five octaves and a top C, and is gone in 2019
   }
   assert.equal(keys.filter(k=>k==='white').length,era===2?0:36)
   assert.equal(keys.filter(k=>k==='black').length,era===2?0:25)
+ }
+})
+
+test('Musician cameras retain a clear return point in the central aisle',()=>{
+ const c=study(b,0).rooms.find(c=>c.k==='cinema')
+ const base=stageView(c)
+ for(const era of [0,1,2]){
+  const {barriers}=buildHome(b.key,0,era)
+  for(const id of ['buehnenorgel','schlagzeug'])for(const aspect of [.5,1.8]){
+   const p={...homeSpawn(b,0,c),...musicianView(c,id,aspect)}
+   assert.ok(!homeBlocked(barriers,p.x,p.z,[],p))
+   assert.equal(p.seated.instrument,id)
+   assert.ok(p.seated.x<barriers.lamps.stage[0]&&p.seated.y>2)
+   assert.deepEqual({x:p.x,z:p.z,yaw:p.seated.oldYaw,pitch:p.seated.oldPitch},base)
+  }
  }
 })

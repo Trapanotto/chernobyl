@@ -207,6 +207,12 @@ function rehearsal({b,B,C,L,late},front,z){
      C(.255*k,.334,0,.304,.009,white,rot(0,0,H))
      C(-.12,.754,k*.216,.156,.269,enamel)
      for(const y of [.627,.89])C(-.12,y,k*.216,.163,.018,steel)
+     C(-.12,.902,k*.216,.15,.008,white)
+     // Tension rods along the rack tom shells.
+     for(let i=0;i<6;i++){
+       const angle=i*PI/3
+       C(-.12+.158*cos(angle),.759,k*.216+.158*sin(angle),.006,.25,steel)
+     }
      const depth=k<0?.36:.143,radius=k<0?.208:.176,base=.611-depth
      C(-.464,base+depth/2,k*.507,radius,depth,k<0?enamel:steel)
      for(const y of [base,.611])C(-.464,y,k*.507,radius+.006,.018,steel)
@@ -228,6 +234,15 @@ function rehearsal({b,B,C,L,late},front,z){
    for(const k of [-1,1])L([.18,.23,k*.283],[.28,.01,k*.38],.022,steel)
    C(-.12,.661,0,.019,.21,steel)
    B(-.12,.732,0,.032,.031,.23,steel)
+   // Two sticks across the snare and the beater facing the kick drum.
+   for(const offset of [-.026,.026]){
+     L([-.625,.637,.389+offset],[-.312,.637,.607+offset],.015,oak)
+     C(-.312,.637,.607+offset,.011,.018,oak,rot(0,0,H))
+   }
+   B(-.419,.026,0,.292,.026,.094,steel)
+   B(-.431,.067,0,.23,.019,.074,black,rot(0,0,.23))
+   L([-.314,.089,0],[-.344,.329,0],.014,steel)
+   C(-.344,.329,0,.043,.052,white,rot(0,0,H))
    C(-.908,.234,0,.029,.465,steel)
    C(-.908,.027,0,.21,.038,black)
    C(-.908,.487,0,.177,.082,black)

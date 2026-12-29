@@ -17,7 +17,7 @@ try{
      if(await p.isVisible('[data-do="menu"]'))await p.tap('[data-do="menu"]')
      await p.tap('#openNotes')
     }else await p.keyboard.press('q')
-    await p.waitForSelector('#archive[open] .riverStops')
+    await p.waitForSelector('#archive[open] .pairedStops')
    }
    await notes()
    await press('[data-date="'+index+'"]')

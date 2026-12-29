@@ -73,7 +73,7 @@ Am Ufer verbinden Terrasse und ein 28 Meter langer, begehbarer Landungssteg Caf�
 
 ## Kulturpalast Energetik am Zentralplatz
 
-An der [Kasse](https://trapanotto.github.io/chernobyl/#kasse) öffnet **E** den Saalplan. Wähle eine der 20 Reihen und den linken, mittleren oder rechten Gang. Von [Reihe 6 im Mittelgang](https://trapanotto.github.io/chernobyl/#saal-6-mitte) aus siehst du die Bühne mit Schlagzeug, elektrischer Orgel und Verstärker. Über **Q** kommst du zum [Vorführraum](https://trapanotto.github.io/chernobyl/#filmraum) mit zwei Projektoren.
+An der [Kasse](https://trapanotto.github.io/chernobyl/#kasse) öffnet **E** den Saalplan. Wähle eine der 20 Reihen und den linken, mittleren oder rechten Gang. Von [Reihe 6 im Mittelgang](https://trapanotto.github.io/chernobyl/#saal-6-mitte) aus siehst du die Bühne mit Schlagzeug, elektrischer Orgel und Verstärker. Schau dir die [Orgel](https://trapanotto.github.io/chernobyl/#buehnenorgel) und das [Schlagzeug](https://trapanotto.github.io/chernobyl/#schlagzeug) aus Sicht der Musiker an. **E** bringt dich in den Mittelgang zurück. Über **Q** kommst du zum [Vorführraum](https://trapanotto.github.io/chernobyl/#filmraum) mit zwei Projektoren.
 
 [Platzansicht 1986](https://trapanotto.github.io/chernobyl/#kulturpalast) · [Platzansicht 2019](https://trapanotto.github.io/chernobyl/#kulturpalast-2019) · [Zeitungskiosk](https://trapanotto.github.io/chernobyl/#kioske) · [Freitreppe](https://trapanotto.github.io/chernobyl/#palastportal) · [Foyer](https://trapanotto.github.io/chernobyl/#palastfoyer) · [Kasse](https://trapanotto.github.io/chernobyl/#kasse) · [Zuschauersaal](https://trapanotto.github.io/chernobyl/#energetik)
 

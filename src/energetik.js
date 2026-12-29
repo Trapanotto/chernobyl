@@ -59,6 +59,16 @@ export function auditoriumView(c,row,side){
 // Look down the central aisle from between the second and third seat rows.
 export const stageView=c=>({x:c.l+10.86,z:c.z,yaw:-PI/2,pitch:.062})
 // Negative stage.w selects the Energetik lighting cues. Positive widths belong to other cinemas.
+// Keep the walking position in the aisle while viewing the raised stage.
+export function musicianView(c,id,aspect){
+ const base=stageView(c),organ=id==='buehnenorgel'
+ const extra=Math.max(0,Math.min(.32,.78-aspect))
+ const seat=organ
+  ?{x:base.x-6.56-extra,z:c.z+3.19-extra,y:2.88+extra}
+  :{x:base.x-7.02,z:c.z,y:2.82+5*extra}
+ return {...base,yaw:organ?PI*.75:PI/2,pitch:organ?-.76:-.72-1.31*extra,
+  seated:{...seat,instrument:id,oldYaw:base.yaw,oldPitch:base.pitch}}
+}
 export const stageCues=[['Warmweiß',-9],['Blau',-10],['Sololicht',-11]]
 export function nextStageCue(p,stage,era){
  if(era===2||p.floor||!stage||stage[3]>=0||p.x<=stage[0]||p.x>=-4||Math.abs(p.z-stage[2])>1.05||sin(p.yaw)>-.72)return null

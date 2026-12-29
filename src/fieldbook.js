@@ -52,7 +52,7 @@ const files=[
  },
  {
   title:'Kulturpalast Energetik',tab:'Energetik',
-  places:[['kulturpalast','Platzansicht'],['palastfoyer','Foyer'],['kasse','Kasse'],['energetik','Zuschauersaal'],['bandprobe','Vor der Bühne'],['lichtbruecke','Lichtbrücke'],['filmraum','Filmvorführung'],['bibliothek','Bibliothek'],['tanzsaal','Tanzsaal'],['sporthalle','Sporthalle'],['tribuene','Tribüne'],['kleinbecken','Kleinbecken'],['boxen','Boxraum']],
+  places:[['kulturpalast','Platzansicht'],['palastfoyer','Foyer'],['kasse','Kasse'],['energetik','Zuschauersaal'],['bandprobe','Vor der Bühne'],['buehnenorgel','Orgel'],['schlagzeug','Schlagzeug'],['lichtbruecke','Lichtbrücke'],['filmraum','Filmvorführung'],['bibliothek','Bibliothek'],['tanzsaal','Tanzsaal'],['sporthalle','Sporthalle'],['tribuene','Tribüne'],['kleinbecken','Kleinbecken'],['boxen','Boxraum']],
   known:'Historische Fotos zeigen die Glasfront und den Schriftzug. Fotos aus dem Inneren zeigen Treppe, Saal, Becken und eine Sporthalle mit Galerie. Der Typenentwurf nennt 800 Plätze.',
   model:'Die Front misst im Kartenmodell etwa 56,7 m. Die 18 Felder sind vom Foto abgezählt. Geschosshöhen, Raumfolge, 20 Reihen à 40 Plätze, Ausstattung und Straßenszenen sind geschätzt. Die Bandprobe mit Schlagzeug und elektrischer Orgel und der Vorführraum mit zwei Projektoren sind frei gestaltet.',
   links:[['Platzfoto','https://cs7.pikabu.ru/post_img/big/2017/12/30/8/15146380551861679.jpg'],['Innenaufnahmen','https://www.chernobylgallery.com/galleries/palace-of-culture/'],['Kartenumriss','https://www.openstreetmap.org/way/9198635'],['Gebäudeverzeichnis','https://xn--d1aqfbaa1ao.xn--p1ai/building/80424/'],['Typenkatalog','https://photobuildings.com/projects/2736/']]
@@ -588,17 +588,21 @@ export function fieldbook(root,go,currentDate=()=>0){
    const file=files[index]
    const picker=index===9?controlPlan(file.places):index===0?lanePlan():directories[index]?roomDirectory(directories[index],floors[index]):index===3?theatreDirectory(row):''
    const river=index===4||index===5
-   const links=river?file.places.filter(([id])=>id!=='flussbild'&&id!=='bootsblick'):index===9?file.places.filter(([id])=>!Object.hasOwn(controlIcons,id)):file.places
+   const stageLinks=index===3?file.places.filter(([id])=>id==='buehnenorgel'||id==='schlagzeug'):[]
+   const links=index===3?file.places.filter(link=>!stageLinks.includes(link)):river?file.places.filter(([id])=>id!=='flussbild'&&id!=='bootsblick'):index===9?file.places.filter(([id])=>!Object.hasOwn(controlIcons,id)):file.places
    const area=(index===8||index===9)?'KRAFTWERK':'PRYPJAT'
    root.innerHTML=table?tableSheet(file.places,date):`<div class="title"><b>${area} &nbsp; / &nbsp; QUELLEN</b><button aria-label="Schließen" id="closeNotes">×</button></div>
     <nav>${files.map((f,i)=>`<button data-file="${i}" aria-pressed="${i===index}">${f.tab}</button>`).join('')}</nav>
     <article>
       <h2>${file.title}</h2>
       ${picker||river?visitDate(date):''}
-      ${river?`<div class="riverStops" role="group" aria-label="Vom Flussbild zum Anleger">
+      ${river?`<div class="pairedStops" role="group" aria-label="Vom Flussbild zum Anleger">
        <button data-visit="flussbild"><small>Hotel Polissja</small>Flussbild · Zimmer 414</button>
        <span aria-hidden="true">↔</span>
        <button data-visit="bootsblick"><small>Schiffsanleger</small>Liegeplatz am Café</button>
+      </div>`:''}
+      ${stageLinks.length?`<div class="pairedStops" role="group" aria-label="Auf der Bühne">
+       ${stageLinks.map(([id,text])=>`<button data-visit="${id}"><small>Auf der Bühne</small>${text}</button>`).join('<span aria-hidden="true">·</span>')}
       </div>`:''}
       ${picker}
       ${index===9?'<button id="readTable">Raumplan mit Erklärungen öffnen →</button>':''}
