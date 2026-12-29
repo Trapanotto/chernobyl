@@ -426,6 +426,21 @@ export function buildHome(key,f,era){
         const leaf=s([0x8b8f82,0x7d7a6c,0x8d8672][i%3],51,.8,.02,.5),long=i%12===1?1.96:.8+.7*debris();B(u,.05,v,.8,.032,long,leaf,rot(a,.02,.03));for(const k of [-1,1])B(u+k*.33*Math.cos(a),.07,v-k*.33*Math.sin(a),.1,.012,long*.97,tint(leaf,.8),rot(a,.02,.03))
         for(let j=0;j<4;j++)B(u+Math.sin(a)*(long/2+.05)+(debris()-.5)*.6*Math.cos(a),.05,v+Math.cos(a)*(long/2+.05)-(debris()-.5)*.6*Math.sin(a),.05+.1*debris(),.024,.2+.3*debris(),leaf,rot(a+.5*debris()-.25,.05))
         for(let j=0;j<30;j++){const p=(debris()-.5)*.8,q=(debris()-.5)*long,z=.02+.07*debris()**2;b.shape('bit'+j%4,u+p*Math.cos(a)+q*Math.sin(a),.075,v-p*Math.sin(a)+q*Math.cos(a),z*1.5,z*.6,z*1.2,j%3?render:earth,rot(debris()*6,debris()*.4))}}
+      else if(what===2&&isHospital){
+        // One tube still seated in the reflector, the other broken free.
+        const china=s(0xd9d2bc,3,.65,.03),tube=s(0xd9d9d0,3,.3,.02)
+        b.group(u,0,v,rot(a),()=>{
+          B(0,.017,0,.19,.034,1.24,iron)
+          B(0,.036,0,.17,.006,1.21,s(0xbab7a7,3,.74,.06))
+          for(const side of [-1,1]){
+            B(side*.091,.048,0,.008,.042,1.24,s(0x805039,22,.74,.2))
+            B(0,.066,side*.593,.16,.054,.037,china)
+            B(.044,.067,side*.572,.029,.028,.008,iron)
+          }
+          b.cyl(-.044,.067,0,.018,1.15,tube,rot(0,H))
+          b.cyl(.34,.018,.05,.018,.7,tube,rot(-.52,H))
+        })
+      }
       else if(what===2){B(u,.07,v,.17,.08,1.24,iron,rot(a,.04,.15));for(const q of [-1,1])b.cyl(u+q*.3,.03,v+.2*q,.018,.7,s(0xd9d9d0,3,.3,.02),rot(a+q,H))}
       else if(what===3)for(let j=0;j<26;j++){const [p,q]=around([u,v],.95);if(inside(p,q,.15))B(p,.006+j*.0012,q,.148,.0012,.21,s([0xb9ad90,0xa3977a,0x8f8468][j%3],3,.9,0,.6),rot(debris()*6,.14*debris()-.07,.14*debris()-.07))}
       else if(what===4)for(let j=0;j<4;j++){const [p,q]=around([u,v],.4);b.cyl(p,.036,q,.034,.2,s([0x3b5a3a,0x5a4226,0x9fb0ac][j%3],3,.18,.1,.3),rot(debris()*6,H))}
