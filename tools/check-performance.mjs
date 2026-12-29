@@ -160,13 +160,29 @@ try{
    if(mode==='missingStart')await page.route('**/start-*.bin',route=>route.fulfill({body:'truncated'}))
    if(mode==='fallback')await page.route('**/*.hdr.d2.gz',route=>route.fulfill({body:'truncated'}))
    if(mode==='fallback')await page.route('**/base-*.bin',route=>route.fulfill({body:'truncated'}))
+   let session,peakBytes=0
    if(mode==='desktop'||mobile){
-     const session=await page.context().newCDPSession(page)
+     session=await page.context().newCDPSession(page)
      await session.send('Network.enable')
      if(slow)await session.send('Emulation.setCPUThrottlingRate',{rate:4})
      await session.send('Network.emulateNetworkConditions',{offline:false,latency:70,downloadThroughput:slow?200000:1250000,uploadThroughput:500000})
    }
    await page.goto(root+(mode==='fallback'?'?compact#zentrum':mode==='outside'?'#zentrum':slow?'#schichttasse':''),{waitUntil:'domcontentloaded'})
+   if(slow){
+     // Sample the JS heap and external storage together up to the first HUD.
+     // These are browser-reported samples, excluding GPU and worker memory.
+     let running=true
+     const sample=async()=>{
+       while(running){
+         const {usedSize,backingStorageSize}=await session.send('Runtime.getHeapUsage')
+         peakBytes=Math.max(peakBytes,usedSize+backingStorageSize)
+         await new Promise(resolve=>setTimeout(resolve,60))
+       }
+     }
+     const wait=page.waitForFunction(()=>window.first,null,{timeout:60000})
+     await Promise.all([wait.finally(()=>{running=false}),sample()])
+     assert.ok(peakBytes>0)
+   }
    await page.waitForFunction(()=>window.first&&window.full,null,{timeout:60000})
    const info=await page.evaluate(()=>{
      const files=performance.getEntriesByType('resource')
@@ -186,7 +202,7 @@ try{
    })
    console.log(mode,info)
    if(slow)console.log('Simulated mobile (4x CPU slowdown, 1.6 Mbps, 70 ms)',{
-     scene:new URL(page.url()).hash,firstHudMs:info.first,
+     scene:new URL(page.url()).hash,firstHudMs:info.first,sampledJsPeakMiB:Math.round(peakBytes/1048576),
      backgroundMs:info.full-info.first,allDetailsMs:info.full,maxFrameGapMs:await page.evaluate(()=>window.maxGap)
    })
    const quick=mobile||mode==='fallback'

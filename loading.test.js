@@ -297,3 +297,20 @@ test('Reserved city batches grow without losing transforms or uploading spare ca
  }
  assert.deepEqual(packed.sets.globe,plain.sets.globe)
 })
+
+test('Tile uploads may borrow old buffers but never overwrite source instances',()=>{
+ const input=new Float32Array(60)
+ input[12]=3;input[32]=40;input[52]=7
+ const original=input.slice(),expected=partition(input,20)
+ const scratch=new Float32Array(100).fill(-1)
+ const packed=partition(input,20,scratch)
+ assert.equal(packed.data.buffer,scratch.buffer)
+ assert.equal(scratch[60],-1)
+ assert.deepEqual(packed,expected)
+ for(const unavailable of [input,input.subarray(0),scratch.subarray(0,59)]){
+   const result=partition(input,20,unavailable)
+   assert.deepEqual(result,expected)
+   assert.notEqual(result.data.buffer,unavailable.buffer)
+ }
+ assert.deepEqual(input,original)
+})

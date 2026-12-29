@@ -48,7 +48,7 @@ export function sortOut(data,choose){
 }
 // Pack nearby instances together without changing any vertex positions. A
 // group stays visible until its entire world-space box leaves one clip plane.
-export function partition(data,side){
+export function partition(data,side,scratch=null){
  const groups=new Map(),runs=[],starts=[];let last=NaN,g=null,ordered=true
  for(let i=0;i<data.length;i+=20){
    const x=data[i+12],z=data[i+14],id=Math.floor(x/side)+65536*Math.floor(z/side)
@@ -75,7 +75,10 @@ export function partition(data,side){
  }
  // Already grouped batches can be uploaded directly, including single-tile rooms.
  if(ordered&&data instanceof Float32Array)return {data,groups:[...groups.values()]}
- const out=new Float32Array(data.length)
+ // A caller can lend a consumed instance array as a temporary upload
+ // buffer. A single material band can still alias its original storage.
+ const out=scratch instanceof Float32Array&&scratch.length>=data.length&&scratch.buffer!==data.buffer
+   ?scratch.subarray(0,data.length):new Float32Array(data.length)
  // Instances from a building often share one tile. Move contiguous runs
  // together and keep short runs free of temporary typed array views.
  starts.push(data.length)

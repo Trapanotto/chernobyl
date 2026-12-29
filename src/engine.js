@@ -206,7 +206,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
    }
  }
  function upload(batch){return finish(uploadParts(batch))}
- function* uploadParts(batch,tile=0,sized=false){
+ function* uploadParts(batch,tile=0,sized=false,consume=false){
    const parts=[]
    for(const [name,points] of Object.entries(batch.baked??{})){parts.push(baked(points,batch.sets[name]));delete batch.sets[name];delete batch.baked[name]}
    for(const [name,all] of Object.entries(batch.sets))for(const [kind,arr,reach] of instanceBands(all,sized)){
@@ -221,7 +221,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
      // Few pieces share larger tiles: a draw call costs more than some hidden boxes.
      let cell=detailed||name==='litter'?36:tile
      if((sized||detailed)&&grouped)cell=tileSize(arr,cell,count,reach<50?3500:9000)
-     const {data,groups}=grouped?partition(arr,cell):{data:arr,groups:[{start:0,size:arr.length/20}]}
+     const {data,groups}=grouped?partition(arr,cell,consume?all:null):{data:arr,groups:[{start:0,size:arr.length/20}]}
      gl.bindBuffer(BUF,buf);gl.bufferData(BUF,data,gl.STATIC_DRAW)
      for(const g of groups){
        parts.push({name,fragments,fine:sized&&reach<1e3,reach:/^(rebar|gravel)/.test(name)?Math.min(reach,65):reach,low:low?{vao:null,buffer:low.buffer,count:low.count}:null,glass:name==='pane'?true:kind,buf:g.start===0?buf:null,vao:null,buffer,instanceBuffer:buf,offset:g.start*4,count,instances:g.size,box:grouped?g:null})
@@ -998,7 +998,9 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
      // Bars and gravel are too fine for shadow maps and for reflections in the water.
      for(const p of wreck)p.loose=p.reach<1e3||/^(rebar|bit|gravel|bent)/.test(p.name)
      // Street furniture: many small parts, drawn only near the viewer.
-     const small=batch.small?yield* uploadParts(batch.small,96,true):[]
+     // The surface index never reads street furniture. Once sorted into
+     // bands its original storage can be reused after each bufferData.
+     const small=batch.small?yield* uploadParts(batch.small,96,true,true):[]
      for(const p of small){p.reach=Math.min(p.reach,p.name.startsWith('bed')?110:p.name.startsWith('car')?420:260);p.loose=p.reach<50}
      const rooms=[];for(const [room,sets] of batch.rooms??[])for(const p of upload({sets})){p.room=room;rooms.push(p)}
      const column=batch.convoy?yield* uploadParts(batch.convoy,96,true):[];for(const p of column){p.only=true;p.reach=Math.min(p.reach,520)}
