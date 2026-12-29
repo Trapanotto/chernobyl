@@ -73,6 +73,8 @@ export function packReader(manifest,request){
    const entry=entries.get(url)
    return entry?download(entry):null
  }
+ // Clearing the cache leaves responses already handed to decoders intact.
+ read.clear=()=>pending.clear()
  return read
 }
 const manifest=globalThis.document?.getElementById?.('texturePacks')
@@ -82,6 +84,9 @@ export const preview=start&&packReader(JSON.parse(start.textContent),path=>fetch
 // Start a packed download without extracting or decoding any images.
 export function preloadPack(file){
  return packed?.preload(address(file))
+}
+export function releasePacks(){
+ packed?.clear()
 }
 export async function firstPicture(file,size){
  if(preview){

@@ -43,6 +43,23 @@ try{
        Object.defineProperty(navigator,'deviceMemory',{value:8})
      }
      if(mode==='mobile'){
+       // Count decoded pixel area held between bitmap creation and close.
+       // This is a proxy for temporary image memory, not driver memory.
+       const decode=window.createImageBitmap.bind(window),close=ImageBitmap.prototype.close,images=new WeakMap()
+       window.bitmapPixels={live:0,peak:0}
+       window.createImageBitmap=async(...args)=>{
+         const image=await decode(...args)
+         if(window.first){
+           images.set(image,image.width*image.height)
+           bitmapPixels.live+=images.get(image)
+           bitmapPixels.peak=Math.max(bitmapPixels.peak,bitmapPixels.live)
+         }
+         return image
+       }
+       ImageBitmap.prototype.close=function(){
+         if(images.has(this)){bitmapPixels.live-=images.get(this);images.delete(this)}
+         return close.call(this)
+       }
        // Track submitted RGBA8 bytes, not physical GPU allocations.
        const proto=WebGL2RenderingContext.prototype,upload=proto.texSubImage3D
        const make=proto.createShader,source=proto.shaderSource,vertices=new Set(),texts=new Set()
@@ -100,7 +117,7 @@ try{
      const base=files.find(f=>f.name.includes('/base-')),nature=files.find(f=>f.name.includes('/nature-'))
      const details=files.find(f=>f.name.includes('/details-'))
      return {first,full,crownCopies,materialArrays,decals:window.decals,detailsStart:details?.startTime,detailsEnd:details?.responseEnd,natureEnd:nature?.responseEnd,
-       uniformReads:window.uniformReads,staticBytes:window.staticBytes,vertexStages:window.vertexStages,previewBytes:window.previewBytes,baseBytes:base?.encodedBodySize,baseEnd:base?.responseEnd,natureStart:nature?.startTime,profile:document.querySelector('#view').dataset.textures,requests:files.length,
+       bitmapPixels:window.bitmapPixels,uniformReads:window.uniformReads,staticBytes:window.staticBytes,vertexStages:window.vertexStages,previewBytes:window.previewBytes,baseBytes:base?.encodedBodySize,baseEnd:base?.responseEnd,natureStart:nature?.startTime,profile:document.querySelector('#view').dataset.textures,requests:files.length,
        MiB:+(files.reduce((n,f)=>n+f.transferSize,0)/1048576).toFixed(2),
        extras:files.filter(f=>/fieldbook-|map-dialog-|photo-dialog-/.test(f.name)).length,
        early:files.filter(f=>/\/(base-|nature-|details-|.*\.hdr)/.test(f.name)&&f.startTime<first-1).length,
@@ -122,6 +139,8 @@ try{
    }
    if(mode==='mobile'){
      assert.equal(info.early,0)
+     assert.equal(info.bitmapPixels.live,0)
+     assert.ok(info.bitmapPixels.peak>0&&info.bitmapPixels.peak<=2*1024*1024)
      assert.ok(info.skyBytes>0&&info.skyBytes<640*1024&&!info.rawSky)
      assert.deepEqual(info.materialArrays.map(a=>a.early),[true,false,false])
      assert.ok(info.materialArrays.slice(1).every(a=>a.layers<=info.materialArrays[0].layers-4))

@@ -16,7 +16,7 @@ import {growModels,adoptModels} from './flora.js'
 import {order} from './workshop.js'
 import {createGround,soilFiles} from './ground.js'
 import {tiers,ladder,pocket,createGovernor,renderScale} from './quality.js'
-import {uploadBudget,preloadPack,picture,panoramaBytes,preview,firstPicture,firstSky} from './assets.js'
+import {uploadBudget,preloadPack,releasePacks,picture,panoramaBytes,preview,firstPicture,firstSky} from './assets.js'
 import {handheld,textureSize,materialSize as SIZE,profile} from './device.js'
 import {groups,groupOf} from './surface-groups.js'
 import {cast,loadCast,stance,rows,BONES,ROWS,castLayers,layerFile} from './cast.js'
@@ -356,11 +356,13 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  /** Hand one picture to the graphics card and free it. */
  async function layer(k,j,file,refresh=false){
    const size=sizes[j],image=await (j?detailPicture(file,size,j===2?1:4):refresh?picture(file,size):expect(file))
-   if(refresh)await new Promise(requestAnimationFrame)
-   gl.activeTexture(gl.TEXTURE0)
-   if(!loaded[j])loaded[j]=materialArray(j)
-   gl.bindTexture(A,loaded[j])
-   gl.texSubImage3D(A,0,0,0,k,size,size,1,j===2?gl.RED:gl.RGBA,gl.UNSIGNED_BYTE,image);image.close()
+   try{
+     if(refresh)await new Promise(requestAnimationFrame)
+     gl.activeTexture(gl.TEXTURE0)
+     if(!loaded[j])loaded[j]=materialArray(j)
+     gl.bindTexture(A,loaded[j])
+     gl.texSubImage3D(A,0,0,0,k,size,size,1,j===2?gl.RED:gl.RGBA,gl.UNSIGNED_BYTE,image)
+   }finally{image.close()}
  }
  progress.say('Texturen und Oberflächen')
  const [skyData]=await Promise.all([skyRequest,...[flora,terrain].map(part=>part.load(expect,natureLevel)),
@@ -370,6 +372,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  for(const [i,canvas] of artwork(SIZE).entries())gl.texSubImage3D(A,0,0,0,materials.length+1+i,SIZE,SIZE,1,gl.RGBA,gl.UNSIGNED_BYTE,canvas)
  for(let i=0;i<peopleLayers;i++)await layer(materials.length+1+artLayers+i,0,layerFile(i))
  arriving.clear()
+ if(preview)preview.clear()
  gl.bindTexture(A,loaded[0]);gl.generateMipmap(A)
  await people
  // All people share one list of points and one of triangles.
@@ -407,7 +410,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
    const terrainFile=soilFiles[0][2]+'.jpg',detailFile=mapFile(0,1)
    async function vegetation(){
      await terrain.load(file=>detailPicture(file,textureSize))
-     await flora.load(file=>detailPicture(file,file.startsWith('flora_')?textureSize*2:textureSize))
+     await flora.load(file=>detailPicture(file,file.startsWith('flora_')?textureSize*2:textureSize),0,2)
    }
    async function nature(){
      // Start the sky as soon as the vegetation bytes arrive. Keep the
@@ -452,6 +455,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
    }
    await attempt(surfaces)
    if(preview&&!outside)await attempt(nature)
+   releasePacks()
    canvas.dataset.detail=failed?'reduced':'ready'
  }
 

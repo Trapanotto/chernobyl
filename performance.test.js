@@ -69,6 +69,16 @@ test('Concurrent WebP reads share one download, keep offsets, and defer the seco
  assert.deepEqual(requests,['a','b'])
 })
 
+test('texture packs release their cache without invalidating pending slices',async()=>{
+ let count=0
+ const read=packReader({a:{size:3,files:{x:[1,2]}}},async()=>new Response('ab'+(++count)))
+ const first=read('assets/mobile/x')
+ read.clear()
+ assert.equal(await (await first).text(),'b1')
+ assert.equal(await (await read('assets/mobile/x')).text(),'b2')
+ assert.equal(count,2)
+})
+
 test('Missing, truncated and interrupted packs fall back to separate textures',async()=>{
  for(const fetch of [async()=>new Response(null,{status:404}),async()=>new Response('x'),async()=>{throw Error('offline')}]){
    const load=packReader({a:{size:2,files:{test:[0,2]}}},fetch)
