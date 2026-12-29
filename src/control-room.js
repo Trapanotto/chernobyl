@@ -240,18 +240,22 @@ export function controlRoom(b,era,block){
     // Cloth-bound shift journal, ruled pages and a red ribbon in the gutter.
     G(0,.795,-.375,rot(.025),()=>{
      B(0,.005,0,.38,.01,.235,green)
+     // Flat ink on the page. Keep this illustrative handwriting independent
+     // of the random stream used for instrument readings and room damage.
+     const mark=(x,z,w,h,m,a=0)=>M('sheet',x,.0266,z,w,h,.001,m,rot(a,-H))
      for(const f of [-1,1]){
-      B(.092*f,.018,0,.179,.016,.221,paper)
-      for(let i=0;i<9;i++){
-       B(f*.092,.027,.08-i*.02,.16,.001,.0014,grey)
-       if(i<6)B(f*.092,.028,.088-i*.02,.067+.018*((i+f+2)%4),.001,.003,blue,rot(.033*f))
-      }
-     }
-     // Page margins, column dividers and ribbon. The ink marks are illustrative.
-     for(const f of [-1,1]){
-       B(.092*f+.052,.028,0,.001,.001,.186,red)
-       B(.092*f-.043,.028,0,.001,.001,.186,grey)
-       for(let j=0;j<6;j++)B(.092*f+.067,.029,.088-j*.02,.016,.001,.003,blue)
+       const x=.092*f,pen=rng(286+f)
+       B(x,.018,0,.179,.016,.221,paper)
+       for(let i=0;i<9;i++)mark(x,.08-i*.02,.16,.0012,grey)
+       mark(x+.052,0,.001,.186,red)
+       mark(x-.043,0,.001,.186,grey)
+       for(let j=0;j<(f>0?8:era===1?6:5);j++){
+         const z=.089-j*.02
+         mark(x+.067,z,.015,.0024,blue,.08)
+         const words=2+Math.floor(pen()*3)
+         for(let i=0;i<words;i++)mark(x+.037-i*.022,z+pen()*.002,.011+.009*pen(),.0025,blue,pen()*.24-.12)
+         if(j%3===1)mark(x-.061,z,.022,.003,red,-.18)
+       }
      }
      B(0,.027,-.022,.006,.002,.222,red)
      G(.232,.006,0,rot(.16),()=>{
