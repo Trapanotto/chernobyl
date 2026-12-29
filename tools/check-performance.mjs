@@ -8,10 +8,12 @@ try{
  for(const mode of ['desktop','fast','mobile','outside','missingStart','fallback']){
    const mobile=mode==='mobile'||mode==='outside'||mode==='missingStart'
    const page=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1280,height:800},isMobile:mobile,hasTouch:mobile})
+   await page.emulateMedia({reducedMotion:mode==='missingStart'?'reduce':'no-preference'})
    const errors=[]
    page.on('pageerror',e=>errors.push(e.message))
    page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url())})
    await page.addInitScript(mode=>{
+     if(mode==='fallback')localStorage.setItem('block04.optics.v1',JSON.stringify({tier:3}))
      if(mode==='fallback'){
        const Worker=window.Worker
        window.Worker=class extends Worker{
@@ -108,7 +110,11 @@ try{
      }
      performance.setResourceTimingBufferSize(500)
      new MutationObserver(()=>{
-       if(!window.first&&document.querySelector('#hud:not([hidden])'))window.first=Math.round(performance.now())
+       if(!window.first&&document.querySelector('#hud:not([hidden])')){
+         window.first=Math.round(performance.now())
+         const loader=document.querySelector('#loading')
+         window.fade=loader.hidden?0:parseFloat(getComputedStyle(loader).transitionDuration)
+       }
        if(!window.full&&document.querySelector('#view[data-detail=ready]'))window.full=Math.round(performance.now())
      }).observe(document,{subtree:true,attributes:true})
    },mode)
@@ -126,7 +132,7 @@ try{
      const files=performance.getEntriesByType('resource')
      const base=files.find(f=>f.name.includes('/base-')),nature=files.find(f=>f.name.includes('/nature-'))
      const details=files.find(f=>f.name.includes('/details-'))
-     return {first,full,crownCopies,materialArrays,decals:window.decals,detailsStart:details?.startTime,detailsEnd:details?.responseEnd,natureEnd:nature?.responseEnd,
+     return {first,full,fade,crownCopies,materialArrays,decals:window.decals,detailsStart:details?.startTime,detailsEnd:details?.responseEnd,natureEnd:nature?.responseEnd,
        peakUpload:window.peakUpload,bitmapPixels:window.bitmapPixels,uniformReads:window.uniformReads,staticBytes:window.staticBytes,vertexStages:window.vertexStages,previewBytes:window.previewBytes,baseBytes:base?.encodedBodySize,baseEnd:base?.responseEnd,natureStart:nature?.startTime,profile:document.querySelector('#view').dataset.textures,requests:files.length,
        MiB:+(files.reduce((n,f)=>n+f.transferSize,0)/1048576).toFixed(2),
        extras:files.filter(f=>/fieldbook-|map-dialog-|photo-dialog-/.test(f.name)).length,
@@ -138,6 +144,14 @@ try{
        singles:files.filter(f=>f.name.includes('/mobile/')&&f.name.endsWith('.webp')).length}
    })
    console.log(mode,info)
+   const quick=mobile||mode==='fallback'
+   assert.equal(info.fade,mode==='missingStart' ? 0 : quick ? .12 : .4)
+   if(mode==='desktop'){
+     await page.emulateMedia({reducedMotion:'reduce'})
+     const durations=await page.locator('#loading,#loading i').evaluateAll(nodes=>nodes.map(n=>getComputedStyle(n).transitionDuration))
+     assert.deepEqual(durations,['0s','0s'])
+     await page.emulateMedia({reducedMotion:'no-preference'})
+   }
    assert.ok(info.requests<80&&info.MiB<15)
    assert.equal(info.extras,0)
    assert.equal(info.packs,mobile?4:3)

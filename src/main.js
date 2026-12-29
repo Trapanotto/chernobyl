@@ -75,6 +75,8 @@ async function start(){
  try{if(!new URLSearchParams(location.search).has('lab'))storage=localStorage}catch{}
  const book=createJournal(storage,interactiveStops)
  const panel=$('#optics'),{look,toggleCamera}=setupOptics(panel)
+ const quickStart=handheld||look.tier===3
+ loading.classList.toggle('quick',quickStart)
  // Weights follow the measured share of each step in the start time.
  const progress=createProgress((share,label)=>{
   const percent=Math.floor(share*100)
@@ -1387,7 +1389,12 @@ async function start(){
  progress.set('frame',1)
  // Let the first scene paint before decoding the 34 optional material maps.
  requestAnimationFrame(()=>requestAnimationFrame(()=>{renderer.refine();warmStreets()}))
- hud.hidden=false;loading.classList.add('done');setTimeout(()=>{loading.hidden=true},450)
+ hud.hidden=false
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)loading.hidden=true
+ else{
+   loading.classList.add('done')
+   setTimeout(()=>{loading.hidden=true},quickStart?170:450)
+ }
  if(!lab&&!location.hash)setTimeout(()=>hints.hint('welcome','0 Stationen · X Zeitvergleich · H Steuerung'),700)
 }
 start().catch(error=>{console.error(error);showFailure(error)})

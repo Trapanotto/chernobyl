@@ -6,11 +6,14 @@
 [hidden]{display:none!important}
 #loading{--done:0;position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#0b1012;transition:opacity .4s;z-index:2}
 #loading.done{opacity:0;pointer-events:none}
+#loading.quick{transition-duration:.12s}
+#loading.quick i{transition:none}
 #loading b{letter-spacing:6px;padding-left:6px;color:#efbe6c}
 #percent{font:300 46px/1.1 "Bahnschrift","Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums;margin:16px 0 14px}
 #loading div{height:3px;width:min(320px,70vw);background:#ffffff1f;border-radius:2px;overflow:hidden}
 #loading i{display:block;width:100%;height:100%;background:#dfb65e;transform:scaleX(var(--done));transform-origin:left;transition:transform .18s}
 #loading small{margin-top:13px}
+@media(prefers-reduced-motion:reduce){#loading,#loading i{transition:none}}
 #failure{width:min(390px,90vw);padding:24px;background:#141c20;color:#f5f3ec;border:1px solid #ffffff30;border-radius:12px}
 #failure::backdrop{background:#0b1012ed}
 #failure h2{margin:0;font-size:20px}
