@@ -765,7 +765,24 @@ export function hospitalRoom(spec,c,k){
   // Wardrobe / locker near corridor corner away from the central door.
   const lx=c.r-.85
   if(c.w>6&&Math.hypot(lx-c.x,wallZ-c.z)>1.8){
-   B(lx,.95,wallZ,1.15,1.9,.5,late?rust:mint)
+   b.group(lx,0,wallZ,rot(east?0:PI),()=>{
+    const body=late?wornTop:paintedMint
+    B(0,.99,-.012,1.15,1.82,.476,body)
+    B(0,.046,0,1.09,.092,.45,late?rust:dark)
+    // Thin pressed vents and centre rebate share the existing metal batches.
+    const strip=(x,y,w,h,m)=>b.shape('sheet',x,y,.252,w,h,.001,m)
+    b.shape('sheet',0,.99,.228,1.102,1.762,.001,dark)
+    for(const side of [-1,1]){
+     const x=side*.275
+     B(x,.99,.239,.536,1.74,.022,late?wornMint:paintedWhite)
+     for(let i=0;i<3;i++)strip(x,1.69-i*.044,.31,.018,dark)
+     B(side*.064,1.01,.269,.027,.153,.042,late?wornPull:steel)
+     if(late){
+      strip(x,.136,.536,.032,rust)
+      strip(side*.526,.184,.033,.087,rust)
+     }
+    }
+   })
    addObs(obstacles,lx,wallZ,1.22,.58)
   }
   if(c.w>8)b.group(c.l+1.3,0,east?c.t+.52:c.b-.52,rot(east?0:PI),()=>{
