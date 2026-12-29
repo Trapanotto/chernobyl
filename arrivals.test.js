@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {arrivalView,homes,blockView,cityView,openingArea} from './src/arrivals.js'
+import {arrivalView,homes,instrumentViews,isDirectoryView,blockView,cityView,openingArea} from './src/arrivals.js'
 import {files} from './src/fieldbook.js'
-import {chapters} from './src/chapters.js'
+import {chapters,arrivalEra,recordDestination} from './src/chapters.js'
 
 test('Opening shader keys use numeric zones for the floor, city, roof and yard',()=>{
  for(const [key,slugs] of [
@@ -27,4 +27,18 @@ test('Block and city addresses share their lookup with shader warmup',()=>{
  }
  assert.equal(blockView('constructor'),null)
  assert.equal(cityView('__proto__'),null)
+})
+
+test('All 192 directory links reopen at their selected viewpoint and date',()=>{
+ const ids=[...Object.keys(homes),...Object.keys(instrumentViews)].filter(isDirectoryView)
+ assert.equal(ids.length,192)
+ for(const id of ids)for(const era of [0,1,2]){
+  const {slug,at}=recordDestination(id,era)
+  assert.equal(at,era)
+  assert.equal(arrivalEra(slug),era,slug)
+  assert.equal(arrivalView(slug),id)
+  assert.deepEqual(openingArea(slug),openingArea(id))
+ }
+ assert.equal(arrivalView('maschinenhalle-1986'),'maschinenhalle-1986')
+ assert.equal(arrivalView('autowerkstatt-1986'),'autowerkstatt')
 })

@@ -81,19 +81,29 @@ const plans={
  'tankkammer':{plan:12,site:false,x:43.4,y:0,z:-21.0,yaw:Math.PI/2,pitch:-.04},
  'schlotgalerie':{plan:16,site:false,x:39.5,y:0,z:-15.0,yaw:-.42,pitch:-.04},
 }
+const directoryRooms={}
 for(let row=1;row<=20;row++)for(const [side,name] of aisles.entries()){
- homes['saal-'+row+'-'+name]=[1,0,'cinema',row,side]
+ directoryRooms['saal-'+row+'-'+name]=[1,0,'cinema',row,side]
 }
 // Individual addresses preserve the existing #hotelzimmer view of room 414.
 for(let f=1;f<=5;f++)for(let guest=1;guest<=16;guest++){
- homes['zimmer-'+(100*f+guest)]=[2,f,'hotel',guest]
+ directoryRooms['zimmer-'+(100*f+guest)]=[2,f,'hotel',guest]
 }
 for(let floor=1;floor<=4;floor++)for(let ward=1;ward<=9;ward++){
- homes['station-'+(100*floor+ward)]=[6,floor,'ward',ward]
+ directoryRooms['station-'+(100*floor+ward)]=[6,floor,'ward',ward]
 }
-for(const key of Object.keys(divingViews))homes[key]=[0,0,'pool']
-for(const block of startingBlocks)homes[block.slug]=[0,0,'pool',block]
-export const arrivalView=slug=>slug==='autowerkstatt-1986'?'autowerkstatt':slug.replace(/-2019$/,'')
+for(const key of Object.keys(divingViews))directoryRooms[key]=[0,0,'pool']
+for(const block of startingBlocks)directoryRooms[block.slug]=[0,0,'pool',block]
+Object.assign(homes,directoryRooms)
+// Only directory links get automatic date suffixes. Other named scenes may carry
+// their own lighting or a dedicated accident viewpoint.
+const directoryViews=new Set([...Object.keys(instrumentViews),...Object.keys(directoryRooms)])
+export const isDirectoryView=id=>directoryViews.has(id)
+export function arrivalView(slug){
+ if(slug==='autowerkstatt-1986')return 'autowerkstatt'
+ if(slug.endsWith('-1986')&&isDirectoryView(slug.slice(0,-5)))return slug.slice(0,-5)
+ return slug.replace(/-2019$/,'')
+}
 export function blockView(view){
  const key=view.replace(/-1986$/,'')
  return Object.hasOwn(plans,key)?plans[key]:null
