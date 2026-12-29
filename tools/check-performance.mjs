@@ -33,10 +33,11 @@ try{
    await page.waitForFunction(()=>window.first&&window.full,null,{timeout:60000})
    const info=await page.evaluate(()=>{
      const files=performance.getEntriesByType('resource')
-     return {first,full,profile:document.querySelector('#view').dataset.textures,requests:files.length,
+     const base=files.find(f=>f.name.includes('/base-')),nature=files.find(f=>f.name.includes('/nature-'))
+     return {first,full,baseBytes:base?.encodedBodySize,baseEnd:base?.responseEnd,natureStart:nature?.startTime,profile:document.querySelector('#view').dataset.textures,requests:files.length,
        MiB:+(files.reduce((n,f)=>n+f.transferSize,0)/1048576).toFixed(2),
        extras:files.filter(f=>/fieldbook-|house-map-/.test(f.name)).length,
-       early:files.filter(f=>/\/(base-|details-|.*\.hdr)/.test(f.name)&&f.startTime<first-1).length,
+       early:files.filter(f=>/\/(base-|nature-|details-|.*\.hdr)/.test(f.name)&&f.startTime<first-1).length,
        startBytes:files.find(f=>f.name.includes('/start-'))?.encodedBodySize,
        packs:files.filter(f=>f.name.endsWith('.bin')).length,
        singles:files.filter(f=>f.name.includes('/mobile/')&&f.name.endsWith('.webp')).length}
@@ -44,7 +45,7 @@ try{
    console.log(mode,info)
    assert.ok(info.requests<80&&info.MiB<15)
    assert.equal(info.extras,0)
-   assert.equal(info.packs,mobile?3:2)
+   assert.equal(info.packs,mobile?4:3)
    if(mode==='fallback')assert.ok(info.singles>0)
    else assert.equal(info.singles,0)
    if(mode==='fast'){
@@ -53,6 +54,8 @@ try{
    }
    if(mode==='mobile'){
      assert.equal(info.early,0)
+     assert.ok(info.baseBytes>0&&info.baseBytes<700*1024)
+     assert.ok(info.baseEnd<=info.natureStart)
      assert.ok(info.startBytes>0&&info.startBytes<=128*1024)
    }
    if(mode==='missingStart')assert.ok(info.early>0)

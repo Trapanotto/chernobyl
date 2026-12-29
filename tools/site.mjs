@@ -26,28 +26,31 @@ function preload(path){
  for(const part of meta.outputs[path].imports)if(part.kind==='import-statement')preload(part.path)
 }
 preload(root+'/'+dir+'/main.js')
-// Only two requests for the compact maps. Preserve original WebP bytes and
-// keep individual files available for recovery and explicit HD mode.
+// The mobile renderer restores surface colours before vegetation. Keep them
+// separate so the first sharp view doesn't wait for bark, leaves or terrain.
 const late=new Set(materials.flatMap(name=>[name+'_nor_gl.webp',name+'_Rough.webp']))
+const colors=new Set([...materials,'herringbone_parquet'].map(name=>name+'_Diffuse.webp'))
+const webps=readdirSync('assets/mobile').filter(file=>file.endsWith('.webp')).sort()
+const group=file=>late.has(file)?'details':colors.has(file)?'base':'nature'
 const manifest={}
 const sky='assets/mobile/'+panorama
 writeFileSync(root+'/'+sky+'.gz',gzipSync(readFileSync(sky),{level:9}))
-for(const detail of [false,true]){
+for(const name of ['base','nature','details']){
  const chunks=[],files={}
  let offset=0
- for(const file of readdirSync('assets/mobile').sort()){
-   if(!file.endsWith('.webp')||late.has(file)!==detail)continue
+ for(const file of webps){
+   if(group(file)!==name)continue
    const bytes=readFileSync('assets/mobile/'+file)
    files[file]=[offset,bytes.length]
    chunks.push(bytes);offset+=bytes.length
  }
- const bytes=Buffer.concat(chunks),path='assets/'+(detail?'details':'base')+'-'+hash(bytes)+'.bin'
+ const bytes=Buffer.concat(chunks),path='assets/'+name+'-'+hash(bytes)+'.bin'
  writeFileSync(root+'/'+path,bytes)
  manifest[path]={size:bytes.length,files}
 }
 const preview=readFileSync('assets/start.bin'),path='assets/start-'+hash(preview)+'.bin'
 const files=JSON.parse(read('assets/start.json'))
-const expected=[...Object.keys(Object.values(manifest)[0].files),panorama]
+const expected=[...webps.filter(file=>!late.has(file)),panorama]
 let end=0
 for(const file of expected){
  const [offset,length]=files[file]||[]
