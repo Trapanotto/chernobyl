@@ -368,11 +368,17 @@ export function controlRoom(b,era,block){
   B(0,1,-.164,1.5,2,.032,wood)
   for(const side of [-1,1])B(side*.73,1,.043,.04,2,.382,wood)
   B(0,1.958,.043,1.42,.084,.382,wood)
-  B(0,.034,.043,1.42,.068,.382,wood)
+  B(0,.0285,.043,1.42,.057,.382,wood)
   const colors=[red,blue,green,black,ivory,grey,amber]
+  const brass=s(late?0x836541:0xc49a53,2,late?.72:.34,.56)
   for(let j=0;j<5;j++){
    const base=.081+j*.38
    B(0,base-.012,.043,1.42,.024,.382,wood)
+   // A numbered holder on the front edge. One insert is missing in 2019.
+   B(0,base-.017,.238,.092,.04,.008,brass)
+   M('sheet',0,base-.017,.243,.061,.033,.001,black)
+   if(!late||j!==2)S(0,base-.017,.244,.054,.033,64+5-j)
+   for(const k of [-1,1])M('dialFace',k*.039,base-.017,.243,.006,.006,.001,steel)
    let u=-.68,i=0,gap=0
    while(u<.62){
     const q=range(.035,.075)
@@ -382,9 +388,14 @@ export function controlRoom(b,era,block){
      const angle=gap<h*.44?Math.asin(gap/h):0
      G(u+q*.03,base,z,rot(0,0,angle),()=>{
       B(x,h/2,-.11,q*.94,h,.22,cover)
-      if(j<2)return
       M('sheet',x,h+.001,-.112,q*.76,.198,.001,paper,rot(0,-H))
       if(late&&(j+i)%3===0)return
+      if(j<2){
+       M('sheet',x,h-.06,.001,q*.74,.051,.001,paper)
+       M('sheet',x,h-.054,.002,q*.51,.006,.001,j?green:grey)
+       M('sheet',x,h-.067,.002,q*.36,.003,.001,grey)
+       return
+      }
       const y=h-.079
       M('sheet',x,y,.001,q*.76,.102,.001,late?paper:face)
       M('sheet',x,y+.032,.002,q*.63,.011,.001,[red,green,blue][j-2])
