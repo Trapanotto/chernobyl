@@ -742,7 +742,7 @@ export function hospitalRoom(spec,c,k){
    const bx=Math.hypot(slot-c.x,bedZ-c.z)<1.25?c.x-1.15:slot
    const id=i+f+(c.ward||0)
    b.group(bx,0,bedZ,rot(east?H:-H),()=>{
-    ironBed(b,blanket[id%blanket.length],late)
+    ironBed(b,blanket[id%blanket.length],late,{ward:true})
     if(!late)bedChart(spec)
    })
    addObs(obstacles,bx,bedZ,1.02,2.1)

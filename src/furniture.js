@@ -62,7 +62,7 @@ export function swivelChair(b,color){
 }
 const enamelled=s(0xc9cac0,2,.36,.08,.16),chipped=s(0x8c8474,4,.7,.1,.5),ticking=s(0xcfc9b6,28,.85,.02,.5),sheetCloth=s(0xe9e6da,28,.8,.02,.6)
 /** Hospital bed of bent enamelled tube, head at -x, two metres long, centred on z = 0. */
-export function ironBed(b,blanket,late=false){
+export function ironBed(b,blanket,late=false,{ward=false}={}){
  const m=late?chipped:enamelled,L=(p,q,w=.03)=>b.link(p,q,w,m)
  for(const [x,h] of [[-1,1.02],[1,.82]]){
   const P=[[0,.02,-.45],[0,h-.12,-.45],[0,h-.035,-.415],[0,h,-.33],[0,h,.33],[0,h-.035,.415],[0,h-.12,.45],[0,.02,.45]].map(p=>[x,p[1],p[2]])
@@ -72,6 +72,16 @@ export function ironBed(b,blanket,late=false){
   for(const k of [-1,1])b.cyl(x,.02,k*.45,.022,.04,rubber)
  }
  for(const k of [-1,1])b.box(0,.34,k*.44,1.98,.045,.025,m)
+ if(ward){
+  // Broad transverse supports are visible only along the mattress edges.
+  for(let i=-6;i<=6;i++)b.box(i*.15,.345,0,.04,.01,.87,m)
+  if(!late)return bedding(b,blanket,false,1.9,.86,.36)
+  b.group(.05,.415,.03,rot(.03,0,.012),()=>{
+   b.shape('pad',0,0,0,1.843,.13,.817,ticking)
+   for(const side of [-1,1])b.box(0,.044,side*.408,1.31,.008,.012,sheetCloth)
+  })
+  return
+ }
  for(let i=-12;i<=12;i++)b.box(i*.079,.345,0,.012,.006,.87,m)
  for(let i=-4;i<=4;i++)b.box(0,.349,i*.095,1.97,.005,.01,m)
  bedding(b,blanket,late,1.9,.86,.36)
