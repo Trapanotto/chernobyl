@@ -118,10 +118,68 @@ export function curtainWall(spec,w,k,Y){
  }
  return false
 }
+// Portable combo organ with a five-octave manual. The player's side is +Z.
+function comboOrgan({b,B,C,L,late}){
+ const metal=late?oxide:steel
+ b.group(.08,0,3.95,rot(-2.36),()=>{
+   for(const k of [-1,1]){
+     const x=k*.46
+     for(const q of [-1,1]){
+       L([x,.676,q*.142],[x+k*.058,.035,q*.221],.027,metal)
+       B(x+k*.058,.022,q*.221,.048,.04,.07,black)
+     }
+     B(x,.67,0,.031,.031,.39,metal)
+     B(x+k*.04,.205,0,.025,.025,.408,metal)
+   }
+   B(0,.67,-.14,.94,.032,.034,metal)
+   B(0,.67,.14,.94,.032,.034,metal)
+   if(late)return
+   // Walnut ends, enamel case and satin trim facing the audience.
+   B(0,.739,0,1.128,.103,.416,black)
+   B(0,.813,-.092,1.128,.145,.223,red)
+   for(const k of [-1,1])B(k*.572,.789,0,.036,.212,.437,walnut)
+   B(0,.777,-.209,1.11,.012,.012,steel)
+   B(.335,.834,-.208,.27,.047,.012,bronze)
+   for(let i=0;i<9;i++)B(-.48+i*.031,.834,-.208,.014,.054,.01,black)
+   const ivory=s(0xf3ead1,3,.32,.04),step=.0235
+   for(let i=0;i<36;i++){
+     const x=(i-17.5)*step
+     B(x,.806,.117,.022,.031,.184,ivory)
+     if(i<35&&i%7!==2&&i%7!==6)B(x+step/2,.836,.083,.014,.03,.113,black)
+   }
+   for(let i=0;i<12;i++)B((i-5.5)*.048,.902,-.048,.043,.034,.069,i<4?ivory:i<8?black:oak,rot(0,i%3?.16:-.16))
+   for(const k of [-1,1]){
+     B(k*.489,.804,.115,.126,.028,.18,black)
+     for(let j=0;j<3;j++)C(k*.49,.838,.063+j*.049,.017,.039,steel)
+   }
+   // Expression pedal and a low padded bench.
+   B(.155,.025,.37,.118,.05,.232,black)
+   B(.155,.065,.37,.103,.026,.219,dark,rot(0,.18))
+   const lead=[[.155,.03,.26],[.21,.01,.18],[.44,.01,.19],[.45,.24,.17],[.45,.699,.144]]
+   for(let i=1;i<lead.length;i++)L(lead[i-1],lead[i],.011,black)
+   for(const k of [-1,1])for(const q of [-1,1])L([k*.209,.395,.61+q*.1],[k*.24,.009,.61+q*.128],.026,steel)
+   B(0,.431,.61,.544,.084,.31,black)
+ })
+ if(late)return
+ // Combo amplifier and a slack lead to the organ.
+ b.group(.46,0,4.934,rot(-.26),()=>{
+   B(0,.263,0,.324,.511,.526,black)
+   B(.166,.232,0,.015,.394,.478,s(0x766649,28,.78,.09))
+   for(const k of [-1,1])B(.177,.23,k*.239,.015,.41,.015,bronze)
+   B(.166,.468,0,.014,.061,.472,steel)
+   for(let i=0;i<6;i++)C(.188,.468,i*.055-.18,.018,.026,black,rot(0,0,H))
+   B(.18,.468,.176,.015,.024,.027,lit(0xff7c33,1.6))
+   B(0,.538,0,.048,.04,.208,black)
+ })
+ const cable=[[-.26,.716,4.31],[-.42,.1,4.53],[-.398,.014,4.673],[-.24,.014,4.824],[.027,.014,4.86],[.31,.178,4.95]]
+ for(let i=1;i<cable.length;i++)L(cable[i-1],cable[i],.014,black)
+}
+
 // Illustrative rehearsal setup within the existing raised stage footprint.
 function rehearsal({b,B,C,L,late},front,z){
  const rim=late?oxide:steel,caseWood=late?aged:black
  b.group(front-1.72,1.024,z,rot(),()=>{
+   comboOrgan({b,B,C,L,late})
    for(const k of [-1,1]){
      const v=k*5.87
      B(0,.61,v,.55,1.22,.754,caseWood)

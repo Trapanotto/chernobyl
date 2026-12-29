@@ -168,3 +168,20 @@ test('Energetik lighting cycles from the central aisle only while the hall has p
   assert.equal(nextStageCue(auditoriumView(c,2,0),stage,era),null)
  }
 })
+
+test('The portable stage organ has five octaves and a top C, and is gone in 2019',()=>{
+ for(const era of [0,1,2]){
+  const {batch,barriers}=buildHome(b.key,0,era)
+  const [front,,z]=barriers.lamps.stage
+  const boxes=batch.sets.box
+  const keys=[]
+  for(let i=0;i<boxes.length;i+=20){
+   if(Math.abs(boxes[i+12]-(front-1.64))>.65||Math.abs(boxes[i+14]-(z+3.95))>.65)continue
+   const width=Math.hypot(boxes[i],boxes[i+2])
+   if(Math.abs(width-.022)<1e-5&&Math.abs(boxes[i+5]-.031)<1e-5)keys.push('white')
+   if(Math.abs(width-.014)<1e-5&&Math.abs(boxes[i+5]-.03)<1e-5)keys.push('black')
+  }
+  assert.equal(keys.filter(k=>k==='white').length,era===2?0:36)
+  assert.equal(keys.filter(k=>k==='black').length,era===2?0:25)
+ }
+})
