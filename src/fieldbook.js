@@ -25,7 +25,7 @@ import {guestHouse,locoWorkshop,precastPlant,waterRescue} from './industry-publi
 import {stationeryShop,boilerHouse,coldStorage,bloodPavilion} from './everyday-services.js'
 import {supplyBase,dryCleaner,repairShop,waterWorks} from './civic-annexes.js'
 import {cityLibrary,roseHouse,rowingHall,trafoStation} from './commerce-sport.js'
-import {grade,pool} from './azure.js'
+import {grade,pool,startingBlocks} from './azure.js'
 import {dimensions} from './survey.js'
 
 const swim='https://www.find-way.com.ua/oblast/chornobylska-zona/prypiat/basein-lazurnyi-pryp-iat'
@@ -299,6 +299,17 @@ function elevation(){
    <g fill="#cfe4e1" font-size="15"><text x="572" y="28">Dachterrasse</text><text x="572" y="106">5 Gästeetagen</text><text x="572" y="128">je 16 Zimmer</text><text x="572" y="211">Empfang</text><text x="35" y="244" fill="#eabe7c">Modellansicht · Platzseite ohne Vorbau</text></g>
  </svg>`
 }
+function lanePlan(){
+ const start=(lane,end)=>{
+  const block=startingBlocks.find(b=>b.lane===lane&&b.end===end)
+  if(!block)return `<span>${lane===3?'Turm':'Brett'}</span>`
+  return `<button data-visit="${block.slug}" aria-label="Bahn ${lane} von der ${end<0?'Uhrseite':'Turmseite'}">${end<0?lane+' →':'← '+lane}</button>`
+ }
+ return `<section class="lanePlan" aria-label="Blick vom Startblock">
+  <b>Uhrseite</b><span>25 m</span><b>Turmseite</b>
+  ${[1,2,3,4,5].map(n=>start(n,-1)+'<i aria-hidden="true"></i>'+start(n,1)).join('')}
+ </section>`
+}
 function section(){
  const line=grade.map(([x,y])=>'L'+(380+x*24)+' '+(58+y*24)).join('')
  return `<svg viewBox="0 0 760 195" aria-label="Modellschnitt des Beckens von der flachen Seite zum Sprungturm" role="img">
@@ -539,7 +550,7 @@ export function fieldbook(root,go){
     <nav>${files.map((f,i)=>`<button data-file="${i}" aria-pressed="${i===index}">${f.tab}</button>`).join('')}</nav>
     <article>
       <h2>${file.title}</h2>
-      ${directories[index]?roomDirectory(directories[index],floors[index]):index===3?theatreDirectory(row):''}
+      ${index===0?lanePlan():directories[index]?roomDirectory(directories[index],floors[index]):index===3?theatreDirectory(row):''}
       ${drawingFor(index)}
       <div class="provenance">
        <div><b>ÖFFENTLICHE QUELLEN</b>${file.known}</div>

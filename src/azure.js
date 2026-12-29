@@ -7,7 +7,10 @@ export const pool={half:12.5,side:6.25,lane:2.5,water:-.16,balcony:2.56}
 // The deep-end tower and springboard occupy the ends of lanes 3 and 4.
 export const startingBlocks=[-1,1].flatMap(end=>[1,2,3,4,5]
  .filter(lane=>end<0||lane!==3&&lane!==4)
- .map(lane=>({end,lane,u:end*(pool.half+.52),v:(lane-3)*pool.lane})))
+ .map(lane=>({end,lane,slug:'bahn-'+lane+(end<0?'-uhr':'-turm'),u:end*(pool.half+.52),v:(lane-3)*pool.lane})))
+export function laneView(c,{end,v}){
+ return {x:c.x+end*14.85,z:c.z+v,yaw:-end*H,pitch:-.205}
+}
 export const grade=[[-12.5,1.2],[-2,1.62],[4.6,4],[12.5,4]]
 export function depth(x){
  for(let i=1;i<grade.length;i++){
