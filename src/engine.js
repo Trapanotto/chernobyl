@@ -622,8 +622,11 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
   const mirrorY=(site&&ground?.water?ground.level:null)??lights?.basin?.[1]??(site||zone?0:closestFloor(eye[1]-1.57).y)
   const x=norm(cross(front,up)),y=cross(x,front)
   const roomSun=zone===3?lights.sun:yardSun
+  // The far sun map spans 490 m. Tiny fittings are below a texel on
+  // phones. Keep their geometry and shadows in the near cascade.
+  const coarseSun=site&&!inHall&&quality.rubble<=.5
   if(site||zone===3){
-   const ix=Math.round(eye[0]/28),iz=Math.round(eye[2]/28),hash=ix+','+iz+inHall
+   const ix=Math.round(eye[0]/28),iz=Math.round(eye[2]/28),hash=ix+','+iz+inHall+coarseSun
    if(hash!==lastSun||bake){
     const center=[28*ix,0,28*iz]
     levels.set(product(ortho(61,.4,560),view(add(center,mul(roomSun,275)),mul(roomSun,-1))),16)
@@ -746,7 +749,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
     gl.framebufferTextureLayer(FB,DEP,maps,0,i);gl.clear(gl.DEPTH_BUFFER_BIT)
     gl.uniformMatrix4fv(l.vp,false,levels.subarray(i*16,i*16+16))
     gl.uniform1f(l.hallCut,inHall&&i===1?hall.back-1:0)
-    draw(inHall&&i!==3?scene.filter(p=>p.inner):scene,levels.subarray(i*16,i*16+16),false,true);draw(dynamic)
+    draw(inHall&&i!==3?scene.filter(p=>p.inner):scene,levels.subarray(i*16,i*16+16),false,true,i===2&&coarseSun);draw(dynamic)
     if(grove&&!enclosed&&(i===1||i===2||i===3)){
      const lvp=levels.slice(i*16,i*16+16),ix=Math.round(eye[0]/28)*28,iz=Math.round(eye[2]/28)*28
      flora.draw(grove,{vp:lvp,eye:i===3?eye:[ix,0,iz],depth:true,range:i===2?null:i===3?40:150,distantOnly:i===2,sun:roomSun,setup:name=>{
