@@ -261,10 +261,10 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  // One view is drawn once per material. Which parts it shows is found out only the first time.
  // Material passes alternate between scenery, doors and moving objects.
  // Keep separate scratch lists so drawing doors cannot evict the scene.
- const visibilityLists=Array.from({length:4},()=>({parts:null,vp:null,coarse:null,list:[],plain:[]}))
+ const visibilityLists=Array.from({length:4},()=>({parts:null,vp:null,coarse:null,list:[],plain:[],kinds:new Set()}))
  function sift(parts,vp,coarse,sifted){
   if(sifted.parts===parts&&sifted.vp===vp&&sifted.coarse===coarse)return
-  sifted.parts=parts;sifted.vp=vp;sifted.coarse=coarse;const {list,plain}=sifted;list.length=plain.length=0
+  sifted.parts=parts;sifted.vp=vp;sifted.coarse=coarse;const {list,plain,kinds}=sifted;list.length=plain.length=0;kinds.clear()
   const fine=quality.rubble??1,near=standing
   for(const part of parts){
    const {box,inner,reach,low,loose,room,only,soon}=part
@@ -282,15 +282,21 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
    }
    if(box&&!visible(box,vp))continue
    list.push(part);plain.push(simple)
+   if(coarse!==true)kinds.add(part.glass)
   }
  }
  // The surface groups found in a list of parts, looked up once.
  const found=new WeakMap()
  function kindsOf(list){let set=found.get(list);if(!set)found.set(list,set=new Set(list.map(p=>p.glass)));return set}
  const occurs=kind=>kindsOf(scene).has(kind)||kindsOf(dynamic).has(kind)||kindsOf(company).has(kind)
- function draw(parts,vp,glass=false,coarse=false,bulk=false){
+ function visibleParts(parts,vp,coarse=false){
   const sifted=visibilityLists[parts===scene?0:parts===dynamic?1:parts===company?2:3]
-  sift(parts,vp,coarse,sifted);const {list,plain}=sifted
+  sift(parts,vp,coarse,sifted)
+  return sifted
+ }
+ function draw(parts,vp,glass=false,coarse=false,bulk=false){
+  const {list,plain,kinds}=visibleParts(parts,vp,coarse)
+  if(glass!==false&&!kinds.has(glass))return
   for(let i=0;i<list.length;i++){
    const {vao,count,instances,glass:pane,low,from}=list[i]
    if(glass===false?pane===true:pane!==glass)continue
@@ -735,8 +741,9 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
   probes.updateSky([era,site,zone===3,day,Math.round(rainfall*12),Math.round(mist*8),Math.round(sun*24)].join(),setup)
   // The turbine hall belongs to the outdoor scene but is closed.
   if(!site||(zone===0&&eye[2]>50&&eye[2]<107&&eye[0]>-127&&eye[0]<629&&eye[1]<33))probes.updateRoom(eye,setup,mat=>{
+   const scenery=visibleParts(scene,mat).kinds,moving=visibleParts(dynamic,mat).kinds
    for(const kind of whole){
-    if(!occurs(kind))continue
+    if(!scenery.has(kind)&&!moving.has(kind))continue
     const {l,sampler}=setup('material#'+kind,eye);materialMaps(sampler,firstTarget.tex)
     gl.uniform1i(l.probing,1);gl.uniform1i(l.torch,0);gl.uniform1i(l.reflected,0);gl.uniformMatrix4fv(l.vp,false,mat)
     draw(scene,mat,kind);draw(dynamic,mat,kind)
@@ -767,7 +774,11 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
     gl.uniformMatrix4fv(l.vp,false,mat);gl.colorMask(false,false,false,false)
     draw(scene,mat,false,i?2:false,true);draw(dynamic);gl.colorMask(true,true,true,true);gl.depthFunc(gl.LEQUAL)
    }
-   for(const kind of whole)if(occurs(kind)){
+   // Avoid setting up an entire shader and its textures for empty passes.
+   // A reflected view can use a different level of detail from the main one.
+   const scenery=visibleParts(scene,mat,i?2:false).kinds,moving=visibleParts(dynamic,mat).kinds
+   const people=(!i||!site)&&visibleParts(company,mat).kinds
+   for(const kind of whole)if(scenery.has(kind)||moving.has(kind)||people&&people.has(kind)){
     surfaces('material#'+kind)
     draw(scene,mat,kind,i?2:false);draw(dynamic,mat,kind);if(!i||!site)draw(company,mat,kind)
    }
