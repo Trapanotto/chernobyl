@@ -304,7 +304,51 @@ export function controlRoom(b,era,block){
  })
  block(5.3,26.6,.85,1.75)
  G(4.55,0,35.6,rot(H),()=>{B(0,1,0,1.5,2,.36,wood);for(let j=0;j<5;j++){B(0,.24+j*.38,.03,1.42,.32,.34,pit);let u=-.68;while(u<.62){const q=range(.035,.075);if(!lost(.4))B(u+q/2,.22+j*.38+range(-.01,.01),.12,q*.94,range(.25,.3),.22,pick([red,blue,green,black,ivory,grey,amber]));u+=q}}});block(4.6,35.6,.5,1.55)
- G(4.02,0,33.6,rot(H),()=>{B(0,1.05,.08,.14,.5,.13,red);M('globe',0,1.32,.08,.13,.1,.13,red);B(0,1.4,.09,.12,.03,.03,black)})
+ // Imagined entrance telephone. In 2019 only its mounting plate remains.
+ G(4.025,1.56,34.46,rot(H),()=>{
+  B(0,0,.022,.32,.42,.045,late?grey:wood)
+  for(const k of [-1,1])for(const j of [-1,1])C(.132*k,.183*j,.047,.007,.008,steel,facing)
+  if(late){
+   B(.025,0,.046,.146,.202,.008,pit)
+   W([-.04,.01,.055],[.094,-.27,.081],.086,.008,cord)
+   return
+  }
+  B(.033,0,.082,.194,.332,.086,green)
+  B(.033,.113,.128,.119,.034,.008,ivory)
+  for(const y of [.107,.119])B(.033,y,.133,.083,.003,.002,black)
+  C(.033,-.022,.134,.084,.017,black,facing)
+  C(.033,-.022,.145,.071,.009,steel,facing)
+  C(.033,-.022,.151,.032,.005,ivory,facing)
+  for(let i=0;i<10;i++){
+   const a=i*.53+.46
+   C(.033+.054*sin(a),-.022+.054*cos(a),.151,.01,.004,pit,facing)
+  }
+  B(.094,-.071,.159,.014,.04,.012,black)
+  B(-.099,.091,.093,.082,.022,.097,steel)
+  B(-.103,0,.146,.041,.265,.036,cord)
+  for(const j of [-1,1]){
+   C(-.103,.123*j,.116,.043,.088,cord,facing)
+   C(-.103,.123*j,.078,.047,.018,black,facing)
+  }
+  W([-.103,-.147,.141],[.049,-.161,.097],.39,.009,cord,24)
+ })
+ G(4.02,0,33.6,rot(H),()=>{
+  const body=late?dimRed:red
+  B(0,1.045,.042,.118,.404,.049,steel)
+  C(0,1.05,.145,.087,.49,body)
+  M('globe',0,1.281,.145,.171,.142,.171,body)
+  C(0,1.36,.145,.028,.068,steel)
+  B(.032,1.401,.145,.143,.023,.038,black)
+  L([.002,1.384,.145],[.109,1.347,.145],.019,black)
+  L([-.021,1.36,.145],[-.13,1.29,.145],.018,cord)
+  L([-.13,1.29,.145],[-.118,1.054,.145],.018,cord)
+  C(-.118,1.022,.145,.024,.111,black)
+  for(const y of [.861,1.25])C(0,y,.145,.089,.019,steel)
+  if(!late){
+   B(0,1.083,.231,.091,.166,.008,ivory)
+   for(let j=0;j<6;j++)B(0,1.14-j*.022,.236,.07,j?.004:.013,.003,j?black:red)
+  }
+ })
  S(4.02,1.95,29.0,1.0,.75,19,rot(H));S(4.02,1.95,33.6,.36,.28,53,rot(H))
 
  // Era-specific storytelling details (zero new collision boxes so walk.test.js is untouched).
