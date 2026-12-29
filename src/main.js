@@ -1041,6 +1041,7 @@ async function start(){
    if(!tv||interaction()!=='tvOff')return
    channel=channel%3+1
    lights.screen=[...tv.position,channel]
+   sound.television(tv.position,channel)
    sound.play('relay',.24,tv.position)
  }
  tuner.onclick=()=>{tuner.blur();tuneReceiver()}

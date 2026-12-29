@@ -133,7 +133,7 @@ export class Soundscape {
    this.nextBird=this.nextClick=this.nextClink=this.nextPerson=0
    this.nextCreak=c.currentTime+9
    this.switch(this.era,this.site,this.scene,this.shore)
-   this.television(this.activeTV)
+   this.television(this.activeTV,this.tvChannel)
    this.volume()
  }
  volume(){
@@ -219,9 +219,13 @@ export class Soundscape {
      this.nextCreak=t+13+Math.random()*24
    }
  }
- television(at){
+ television(at,channel=1){
    this.activeTV=at
-   this.layer('tv','tv',at?.26:0,at)
+   this.tvChannel=channel
+   // Retune a single spatial loop without restarting the sample on every switch.
+   const speed=channel===3?1.33:channel===2?.84:1
+   const level=channel===3?.31:channel===2?.17:.26
+   this.layer('tv','tv',at?level:0,at,speed)
  }
  stopMusic(){
    const v=this.music

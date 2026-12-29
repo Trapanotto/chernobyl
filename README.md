@@ -134,7 +134,7 @@ Am [Zentralplatz](https://trapanotto.github.io/chernobyl/#zentrum) kannst du mit
 
 Über die Bildleiste kannst du 15 Orte ansteuern. Neu dabei sind Leitwarte 4, ein Zimmer im Hotel Polissja, die Station und der Röntgenraum im Krankenhaus sowie das Lehrbecken im Lasurnyj. Gehe dort frei umher, suche dir einen Bildausschnitt und drücke **X**. **Ins Album** speichert ein kleines Vorschaubild pro Motiv im lokalen Browserspeicher, sofern dieser verfügbar ist. Ein Klick auf den Eintrag führt zum Ausgangspunkt des Motivs. **Bild speichern** lädt den gewählten Bildvergleich in Renderauflösung mit Ortsangabe als JPEG herunter. **Album ↓** lädt alle gespeicherten Vorschaubilder als ein gemeinsames JPEG mit Ortsnamen herunter. Die Bilder bleiben auf deinem Gerät.
 
-Probiere auch den [Röhrenfernseher](https://trapanotto.github.io/chernobyl/#fernseher). Schau auf das Gerät und drücke **E**. Das [Testbild](dist/Fernseher.jpg) und der Ton sind szenische Ergänzungen. 2019 ist das Gerät im Modell stromlos.
+Probiere auch den [Röhrenfernseher](https://trapanotto.github.io/chernobyl/#fernseher). Auch im [Zimmer 414 des Polissja](https://trapanotto.github.io/chernobyl/#hotelfernseher) steht ein Gerät. Schau darauf und drücke **E** zum Ein- oder Ausschalten. Mit **4** oder der Schaltfläche **Umschalten** wechselst du zwischen Farbbalken, Schwarz-Weiß-Prüfraster und Bildrauschen. Das [Testbild](dist/Fernseher.jpg) und der Ton sind szenische Ergänzungen. 2019 ist das Gerät im Modell stromlos.
 
 ## Prypjat von innen
 
