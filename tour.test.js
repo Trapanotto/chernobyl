@@ -5,10 +5,10 @@ import {norm,product,perspective,view,rot} from './src/math.js'
 import {partition,visible} from './src/visibility.js'
 import {photoSites,detailCrop,albumLayout,motif,stops,nextStop} from './src/comparison.js'
 import {instrumentViews} from './src/arrivals.js'
-import {teaView,riverPrintView} from './src/polissya.js'
-import {projectionView,musicianView} from './src/energetik.js'
-import {dutyView,procedureView} from './src/hospital.js'
-import {kitView,coachView} from './src/azure.js'
+import {keyView,teaView,riverPrintView} from './src/polissya.js'
+import {ticketView,projectionView,musicianView} from './src/energetik.js'
+import {callView,dutyView,procedureView} from './src/hospital.js'
+import {mosaicView,kitView,coachView} from './src/azure.js'
 import {places} from './src/prypjat.js'
 import {spawn} from './src/walk.js'
 import {controlY} from './src/levels.js'
@@ -60,7 +60,7 @@ test('Photographic route covers each motif once and respects the current room',(
    item=nextStop(item,stamps)
  }
  assert.equal(item,undefined)
- assert.equal(stamps.size,25)
+ assert.equal(stamps.size,30)
  assert.equal(motif({x:7.2,y:controlY,z:38}).slug,'leitwarte')
  assert.equal(motif({x:54.4,y:controlY,z:49.4}),undefined)
  for(const [slug,f] of [['hotelzimmer',4],['station',1],['roentgen',0],['lehrbecken',0]]){
@@ -81,8 +81,8 @@ test('Television interaction checks sight direction, range and room',()=>{
  assert.equal(receiverInView({...p,yaw:p.yaw+Math.PI},receivers),undefined)
  assert.equal(receiverInView({...p,x:c.r+1},receivers),undefined)
 })
-test('Album fits all 25 motifs and preserves narrow and wide frames without overlap',()=>{
- for(const n of [1,2,5,15,20,25]){
+test('Album fits all 30 motifs and preserves narrow and wide frames without overlap',()=>{
+ for(const n of [1,2,5,15,20,25,30]){
   const images=Array.from({length:n},(_,i)=>({width:320,height:[180,640,320][i%3]}))
   const {cells,width,height}=albumLayout(images)
   assert.equal(cells.length,n)
@@ -123,17 +123,24 @@ test('Loupe crops match the moved viewport and clamp at the source edge',()=>{
 test('Detail photographs require the correct viewing direction in both layouts',()=>{
  for(const aspect of [.5,1.8]){
   for(const [index,f,kind,view,id] of [
+   [2,0,'foyer',keyView,'zimmerschluessel'],
+   [1,0,'tickets',c=>ticketView(c,1),'eintritt-2'],
+   [6,1,'ward',callView,'ruftaster-1'],
+   [0,0,'learner',c=>mosaicView(c,1.26),'abendsonne'],
    [2,0,'cafe',teaView,'samowar'],
    [1,1,'projection',(c,a)=>projectionView(c,'filmtisch',a),'filmtisch'],
    [6,1,'duty',dutyView,'dienstzimmer'],
    [0,0,'pool',kitView,'sporttasche']
   ]){
-   const b=named(featured[index]),c=study(b,f).rooms.find(c=>c.k===kind)
+   const b=named(featured[index]),c=study(b,f).rooms.find(c=>c.k===kind&&(kind!=='ward'||c.ward===6))
    const p={...homeSpawn(b,f,c),...view(c,aspect)}
    assert.equal(motif(p)?.slug,id)
    assert.notEqual(motif({...p,yaw:p.yaw+Math.PI})?.slug,id)
   }
  }
+ const phone={...instrumentViews.wandtelefon,y:controlY}
+ assert.equal(motif(phone).slug,'wandtelefon')
+ assert.equal(motif({...phone,yaw:0}).slug,'leitwarte')
  const book={...instrumentViews.schichtbuch,y:controlY}
  assert.equal(motif(book).slug,'schichtbuch')
  assert.equal(motif({...book,pitch:0}).slug,'leitwarte')

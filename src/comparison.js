@@ -1,7 +1,7 @@
-import {projectionAction} from './energetik.js'
-import {atDutyDesk} from './hospital.js'
-import {benchAction} from './azure.js'
-import {diningAction,facesRiverPrint} from './polissya.js'
+import {ticketAt,projectionAction} from './energetik.js'
+import {wardAction,atDutyDesk} from './hospital.js'
+import {mosaicAction,benchAction} from './azure.js'
+import {facesKey,diningAction,facesRiverPrint} from './polissya.js'
 import {instrumentViews} from './arrivals.js'
 import {controlY,shift} from './levels.js'
 import {blocks,places} from './prypjat.js'
@@ -33,21 +33,30 @@ export const stops=[
  ['samowar','Teewagen','Vergleiche das Teeservice am Fenster mit dem leeren Wagen.'],
  ['filmtisch','Filmtisch','Rahme die beiden Spulen mit dem Filmstreifen über dem Lichtfeld ein.'],
  ['dienstzimmer','Rufanzeige','Suche die sechste Lampe zwischen Stationsbuch und Wählscheibentelefon.'],
- ['sporttasche','Sporttasche','Zeige die Schwimmbrille auf dem Handtuch und den Spindschlüssel daneben.']
+ ['sporttasche','Sporttasche','Zeige die Schwimmbrille auf dem Handtuch und den Spindschlüssel daneben.'],
+ ['wandtelefon','Wandtelefon','Vergleiche die Wählscheibe mit der leeren Halterung neben dem Regal.'],
+ ['zimmerschluessel','Schlüssel 414','Rahme den Schlüsselanhänger und die Glocke auf dem Tresen ein.'],
+ ['eintritt-2','Eintrittskarte','Suche die Karte für Reihe 8 in der Schale am mittleren Schalter.'],
+ ['ruftaster-1','Ruftaster','Vergleiche den roten Knopf in Zimmer 106 mit dem verbliebenen Sockel.'],
+ ['abendsonne','Abendsonne','Suche die rotgoldene Sonne über den Wellen im Fliesenbild.']
 ].map(([slug,name,hint,building,room])=>({slug,name,hint,building,room}))
 
 export const photoSites=new Map([
- ['Block 4',['galerie','leitwarte','schreiber','schichtbuch']],
- ['Hotel Polissja',['polissja','hotelzimmer','flussbild','samowar']],
- ['Energetik',['energetik','schlagzeug','filmtisch']],
- ['Krankenhaus 126',['station','roentgen','behandlung','dienstzimmer']],
- ['Lasurnyj',['schwimmbad','lehrbecken','trainertisch','sporttasche']],
+ ['Block 4',['galerie','leitwarte','schreiber','schichtbuch','wandtelefon']],
+ ['Hotel Polissja',['polissja','hotelzimmer','flussbild','samowar','zimmerschluessel']],
+ ['Energetik',['energetik','schlagzeug','filmtisch','eintritt-2']],
+ ['Krankenhaus 126',['station','roentgen','behandlung','dienstzimmer','ruftaster-1']],
+ ['Lasurnyj',['schwimmbad','lehrbecken','trainertisch','sporttasche','abendsonne']],
  ['Stadt Prypjat',['zentrum','prypjat','schule','wohnung','cafe','busbahnhof']]
 ])
 const bySlug=new Map(stops.map(item=>[item.slug,item]))
 export function motif(p){
  if(p.house!=null){
    const b=blocks[p.house],room=roomAt(study(b,p.floor),p)
+   if(b.id===featured[2]&&room?.k==='foyer'&&facesKey(p,room))return bySlug.get('zimmerschluessel')
+   if(b.id===featured[1]&&room?.k==='tickets'&&ticketAt(p,room)?.id==='eintritt-2')return bySlug.get('eintritt-2')
+   if(b.id===featured[6]&&p.floor===1&&room?.k==='ward'&&wardAction(p,room)==='toDuty')return bySlug.get('ruftaster-1')
+   if(b.id===featured[0]&&room?.k==='learner'&&mosaicAction(p,room)==='toLearner')return bySlug.get('abendsonne')
    if(b.id===featured[2]&&room?.k==='cafe'&&diningAction(p,room)==='toDining')return bySlug.get('samowar')
    if(b.id===featured[1]&&room?.k==='projection'&&projectionAction(p,room)==='toProjector')return bySlug.get('filmtisch')
    if(b.id===featured[6]&&p.floor>0&&room?.k==='duty'&&atDutyDesk(p,room))return bySlug.get('dienstzimmer')
@@ -63,6 +72,8 @@ export function motif(p){
      if(Math.hypot(places[i].x-p.x,places[i].z-p.z)<36)return bySlug.get(slug)
    }
  }else if(!p.site&&p.plan==null){
+   const phone=instrumentViews.wandtelefon
+   if(Math.abs(p.y-controlY)<1.3&&Math.abs(p.pitch-phone.pitch)<.32&&Math.hypot(p.x-phone.x,p.z-phone.z)<.52&&Math.cos(p.yaw-phone.yaw)>.86)return bySlug.get('wandtelefon')
    const book=instrumentViews.schichtbuch
    if(Math.abs(p.y-controlY)<1.3&&p.pitch<-.5&&Math.hypot(p.x-book.x,p.z-book.z)<.52&&Math.cos(p.yaw-book.yaw)>.86)return bySlug.get('schichtbuch')
    const recorder=instrumentViews.schreiber

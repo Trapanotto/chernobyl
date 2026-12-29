@@ -32,11 +32,11 @@ try{
     assert.equal(await grid.count(),stops.length-i)
     const site=page.locator('#motifSite')
     await site.selectOption(i===1?'Block 4':'Hotel Polissja')
-    assert.equal(await grid.count(),i===1?3:1)
+    assert.equal(await grid.count(),i===1?4:2)
     if(i===21){
-     assert.ok((await grid.textContent()).endsWith('Teewagen'))
+     assert.ok((await grid.first().textContent()).endsWith('Teewagen'))
      await page.locator('#allMotifs').tap()
-     assert.equal(await grid.count(),4)
+     assert.equal(await grid.count(),5)
     }
     if(process.argv.includes('--shots'))await page.screenshot({path:'/tmp/cn-picker-'+i+'.png'})
     await grid.filter({hasText:item.name}).tap()
@@ -205,6 +205,6 @@ try{
   assert.equal(await page.locator('#contactSheet .recorded').count(),stops.length)
   assert.deepEqual(errors,[])
   await page.close()
-  console.log(edition+' · 25 Motive nach Neustart erhalten, JPEG '+size.join(' × '))
+  console.log(edition+' · '+stops.length+' Motive nach Neustart erhalten, JPEG '+size.join(' × '))
  }
 }finally{await browser.close()}
