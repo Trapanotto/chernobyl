@@ -273,24 +273,29 @@ export class Batch {
      const a=this.axes,o=this.origin
      const X=o[0]+(a[0][0]*x+a[1][0]*y+a[2][0]*z),Y=o[1]+(a[0][1]*x+a[1][1]*y+a[2][1]*z)
      z=o[2]+(a[0][2]*x+a[1][2]*y+a[2][2]*z);x=X;y=Y
-     r=r===identity?a:r.map(v=>transform(a,v))
+     r=r===identity?a:[transform(a,r[0]),transform(a,r[1]),transform(a,r[2])]
    }
    const list=this.sets[mesh]??=[],a=r[0],b=r[1],c=r[2]
    list.push(a[0]*w,a[1]*w,a[2]*w,m[4],b[0]*h,b[1]*h,b[2]*h,m[5],c[0]*d,c[1]*d,c[2]*d,m[6],x,y,z,m[7],m[0],m[1],m[2],m[3])
  }
  /** Plant a tree or shrub. Kinds and models are listed in flora.js. */
  tree(kind,x,y,z,height,options={}){
+   // The city forest is already in world coordinates.
+   if(this.axes===identity){
+     this.flora.add(kind,x,y,z,height,options)
+     return
+   }
    const p=add(this.origin,transform(this.axes,[x,y,z])),turn=Math.atan2(this.axes[2][0],this.axes[2][2])
    this.flora.add(kind,...p,height,options.yaw==null?options:{...options,yaw:options.yaw+turn})
  }
- box(...args){this.shape('box',...args)}
+ box(x,y,z,w,h,d,m,r){this.shape('box',x,y,z,w,h,d,m,r)}
  sign(x,y,z,w,h,id,r=identity,power=0){this.shape('sheet',x,y,z,w,h,.001,label(id,power),r)}
  cyl(x,y,z,r,h,m,a,mesh=r<.11?'pipe':r>.8?'drum':'tube'){this.shape(mesh,x,y,z,2*r,h,2*r,m,a)}
  link(p,q,w,m,d=0,mesh=null){
    const v=sub(q,p),len=Math.hypot(...v)
    if(len<.00001)return
    const y=mul(v,1/len),x=norm(cross(y,Math.abs(y[2])>.97?[1,0,0]:[0,0,1]))
-   this.shape(mesh||(d?'box':w<.22?'pipe':'tube'),...mul(add(p,q),.5),w,len,d||w,m,[x,y,cross(x,y)])
+   this.shape(mesh||(d?'box':w<.22?'pipe':'tube'),(p[0]+q[0])*.5,(p[1]+q[1])*.5,(p[2]+q[2])*.5,w,len,d||w,m,[x,y,cross(x,y)])
  }
  wire(p,q,sag,w,m,n=14){
    let a=p

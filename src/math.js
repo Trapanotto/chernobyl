@@ -30,4 +30,7 @@ export function rot(y=0,x=0,z=0){
  const a=cos(y),b=sin(y),c=cos(x),d=sin(x),e=cos(z),f=sin(z)
  return [[a*e+b*d*f,c*f,a*d*f-b*e],[b*d*e-a*f,c*e,b*f+a*d*e],[b*c,-d,a*c]]
 }
-export const transform=(m,[x,y,z])=>[0,1,2].map(i=>m[0][i]*x+m[1][i]*y+m[2][i]*z)
+export function transform(m,v){
+ const a=m[0],b=m[1],c=m[2],x=v[0],y=v[1],z=v[2]
+ return [a[0]*x+b[0]*y+c[0]*z,a[1]*x+b[1]*y+c[1]*z,a[2]*x+b[2]*y+c[2]*z]
+}

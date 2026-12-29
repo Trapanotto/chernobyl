@@ -8,6 +8,23 @@ import {shoreField,soilFiles} from './src/ground.js'
 import {tiers,ladder,createGovernor} from './src/quality.js'
 import {buildCity,houses,inside} from './src/prypjat.js'
 import {buildSite} from './src/site.js'
+import {Batch,surface} from './src/geometry.js'
+import {identity} from './src/math.js'
+
+test('Forest and grouped trees share world coordinates, yaw and deterministic model selection',()=>{
+ const direct=new Batch(),grouped=new Batch(),quarterTurn=[[0,0,-1],[0,1,0],[1,0,0]]
+ const material=surface(0x957143)
+ for(const kind of Object.keys(kinds)){
+   for(const seed of [0,3,17]){
+     direct.tree(kind,13,4,28,7,{seed,yaw:Math.PI/2})
+     grouped.group(10,3,30,quarterTurn,()=>grouped.tree(kind,2,1,3,7,{seed,yaw:0}))
+   }
+ }
+ assert.deepEqual(grouped.flora.data,direct.flora.data)
+ grouped.group(10,3,30,quarterTurn,()=>grouped.box(2,1,3,4,5,6,material,identity))
+ direct.box(13,4,28,4,5,6,material,quarterTurn)
+ assert.deepEqual(grouped.sets,direct.sets)
+})
 
 function each({data},fn){for(let i=0;i<data.length;i+=INSTANCE)fn(data[i+11],data[i],data[i+1],data[i+2],data[i+3]*species[data[i+11]].height)}
 

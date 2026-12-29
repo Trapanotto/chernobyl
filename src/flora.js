@@ -182,7 +182,12 @@ export class Grove{
    const list=kinds[kind],h=(v)=>{v=Math.sin(v*12.9898+seed*78.233)*43758.5453;return v-Math.floor(v)}
    const a=h(x+z*.37),b=h(z-x*.71)
    // Prefer a model whose natural height is close to the requested one.
-   const pick=list.length<2?list[0]:list.map(i=>[Math.abs(Math.log(height/species[i].height))+.62*h(i*3.1+x*1.7+z),i]).sort((p,q)=>p[0]-q[0])[0][1]
+   // Keep the first minimum, without allocating and sorting pairs per tree.
+   let pick=list[0],best=Infinity
+   if(list.length>1)for(const i of list){
+     const score=Math.abs(Math.log(height/species[i].height))+.62*h(i*3.1+x*1.7+z)
+     if(score<best){best=score;pick=i}
+   }
    this.data.push(x,y,z,height/species[pick].height,yaw??a*TAU,autumn,full,b,...tint,pick)
  }
 }
