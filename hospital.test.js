@@ -108,6 +108,16 @@ test('All floors, special rooms, numbered wards and obstacles are valid across a
   for(const era of [0,1,2]){
    const {batch,barriers}=buildHome(mainB.key,f,era)
    assert.deepEqual(barriers.obstacles,base)
+   // Exterior stand-ins must never sit across the playable floor's windows.
+   const boxes=batch.sets.box,rows=new Set()
+   for(let i=0;i<boxes.length;i+=20){
+    if(Math.abs(Math.abs(boxes[i])-(hospital.w/32-.42))>1e-5||
+       Math.abs(boxes[i+5]-(hospital.h-1.6))>1e-5)continue
+    const y=boxes[i+13]
+    assert.ok(y<0||y>hospital.h,'Exterior window blocks floor '+f)
+    rows.add(Math.floor(y/hospital.h))
+   }
+   assert.equal(rows.size,mainB.n-1)
    if(era===2){
     // The renderer partitions indoor batches above 2500 instances.
     const count=name=>(batch.sets[name]?.length??0)/20

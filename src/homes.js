@@ -240,7 +240,7 @@ function district(b,m,f,late){
     palaceExterior(b,late,m.b.id===palace.id)
   }
   if(m.b.id===hospital.id||m.b.id===reception.id){
-    hospitalExterior(b,late,m.b.id)
+    hospitalExterior(b,late,m.b.id,f)
   }
   if(m.b.id===cafe.id||m.b.id===riverPort.id){
     cafeExterior(b,late)

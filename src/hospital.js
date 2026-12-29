@@ -135,7 +135,7 @@ const cream=s(0xdcd8c6,3,.52,.08,.3),red=s(0xb52b22,3,.46,.08,.35)
 const rust=s(0x844d2e,22,.74,.32,.4),wood=s(0x6d4a2e,27,.52,.1,.5)
 
 // Exterior-only cores and raised plinths must never cover a walkable floor.
-export function hospitalExterior(b,late=false,inside=null){
+export function hospitalExterior(b,late=false,inside=null,floor=0){
  const B=b.box.bind(b),C=b.cyl.bind(b),S=b.sign.bind(b),R=rng(1261986)
  const wall=panelWall(late),mint=spandrel(late),metal=frameMat(late)
  const H5=5*hospital.h+.6,H1=4.15
@@ -165,11 +165,15 @@ export function hospitalExterior(b,late=false,inside=null){
   for(const [v,dir] of [[vL,-1],[vR,1]]){
    b.group(0,0,v,rot(dir>0?0:PI),()=>{
     for(let f=0;f<5;f++){
-     const y=f*h
+     // The occupied storey has its own room-aligned glazing in homes.js.
+     // Keep consuming the facade RNG so the view of other buildings is stable.
+     const y=f*h,interior=inside===hospital.id&&floor===f
      // Spandrel band below window row and horizontal panel seam.
-     B(0,y+.54,-.08,len,1.08,.22,f?mint:wall)
-     B(0,y+h-.25,-.08,len,.5,.22,wall)
-     B(0,y+.02,.04,len,.035,.04,concrete)
+     if(!interior){
+      B(0,y+.54,-.08,len,1.08,.22,f?mint:wall)
+      B(0,y+h-.25,-.08,len,.5,.22,wall)
+      B(0,y+.02,.04,len,.035,.04,concrete)
+     }
      for(let i=0;i<bays;i++){
       const u=-len/2+(i+.5)*bw
       // NW stair projection covers u > 46.25 on west face.
@@ -179,16 +183,18 @@ export function hospitalExterior(b,late=false,inside=null){
       // Staircase vertical glass ribbon (u ∈ [10, 18] → negated u_local ∈ [-18, -10]).
       const atStair=dir<0&&u<-10&&u>-18
       // Pillar between bays.
-      B(u-bw/2,y+h/2,-.04,.38,h,.28,wall)
+      if(!interior)B(u-bw/2,y+h/2,-.04,.38,h,.28,wall)
       if(atMainDoor)continue
       const winW=bw-.42,winH=h-1.6
       if(atStair){
        const open=late&&R()<.35
+       if(interior)continue
        B(u,y+1.72,-.18,winW,h-.2,.06,open?dark:glass)
        B(u,y+1.72,-.04,winW,.06,.12,metal)
        continue
       }
       const q=R(),warm=!late&&f>0&&q>.78,empty=late&&q<.48
+      if(interior)continue
       B(u,y+1.88,empty?-.28:-.18,winW,winH,.05,empty?dark:warm?lit(0xffdfa8,1.35):glass)
       // Mullions and sill drip edge.
       B(u,y+1.88,-.06,.06,winH,.12,metal)
