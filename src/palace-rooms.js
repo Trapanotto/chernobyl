@@ -201,7 +201,14 @@ function rehearsal({b,B,C,L,late},front,z){
    }
    if(late)return
    const enamel=s(0x24505b,2,.27,.38,.34)
+   const wear=tint(white,.84)
+   function pedal(x,z,length){
+     B(x,.021,z,length,.026,.092,steel)
+     B(x,.057,z,length-.028,.018,.075,black,rot(0,0,.2))
+     for(let i=-2;i<=2;i++)B(x+i*.025,.067+i*.005,z,.006,.003,.061,steel,rot(0,0,.2))
+   }
    C(0,.334,0,.32,.47,enamel,rot(0,0,H))
+   C(-.261,.329,0,.072,.005,wear,rot(0,0,H))
    for(const k of [-1,1]){
      C(.236*k,.334,0,.33,.032,steel,rot(0,0,H))
      C(.255*k,.334,0,.304,.009,white,rot(0,0,H))
@@ -211,12 +218,17 @@ function rehearsal({b,B,C,L,late},front,z){
      // Tension rods along the rack tom shells.
      for(let i=0;i<6;i++){
        const angle=i*PI/3
-       C(-.12+.158*cos(angle),.759,k*.216+.158*sin(angle),.006,.25,steel)
+       B(-.12+.158*cos(angle),.759,k*.216+.158*sin(angle),.012,.25,.012,steel)
      }
      const depth=k<0?.36:.143,radius=k<0?.208:.176,base=.611-depth
      C(-.464,base+depth/2,k*.507,radius,depth,k<0?enamel:steel)
      for(const y of [base,.611])C(-.464,y,k*.507,radius+.006,.018,steel)
      C(-.464,.622,k*.507,radius-.006,.006,white)
+     for(let i=0;i<8;i++){
+       const angle=i*PI/4,dx=cos(angle),dz=sin(angle)
+       B(-.464+radius*dx,base+depth/2,k*.507+radius*dz,.015,depth,.015,steel)
+       B(-.464+radius*dx,.62,k*.507+radius*dz,.022,.011,.022,steel)
+     }
      for(let i=0;i<3;i++){
        const a=i*2*PI/3
        L([-.464+.16*cos(a),base,k*.507+.16*sin(a)],[-.464+.208*cos(a),.012,k*.507+.208*sin(a)],.022,steel)
@@ -246,8 +258,9 @@ function rehearsal({b,B,C,L,late},front,z){
      L([-.625,.637,.389+offset],[-.312,.637,.607+offset],.015,oak)
      C(-.312,.637,.607+offset,.011,.018,oak,rot(0,0,H))
    }
-   B(-.419,.026,0,.292,.026,.094,steel)
-   B(-.431,.067,0,.23,.019,.074,black,rot(0,0,.23))
+   pedal(-.419,0,.292)
+   pedal(-.45,.864,.278)
+   L([-.33,.085,.864],[-.312,.164,.864],.011,steel)
    L([-.314,.089,0],[-.344,.329,0],.014,steel)
    C(-.344,.329,0,.043,.052,white,rot(0,0,H))
    C(-.908,.234,0,.029,.465,steel)
