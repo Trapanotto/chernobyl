@@ -21,11 +21,18 @@ try{
      await press('[data-date="'+index+'"]')
      await press('[data-visit="'+id+'"]')
     }
+    if(index===1){
+     await p.waitForFunction(hash=>location.hash===hash,'#'+id+suffix)
+     await p.reload()
+     await p.waitForFunction(()=>window.lab&&lab.times.length>=5&&!document.querySelector('#loading').getClientRects().length,null,{timeout:60000})
+     assert.match(await p.textContent('#date'),/26/)
+    }
     if(mobile&&await p.isVisible('#enter'))await p.tap('#enter')
     await p.waitForFunction(slug=>location.hash==='#'+slug&&lab.player().seated?.instrument&&document.querySelector('#use span').textContent.includes('Mittelgang'),id+suffix)
+    assert.equal(await p.evaluate(()=>lab.player().seated.instrument),id)
     if(process.env.CAPTURE&&index!==1)await p.screenshot({path:'/tmp/'+id+'-'+mobile+index+'.png'})
     if(mobile)await p.tap('#use')
-    else await p.keyboard.press('e')
+    else await p.keyboard.press(index===1?'w':'e')
     await p.waitForFunction(hash=>location.hash===hash&&!lab.player().seated,'#bandprobe'+suffix)
    }
   }
