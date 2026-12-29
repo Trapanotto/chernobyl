@@ -15,6 +15,10 @@ try{
    await p.waitForFunction(name=>document.querySelector('#use span').textContent.endsWith(name),name)
    await p.evaluate(()=>{lab.times.length=0})
    await p.waitForFunction(()=>lab.times.length>5)
+   const button=await p.locator('#use').boundingBox()
+   assert.ok(button.y>p.viewportSize().height*.72,'Lighting control clears the stage')
+   assert.ok(button.height>=44)
+   assert.equal(await p.locator('#use').getAttribute('data-cue'),String(-9-i%3))
    if(process.argv.includes('--shots'))await p.screenshot({path:'/tmp/cn-cue-'+mobile+i+'.png'})
    if(i<3){
     if(mobile)await p.tap('#use')

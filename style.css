@@ -40,6 +40,11 @@ kbd{display:inline-flex;align-items:center;justify-content:center;font:500 12px 
 .handheld #tvTune{pointer-events:auto;touch-action:manipulation}
 .handheld #tvTune kbd,#hud:not(.playing) #tvTune{display:none}
 #use:disabled{color:inherit;-webkit-text-fill-color:currentColor;opacity:1}
+#hud.playing #use[data-cue]{top:auto;bottom:max(24px,env(safe-area-inset-bottom));min-height:44px;background:#0b171de8;max-width:calc(100vw - 176px);padding:6px 10px}
+#use[data-cue]::before{content:'';flex:none;width:10px;height:10px;border-radius:50%;background:#ffc57f}
+#use[data-cue="-10"]::before{background:#6eb6ff}
+#use[data-cue="-11"]::before{background:#fffbea}
+#hud:not(.playing) #use[data-cue]{display:none}
 #use.ride{top:auto;bottom:9%;background:#0b10139c;white-space:nowrap}
 #notice{top:auto;bottom:15%;opacity:0;transition:opacity .2s}
 #notice.show,.playing #dot{opacity:1}

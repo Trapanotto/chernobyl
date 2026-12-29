@@ -10,7 +10,7 @@ import {handheld} from './device.js'
 import {createProgress} from './assets.js'
 import {touchControls} from './touch.js'
 import {seatAt,inPark} from './park.js'
-import {palace,toPalace,stageView,rigView,nextStageCue,auditoriumView} from './energetik.js'
+import {palace,toPalace,stageView,rigView,nextStageCue,stageCues,auditoriumView} from './energetik.js'
 import {hotel,fromHotel,receptionView,hotelTVView} from './polissya.js'
 import {inHospitalYard,xrayView,procedureView,triageView} from './hospital.js'
 import {inCafeArea} from './cafe.js'
@@ -1094,7 +1094,22 @@ async function start(){
   if(use.hidden===visible)use.hidden=!visible
   if(!visible)return
   use.classList.toggle('ride',action==='stand'||action==='dodgem'||action==='gondola')
-  const label=action==='stageLight'?'Bühnenlicht · '+nextStageCue(player,lights.stage,era)[0]:action==='house'?nearbyHouse(player).title+' · Tür öffnen':action?actions[action]:target[i]?'Tür schließen':indoors()||player.plan!=null?'Tür öffnen':i===2?'Goldener Korridor':i===0?(player.z<22?'Zum Treppenhaus':'Zur Reaktorhalle'):'Tür öffnen'
+  if(action==='stageLight'){
+    const code=String(lights.stage[3])
+    if(use.dataset.cue!==code){
+     const current=stageCues.find(([,value])=>value===lights.stage[3])[0]
+     const next=nextStageCue(player,lights.stage,era)[0]
+     use.dataset.cue=code
+     useLabel.textContent=current+' → '+next
+     use.setAttribute('aria-label','Bühnenlicht von '+current+' auf '+next+' wechseln')
+    }
+    return
+  }
+  if(use.dataset.cue){
+    delete use.dataset.cue
+    use.removeAttribute('aria-label')
+  }
+  const label=action==='house'?nearbyHouse(player).title+' · Tür öffnen':action?actions[action]:target[i]?'Tür schließen':indoors()||player.plan!=null?'Tür öffnen':i===2?'Goldener Korridor':i===0?(player.z<22?'Zum Treppenhaus':'Zur Reaktorhalle'):'Tür öffnen'
   if(useLabel.textContent!==label)useLabel.textContent=label
  }
  const roomsInView=createRoomVisibility()

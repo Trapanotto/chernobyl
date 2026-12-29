@@ -126,6 +126,10 @@ Am [Zentralplatz](https://trapanotto.github.io/chernobyl/#zentrum) kannst du mit
 
  Wind bewegt Baumkronen, Gräser, Wolken und Wasser. Regen und Wind werden in Gebäuden gedämpft. An einer offenen Eingangstür dringen sie stärker nach innen. Schritte klingen auf nassem Pflaster, Erde und Stahl unterschiedlich.
 
+### Bühnenlicht im Energetik
+
+Öffne die [Lichtbrücke](https://trapanotto.github.io/chernobyl/#lichtbruecke) oder die [Bandprobe](https://trapanotto.github.io/chernobyl/#bandprobe). Im Mittelgang wechselst du mit **E** oder per Touch zwischen Warmweiß, Blau und Sololicht. Der Pfeil am unteren Bildrand zeigt vom aktuellen Licht zum nächsten. Die Beleuchtung ist eine Modellannahme und bleibt im Zeitstand 2019 ausgeschaltet.
+
 ## Zeitvergleich und Fototour
 
 Öffne die [Schwimmhalle](https://trapanotto.github.io/chernobyl/#schwimmbad) und drücke **X**. Während der Vorbereitung kannst du den Vergleich mit **Esc** oder **Abbrechen** schließen. Mit **Freie Sicht** blendest du die Fototour aus und kannst direkt zwischen **1986**, **Geteilt** und **2019** wechseln. Mit **Abspielen** wandert die Trennlinie zwischen den Jahren hin und her. **Pause** hält den Vergleich an. Du kannst die Linie jederzeit selbst ziehen. Mit **Fototour** holst du die Bildleiste zurück. Ziehe die Trennlinie mit der Maus oder verschiebe sie mit den Pfeiltasten. Beide Bilder verwenden dieselbe Kameraposition und Blickrichtung bei Tageslicht. Links siehst du den 25. April 1986, rechts das Modell von 2019. Mit **X** oder **Esc** kehrst du zu deinem vorherigen Zeitstand zurück.
