@@ -12,7 +12,7 @@ import {compactCity} from './pack-city.mjs'
 import {materials,deferredColors} from '../src/textures.js'
 const root='_site',hash=bytes=>createHash('sha256').update(bytes).digest('hex').slice(0,16)
 const read=file=>readFileSync(file,'utf8')
-const rev=hash(readdirSync('src').sort().filter(s=>s.endsWith('.js')).map(s=>read('src/'+s)).join('\n')+read('tools/site.mjs')+read('tools/pack-city.mjs'))
+const rev=hash(readdirSync('src').sort().filter(s=>s.endsWith('.js')).map(s=>read('src/'+s)).join('\n')+read('tools/site.mjs')+read('tools/pack-city.mjs')+read('tools/early.mjs'))
 const dir='app-'+rev
 mkdirSync(root+'/'+dir,{recursive:true})
 for(const name of ['assets','dist','README.md','SOURCES.md'])cpSync(name,root+'/'+name,{recursive:true})
@@ -86,7 +86,14 @@ writeFileSync(root+'/'+path,preview)
 const start={[path]:{size:end,files}}
 const links=[...initial].map(path=>'<link rel="modulepreload" href="'+path.slice(root.length+1)+'">').join('\n  ')
 if(initial.size>10||Object.values(manifest).reduce((n,p)=>n+p.size,0)>5*1024*1024)throw Error('Public startup budget exceeded')
+// The worker dependencies are already in the entry module's preload graph.
+const dependencies=name=>meta.outputs[root+'/'+dir+'/'+name+'.js'].imports
+ .filter(part=>initial.has(part.path)).map(part=>'./'+part.path.slice(root.length+1))
+const early=execFileSync(bundle,['tools/early.mjs','--bundle','--format=esm','--target=es2022','--minify',
+ '--define:APP_DIR='+JSON.stringify(dir+'/'),'--define:MESH_FILES='+JSON.stringify(dependencies('forge')),
+ '--define:ART_FILES='+JSON.stringify(dependencies('decals-worker'))])
 const page=read('index.html').replace(/<!-- modules -->[\s\S]*?<!-- \/modules -->/,links+
+ '\n  <script type="module">'+early+'</script>'+
  '\n  <link rel="preload" as="fetch" crossorigin="anonymous" media="(hover:none) and (pointer:coarse)" href="'+path+'">'+
  '\n  <script id="previewPack" type="application/json">'+JSON.stringify(start)+'</script>'+
  '\n  <script id="texturePacks" type="application/json">'+JSON.stringify(manifest)+'</script>')

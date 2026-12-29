@@ -23,11 +23,18 @@ import {cast,loadCast,stance,rows,BONES,ROWS,castLayers,layerFile} from './cast.
 
 export async function createRenderer(canvas,progress,look,opening=[false,0],meanwhile=()=>{}){
  const hallStart=!opening[0]&&opening[1]===0
- const shapes=order(hallStart?'interior':'shapes'),plants=opening[0]?order('plants'):null
+ const early=globalThis.earlyWorkshop
+ delete globalThis.earlyWorkshop
+ const shapes=hallStart?(early?.interior??order('interior')):order('shapes'),plants=opening[0]?order('plants'):null
  const gl=canvas.getContext('webgl2',{powerPreference:'high-performance',antialias:false,alpha:false,depth:false,stencil:false})
  if(!gl||!gl.getExtension('EXT_color_buffer_float'))throw Error('WebGL2 mit HDR-Unterstützung wird benötigt. Bitte Hardwarebeschleunigung aktivieren.')
  const signScale=look.tier===3||gl.getParameter(gl.MAX_TEXTURE_SIZE)<4096 ? .5 : 1
- const signsJob=globalThis.OffscreenCanvas?order('decals',{scale:signScale,size:SIZE}):null
+ const useEarly=early?.scale===signScale&&SIZE===512
+ if(early?.decals&&!useEarly)early.decals.then(result=>{
+   result?.sheet.close()
+   for(const image of result?.paintings??[])image.close()
+ })
+ const signsJob=useEarly?early.decals:globalThis.OffscreenCanvas?order('decals',{scale:signScale,size:SIZE}):null
  // Request every file before the processor gets busy. Downloads and decoding run beside it.
  const arriving=new Map()
  let fetched=0

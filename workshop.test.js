@@ -57,3 +57,20 @@ test('embedded signs receive the requested resolution and can finish after the d
  assert.equal(await pending,'image')
  assert.ok(worker.stopped)
 })
+
+test('Inline startup resolves worker modules inside the versioned app directory',async t=>{
+ const previous=globalThis.Worker
+ t.after(()=>{if(previous)globalThis.Worker=previous;else delete globalThis.Worker})
+ const base=new URL('https://example.org/chernobyl/app-test/')
+ const workers=[]
+ globalThis.Worker=class{
+   constructor(url){workers.push(this);this.url=url.href}
+   postMessage(config){this.config=config}
+   terminate(){}
+ }
+ const jobs=[order('interior',null,base),order('decals',{size:512,scale:.5},base)]
+ for(const worker of workers)worker.onmessage({data:null})
+ await Promise.all(jobs)
+ assert.deepEqual(workers.map(w=>w.url),['forge.js','decals-worker.js'].map(name=>base+name))
+ assert.deepEqual(workers[1].config,{size:512,scale:.5})
+})
