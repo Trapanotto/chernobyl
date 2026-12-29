@@ -33,7 +33,7 @@ const photo='https://commons.wikimedia.org/wiki/File:Azure_Swimming_Pool_in_Prip
 const gallery='https://www.chernobylgallery.com/galleries/swimming-pool-azure/'
 const files=[
  {
-  title:'Schwimmhalle Lasurnyj',tab:'Becken',places:[['schwimmbad','Beckenrand'],['trainingsuhr','Trainingsuhr'],['trainertisch','Trainertisch'],['sprungturm','Am Sprungturm'],['fensterfront','Fotoblick 2019']],
+  title:'Schwimmhalle Lasurnyj',tab:'Becken',places:[['schwimmbad','Beckenrand'],['trainingsuhr','Trainingsuhr'],['trainertisch','Trainertisch'],['sporttasche','Sporttasche'],['rettungsring','Rettungsring'],['sprungturm','Am Sprungturm'],['fensterfront','Fotoblick 2019']],
   known:'Fünf Bahnen auf 25 Metern. Am flachen Ende wird eine Wassertiefe von ungefähr 1,2 Metern beschrieben, am Sprungturm bis zu 4 Meter. Nach dem Unfall nutzten Aufräumkräfte das Bad noch bis 1998.',
   model:'Die fünf Bahnen sind hier je 2,50 m breit. Die beiden Knicke im Beckenboden und die Höhen der Plattformen sind geschätzt. Die Trainingsuhr unter der Wanduhr und die Wimpel für das Rückenschwimmen sind eine beispielhafte Trainingsausstattung. Für den Zeitvergleich bleibt das Becken im April 1986 gefüllt.',
   links:[['Beschreibung · FindWay',swim],['Foto · Wikimedia Commons',photo]]
@@ -718,6 +718,7 @@ export function fieldbook(root,go,currentDate=()=>0,wardFloor=()=>0){
    const file=files[index]
    const picker=index===9?controlPlan(file.places):index===0?lanePlan():directories[index]?roomDirectory(directories[index],floors[index]):index===3?theatreDirectory(row):''
    const pairs=pairedViews[index]?[pairedViews[index]]:[]
+   if(index===0)pairs.push({label:'Unter der Galerie',stops:[['sporttasche','Sitzbank','Sporttasche'],['rettungsring','Beckenrand','Rettungsring']]})
    if(index===3)pairs.push({label:'Vorführraum',stops:[['filmtisch','Vorführraum','Filmtisch'],['projektor','Vorführraum','Projektor']]})
    if(index===5)pairs.push({label:'Zimmer 414',stops:[['hotelfernseher','Zimmer 414','Fernseher'],['reisewecker','Zimmer 414','Reisewecker']]})
    const links=file.places.filter(([id])=>id!=='dienstzimmer'&&!pairs.some(pair=>pair.stops.some(([slug])=>id===slug))&&!(index===9&&Object.hasOwn(controlIcons,id)))

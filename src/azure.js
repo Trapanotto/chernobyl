@@ -217,6 +217,8 @@ function backstroke({b,C,late}){
 }
 
 // Illustrative training dial below the original high wall clock.
+export const kitView=(c,aspect=1)=>({x:c.x+c.w/5,z:c.b-(aspect<1?1.95:1.34),yaw:PI,pitch:aspect<1?-.61:-.87})
+export const ringView=c=>({x:c.x+4.8,z:c.b-1.39,yaw:PI,pitch:-.045})
 export const paceView=c=>({x:c.l+1.94,z:c.z+c.d*.202,yaw:-H,pitch:.122})
 function timeLabel(ms){
  const tenths=Math.floor(ms/100)
@@ -336,6 +338,45 @@ function paceClock({b,B,C,S,late},x,z){
  })
 }
 
+// Swimming kit on the third bench, kept entirely inside the existing seat.
+function swimKit({b,B,C,L},u,wall){
+ const canvas=s(0x244e75,28,.76),cotton=s(0xe6dac3,28,.88),stripe=s(0x307b85,28,.78)
+ const lens=s(0x518caa,2,.16,.46,.62),brass=s(0xcaa35d,2,.32,.65,.6)
+ b.group(u,.455,wall-.39,rot(PI),()=>{
+  // Canvas holdall with twin handles, reinforcement straps and a zip.
+  b.shape('pillow',-.55,.134,0,.57,.274,.294,canvas)
+  for(const side of [-1,1]){
+   for(const k of [-1,1]){
+    const x=-.55+k*.14
+    B(x,.136,side*.147,.03,.247,.008,cotton)
+    L([x,.252,side*.143],[-.55+k*.082,.367,side*.058],.021,cotton)
+   }
+   L([-.632,.367,side*.058],[-.468,.367,side*.058],.025,cotton)
+   B(-.55,.092,side*.149,.491,.024,.008,stripe)
+  }
+  B(-.55,.272,0,.492,.006,.013,rubber)
+  B(-.34,.279,.012,.039,.008,.018,brass)
+  // Folded striped towel and goggles with a loose strap.
+  for(let i=0;i<2;i++){
+   b.shape('pillow',.063,.037+i*.069,0,.44,.079,.305,cotton)
+   for(const z of [.091,.117])B(.063,.077+i*.069,z,.393,.004,.012,stripe)
+  }
+  b.group(.073,.147,-.022,rot(.18),()=>{
+   for(const k of [-1,1]){
+    const x=k*.041
+    C(x,.012,.042,.033,.022,rubber,undefined,'tube')
+    C(x,.025,.042,.026,.008,lens,undefined,'tube')
+    L([k*.072,.01,.042],[k*.097,.006,-.052],.008,rubber)
+    L([k*.097,.006,-.052],[0,.006,-.083],.008,rubber)
+   }
+   B(0,.013,.042,.025,.011,.009,rubber)
+  })
+  C(.453,.013,.01,.059,.021,stripe,undefined,'ring')
+  C(.514,.009,.01,.023,.01,brass,undefined,'ring')
+  B(.572,.008,.01,.102,.008,.013,brass)
+  for(const x of [.592,.614])B(x,.008,.021,.011,.008,.018,brass)
+ })
+}
 export function bathhouse(spec,c,Y,base){
  const {B,b,S,C,L,f,h,late,obstacles}=spec
  const {x,z,w,d}=c,{half,side,balcony,water:level}=pool
@@ -420,7 +461,17 @@ export function bathhouse(spec,c,Y,base){
      obstacles.push([x+u-1.1,z+wall-.66,x+u+1.1,z+wall])
      for(let j=0;j<7;j++){C(u-.9+j*.3,1.74,wall-.09,.012,.1,metal,rot(0,H));if(!late&&(i*3+j)%3)b.shape('curtain',u-.9+j*.3,1.4,wall-.11,.2,.62,.05,cloth([0xe9e4d6,0x4f86a8,0xc9584a,0xe0bf5c,0x7fa58c][(i*2+j)%5]))}
      B(u,1.78,wall-.03,2.2,.12,.03,wood)
-     if(!late){b.shape('pillow',u+.55,.56,wall-.4,.42,.24,.26,cloth([0x33506e,0x7a3b34,0x55624a][i%3]));for(const q of [-.5,-.32])B(u+q,.03,wall-.75,.09,.04,.25,cloth([0x2f6f95,0xa33b30][i%2]))}
+     if(!late){
+       if(i===3)swimKit(spec,u,wall)
+       else b.shape('pillow',u+.55,.56,wall-.4,.42,.24,.26,cloth([0x33506e,0x7a3b34,0x55624a][i%3]))
+       for(const q of [-.5,-.32]){
+         const foot=u+q
+         B(foot,.028,wall-.75,.104,.031,.25,rubber)
+         B(foot,.046,wall-.75,.102,.009,.248,cloth([0x2f6f95,0xa33b30][i%2]))
+         for(const k of [-1,1])B(foot+k*.049,.076,wall-.69,.009,.058,.079,white)
+         B(foot,.103,wall-.69,.105,.011,.079,white)
+       }
+     }
    }
    if(!f){
      // Kickboards and pull buoys beside the short wall, the reel for the lane lines opposite.
@@ -430,7 +481,19 @@ export function bathhouse(spec,c,Y,base){
      for(const q of [-.8,.8]){C(w/2-.75,.55,q-7.7,.5,.05,late?rust:blue,rot(0,H),'tube');for(const e of [-.3,.3])B(w/2-.75+e,.1,q-7.7,.06,.2,.3,metal)}C(w/2-.75,.55,-7.7,.12,1.6,metal,rot(0,H))
      if(!late)for(let i=0;i<34;i++){const a=i*.74,r=.17+.0075*i;C(w/2-.75+r*cos(a),.55+r*sin(a),-8.3+(i*.37)%1.2,.05,.24,i%5?white:blue,rot(0,H),'pipe')}
      obstacles.push([x+w/2-1.3,z-8.65,x+w/2-.2,z-6.75])
-     for(const u of [-7.2,6.4]){C(u,1.6,wall-.12,.33,.09,late?stone:s(0xd8482c,3,.5,.05,.4),rot(0,H),'ring');for(let j=0;j<4;j++)B(u+.3*cos(j*H),1.6+.3*sin(j*H),wall-.12,.13,.13,.1,white,rot(0,0,j*H))}
+     for(const u of [-4.8,4.8])b.group(u,1.6,wall-.12,rot(),()=>{
+       const foam=late?stone:s(0xe65332,3,.5,.05,.4)
+       B(0,.356,.037,.052,.13,.151,metal)
+       for(const [r,y] of [[.323,.052],[.341,0],[.323,-.052]])C(0,0,y,r,.052,foam,rot(0,H),'ring')
+       C(0,0,0,.289,.116,foam,rot(0,H),'ring')
+       for(let j=0;j<4;j++)b.group(0,0,0,rot(0,0,j*H),()=>{
+         B(0,.293,0,.106,.105,.165,late?stone:white)
+         if(late)return
+         const rope=t=>[(.352+.055*sin(t*PI))*sin(t*H),(.352+.055*sin(t*PI))*cos(t*H),-.016]
+         for(let i=0;i<8;i++)L(rope(i/8),rope((i+1)/8),.014,white)
+         B(0,.35,-.016,.032,.041,.04,white)
+       })
+     })
      L([-9,.75,wall-.1],[-5.6,.86,wall-.1],.035,wood);b.shape('hoop',-5.4,.87,wall-.1,.42,.05,.42,metal,rot(0,H))
      for(const [u,W,q] of [[2.1,1,112],[-2,.8,107]]){B(u,1.7,wall-.04,W+.08,.7,.03,wood);for(let j=0;j<4;j++)B(u-W*.3+j%2*W*.55,1.84-(j>1?.3:0),wall-.058,W*.38,.24,.006,s(0xe9e5d6,3,.8));for(let j=0;j<12;j++)B(u-W*.3+j%2*W*.55,1.92-Math.floor(j/2)%3*.05-(j>5?.3:0),wall-.063,W*.3,.012,.002,s(0x55595a,3,.8))}
      B(-9.8,1.5,-d/2+.6,.04,.04,.04,metal)

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {depth,grade,pool,paceView,coachView,trainingTimer,startingBlocks,laneView,divingViews,divingView} from './src/azure.js'
+import {depth,grade,pool,paceView,kitView,ringView,coachView,trainingTimer,startingBlocks,laneView,divingViews,divingView} from './src/azure.js'
 import {buildHome,homeSpawn,homeBlocked} from './src/homes.js'
 import {named,study} from './src/town-plans.js'
 import {homes} from './src/arrivals.js'
@@ -40,6 +40,7 @@ test('Modelled pools, starting blocks and deck are consistent across the three e
    assert.ok(!blocked(p.x,p.z))
    assert.equal(!!barriers.lamps.timer,era!==2)
    for(const aspect of [.5,1.8]){
+    for(const view of [kitView(c,aspect),ringView(c)])assert.ok(!blocked(view.x,view.z))
     const desk=coachView(c,aspect)
     assert.ok(!blocked(desk.x,desk.z))
     assert.ok(blocked(c.l+.58,desk.z))
