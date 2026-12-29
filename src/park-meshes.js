@@ -28,7 +28,7 @@ export function parkMeshes(shapes){
  surface('litter',[[.47,.23],[.001,-.44]],8,(u,[r,h])=>[sin(u*TAU)*r*(.844+.156*cos(u*TAU)),h+.211*(r/.47)*cos(3*TAU*u),cos(u*TAU)*r])
  const radial=(a,r,y)=>[r*sin(a),y,r*cos(a)]
  // Thin spun bronze, from the outer lip up to the mounting hole.
- surface('cymbal',[[.5,0],[.32,.13],[.148,.39],[.102,.78],[.06,.96],[.018,1]],36,(u,[r,h])=>radial(u*TAU,r,h),true)
+ surface('cymbal',[[.5,0],[.32,.13],[.148,.39],[.102,.78],[.06,.96],[.018,1]],36,(u,[r,h])=>radial(u*TAU,r,h-.5),true)
  // Fluted fibreglass. There is an opening on both sides of the gondola.
  const flute=a=>.5+.5*cos(24*a)
  surface('cabSkirt',[[.403,-.5],[.425,-.224],[.451,-.194],[.485,.466],[.485,.5],[.468,.478]],80,(u,[r,y])=>{

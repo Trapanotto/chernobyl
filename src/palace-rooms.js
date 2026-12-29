@@ -243,8 +243,8 @@ function rehearsal({b,B,C,L,late},front,z){
      const ride=k<0,r=ride?.262:.184,rise=ride?.048:.032
      const alloy=s(0xdca345,2,.32,.68,.12)
      b.group(x,h,v,rot(0,ride?-.14:0),()=>{
-       C(0,0,0,r,rise,alloy,undefined,'cymbal')
-       if(!ride)C(0,-.012,0,r,rise,bronze,rot(0,PI),'cymbal')
+       C(0,rise/2,0,r,rise,alloy,undefined,'cymbal')
+       if(!ride)C(0,-.012-rise/2,0,r,rise,bronze,rot(0,PI),'cymbal')
        C(0,rise+.006,0,.021,.014,black)
        C(0,rise+.02,0,.008,.021,steel)
        for(const side of [-1,1])B(side*.013,rise+.023,0,.021,.009,.009,steel,rot(0,0,side*.44))
