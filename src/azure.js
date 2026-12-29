@@ -588,11 +588,34 @@ function teachingWall({b,B,C,L,late},w){
 }
 
 export function learnerPool(spec,c){
- const {b,B,late,obstacles}=spec,{x,z,w,d}=c,a=3.75,r=2.25
+ const {b,B,C,late,obstacles}=spec,{x,z,w,d}=c,a=3.75,r=2.25
  obstacles.push([x-a,z-r,x+a,z+r,1])
  b.group(x,0,z,rot(),()=>{
    walkway(B,w,d,a,r)
    teachingWall(spec,w)
+   // Teaching hoops hang clear of the central door. Only the brackets and
+   // the recessed line anchors remain when the pool is empty.
+   const red=s(0xd84e33,3,.48,.04,.35),gold=s(0xe4ab3c,3,.5,.04,.35)
+   const metal=late?rust:iron
+   b.group(-2.79,0,-d/2+.15,rot(),()=>{
+     B(0,1.78,0,3.45,.126,.057,metal)
+     for(let j=-1;j<=1;j++){
+       const u=j*1.07
+       B(u,1.78,.112,.04,.04,.215,metal)
+       B(u,1.81,.206,.04,.083,.04,metal)
+       if(!late)for(let k=0;k<2;k++)
+         C(u,1.455,.074+k*.064,.397,.045,[gold,red,blue][j+1],rot(0,H),'ring')
+     }
+   })
+   for(const end of [-1,1]){
+     B(end*(a-.01),-.1,0,.04,.139,.146,metal)
+     B(end*(a-.044),-.108,0,.056,.04,.055,metal)
+   }
+   if(!late){
+     B(0,-.141,0,2*a-.09,.016,.016,white)
+     for(let j=-14;j<=14;j++)
+       C(j*.25,-.141,0,.068,.185,Math.abs(j)>11?red:Math.abs(j)%4<2?gold:white,rot(0,0,H),'pipe')
+   }
    for(const v of [-2.55,0,2.55])obstacles.push([c.r-.79,z+v-1.14,c.r,z+v+1.14])
    B(0,-1.04,0,2*a,.18,2*r,ceramic)
    for(const side of [-1,1]){
