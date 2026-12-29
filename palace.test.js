@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {axis,stageView,projectionView,projectionAction,musicianView,rigView,nextStageCue,auditoriumView,aisles,frontDoor,outsideViews,palace,pitch,toPalace,toSquare,parked} from './src/energetik.js'
+import {axis,stageView,projectionView,projectionAction,musicianView,rigView,nextStageCue,auditoriumPosition,auditoriumView,aisles,frontDoor,outsideViews,palace,pitch,toPalace,toSquare,parked} from './src/energetik.js'
 import {homes} from './src/arrivals.js'
 import {Batch} from './src/geometry.js'
 import {palaceExterior} from './src/palace-exterior.js'
@@ -152,6 +152,7 @@ test('All 60 aisle addresses in Energetik face the stage and stay clear across e
    const p={...homeSpawn(b,0,c),...auditoriumView(c,row,i)}
    assert.ok(!homeBlocked(barriers,p.x,p.z,[],p),slug)
    assert.ok(Math.abs(p.z-(c.l+5-p.x)/Math.tan(p.yaw)-c.z)<.001)
+   assert.deepEqual(auditoriumPosition(p,c),{row,side:i})
    points.add(p.x+'/'+p.z)
   }
   assert.equal(points.size,60)

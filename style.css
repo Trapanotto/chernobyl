@@ -572,6 +572,11 @@ p.touch{display:none}
 .theatreDirectory .hallRows{display:grid;grid-template-columns:1fr;gap:2px;width:min(72%,300px);margin:10px auto 12px;border-top:5px solid #bf714e;padding-top:7px}
 .hallRows i{height:3px;background:linear-gradient(to right,#72958f 47%,transparent 47% 53%,#72958f 53%)}
 .hallRows i:nth-child(11){margin-top:6px}
+.theatreDirectory .aislePosition{margin-top:10px;font-size:14px;color:#a6e4d6}
+.hallRows i.here{position:relative}
+.hallRows i.here::after{content:"";position:absolute;top:50%;left:0;transform:translate(-50%,-50%);width:9px;height:9px;background:#92fff2;border:2px solid #142a2e;border-radius:50%}
+.hallRows i.aisle1::after{left:50%}
+.hallRows i.aisle2::after{left:100%}
 .hallRows i.chosen{background:#ffce7e;box-shadow:0 0 6px #ffce7e66}
 
 /* Plan table in Unit 4 */

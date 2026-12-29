@@ -13,11 +13,13 @@ try{
   const press=selector=>mobile?p.tap(selector):p.click(selector)
   for(const [index,suffix] of ['','-1986','-2019'].entries()){
    for(const [i,target] of ['saal-3-links','saal-8-mitte','saal-16-rechts'].entries()){
-    if(mobile){
-     if(await p.isVisible('[data-do="menu"]'))await p.tap('[data-do="menu"]')
-     await p.tap('#openNotes')
-    }else await p.keyboard.press('q')
-    await press('[data-file="3"]')
+    if(i===0){
+     if(mobile){
+      if(await p.isVisible('[data-do="menu"]'))await p.tap('[data-do="menu"]')
+      await p.tap('#openNotes')
+     }else await p.keyboard.press('q')
+     await press('[data-file="3"]')
+    }
     await press('[data-date="'+index+'"]')
     await p.selectOption('.theatreDirectory select','20')
     await press('[data-visit="eintritt-'+(i+1)+'"]')
@@ -30,6 +32,14 @@ try{
     if(mobile)await p.tap('#use')
     else await p.keyboard.press('e')
     await p.waitForFunction(hash=>location.hash===hash&&lab.player().floor===0,'#'+target+suffix)
+    if(mobile){
+     if(await p.isVisible('[data-do="menu"]'))await p.tap('[data-do="menu"]')
+     await p.tap('#openNotes')
+    }else await p.keyboard.press('q')
+    await p.waitForSelector('.hallRows .here.aisle'+i)
+    assert.equal(await p.inputValue('.theatreDirectory select'),target.split('-')[1])
+    if(process.env.CAPTURE&&index===0)await p.screenshot({path:'/tmp/seat-'+mobile+i+'.png'})
+    if(i===2)await press('#closeNotes')
    }
   }
   assert.deepEqual(errors,[])

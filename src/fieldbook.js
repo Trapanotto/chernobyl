@@ -551,12 +551,13 @@ function healthDormDrawing(){
 export function drawingFor(index){
  return index===0?section():index===3?palaceDrawing():index===4?cafeDrawing():index===5?elevation():index===6?parkDrawing():index===7?hospitalDrawing():index===8?reactorDrawing():index===9?controlDrawing():index===10?cinemaDrawing():index===11?fireSchoolDrawing():index===12?commerceDrawing():index===13?civicDrawing():index===14?yanivDrawing():index===15?districtsDrawing():index===16?healthDormDrawing():''
 }
-function theatreDirectory(row){
+function theatreDirectory(row,position){
  return `<section class="hotelDirectory theatreDirectory" aria-label="Blick zur Bühne">
    <div><b>Blick zur Bühne</b>
     <select aria-label="Reihe im Zuschauersaal">${Array.from({length:20},(_,i)=>`<option value="${i+1}" ${row===i+1?'selected':''}>Reihe ${i+1}</option>`).join('')}</select>
    </div>
-   <div class="hallRows" aria-hidden="true">${Array.from({length:20},(_,i)=>`<i class="${row===i+1?'chosen':''}"></i>`).join('')}</div>
+   ${position?`<div class="aislePosition">Standort · Reihe ${position.row} · ${['links','Mittelgang','rechts'][position.side]}</div>`:''}
+   <div class="hallRows" aria-hidden="true">${Array.from({length:20},(_,i)=>`<i class="${position?.row===i+1?'here aisle'+position.side+' ':''}${row===i+1?'chosen':''}"></i>`).join('')}</div>
    <div class="seatLinks">${['Links','Mittelgang','Rechts'].map((text,i)=>`<button data-visit="saal-${row}-${aisles[i]}">${text}</button>`).join('')}</div>
    <p>Am Kassenschalter</p>
    <div>${ticketStops.map(({id,row},i)=>`<button data-visit="${id}">Kasse ${i+1}<br>Reihe ${row}</button>`).join('')}</div>
@@ -710,7 +711,7 @@ const pairedViews={
  4:riverPair,5:riverPair,
  7:{label:'Eingriffsraum',stops:[['behandlung','Eingriffsraum','OP-Tisch'],['instrumentenwagen','Eingriffsraum','Instrumenten&shy;wagen']]}
 }
-export function fieldbook(root,go,currentDate=()=>0,wardFloor=()=>0){
+export function fieldbook(root,go,currentDate=()=>0,wardFloor=()=>0,currentAisle=()=>null){
  const floors={5:4,7:1}
  let selectedDesk='pult-mitte'
  let row=10
@@ -718,8 +719,10 @@ export function fieldbook(root,go,currentDate=()=>0,wardFloor=()=>0){
    if(log?.film)return inspectFilm(root)
    if(log?.strips)return inspectStrips(root,log.strips,date)
    if(index===7&&!root.open&&wardFloor())floors[7]=wardFloor()
+   const position=index===3?currentAisle():null
+   if(position&&!root.open)row=position.row
    const file=files[index]
-   const picker=index===9?controlPlan(file.places):index===0?lanePlan():directories[index]?roomDirectory(directories[index],floors[index]):index===3?theatreDirectory(row):''
+   const picker=index===9?controlPlan(file.places):index===0?lanePlan():directories[index]?roomDirectory(directories[index],floors[index]):index===3?theatreDirectory(row,position):''
    const pairs=pairedViews[index]?[pairedViews[index]]:[]
    if(index===9)pairs.push({label:'Mittelpult',stops:[['schichtbuch','Mittelpult','Schichtbuch'],['schichttasse','Mittelpult','Tasse']]})
    if(index===0)pairs.push({label:'Unter der Galerie',stops:[['sporttasche','Sitzbank','Sporttasche'],['rettungsring','Beckenrand','Rettungsring']]})
@@ -762,6 +765,7 @@ export function fieldbook(root,go,currentDate=()=>0,wardFloor=()=>0){
    if(index===9&&!table)root.querySelector('#readTable').onclick=()=>show(9,date,true)
    root.scrollTop=0
    if(!root.open)root.showModal()
+   if(position)root.querySelector(".hallRows").scrollIntoView({block:"center"})
    else if(table)root.querySelector('[data-desk][aria-pressed=true]').focus()
    else if(index===9)root.querySelector('#readTable').focus({preventScroll:true})
    const hall=root.querySelector('.theatreDirectory')

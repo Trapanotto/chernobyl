@@ -10,7 +10,7 @@ import {handheld} from './device.js'
 import {createProgress} from './assets.js'
 import {touchControls} from './touch.js'
 import {seatAt,inPark} from './park.js'
-import {palace,ticketAt,ticketView,ticketStops,toPalace,stageView,projectionView,projectionAction,musicianView,rigView,nextStageCue,stageCues,auditoriumView} from './energetik.js'
+import {palace,auditoriumPosition,ticketAt,ticketView,ticketStops,toPalace,stageView,projectionView,projectionAction,musicianView,rigView,nextStageCue,stageCues,auditoriumView} from './energetik.js'
 import {hotel,fromHotel,diningView,teaView,diningAction,receptionView,hotelTVView,bedsideView,facesNightstand,riverPrintView,facesRiverPrint} from './polissya.js'
 import {inHospitalYard,atOperatingLight,lightboxView,atLightbox,filmSettings,nextFilm,xrayView,cartView,atDutyDesk,dutyView,procedureView,triageView} from './hospital.js'
 import {inCafeArea} from './cafe.js'
@@ -275,7 +275,8 @@ async function start(){
      const at=player,task=uiTask
      try{
        const book=await import('./fieldbook.js')
-       showRecord??=book.fieldbook(archive,openRecord,()=>era,()=>indoors()&&home().id===776890387?player.floor:0)
+       showRecord??=book.fieldbook(archive,openRecord,()=>era,()=>indoors()&&home().id===776890387?player.floor:0,
+         ()=>indoors()&&home().id===palace.id?auditoriumPosition(player,barriers.plan.rooms.find(c=>c.k==='cinema')):null)
        recordAt=book.recordAt
      }catch{if(task===uiTask)note('Quellen konnten nicht geladen werden.');return}
      if(at!==player||task!==uiTask)return

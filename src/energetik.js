@@ -66,6 +66,14 @@ export function auditoriumView(c,row,side){
  const x=c.l+6.7+rowDistance(row),offset=(1-side)*12.56
  return {x,z:c.z+offset,yaw:Math.atan2(c.l+5-x,offset),pitch:.065}
 }
+export function auditoriumPosition(p,c){
+ if(!c||p.floor)return
+ const side=Math.round(1-(p.z-c.z)/12.56)
+ if(side<0||side>2||Math.abs(p.z-c.z-(1-side)*12.56)>.85)return
+ for(let row=1;row<=20;row++){
+   if(Math.abs(p.x-c.l-6.7-rowDistance(row))<.63)return {row,side}
+ }
+}
 // Look down the central aisle from between the second and third seat rows.
 export const stageView=c=>({x:c.l+10.86,z:c.z,yaw:-PI/2,pitch:.062})
 export function projectionView(c,id,aspect){

@@ -99,7 +99,7 @@ Am Ufer verbinden Terrasse und ein 28 Meter langer, begehbarer Landungssteg Caf�
 
 ## Kulturpalast Energetik am Zentralplatz
 
-An der [Kasse](https://trapanotto.github.io/chernobyl/#kasse) öffnet **E** den Saalplan. Wähle eine der 20 Reihen und den linken, mittleren oder rechten Gang. Von [Reihe 6 im Mittelgang](https://trapanotto.github.io/chernobyl/#saal-6-mitte) aus siehst du die Bühne mit Schlagzeug, elektrischer Orgel und Verstärker. Schau dir die [Orgel](https://trapanotto.github.io/chernobyl/#buehnenorgel) und das [Schlagzeug](https://trapanotto.github.io/chernobyl/#schlagzeug) aus Sicht der Musiker an. **E** bringt dich in den Mittelgang zurück. Über **Q** kommst du zum [Vorführraum](https://trapanotto.github.io/chernobyl/#filmraum) mit zwei Projektoren.
+An der [Kasse](https://trapanotto.github.io/chernobyl/#kasse) öffnet **E** den Saalplan. Wähle eine der 20 Reihen und den linken, mittleren oder rechten Gang. Von [Reihe 6 im Mittelgang](https://trapanotto.github.io/chernobyl/#saal-6-mitte) aus siehst du die Bühne mit Schlagzeug, elektrischer Orgel und Verstärker. Schau dir die [Orgel](https://trapanotto.github.io/chernobyl/#buehnenorgel) und das [Schlagzeug](https://trapanotto.github.io/chernobyl/#schlagzeug) aus Sicht der Musiker an. **E** bringt dich in den Mittelgang zurück. Über **Q** kommst du zum [Vorführraum](https://trapanotto.github.io/chernobyl/#filmraum) mit zwei Projektoren. Sobald du im Gang stehst, zeigt **Q** deine Reihe und markiert deinen Standort im Saalplan.
 
 Über **Kasse 1–3** im Saalplan kommst du direkt an die Schalter. Dort bringt dich **E** in Reihe 3 am linken Gang, Reihe 8 in der Mitte oder Reihe 16 rechts. Die nummerierten Karten sind frei gestaltet. Im Modell von 2019 fehlen sie, die Wege bleiben verfügbar.
 
