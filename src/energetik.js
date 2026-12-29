@@ -58,6 +58,7 @@ export function auditoriumView(c,row,side){
 }
 // Look down the central aisle from between the second and third seat rows.
 export const stageView=c=>({x:c.l+10.86,z:c.z,yaw:-PI/2,pitch:.062})
+export const rigView=c=>({x:c.l+21.4,z:c.z,yaw:-PI/2,pitch:.342})
 export function palaceView(p,c,f){
  const H=PI/2
  const positions={

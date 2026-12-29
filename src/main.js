@@ -10,7 +10,7 @@ import {handheld} from './device.js'
 import {createProgress} from './assets.js'
 import {touchControls} from './touch.js'
 import {seatAt,inPark} from './park.js'
-import {palace,toPalace,stageView,auditoriumView} from './energetik.js'
+import {palace,toPalace,stageView,rigView,auditoriumView} from './energetik.js'
 import {hotel,fromHotel,receptionView,hotelTVView} from './polissya.js'
 import {inHospitalYard,xrayView,procedureView,triageView} from './hospital.js'
 import {inCafeArea} from './cafe.js'
@@ -584,6 +584,7 @@ async function start(){
     if(view==='behandlung')Object.assign(player,procedureView(c))
     if(view==='roentgen')Object.assign(player,xrayView(c))
     if(room[2]==='cinema'&&room[3])Object.assign(player,auditoriumView(c,room[3],room[4]))
+    if(view==='lichtbruecke')Object.assign(player,rigView(c))
     if(view==='bandprobe')Object.assign(player,stageView(c))
     if(view==='dachterrasse')Object.assign(player,{x:22.43,z:c.b-.443,yaw:-2.601,pitch:-.226})
     if(view==='hotelfernseher')Object.assign(player,hotelTVView(c))

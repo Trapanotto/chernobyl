@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {axis,stageView,auditoriumView,aisles,frontDoor,outsideViews,palace,pitch,toPalace,toSquare,parked} from './src/energetik.js'
+import {axis,stageView,rigView,auditoriumView,aisles,frontDoor,outsideViews,palace,pitch,toPalace,toSquare,parked} from './src/energetik.js'
 import {homes} from './src/arrivals.js'
 import {Batch} from './src/geometry.js'
 import {palaceExterior} from './src/palace-exterior.js'
@@ -60,6 +60,10 @@ test('Energetik. Shared high halls and reachable galleries on three distinct sto
      for(const c of m.rooms){
        const p=homeSpawn(b,f,c)
        if(c.k==='cinema'){
+         const rig={...p,...rigView(c)}
+         assert.equal(roomAt(m,rig),c)
+         assert.ok(!homeBlocked(d,rig.x,rig.z,[],rig))
+         assert.deepEqual(homes.lichtbruecke,[1,0,'cinema'])
          const stage={...p,...stageView(c)}
          assert.equal(roomAt(m,stage),c)
          assert.equal(stage.yaw,-Math.PI/2)

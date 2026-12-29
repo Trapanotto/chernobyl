@@ -175,10 +175,40 @@ function rehearsal({b,B,C,L,late},front,z){
    C(-.908,.487,0,.177,.082,black)
  })
 }
+// Suspended lighting bar. The five optical axes match the light sources in shaders.js.
+function lightingBar({b,B,C,L,late},front,z,Y){
+ const frame=late?oxide:black,x=front+4.33,y=9.78
+ b.group(x,y,z,rot(),()=>{
+  for(const h of [.61,1.04])B(0,h,0,.073,.073,18.24,frame)
+  for(let i=0;i<24;i++){
+   const v=-9.12+i*.76
+   L([0,.61,v],[0,1.04,v+.38],.034,frame)
+   L([0,1.04,v+.38],[0,.61,v+.76],.034,frame)
+  }
+  for(const v of [-8.36,-3.8,3.8,8.36])B(0,(Y-y+1.04)/2,v,.052,Y-y-1.04,.052,frame)
+  for(const v of [-7,-4.52,0,4.52,7]){
+   for(const side of [-1,1]){
+    B(0,.294,v+side*.276,.068,.614,.043,frame)
+    C(0,0,v+side*.274,.061,.093,steel,rot(0,H))
+   }
+   b.group(0,0,v,rot(0,0,PI-Math.atan(.83)),()=>{
+    C(0,0,0,.245,.57,frame,undefined,'tube')
+    C(0,-.284,0,.197,.083,late?oxide:steel)
+    C(0,.285,0,.264,.078,frame,undefined,'tube')
+    C(0,.327,0,.204,.013,late?black:lit(0xffdfac,3.2),undefined,'tube')
+    for(const side of [-1,1]){
+     B(.272*side,.425,0,.017,.225,.403,frame,rot(0,0,-side*.39))
+     B(0,.425,.272*side,.403,.225,.017,frame,rot(0,side*.39))
+    }
+   })
+  }
+ })
+}
 function theatre({b,B,C,L,S,late,obstacles,lamps},c,Y){
  const R=rng(2504),front=c.l+6.7,z=c.z
  const velvet=late?dusty:fabric,wood=late?dusty:walnut,metal=late?oxide:bronze
  rehearsal({b,B,C,L,late},front,z)
+ lightingBar({b,B,C,L,late},front,z,Y)
  lamps.stage=[front,0,z,-9]
  obstacles.push([c.l+1.58,z-10.34,front,z+10.34])
  // Aisles run along X, with a cross-aisle between rows ten and eleven.
@@ -209,6 +239,8 @@ function theatre({b,B,C,L,S,late,obstacles,lamps},c,Y){
    B(front+.041,1.052,z+i*1.674,.181,.119,.644,metal)
    B(front+.078,1.115,z+i*1.674,.154,.038,.537,late?white:lamp)
  }
+ // Mask the gap above the curtain and the rear work light from the stalls.
+ B(front-2.92,9.12,z,.15,1.16,19.04,velvet)
  for(let i=0;i<5;i++)B(front-.884-i*.075,9.122+i*.257,z,.641,.231,21.91-i*.463,i%2?wood:velvet)
  for(let i=0;i<9;i++){
    const x=front+1.91+i*3.314
