@@ -26,7 +26,7 @@ import {inMosaicsArea} from './mosaics.js'
 import {inCivicSchoolsArea} from './civic-schools.js'
 import {inSchoolsIndustryArea} from './schools-industry.js'
 import {chapters,interactiveStops,chapterMenu,routeStop,createHints,arrivalEra,recordDestination} from './chapters.js'
-import {createComparison} from './comparison.js'
+import {photos} from './comparison.js'
 import {buildHome,homeSpawn,homeLeaves,homeAction,crossFlight,receiverInView} from './homes.js'
 import {named,study,storey,floorTitle,featured,roomAt as homeRoomAt} from './town-plans.js'
 import {drawBlock,drawCity,navigation} from './atlas.js'
@@ -312,19 +312,31 @@ async function start(){
      renderer.doors(activeLeaves(),true)
    }
  }
- const comparison=createComparison(dialog,(left,right)=>{
-   if(failure.open)return comparison.close()
-   try{renderer.aside(()=>photograph(left,right))}
-   finally{renderer.resetExposure()}
- },item=>{
-   arrival(item.slug)
-   try{history.replaceState(null,'','#'+item.slug)}catch{}
-   note(item.name+' · X für den Zeitvergleich')
- })
- function compare(){
+ // Offline controls are available synchronously. On the web keep the album
+ // module, saved photos and dialog creation out of the first frame.
+ let photoTools=globalThis.embeddedTextures?await import('./photo-dialog.js'):null,comparison
+ function makeComparison(){
+  return photoTools.createComparison(photos,dialog,(left,right)=>{
+    if(failure.open)return comparison.close()
+    try{renderer.aside(()=>photograph(left,right))}
+    finally{renderer.resetExposure()}
+  },item=>{
+    arrival(item.slug)
+    try{history.replaceState(null,'','#'+item.slug)}catch{}
+    note(item.name+' · X für den Zeitvergleich')
+  })
+ }
+ async function compare(){
    if(dialog.open)return comparison.close()
    panel.hidden=guide.hidden=map.hidden=true
    leave()
+   if(!photoTools){
+     const at=player,task=uiTask
+     try{photoTools=await import('./photo-dialog.js')}
+     catch{if(task===uiTask)note('Zeitvergleich konnte nicht geladen werden.');return}
+     if(at!==player||task!==uiTask||failure.open)return
+   }
+   comparison??=makeComparison()
    comparison.open(player,locationName(player,era))
  }
  $('#openCompare').onclick=compare

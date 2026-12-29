@@ -92,7 +92,7 @@ try{
      return {first,full,crownCopies,materialArrays,decals:window.decals,detailsStart:details?.startTime,detailsEnd:details?.responseEnd,natureEnd:nature?.responseEnd,
        staticBytes:window.staticBytes,vertexStages:window.vertexStages,previewBytes:window.previewBytes,baseBytes:base?.encodedBodySize,baseEnd:base?.responseEnd,natureStart:nature?.startTime,profile:document.querySelector('#view').dataset.textures,requests:files.length,
        MiB:+(files.reduce((n,f)=>n+f.transferSize,0)/1048576).toFixed(2),
-       extras:files.filter(f=>/fieldbook-|house-map-/.test(f.name)).length,
+       extras:files.filter(f=>/fieldbook-|house-map-|photo-dialog-/.test(f.name)).length,
        early:files.filter(f=>/\/(base-|nature-|details-|.*\.hdr)/.test(f.name)&&f.startTime<first-1).length,
        startBytes:files.find(f=>f.name.includes('/start-'))?.encodedBodySize,
        packs:files.filter(f=>f.name.endsWith('.bin')).length,
@@ -127,6 +127,23 @@ try{
    }
    if(mode==='missingStart')assert.ok(info.early>0)
    if(mobile)assert.equal(info.profile,'compact')
+   if(mode==='mobile'){
+     // Cancel while the module is in flight, then reopen from the same view.
+     const pending=page.waitForResponse(r=>r.url().includes('/photo-dialog-'))
+     await page.route('**/photo-dialog-*.js',async route=>{
+       await page.keyboard.press('Escape')
+       await route.continue()
+     },{times:1})
+     await page.keyboard.press('x')
+     const response=await pending
+     await response.finished()
+     await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))))
+     assert.equal(await page.locator('#compare').evaluate(d=>d.open),false)
+     await page.keyboard.press('x')
+     await page.waitForSelector('#compare[open]:not(.busy)')
+     assert.ok(await page.locator('#earlyView').evaluate(canvas=>canvas.width>0))
+     await page.keyboard.press('Escape')
+   }
    await page.keyboard.press('q')
    await page.waitForSelector('#archive[open]')
    await page.keyboard.press('Escape')
