@@ -5,6 +5,7 @@ import {execFileSync} from 'node:child_process'
 import {createHash} from 'node:crypto'
 import {rmSync,unlinkSync,mkdirSync,readFileSync,readdirSync,writeFileSync,cpSync} from 'node:fs'
 import {gzipSync} from 'node:zlib'
+import {deltaSky} from './pack-sky.mjs'
 import {panorama} from '../src/sky.js'
 import * as city from '../src/city-data.js'
 import {compactCity} from './pack-city.mjs'
@@ -55,7 +56,7 @@ const webps=readdirSync('assets/mobile').filter(file=>file.endsWith('.webp')).so
 const group=file=>late.has(file)?'details':colors.has(file)?'base':'nature'
 const manifest={}
 const sky='assets/mobile/'+panorama
-writeFileSync(root+'/'+sky+'.gz',gzipSync(readFileSync(sky),{level:9}))
+writeFileSync(root+'/'+sky+'.d1.gz',gzipSync(deltaSky(readFileSync(sky))))
 for(const name of ['base','nature','details']){
  const chunks=[],files={}
  let offset=0

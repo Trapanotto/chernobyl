@@ -77,6 +77,7 @@ try{
      }).observe(document,{subtree:true,attributes:true})
    },mode)
    if(mode==='missingStart')await page.route('**/start-*.bin',route=>route.fulfill({body:'truncated'}))
+   if(mode==='fallback')await page.route('**/*.hdr.d1.gz',route=>route.fulfill({body:'truncated'}))
    if(mode==='fallback')await page.route('**/base-*.bin',route=>route.fulfill({body:'truncated'}))
    if(mode==='desktop'||mobile){
      const session=await page.context().newCDPSession(page)
@@ -94,6 +95,8 @@ try{
        MiB:+(files.reduce((n,f)=>n+f.transferSize,0)/1048576).toFixed(2),
        extras:files.filter(f=>/fieldbook-|house-map-|photo-dialog-/.test(f.name)).length,
        early:files.filter(f=>/\/(base-|nature-|details-|.*\.hdr)/.test(f.name)&&f.startTime<first-1).length,
+       skyBytes:files.find(f=>f.name.endsWith('.hdr.d1.gz'))?.encodedBodySize,
+       rawSky:files.some(f=>f.name.endsWith('.hdr')),
        startBytes:files.find(f=>f.name.includes('/start-'))?.encodedBodySize,
        packs:files.filter(f=>f.name.endsWith('.bin')).length,
        singles:files.filter(f=>f.name.includes('/mobile/')&&f.name.endsWith('.webp')).length}
@@ -102,7 +105,7 @@ try{
    assert.ok(info.requests<80&&info.MiB<15)
    assert.equal(info.extras,0)
    assert.equal(info.packs,mobile?4:3)
-   if(mode==='fallback'){assert.ok(info.singles>0);assert.equal(info.decals,'HTMLCanvasElement')}
+   if(mode==='fallback'){assert.ok(info.rawSky);assert.ok(info.singles>0);assert.equal(info.decals,'HTMLCanvasElement')}
    else assert.equal(info.singles,0)
    if(mode==='fast'){
      assert.equal(info.profile,'auto')
@@ -110,6 +113,7 @@ try{
    }
    if(mode==='mobile'){
      assert.equal(info.early,0)
+     assert.ok(info.skyBytes>0&&info.skyBytes<640*1024&&!info.rawSky)
      assert.deepEqual(info.materialArrays.map(a=>a.early),[true,false,false])
      assert.ok(info.materialArrays.slice(1).every(a=>a.layers<=info.materialArrays[0].layers-4))
      assert.ok(info.staticBytes>0&&info.staticBytes<6*1024*1024)

@@ -131,3 +131,11 @@ test('Tile selection matches full counts and contiguous batches upload without a
  assert.equal(packed.data[52],120)
  assert.equal(mixed[32],120)
 })
+
+test('Web sky preserves every mobile HDR sample and rejects truncated planes',async()=>{
+ const {panorama,radiance}=await import('./src/sky.js')
+ const {deltaSky}=await import('./tools/pack-sky.mjs')
+ const source=readFileSync('assets/mobile/'+panorama),packed=deltaSky(source)
+ assert.deepEqual(radiance(packed),radiance(source))
+ assert.throws(()=>radiance(packed.subarray(0,-1)),/HDR-Daten/)
+})

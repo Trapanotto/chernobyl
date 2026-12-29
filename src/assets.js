@@ -103,7 +103,7 @@ const unzip=async response=>new Uint8Array(await new Response(response.body.pipe
 export const archive=async file=>unzip(await get(file))
 export async function panoramaBytes(file){
  if(manifest&&compactTextures&&!embedded()&&globalThis.DecompressionStream){
-   try{return await unzip(await get(file,address(file)+'.gz'))}catch{}
+   try{return await unzip(await get(file,address(file)+'.d1.gz'))}catch{}
  }
  const zip=!embedded()&&!compactTextures&&!!globalThis.DecompressionStream
  if(zip)try{return await unzip(await get(file+'.gz'))}catch{}
