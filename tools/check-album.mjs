@@ -30,6 +30,14 @@ try{
     assert.equal(await grid.count(),stops.length)
     await page.locator('#missingMotifs').tap()
     assert.equal(await grid.count(),stops.length-i)
+    const site=page.locator('#motifSite')
+    await site.selectOption(i===1?'Block 4':'Hotel Polissja')
+    assert.equal(await grid.count(),i===1?3:1)
+    if(i===21){
+     assert.ok((await grid.textContent()).endsWith('Teewagen'))
+     await page.locator('#allMotifs').tap()
+     assert.equal(await grid.count(),4)
+    }
     if(process.argv.includes('--shots'))await page.screenshot({path:'/tmp/cn-picker-'+i+'.png'})
     await grid.filter({hasText:item.name}).tap()
     await page.waitForFunction(slug=>location.hash==='#'+slug,slug)

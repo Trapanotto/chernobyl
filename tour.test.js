@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {Batch,meshes,surface} from './src/geometry.js'
 import {norm,product,perspective,view,rot} from './src/math.js'
 import {partition,visible} from './src/visibility.js'
-import {detailCrop,albumLayout,motif,stops,nextStop} from './src/comparison.js'
+import {photoSites,detailCrop,albumLayout,motif,stops,nextStop} from './src/comparison.js'
 import {instrumentViews} from './src/arrivals.js'
 import {teaView,riverPrintView} from './src/polissya.js'
 import {projectionView,musicianView} from './src/energetik.js'
@@ -137,4 +137,8 @@ test('Detail photographs require the correct viewing direction in both layouts',
  const book={...instrumentViews.schichtbuch,y:controlY}
  assert.equal(motif(book).slug,'schichtbuch')
  assert.equal(motif({...book,pitch:0}).slug,'leitwarte')
+})
+
+test('Every photo appears once in the place filter',()=>{
+ assert.deepEqual([...photoSites.values()].flat().sort(),stops.map(s=>s.slug).sort())
 })

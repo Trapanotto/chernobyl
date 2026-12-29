@@ -36,6 +36,14 @@ export const stops=[
  ['sporttasche','Sporttasche','Zeige die Schwimmbrille auf dem Handtuch und den Spindschlüssel daneben.']
 ].map(([slug,name,hint,building,room])=>({slug,name,hint,building,room}))
 
+export const photoSites=new Map([
+ ['Block 4',['galerie','leitwarte','schreiber','schichtbuch']],
+ ['Hotel Polissja',['polissja','hotelzimmer','flussbild','samowar']],
+ ['Energetik',['energetik','schlagzeug','filmtisch']],
+ ['Krankenhaus 126',['station','roentgen','behandlung','dienstzimmer']],
+ ['Lasurnyj',['schwimmbad','lehrbecken','trainertisch','sporttasche']],
+ ['Stadt Prypjat',['zentrum','prypjat','schule','wohnung','cafe','busbahnhof']]
+])
 const bySlug=new Map(stops.map(item=>[item.slug,item]))
 export function motif(p){
  if(p.house!=null){
@@ -165,7 +173,7 @@ export function createComparison(dialog,shoot,go){
    <div class="photoFoot"><span id="photoStatus" role="status"></span><span>Modellansichten · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap-Mitwirkende</a></span></div>
  </div>
  <dialog id="motifPicker" aria-label="Motivübersicht">
-   <div class="pickerBar"><strong>Motiv wählen</strong><button id="closePicker" aria-label="Übersicht schließen">×</button></div>
+   <div class="pickerBar"><select id="motifSite" aria-label="Fotomotive nach Ort filtern"></select><button id="closePicker" aria-label="Übersicht schließen">×</button></div>
    <div class="motifFilters"><button id="allMotifs">Alle</button><button id="missingMotifs">Noch offen</button></div>
    <div id="motifGrid"></div>
  </dialog>
@@ -366,21 +374,35 @@ export function createComparison(dialog,shoot,go){
      return btn
  }
  const picker=$('#motifPicker'),all=$('#allMotifs'),missing=$('#missingMotifs')
+ const site=$('#motifSite')
  function listMotifs(onlyMissing){
+   const group=photoSites.get(site.value)
+   const items=group?stops.filter(item=>group.includes(item.slug)):stops
+   const open=items.filter(item=>!saved.has(item.slug))
+   all.textContent='Alle · '+items.length
+   missing.textContent='Noch offen · '+open.length
+   missing.disabled=!open.length
+   onlyMissing=onlyMissing&&open.length>0
    all.setAttribute('aria-pressed',String(!onlyMissing))
    missing.setAttribute('aria-pressed',String(onlyMissing))
    const grid=$('#motifGrid')
-   grid.replaceChildren(...stops.flatMap((item,i)=>onlyMissing&&saved.has(item.slug)?[]:[motifCard(item,i)]))
+   grid.replaceChildren(...(onlyMissing?open:items).map(item=>{
+     const button=motifCard(item,stops.indexOf(item))
+     const [place]=[...photoSites].find(([,ids])=>ids.includes(item.slug))
+     button.dataset.place=place
+     button.setAttribute('aria-label',item.name+' · '+place+(saved.has(item.slug)?' · gespeichert':''))
+     return button
+   }))
    grid.scrollTop=0
  }
  $('#motif').onclick=()=>{
    if(busy)return
-   all.textContent='Alle · '+stops.length
-   missing.textContent='Noch offen · '+(stops.length-saved.size)
-   missing.disabled=saved.size===stops.length
+   site.replaceChildren(new Option('Alle Orte · '+saved.size+'/'+stops.length,''),
+     ...[...photoSites].map(([name,ids])=>new Option(name+' · '+ids.filter(id=>saved.has(id)).length+'/'+ids.length,name)))
    listMotifs(false)
    picker.showModal()
  }
+ site.onchange=()=>listMotifs(missing.getAttribute('aria-pressed')==='true')
  all.onclick=()=>listMotifs(false)
  missing.onclick=()=>listMotifs(true)
  $('#closePicker').onclick=()=>picker.close()
