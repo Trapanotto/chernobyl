@@ -595,7 +595,7 @@ async function start(){
   if(archive.open)archive.close()
   if(chaptersDialog.open)chaptersDialog.close()
   const view=arrivalView(slug)
-  zoom=view==='reisewecker'?(innerWidth>innerHeight?1.95:1.14):view==='flussbild'&&innerWidth>innerHeight?1.59:view==='hotelplatz'?1.8:view==='kulturpalast'?1.59:1
+  zoom=(view==='schichtbuch'||view==='schichttasse')?(innerWidth>innerHeight?1.8:1):view==='reisewecker'?(innerWidth>innerHeight?1.95:1.14):view==='flussbild'&&innerWidth>innerHeight?1.59:view==='hotelplatz'?1.8:view==='kulturpalast'?1.59:1
   const dest=cityView(view),plan=blockView(view)
   player=spawn()
   const room=homes[view]

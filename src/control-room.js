@@ -207,8 +207,20 @@ export function controlRoom(b,era,block){
        if(i<6)B(f*.092,.028,.088-i*.02,.067+.018*((i+f+2)%4),.001,.003,blue,rot(.033*f))
       }
      }
+     // Page margins, column dividers and ribbon. The ink marks are illustrative.
+     for(const f of [-1,1]){
+       B(.092*f+.052,.028,0,.001,.001,.186,red)
+       B(.092*f-.043,.028,0,.001,.001,.186,grey)
+       for(let j=0;j<6;j++)B(.092*f+.067,.029,.088-j*.02,.016,.001,.003,blue)
+     }
      B(0,.027,-.022,.006,.002,.222,red)
-     B(.232,.005,0,.009,.01,.181,black,rot(.16))
+     G(.232,.006,0,rot(.16),()=>{
+       C(0,0,0,.005,.146,black,rot(0,H))
+       C(0,0,.053,.006,.056,blue,rot(0,H))
+       C(0,0,.032,.0065,.006,steel,rot(0,H))
+       C(0,0,-.077,.003,.01,steel,rot(0,H))
+       B(0,.007,.057,.004,.003,.035,steel)
+     })
     })
     return
    }

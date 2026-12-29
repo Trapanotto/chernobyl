@@ -23,6 +23,8 @@ const deskView=t=>({x:11.4+1.35*Math.cos(t),z:38+1.35*1.12*Math.sin(t),yaw:Math.
 export const instrumentViews={
  'pult-links':deskView(-.98),
  'pult-mitte':deskView(0),
+ schichtbuch:{x:13.68,z:37.05,yaw:1.61,pitch:-.99},
+ schichttasse:{x:13.56,z:39.65,yaw:1.01,pitch:-.79},
  'pult-rechts':deskView(.98),
  schreiber:{x:18.27,z:35.24,yaw:1.08,pitch:0},
  kanaltafel:{x:17.8,z:38,yaw:Math.PI/2,pitch:-.06},
