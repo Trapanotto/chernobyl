@@ -193,6 +193,28 @@ function controlPlan(places){
  const names=new Map(places)
  return `<section class="controlPlan" aria-label="Instrumente und Bedienpulte">${Object.entries(controlIcons).map(([slug,icon])=>`<button data-visit="${slug}"><svg aria-hidden="true" viewBox="-26 -20 52 40" fill="none" stroke="currentColor" stroke-width="1.4">${icon}</svg>${slug==='schreiber'?'Schreiber':names.get(slug)}</button>`).join('')}</section>`
 }
+const tableNotes={
+ zeigertafel:'Auf der linken Rundtafel sitzen viele kleine Zeigerinstrumente. Vergleiche die Skalen mit den leeren Öffnungen im Jahr 2019.',
+ schreiber:'Die Kurvenschreiber zeichnen Verläufe auf Rasterpapier. Im Modell siehst du im April 1986 auch abgerollte Papierstreifen auf dem Boden.',
+ kanaltafel:'Die zweite Rundtafel besteht aus einem Raster einzelner Anzeigefelder. Die Lichtpunkte ändern sich mit dem Zeitstand.',
+ 'pult-links':'Links liegen zwei Diagramme mit roten und blauen Kurven. Dahinter stehen die analogen Messgeräte.',
+ 'pult-mitte':'Am mittleren Arbeitsplatz liegen das aufgeschlagene Schichtbuch und ein Telefon. Achte beim Zeitwechsel auf die Tasse.',
+ 'pult-rechts':'Am rechten Arbeitsplatz liegen drei farbige Mappen. 2019 sind die persönlichen Gegenstände verschwunden.'
+}
+function tableSheet(places,date){
+ const names=new Map(places)
+ return `<div class="title"><b>BLOCK 4 · PLANTISCH</b><button aria-label="Schließen" id="closeNotes">×</button></div>
+ <article class="tableSheet">
+  <h2>Leitwarte 4</h2>
+  <div class="deskSketch" role="group" aria-label="Standort wählen">
+   ${Object.keys(tableNotes).map(id=>`<button data-desk="${id}">${id==='schreiber'?'Schreiber':names.get(id)}</button>`).join('')}
+  </div>
+  <p class="deskNote" aria-live="polite"></p>
+  ${visitDate(date)}
+  <div class="deskActions"><button id="toArchive">Quellen</button><button data-visit="pult-mitte"></button></div>
+  <small>Modellskizze · Anordnung und Anzeigen sind angenähert.</small>
+ </article>`
+}
 function controlDrawing(){
  const cx=168,cy=108,R=64,rDesk=31
  let boards=''
@@ -561,12 +583,12 @@ function visitDate(date){
 export function fieldbook(root,go,currentDate=()=>0){
  const floors={5:4,7:1}
  let row=10
- const show=(index=0,date=currentDate())=>{
+ const show=(index=0,date=currentDate(),table=false)=>{
    const file=files[index]
    const picker=index===9?controlPlan(file.places):index===0?lanePlan():directories[index]?roomDirectory(directories[index],floors[index]):index===3?theatreDirectory(row):''
    const links=index===9?file.places.filter(([id])=>!Object.hasOwn(controlIcons,id)):file.places
    const area=(index===8||index===9)?'KRAFTWERK':'PRYPJAT'
-   root.innerHTML=`<div class="title"><b>${area} &nbsp; / &nbsp; QUELLEN</b><button aria-label="Schließen" id="closeNotes">×</button></div>
+   root.innerHTML=table?tableSheet(file.places,date):`<div class="title"><b>${area} &nbsp; / &nbsp; QUELLEN</b><button aria-label="Schließen" id="closeNotes">×</button></div>
     <nav>${files.map((f,i)=>`<button data-file="${i}" aria-pressed="${i===index}">${f.tab}</button>`).join('')}</nav>
     <article>
       <h2>${file.title}</h2>
@@ -579,6 +601,19 @@ export function fieldbook(root,go,currentDate=()=>0){
       <div class="citations">${file.links.map(([text,url])=>`<a target="_blank" rel="noopener noreferrer" href="${url}">${text} ↗</a>`).join('')}</div>
     </article>
     <footer>${links.map(([id,text])=>`<button data-visit="${id}">${text} →</button>`).join('')}</footer>`
+   if(table){
+    const buttons=root.querySelectorAll('[data-desk]'),visit=root.querySelector('[data-visit]')
+    const choose=id=>{
+     for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.desk===id))
+     root.querySelector('.deskNote').textContent=tableNotes[id]
+     visit.dataset.visit=id
+     visit.textContent=new Map(file.places).get(id)+' ansehen →'
+    }
+    for(const button of buttons)button.onclick=()=>choose(button.dataset.desk)
+    root.querySelector('#toArchive').onclick=()=>show(9,date)
+    choose('pult-mitte')
+   }
+   root.scrollTop=0
    if(!root.open)root.showModal()
    const hall=root.querySelector('.theatreDirectory')
    if(hall)hall.querySelector('select').onchange=e=>{
