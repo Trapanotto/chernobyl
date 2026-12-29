@@ -16,7 +16,7 @@ import {growModels,adoptModels} from './flora.js'
 import {order} from './workshop.js'
 import {createGround,soilFiles} from './ground.js'
 import {tiers,ladder,pocket,createGovernor,renderScale} from './quality.js'
-import {uploadBudget,preloadPack,releasePacks,picture,panoramaBytes,preview,firstPicture,firstSky} from './assets.js'
+import {uploadBudget,preloadPack,previewDownloaded,releasePacks,picture,panoramaBytes,preview,firstPicture,firstSky} from './assets.js'
 import {handheld,textureSize,materialSize as SIZE,profile} from './device.js'
 import {groups,groupOf} from './surface-groups.js'
 import {cast,loadCast,stance,rows,BONES,ROWS,castLayers,layerFile} from './cast.js'
@@ -61,7 +61,8 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  // the idle connection for colour bytes only. Decoding and GPU uploads still
  // wait for the first interactive frame and share the normal upload budget.
  if(preview&&opening[1]===2&&!navigator.connection?.saveData){
-   expect(mapFile(0,0)).then(async()=>{
+   const ready=previewDownloaded()?Promise.resolve():expect(mapFile(0,0))
+   ready.then(async()=>{
      if(!gl.isContextLost()&&await preloadPack(mapFile(0,0))&&!gl.isContextLost())await preloadPack(woodFile)
    }).catch(()=>{}) // refine() handles missing packs through individual files.
  }

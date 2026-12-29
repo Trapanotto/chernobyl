@@ -89,7 +89,16 @@ export function packReader(manifest,request){
 const manifest=globalThis.document?.getElementById?.('texturePacks')
 const packed=manifest&&packReader(JSON.parse(manifest.textContent),path=>fetch(path))
 const start=handheld&&profile==='compact'&&!embedded()&&globalThis.document?.getElementById?.('previewPack')
-export const preview=start&&packReader(JSON.parse(start.textContent),path=>fetch(path))
+const previewIndex=start&&JSON.parse(start.textContent)
+export const preview=previewIndex&&packReader(previewIndex,path=>fetch(path))
+// A completed link preload may still be waiting for the main thread to
+// process its fetch callbacks. Only trust a same-sized, finished transfer.
+export function previewDownloaded(){
+ if(!preview||!performance.getEntriesByName)return false
+ const [path,entry]=Object.entries(previewIndex)[0]
+ const url=new URL(path,document.baseURI).href
+ return performance.getEntriesByName(url,'resource').some(r=>r.responseEnd>0&&r.decodedBodySize===entry.size)
+}
 // Start a packed download without extracting or decoding any images.
 export function preloadPack(file){
  return packed?.preload(address(file))
