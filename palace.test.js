@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {axis,stageView,frontDoor,outsideViews,palace,pitch,toPalace,toSquare,parked} from './src/energetik.js'
+import {axis,stageView,auditoriumView,aisles,frontDoor,outsideViews,palace,pitch,toPalace,toSquare,parked} from './src/energetik.js'
+import {homes} from './src/arrivals.js'
 import {Batch} from './src/geometry.js'
 import {palaceExterior} from './src/palace-exterior.js'
 import {named,study,roomAt} from './src/town-plans.js'
@@ -128,5 +129,21 @@ test('Ticket office serves three accessible windows and loses its signs in 2019'
   let signs=0
   for(let i=0;i<sheets.length;i+=20)if(sheets[i+3]===-94&&sheets[i+12]>c.l&&sheets[i+12]<c.r&&sheets[i+14]>c.t&&sheets[i+14]<c.b)signs++
   assert.equal(signs,era===2?0:3)
+ }
+})
+test('All 60 aisle addresses in Energetik face the stage and stay clear across eras',()=>{
+ const c=study(b,0).rooms.find(c=>c.k==='cinema')
+ for(const era of [0,1,2]){
+  const {barriers}=buildHome(b.key,0,era)
+  const points=new Set()
+  for(let row=1;row<=20;row++)for(const [i,name] of aisles.entries()){
+   const slug='saal-'+row+'-'+name
+   assert.deepEqual(homes[slug],[1,0,'cinema',row,i])
+   const p={...homeSpawn(b,0,c),...auditoriumView(c,row,i)}
+   assert.ok(!homeBlocked(barriers,p.x,p.z,[],p),slug)
+   assert.ok(Math.abs(p.z-(c.l+5-p.x)/Math.tan(p.yaw)-c.z)<.001)
+   points.add(p.x+'/'+p.z)
+  }
+  assert.equal(points.size,60)
  }
 })

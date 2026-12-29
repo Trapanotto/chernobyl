@@ -514,3 +514,8 @@ p.touch{display:none}
  .hotelDirectory .hotelSide{grid-template-columns:repeat(4,1fr)}
  .hotelDirectory .hotelSide span{grid-column:1/-1}
 }
+.theatreDirectory button{flex:1;padding:4px}
+.theatreDirectory .hallRows{display:grid;grid-template-columns:1fr;gap:2px;width:min(72%,300px);margin:10px auto 12px;border-top:5px solid #bf714e;padding-top:7px}
+.hallRows i{height:3px;background:linear-gradient(to right,#72958f 47%,transparent 47% 53%,#72958f 53%)}
+.hallRows i:nth-child(11){margin-top:6px}
+.hallRows i.chosen{background:#ffce7e;box-shadow:0 0 6px #ffce7e66}

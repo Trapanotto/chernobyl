@@ -1,6 +1,6 @@
 import {places} from './prypjat.js'
 import {postcard} from './polissya.js'
-import {outsideViews} from './energetik.js'
+import {outsideViews,aisles} from './energetik.js'
 import {parkViews} from './park.js'
 import {hospitalViews} from './hospital.js'
 import {cafeViews} from './cafe.js'
@@ -74,6 +74,9 @@ const plans={
  'kabelraum':{plan:5,site:false,x:-22.6,y:0,z:-13.5,yaw:-1.18,pitch:-.04},
  'tankkammer':{plan:12,site:false,x:43.4,y:0,z:-21.0,yaw:Math.PI/2,pitch:-.04},
  'schlotgalerie':{plan:16,site:false,x:39.5,y:0,z:-15.0,yaw:-.42,pitch:-.04},
+}
+for(let row=1;row<=20;row++)for(const [side,name] of aisles.entries()){
+ homes['saal-'+row+'-'+name]=[1,0,'cinema',row,side]
 }
 // Individual addresses preserve the existing #hotelzimmer view of room 414.
 for(let f=1;f<=5;f++)for(let guest=1;guest<=16;guest++){

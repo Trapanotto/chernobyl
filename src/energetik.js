@@ -50,6 +50,12 @@ export function palacePlan(add,f){
    add(34.32,-35.18,42.66,-15.29,'office')
  }
 }
+export const aisles=['links','mitte','rechts']
+export const rowDistance=row=>2.23+(row-1)*1.287+(row>10?1.32:0)
+export function auditoriumView(c,row,side){
+ const x=c.l+6.7+rowDistance(row),offset=(1-side)*12.56
+ return {x,z:c.z+offset,yaw:Math.atan2(c.l+5-x,offset),pitch:.065}
+}
 // Look down the central aisle from between the second and third seat rows.
 export const stageView=c=>({x:c.l+10.86,z:c.z,yaw:-PI/2,pitch:.062})
 export function palaceView(p,c,f){

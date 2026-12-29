@@ -54,6 +54,8 @@ Am Ufer verbinden Terrasse und ein 28 Meter langer, begehbarer Landungssteg Caf�
 
 ## Kulturpalast Energetik am Zentralplatz
 
+An der [Kasse](https://trapanotto.github.io/chernobyl/#kasse) öffnet **E** den Saalplan. Wähle eine der 20 Reihen und den linken, mittleren oder rechten Gang. Von [Reihe 6 im Mittelgang](https://trapanotto.github.io/chernobyl/#saal-6-mitte) aus siehst du die Bühne mit dem Schlagzeug. Über **Q** kommst du zum [Vorführraum](https://trapanotto.github.io/chernobyl/#filmraum) mit zwei Projektoren.
+
 [Platzansicht 1986](https://trapanotto.github.io/chernobyl/#kulturpalast) · [Platzansicht 2019](https://trapanotto.github.io/chernobyl/#kulturpalast-2019) · [Zeitungskiosk](https://trapanotto.github.io/chernobyl/#kioske) · [Freitreppe](https://trapanotto.github.io/chernobyl/#palastportal) · [Foyer](https://trapanotto.github.io/chernobyl/#palastfoyer) · [Kasse](https://trapanotto.github.io/chernobyl/#kasse) · [Zuschauersaal](https://trapanotto.github.io/chernobyl/#energetik)
 
 Vom [Fotostandpunkt](https://trapanotto.github.io/chernobyl/#kulturpalast) führt der Weg geradeaus über den Platz und die Freitreppe zum Eingang. **C** wechselt zum normalen Blickfeld. Mit **E** trittst du ein. Die Kasse liegt links im Foyer. **Q** öffnet den [Vergleich mit den Quellen](dist/Energetik-Quellen.jpg). Die zehn Ziele am unteren Rand führen direkt zu den Standorten im Modell. Mit **U** siehst du den [Etagenplan](dist/Palastplan.jpg) und kannst einzelne Räume wählen.

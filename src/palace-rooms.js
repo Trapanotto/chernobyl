@@ -2,7 +2,7 @@ import {projector} from './cinema-rooms.js'
 import {theatreSeat,housePlant} from './furniture.js'
 import {sin,cos,PI,rot,rng} from './math.js'
 import {surface as s,tint,lit} from './geometry.js'
-import {palace,axis,pitch} from './energetik.js'
+import {palace,axis,pitch,rowDistance} from './energetik.js'
 import {birch} from './palace-exterior.js'
 import {art,poster} from './murals.js'
 const H=PI/2
@@ -222,7 +222,7 @@ function theatre({b,B,C,L,S,late,obstacles,lamps},c,Y){
  }
  // The 800 positions illustrate the standard design's capacity.
  for(let i=0;i<20;i++){
-   const x=front+2.23+i*1.287+(i>=10?1.32:0)
+   const x=front+rowDistance(i+1)
    for(const k of [-1,1]){
      const lo=z+k*1.07,hi=z+k*11.75
      obstacles.push([x-.358,Math.min(lo,hi),x+.348,Math.max(lo,hi)])
