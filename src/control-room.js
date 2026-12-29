@@ -36,17 +36,38 @@ export function controlRoom(b,era,block){
   const v=range(-.25,.3);upright?B(x+w*.1,y+h*(.06+v),.032,w*.4,h*.02,.002,red):B(x+w*v*.55,y+h*.02,.032,w*.013,h*.46,.002,black,rot(0,0,-v*1.5))
   B(x,y-h*.38,.03,w*.4,h*.06,.002,ivory)
  }
- function recorder(x,y,w=.32,h=.36){
+ // The six recorders facing the inspection point share their actual pen
+ // coordinates with the magnifier. Missing instruments leave an empty slot.
+ const strips=Array(6).fill(null)
+ function recorder(x,y,w=.32,h=.36,slot=-1){
   if(lost(.45))return hole(x,y,w*.9,h*.9)
   B(x,y,.028,w,h,.056,bezel);B(x-w*.06,y,.057,w*.72,h*.8,.003,paper)
   const center=x-w*.06,dy=h*.068
   M('gridPaper',center,y,.0595,w*.72,h*.8,.001,green)
   // Printed traces lie on the page. Slight overlap joins adjacent strokes.
   let v=range(-.15,.15)
+  if(slot>=0)strips[slot]=[v]
   for(let k=0;k<11;k++){
    const q=v+range(-.05,.05),dx=(q-v)*w
    M('sheet',center+(v+q)*w*.5,y-h*.38+(k+.5)*dy,.061,.0035,Math.hypot(dx,dy)+.001,.001,k%2?red:blue,rot(0,0,-Math.atan2(dx,dy)))
+   if(slot>=0)strips[slot].push(q)
    v=q
+  }
+  if(slot>=0){
+   // Spools, guide rails, pen carriage, feed knob and knurled catches.
+   for(const k of [-1,1]){
+    C(center,y+k*h*.406,.066,.009,w*.742,late?grey:steel,rot(0,0,H))
+    B(center+k*w*.373,y,.067,.007,h*.82,.013,frame)
+    for(const j of [-1,1])C(x+k*w*.46,y+j*h*.455,.059,.006,.009,steel,facing)
+   }
+   const head=center+v*w
+   B(center,y+h*.368,.076,w*.715,.005,.006,steel)
+   B(head,y+h*.368,.079,.026,.014,.009,black)
+   B(head,y+h*.351,.073,.008,.012,.014,blue)
+   for(let j=-3;j<=3;j++)B(x+w*.393,y+j*.034,.062,j%2?.014:.023,.002,.005,grey)
+   C(x+w*.39,y-.13,.068,.017,.021,black,facing)
+   C(x+w*.39,y-.13,.08,.012,.004,steel,facing)
+   B(x+w*.39,y-.13,.083,.003,.018,.002,black,rot(0,0,.48))
   }
   B(x+w*.39,y,.058,w*.12,h*.82,.004,face);B(x+w*.38,y+range(-.3,.3)*h,.062,w*.12,.006,.004,red);B(x,y-h*.46,.058,w*.35,h*.04,.003,ivory)
  }
@@ -76,13 +97,13 @@ export function controlRoom(b,era,block){
 
  const TOP=2.42
  /** One vertical board, 1.2 m wide. */
- function board(kind,w){
+ function board(kind,w,inspect=false){
   B(0,.06,-.24,w,.12,.46,plinth);B(0,(TOP+.12)/2,-.26,w-.006,TOP-.12,.5,panel);B(0,TOP+.035,-.24,w,.07,.56,frame);B(0,.83,.012,w,.026,.05,frame)
   for(const f of [-1,1])B(f*(w/2-.006),(TOP+.12)/2,.004,.008,TOP-.16,.012,frame)
   for(const f of [-1,1]){B(f*w*.245,.47,.006,w*.46,.62,.012,frame);B(f*w*.245,.47,.013,w*.44,.6,.006,panel);B(f*.05,.52,.022,.014,.09,.022,steel);for(let k=0;k<5;k++)B(f*w*.245,.25+k*.022,.018,w*.27,.008,.003,pit)}
   for(const x of [-.47,.47])for(const y of [.93,2.34])C(x*w,y,.003,.008,.006,steel,facing)
   if(late&&rnd()<.12){for(let k=0;k<9;k++)W([range(-.4,.4),range(1.4,2.3),.02],[range(-.45,.45),range(.9,1.3),range(.05,.2)],range(.1,.3),.009,pick([cord,red,blue,ivory]),7)}
-  if(kind==='recorders'){windows(0,2.27,13,3);for(let j=0;j<2;j++)for(let i=0;i<3;i++)recorder((i-1)*.37,1.86-j*.43);for(let i=0;i<7;i++)dial((i-3)*.155,1.14,.058);keys(0,.95,16,2,.066)}
+  if(kind==='recorders'){windows(0,2.27,13,3);for(let j=0;j<2;j++)for(let i=0;i<3;i++)recorder((i-1)*.37,1.86-j*.43,.32,.36,inspect?3*j+i:-1);for(let i=0;i<7;i++)dial((i-3)*.155,1.14,.058);keys(0,.95,16,2,.066)}
   if(kind==='meters'){windows(0,2.27,13,3);for(let j=0;j<3;j++)for(let i=0;i<6;i++){meter((i-2.5)*.18,1.96-j*.26,.14,.21);tag((i-2.5)*.18,1.835-j*.26,.1)}for(let i=0;i<8;i++){dial((i-3.5)*.135,1.24,.047)}keys(0,1.0,16,3,.066)}
   if(kind==='mimic'){windows(0,2.3,13,2);mimic(0,1.77,w-.12,.82);for(let i=0;i<5;i++)meter((i-2)*.21,1.22,.17,.17);keys(0,.98,16,3,.066)}
   if(kind==='switches'){windows(0,2.24,13,4);for(let i=0;i<4;i++)recorder((i-1.5)*.275,1.88,.25,.3);keys(0,1.42,15,5,.072);for(let i=0;i<6;i++)meter((i-2.5)*.18,1.1,.15,.15);keys(0,.94,16,1,.066)}
@@ -105,7 +126,7 @@ export function controlRoom(b,era,block){
  for(let i=0;i<n;i++){
   if(order[i]===null)continue
   const wide=order[i].startsWith('core'),t=-H+(i+(wide?1:.5))*step,r=wide?R/cos(step/2)*cos(step)*1.0:R,x=cx+r*cos(t),z=cz+r*sin(t)
-  G(x,0,z,rot(Math.atan2(-cos(t),-sin(t))),()=>wide?core(order[i]==='core1'?'dials':'tiles',2*w*cos(step/2)):board(order[i],w))
+  G(x,0,z,rot(Math.atan2(-cos(t),-sin(t))),()=>wide?core(order[i]==='core1'?'dials':'tiles',2*w*cos(step/2)):board(order[i],w,i===5))
   const reach=wide?1.5:.95;block(x+.42*cos(t),z+.42*sin(t),.75+reach*Math.abs(sin(t))*.75,.75+reach*Math.abs(cos(t))*.75)
  }
  for(const f of [-1,1])for(let i=0;i<5;i++){const x=cx-(i+.5)*1.36;G(x,0,cz+f*R,rot(f<0?0:PI),()=>board(['tall','meters','recorders','switches','blank'][(i+(f>0?2:0))%5],1.36));block(x,cz+f*(R+.25),1.36,.6)}
@@ -303,4 +324,5 @@ export function controlRoom(b,era,block){
    B(0,1.92,.075,.22,.12,.02,s(0x52524c,3,.3,.2,.3))
   })
  }
+ return strips
 }

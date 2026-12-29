@@ -580,6 +580,40 @@ function visitDate(date){
   ${['25.04.1986','26.04.1986','2019'].map((label,i)=>`<button data-date="${i}" aria-pressed="${date===i}">${label}</button>`).join('')}
  </div>`
 }
+// The paper is 72% of a 320 mm case and 80% of its 360 mm height.
+// Plot the model's own eleven strokes without assigning physical readings.
+function stripChart(points){
+ const x=i=>(115.2+points[i]*320).toFixed(2),y=i=>(144+(.38-i*.068)*360).toFixed(2)
+ return `<svg viewBox="0 0 230.4 288" aria-hidden="true">
+  <rect width="100%" height="100%" fill="#ede8cd"/>
+  <path d="${Array.from({length:24},(_,i)=>'M'+i*9.6+' 0v288M0 '+i*12+'h230.4').join('')}" stroke="#9fb5a2" stroke-width=".55"/>
+  <path d="M115.2 0v288M0 144h230.4" stroke="#739082"/>
+  ${points.slice(1).map((_,i)=>`<path d="M${x(i)} ${y(i)}L${x(i+1)} ${y(i+1)}" stroke="${i%2?'#ac3c2b':'#214c79'}" stroke-width="3" stroke-linecap="round"/>`).join('')}
+ </svg>`
+}
+function inspectStrips(root,strips,date){
+ const names=['oben links','oben Mitte','oben rechts','unten links','unten Mitte','unten rechts']
+ root.innerHTML=`<div class="title"><b>LEITWARTE 4 · ${['25.04.1986','26.04.1986','2019'][date]}</b><button aria-label="Schließen" id="closeNotes">×</button></div>
+ <article class="stripViewer">
+  <div><h2>Kurvenschreiber</h2>
+   <div class="stripGrid">${strips.map((points,i)=>`<button data-strip="${i}" aria-label="Schreiber ${i+1}, ${names[i]}${points?'':', ausgebaut'}" ${points?'':'disabled'}>${points?stripChart(points):'–'}<span>${i+1}</span></button>`).join('')}</div>
+   <p>Wähle einen Papierstreifen. Die Kurven sind frei gezeichnet und zeigen keine historischen Messwerte.</p>
+  </div>
+  <figure><div></div><figcaption aria-live="polite"></figcaption></figure>
+ </article>`
+ const buttons=root.querySelectorAll('[data-strip]')
+ function select(i){
+  buttons.forEach((btn,j)=>btn.setAttribute('aria-pressed',j===i))
+  root.querySelector('figure div').innerHTML=stripChart(strips[i])
+  root.querySelector('figcaption').textContent='Schreiber '+(i+1)+' · '+names[i]
+ }
+ buttons.forEach((btn,i)=>{if(strips[i])btn.onclick=()=>select(i)})
+ select(strips.findIndex(Boolean))
+ root.querySelector('#closeNotes').onclick=()=>root.close()
+ root.scrollTop=0
+ if(!root.open)root.showModal()
+}
+
 function coachSheet({elapsed,running,count,rows}){
  const status=running?'Stand beim Öffnen · Uhr läuft weiter':count||elapsed!=='0:00,0'?'Gestoppte Zeit':'Bereit'
  return `<div class="title"><b>LASURNYJ · TRAINERTISCH</b><button aria-label="Schließen" id="closeNotes">×</button></div>
@@ -607,6 +641,7 @@ export function fieldbook(root,go,currentDate=()=>0){
  let selectedDesk='pult-mitte'
  let row=10
  const show=(index=0,date=currentDate(),table=false,log=null)=>{
+   if(log?.strips)return inspectStrips(root,log.strips,date)
    const file=files[index]
    const picker=index===9?controlPlan(file.places):index===0?lanePlan():directories[index]?roomDirectory(directories[index],floors[index]):index===3?theatreDirectory(row):''
    const pair=pairedViews[index]

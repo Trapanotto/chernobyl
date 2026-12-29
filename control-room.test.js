@@ -41,3 +41,30 @@ test('Control room retains all 62 plotted grids with flat ink traces',()=>{
  assert.equal(strokes,62*11)
  assert.equal(deskStrokes,2*16)
 })
+
+test('Recorder viewer follows the printed pen paths and omits empty slots',()=>{
+ for(const era of [0,1,2]){
+  const batch=new Batch()
+  const strips=controlRoom(batch,era,()=>{})
+  assert.equal(strips.length,6)
+  assert.equal(strips.filter(Boolean).length,era===2?4:6)
+  const sheets=batch.sets.sheet
+  // Transform the centre of each stroke back to its position on the curved board.
+  const angle=-2.5*Math.PI/16
+  for(const [slot,points] of strips.entries()){
+   if(!points)continue
+   assert.equal(points.length,12)
+   const col=slot%3,row=Math.floor(slot/3)
+   const strokes=[]
+   for(let i=0;i<sheets.length;i+=20){
+    if(Math.abs(Math.hypot(...sheets.slice(i,i+3))-.0035)>1e-6)continue
+    const dx=sheets[i+12]-13.1,dz=sheets[i+14]-31
+    if(Math.abs(dx*Math.cos(angle)+dz*Math.sin(angle)-(6.95-.061))>.0001)continue
+    const x=-dx*Math.sin(angle)+dz*Math.cos(angle)-(col-1)*.37+.32*.06
+    if(Math.abs(x)<.116&&Math.abs(sheets[i+13]-(1.86-row*.43))<.144)strokes.push(x)
+   }
+   assert.equal(strokes.length,11)
+   strokes.forEach((x,i)=>assert.ok(Math.abs(x-(points[i]+points[i+1])*.16)<.0001))
+  }
+ }
+})

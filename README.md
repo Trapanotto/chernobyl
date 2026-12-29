@@ -19,6 +19,8 @@
 
 ### Fünf interaktive Orte in Version 1.8
 
+Bei den [Kurvenschreibern](https://trapanotto.github.io/chernobyl/#schreiber) vergrößerst du mit **E** oder per Touch einen der sechs Papierstreifen. Die Kurven sind frei gestaltet. In der [Ansicht von 2019](https://trapanotto.github.io/chernobyl/#schreiber-2019) fehlen zwei Geräte.
+
 Am [Plantisch der Leitwarte](https://trapanotto.github.io/chernobyl/#plantisch) öffnet **E** die Raumskizze. Wähle eines der drei Pulte oder eine der drei Instrumententafeln, lies den Hinweis und wähle den Zeitstand. Über **Quellen** gelangst du zu den Modellangaben. Die Auswahl bleibt beim Zurückwechseln erhalten.
 
 Im Hotel kannst du den [Fernseher](https://trapanotto.github.io/chernobyl/#hotelfernseher) umschalten. Im Energetik steuerst du das [Bühnenlicht](https://trapanotto.github.io/chernobyl/#lichtbruecke), im Krankenhaus den [Leuchtkasten](https://trapanotto.github.io/chernobyl/#leuchtkasten) und im Lasurnyj die [Trainingsuhr](https://trapanotto.github.io/chernobyl/#trainingsuhr). Die vier Geräte sind im Zeitstand 2019 außer Betrieb.

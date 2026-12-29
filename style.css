@@ -589,3 +589,20 @@ p.touch{display:none}
 .deskActions button{border:1px solid #688586;padding:6px 10px;border-radius:4px}
 .deskActions [data-visit]{flex:1;background:#a1e1d0;color:#163330}
 .tableSheet small{color:#a5b9bc}
+
+#archive .stripViewer{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:center;padding-top:6px}
+#archive .stripViewer p{display:block;font-size:14px;line-height:1.45;color:#c3d2d1;white-space:normal}
+#archive .stripGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#archive .stripGrid button{background:#26373b;flex-direction:column;justify-content:center;gap:4px;border:1px solid #8dacab55;padding:6px;border-radius:5px;font-size:13px}
+#archive .stripGrid button[aria-pressed=true]{background:#f2be75;color:#102024}
+#archive .stripGrid button:disabled{opacity:.55}
+#archive .stripGrid svg{margin:0;background:transparent;width:100%;height:clamp(42px,11vh,88px)}
+#archive .stripViewer figure{margin:0;text-align:center;color:#f2be75;font-size:14px}
+#archive .stripViewer figure svg{max-height:none;width:100%;height:min(54vh,406px);margin-bottom:8px}
+@media(max-width:600px){
+ #archive .stripViewer{grid-template-columns:1fr;gap:6px;padding:0 14px 14px}
+ #archive .stripGrid button{flex-direction:row}
+ #archive .stripGrid svg{height:36px;width:32px}
+ #archive .stripViewer p{font-size:12px;margin:8px 0}
+ #archive .stripViewer figure svg{height:clamp(165px,36vh,300px)}
+}

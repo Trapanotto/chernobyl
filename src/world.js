@@ -591,7 +591,7 @@ export function buildWorld(epoch){
  for(let z=23.93;z<39;z+=2.65){strip(0,4.16,z,0,true);B(0,4.47,z,6,.21,.11,iron)}
  cabinet(2.55,26.5,-H,4,3.9);cabinet(2.55,35.8,-H,3,3.9)
  portal(3,31,-H,9);portal(0,39,0,63);portal(-3,31,H,37)
- controlRoom(b,epoch,block)
+ barriers.recorders=controlRoom(b,epoch,block)
  // Corridor: painted dado, service lines and everything that hangs on a wall.
  for(const f of [-1,1]){for(const [z,l] of [[25.82,7.6],[35.93,7.1]])B(f*2.985,3.32,z,.02,3.36,l,wall),B(f*2.975,1.62,z,.02,.05,l,navy)
   G(f*3.11,0,0,rot(f<0?H:-H),()=>{for(const [u0,u1] of [[22.2,29.3],[32.7,38.4]]){const [p,q]=f<0?[-u1,-u0]:[u0,u1];fit.dress(p,q,4.1,'g',f>0?[[24.4,28.5],[34.2,37.4]]:[],()=>{},true)}})}
