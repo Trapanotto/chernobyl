@@ -126,6 +126,10 @@ Am [Zentralplatz](https://trapanotto.github.io/chernobyl/#zentrum) kannst du mit
 
  Wind bewegt Baumkronen, Gräser, Wolken und Wasser. Regen und Wind werden in Gebäuden gedämpft. An einer offenen Eingangstür dringen sie stärker nach innen. Schritte klingen auf nassem Pflaster, Erde und Stahl unterschiedlich.
 
+### Leuchtkasten im Krankenhaus
+
+Am [Leuchtkasten im Röntgenraum](https://trapanotto.github.io/chernobyl/#leuchtkasten) wechselst du mit **E** oder per Touch zwischen den beiden schematischen Filmen. Die Kontrolllampen zeigen, welche Seite eingeschaltet ist. Du kannst auch beide Seiten gleichzeitig beleuchten oder ausschalten. Im Jahr 2019 fehlen die Filme und das Gerät hat keinen Strom.
+
 ### Bühnenlicht im Energetik
 
 Öffne die [Lichtbrücke](https://trapanotto.github.io/chernobyl/#lichtbruecke) oder die [Bandprobe](https://trapanotto.github.io/chernobyl/#bandprobe). Im Mittelgang wechselst du mit **E** oder per Touch zwischen Warmweiß, Blau und Sololicht. Der Pfeil am unteren Bildrand zeigt vom aktuellen Licht zum nächsten. Die Beleuchtung ist eine Modellannahme und bleibt im Zeitstand 2019 ausgeschaltet.

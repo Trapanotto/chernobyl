@@ -552,10 +552,13 @@ export function hospitalRoom(spec,c,k){
    B(0,1.68,.06,.94,.48,.02,late?s(0x5d615e,3,.3,.1,.3):lit(0xd6eef4,1.6))
    for(const y of [1.426,1.934])B(0,y,.078,.982,.026,.04,late?rust:steel)
    for(const k of [-1,1])B(k*.489,1.68,.074,.028,.533,.04,late?rust:steel)
-   B(.344,1.365,.023,.288,.064,.077,late?rust:steel)
    for(const k of [-1,1]){
-    B(.344+k*.048,1.365,.069,.051,.039,.02,dark)
-    B(.344+k*.048,1.365,.082,.036,.024,.012,late?rust:cream)
+    const x=k*.223
+    B(x,1.365,.023,.157,.072,.077,late?rust:steel)
+    B(x+.025,1.365,.069,.059,.046,.02,dark)
+    B(x+.025,1.365,.082,.043,.031,.012,late?rust:cream)
+    C(x-.04,1.365,.067,.02,.017,dark,rot(0,H))
+    C(x-.04,1.365,.079,.014,.01,late?rust:lit(0xffab48,2.6),rot(0,H))
    }
    B(0,1.68,.074,.012,.48,.014,steel)
    if(!late)films(spec)

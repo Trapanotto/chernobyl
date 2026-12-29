@@ -1301,6 +1301,10 @@ if(kind==15.&&site){vec3 w=water(v);if(day)w*=vec3(1.01,.955,.9);result=vec4(aer
      float steep=normalize(l).y,side=.4*smoothstep(-.95,-.1,steep)*(1.-.6*smoothstep(.5,.9,steep));penumbra=10.;float vis=l.y>0.?mix(side,1.,shadow(4,P+ng*.026,true)*smoothstep(.5,.93,steep)):side;penumbra=1.;
      incoming+=local(localLamp,glow*mix(4.2,2.38,airState.w)*(.129+.871*vis),10.);
    }
+   if(lightbox.w>.5&&P.x<lightbox.x+.21&&distance(P,lightbox.xyz)<1.45){
+     float offset=lightbox.w==3.?0.:(lightbox.w==1.?-.223:.223);
+     incoming+=local(lightbox.xyz+vec3(-.19,0.,offset),vec3(.28,.48,.58)*(lightbox.w==3.?1.:.55),1.28);
+   }
    if(tvSet.w>.5)incoming+=local(tvSet.xyz+vec3(0.,.05,0.),vec3(.24,.41,.58),2.42);
    if(stage.w<0.&&P.x< -1.05&&P.z>1.86&&P.z<29.46){
      vec3 q=P-stage.xyz;
@@ -1600,7 +1604,7 @@ if(kind==15.&&site){vec3 w=water(v);if(day)w*=vec3(1.01,.955,.9);result=vec4(aer
  else c+=base*mat.z*(kind==53.&&!day?.07:1.)*(site?day?.057:2.4:hall&&era==0?.39:1.)*(hall?1.:.45+.55*sat(dot(n,v)));
  // Negatoscope films are separate from the illuminated backing. Dim only the
  // emissive glass and diagram ink in the unpowered half of the viewer.
- if(zone==3&&lightbox.w>=0.&&kind==12.&&all(lessThan(abs(P-lightbox.xyz),vec3(.05,.25,.48)))){
+ if(zone==3&&lightbox.w>=0.&&kind==12.&&all(lessThan(abs(P-lightbox.xyz),vec3(.05,.36,.48)))){
    int side=P.z<lightbox.z?1:2;
    if((int(lightbox.w)&side)==0)c=base*.047;
  }
