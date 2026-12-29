@@ -15,6 +15,12 @@ export function facesRiverPrint(p,c){
  const dx=c.r-.162-p.x,dz=c.z+.701-p.z,d=Math.hypot(dx,dz)
  return d<2.95&&dx*sin(p.yaw)-dz*cos(p.yaw)>.972*d&&Math.abs(p.pitch-.084)<.24
 }
+export const bedsideView=c=>({x:c.r-3.07,z:c.z+.736,yaw:3.02,pitch:-.982})
+export function facesNightstand(p,c){
+ if(!c||p.pitch>-.36||p.x<c.l||p.z<c.t||p.z>c.b)return false
+ const dx=c.r-2.931-p.x,dz=c.z+1.29-p.z,d=Math.hypot(dx,dz)
+ return d<1.55&&dx*sin(p.yaw)-dz*cos(p.yaw)>.87*d
+}
 export const hotelTVView=c=>({x:c.l+1.025,z:c.z-.384,yaw:-.31,pitch:-.12})
 export const receptionView=c=>({x:c.x-1.97,z:c.t+3.8,yaw:.33,pitch:-.16})
 const {w,d,h}=hotel

@@ -28,6 +28,15 @@ try{
      await p.waitForTimeout(400)
      await p.screenshot({path:'/tmp/alarm-'+mobile+index+'.png'})
     }
+    if(id==='reisewecker'){
+     if(mobile&&await p.isVisible('#enter'))await p.tap('#enter')
+     await p.waitForFunction(()=>document.querySelector('#use span').textContent.includes('Hotelrezeption'))
+     if(mobile)await p.tap('#use')
+     else await p.keyboard.press('e')
+     await p.waitForFunction(hash=>location.hash===hash&&lab.player().floor===0,'#gaestebuch'+suffix)
+     await p.waitForFunction(()=>document.querySelector('#use span').textContent.includes('Rezeption'))
+     if(process.env.CAPTURE&&!index)await p.screenshot({path:'/tmp/desk-'+mobile+'.png'})
+    }
     await notes()
     assert.equal(await p.getAttribute('[data-date="'+index+'"]','aria-pressed'),'true')
    }

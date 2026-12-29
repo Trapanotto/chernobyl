@@ -166,6 +166,8 @@ Am [Leuchtkasten im Röntgenraum](https://trapanotto.github.io/chernobyl/#leucht
 
 Über die Bildleiste kannst du 20 Motive ansteuern. Neu dabei sind die Kurvenschreiber, das Flussbild, das Schlagzeug, der OP-Tisch und der Trainertisch. Gehe dort frei umher, suche dir einen Bildausschnitt und drücke **X**. **Ins Album** speichert ein kleines Vorschaubild pro Motiv im lokalen Browserspeicher, sofern dieser verfügbar ist. Mit **Fotos ansehen** öffnest du die Galerie. Wische seitlich oder nutze die Pfeiltasten, um durch deine Aufnahmen zu blättern. **Zum Ort** bringt dich zum Ausgangspunkt des angezeigten Motivs. **Zurück** führt wieder zum offenen Vergleich. **Bild speichern** lädt den gewählten Bildvergleich in Renderauflösung mit Ortsangabe als JPEG herunter. **Album ↓** lädt alle gespeicherten Vorschaubilder als ein gemeinsames JPEG mit Ortsnamen herunter. Die Bilder bleiben auf deinem Gerät.
 
+In der [Nahansicht des Nachttischs](https://trapanotto.github.io/chernobyl/#reisewecker) siehst du den Reisewecker und den Schlüssel zu Zimmer 414. Mit **E** gelangst du zur Rezeption. Über **Q → Reisewecker** kehrst du zum Nachttisch zurück. Das ausgewählte Datum bleibt erhalten. Die persönlichen Gegenstände und die Uhrzeit sind frei gestaltet.
+
 Probiere auch den [Röhrenfernseher](https://trapanotto.github.io/chernobyl/#fernseher). Auch im [Zimmer 414 des Polissja](https://trapanotto.github.io/chernobyl/#hotelfernseher) steht ein Gerät. Schau darauf und drücke **E** zum Ein- oder Ausschalten. Mit **4** oder der Schaltfläche **Umschalten** wechselst du zwischen Farbbalken, Schwarz-Weiß-Prüfraster und Bildrauschen. Das [Testbild](dist/Fernseher.jpg) und der Ton sind szenische Ergänzungen. 2019 ist das Gerät im Modell stromlos.
 
 ## Prypjat von innen

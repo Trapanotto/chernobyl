@@ -100,7 +100,7 @@ Object.assign(homes,directoryRooms)
 // their own lighting or a dedicated accident viewpoint.
 const directoryViews=new Set([...Object.keys(instrumentViews),...Object.keys(directoryRooms)])
 export const isDirectoryView=id=>directoryViews.has(id)
-const datedViews=new Set(['trainertisch','trainingsuhr','flussbild','reisewecker','hotelfernseher','bootsblick','buehnenorgel','schlagzeug','bandprobe','behandlung','instrumentenwagen'])
+const datedViews=new Set(['trainertisch','trainingsuhr','flussbild','reisewecker','gaestebuch','hotelfernseher','bootsblick','buehnenorgel','schlagzeug','bandprobe','behandlung','instrumentenwagen'])
 export const supportsDate=id=>isDirectoryView(id)||datedViews.has(id)
 export function arrivalView(slug){
  if(slug==='autowerkstatt-1986')return 'autowerkstatt'

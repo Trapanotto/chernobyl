@@ -11,7 +11,7 @@ import {createProgress} from './assets.js'
 import {touchControls} from './touch.js'
 import {seatAt,inPark} from './park.js'
 import {palace,toPalace,stageView,musicianView,rigView,nextStageCue,stageCues,auditoriumView} from './energetik.js'
-import {hotel,fromHotel,receptionView,hotelTVView,riverPrintView,facesRiverPrint} from './polissya.js'
+import {hotel,fromHotel,receptionView,hotelTVView,bedsideView,facesNightstand,riverPrintView,facesRiverPrint} from './polissya.js'
 import {inHospitalYard,atOperatingLight,lightboxView,atLightbox,filmSettings,nextFilm,xrayView,cartView,procedureView,triageView} from './hospital.js'
 import {inCafeArea} from './cafe.js'
 import {inCinemaArea} from './cinema.js'
@@ -401,7 +401,11 @@ async function start(){
      if(home().id===palace.id&&player.floor===0&&player.x< -4.1&&player.z>29.46)return 'program'
      if(home().id===palace.id&&nextStageCue(player,lights?.stage,era))return 'stageLight'
      if(home().id===hotel.id){
-       if(player.floor===4&&facesRiverPrint(player,barriers.plan.rooms.find(c=>c.guest===14)))return 'riverTrip'
+       if(player.floor===4){
+         const room=barriers.plan.rooms.find(c=>c.guest===14)
+         if(facesRiverPrint(player,room))return 'riverTrip'
+         if(facesNightstand(player,room))return 'toReception'
+       }
        if(!player.floor&&Math.abs(player.x+10.78)<3.37&&player.z< -1.68&&player.z> -4.16&&Math.cos(player.yaw)>.46)return 'reception'
        if(player.floor>0&&player.floor<6&&Math.abs(player.x+15.99)<2.47&&player.z<-.33&&player.z> -1.79&&Math.cos(player.yaw)>.54)return 'hotelLift'
      }
@@ -608,7 +612,7 @@ async function start(){
     if(view==='buehnenorgel'||view==='schlagzeug')Object.assign(player,musicianView(c,view,innerWidth/innerHeight))
     if(view==='bandprobe')Object.assign(player,stageView(c))
     if(view==='dachterrasse')Object.assign(player,{x:22.43,z:c.b-.443,yaw:-2.601,pitch:-.226})
-    if(view==='reisewecker')Object.assign(player,{x:c.r-3.07,z:c.z+.736,yaw:3.02,pitch:-.982})
+    if(view==='reisewecker')Object.assign(player,bedsideView(c))
     if(view==='flussbild')Object.assign(player,riverPrintView(c))
     if(view==='hotelfernseher')Object.assign(player,hotelTVView(c))
     if(view==='hotelzimmer')Object.assign(player,{x:c.x-.32,z:c.t+.61,yaw:2.994,pitch:-.152})
@@ -844,7 +848,7 @@ async function start(){
    try{await canvas.requestPointerLock({unadjustedMovement:true})}
    catch{try{await canvas.requestPointerLock()}catch{note('Erneut klicken, um die Maus zu aktivieren')}}
  }
- const actions={inspectStrips:'Papierstreifen vergrößern',coachLog:'Trainingsprotokoll öffnen',leaveStage:'Zurück in den Mittelgang',riverTrip:'Zum Schiffsanleger springen',readPlan:'Plantisch · Raumplan lesen',closeGate:'Tür schließen',openGate:'Tür öffnen',stand:'Aussteigen',gondola:'In die Gondel setzen',dodgem:'Am Lenkrad Platz nehmen',program:'Kasse · Räume und Geschichte',reception:'Rezeption · Zimmer und Geschichte',hotelLift:'Aufzug · Etage wählen',poolHistory:'Lasurnyj · Bahnen und Geschichte',hospitalHistory:'МСЧ-126 · Stationen und Quellen',controlHistory:'Leitwarte 4 · Instrumente und Quellen',hallHistory:'Reaktorhalle · Maße und Quellen',turbineHistory:'Maschinenhalle · Turbinen und Quellen',toHospitalMain:'Zum Hauptbau · Poliklinik & Stationen',toHospitalReception:'Zur Notaufnahme · Empfang',tvOff:'Fernseher ausschalten',tvOn:'Fernseher einschalten',deadTV:'Fernseher · kein Strom',street:'Tür nach draußen öffnen',storeys:'Etage wählen',house:'Tür öffnen',toPlans:'Block 4 · Zum Transportgang',toHall:'Zur Reaktorhalle',archive:'Aufzug · Planebene wählen',works:'Zum Kraftwerk',town:'Nach Prypjat',main:'Zum Goldenen Korridor',forecourt:'Zum Vorplatz',gate:'Eingang · Block 3',outside:'Zum Gelände',machines:'Zur Maschinenhalle',turbine:'Zum Goldenen Korridor',lift:'Aufzug · Etage wählen'}
+ const actions={inspectStrips:'Papierstreifen vergrößern',coachLog:'Trainingsprotokoll öffnen',leaveStage:'Zurück in den Mittelgang',toReception:'Zur Hotelrezeption',riverTrip:'Zum Schiffsanleger springen',readPlan:'Plantisch · Raumplan lesen',closeGate:'Tür schließen',openGate:'Tür öffnen',stand:'Aussteigen',gondola:'In die Gondel setzen',dodgem:'Am Lenkrad Platz nehmen',program:'Kasse · Räume und Geschichte',reception:'Rezeption · Zimmer und Geschichte',hotelLift:'Aufzug · Etage wählen',poolHistory:'Lasurnyj · Bahnen und Geschichte',hospitalHistory:'МСЧ-126 · Stationen und Quellen',controlHistory:'Leitwarte 4 · Instrumente und Quellen',hallHistory:'Reaktorhalle · Maße und Quellen',turbineHistory:'Maschinenhalle · Turbinen und Quellen',toHospitalMain:'Zum Hauptbau · Poliklinik & Stationen',toHospitalReception:'Zur Notaufnahme · Empfang',tvOff:'Fernseher ausschalten',tvOn:'Fernseher einschalten',deadTV:'Fernseher · kein Strom',street:'Tür nach draußen öffnen',storeys:'Etage wählen',house:'Tür öffnen',toPlans:'Block 4 · Zum Transportgang',toHall:'Zur Reaktorhalle',archive:'Aufzug · Planebene wählen',works:'Zum Kraftwerk',town:'Nach Prypjat',main:'Zum Goldenen Korridor',forecourt:'Zum Vorplatz',gate:'Eingang · Block 3',outside:'Zum Gelände',machines:'Zur Maschinenhalle',turbine:'Zum Goldenen Korridor',lift:'Aufzug · Etage wählen'}
  function stand(){
    const {oldYaw,oldPitch,instrument}=player.seated
    Object.assign(player,{yaw:oldYaw,pitch:oldPitch,seated:null})
@@ -902,6 +906,7 @@ async function start(){
      if(action==='reception')return notes()
      return showAtlas('homes')
    }
+   if(action==='toReception')return openRecord('gaestebuch')
    if(action==='riverTrip')return openRecord('bootsblick')
    if(action==='readPlan')return notes(true)
    if(action==='poolHistory'||action==='program'||action==='hospitalHistory'||action==='controlHistory'||action==='hallHistory'||action==='turbineHistory')return notes()
@@ -1173,7 +1178,7 @@ async function start(){
     delete use.dataset.cue
     use.removeAttribute('aria-label')
   }
-  use.classList.toggle('filmLight',action==='surgicalLight'||action==='filmLight'||action==='trainingTimer'||action==='inspectStrips'||action==='coachLog'||action==='riverTrip'||action==='leaveStage')
+  use.classList.toggle('filmLight',action==='surgicalLight'||action==='filmLight'||action==='trainingTimer'||action==='inspectStrips'||action==='coachLog'||action==='toReception'||action==='riverTrip'||action==='leaveStage')
   if(action==='trainingTimer'){
    const label=lights.timer.label(performance.now())
    if(useLabel.textContent!==label)useLabel.textContent=label

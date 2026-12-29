@@ -2,7 +2,7 @@ import {riverArt} from './src/murals.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {homes,openingArea} from './src/arrivals.js'
-import {hotel,fromHotel,plazaBlock,receptionView,hotelTVView,riverPrintView,facesRiverPrint} from './src/polissya.js'
+import {hotel,fromHotel,plazaBlock,receptionView,hotelTVView,bedsideView,facesNightstand,riverPrintView,facesRiverPrint} from './src/polissya.js'
 import {named,study,roomType} from './src/town-plans.js'
 import {homeSpawn,homeBlocked,buildHome,crossFlight,receiverInView} from './src/homes.js'
 import {cityBlocked,nearbyHouse} from './src/prypjat.js'
@@ -159,5 +159,14 @@ test('The river print can be examined from the aisle without triggering the TV',
   const {barriers}=buildHome(b.key,4,era)
   assert.ok(!homeBlocked(barriers,p.x,p.z,[],p))
   assert.ok(!receiverInView(p,barriers.receivers))
+ }
+})
+
+test('Only looking down at the nightstand in 414 offers the reception shortcut',()=>{
+ const room=study(b,4).rooms.find(c=>c.guest===14)
+ const view=bedsideView(room)
+ assert.ok(facesNightstand(view,room))
+ for(const p of [hotelTVView(room),riverPrintView(room),{...view,pitch:0},{...view,yaw:0},{...view,z:view.z-2}]){
+   assert.equal(facesNightstand(p,room),false)
  }
 })
