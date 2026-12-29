@@ -383,6 +383,9 @@ export function buildHome(key,f,era){
    if(late&&k!=='learner'){
     const debris=rng(key*1986+c.i+f*45)
     const flake=s(0xa8a08d,3,.85,.02,.5),chip=s(0xa39a87,0,.92,0,1.3),n=Math.min(1100,w*d*15)
+    // A smaller mesh for fragments under 6 cm across. Keep the same
+    // random stream so the larger rubble and furnishings stay in place.
+    const fragment=(size,index)=>size<.04?'grit0':'bit'+index%4
     for(let i=0;i<n;i++){
       // Two thirds have slid off the walls and lie along them.
       let u=l+debris()*w,v=top+debris()*d
@@ -392,7 +395,7 @@ export function buildHome(key,f,era){
       // Fallen plaster lies densest along the walls, paper anywhere.
       const q=debris(),e=Math.min(u-l,r-u,v-top,bottom-v)
       if(i%23===0)B(u,.004+q*.006,v,.15+.06*q,.003,.2+.097*q,i%2?s(0xa89c80,3,.85,.02,.5):s(0x8d8268,3,.9,.02,.5),rot(debris()*PI,debris()*.05,debris()*.05))
-      else if(q>e*.7||i%4===0){const z=.012+.07*debris()**3;b.shape('bit'+i%4,u,z*.12,v,z*1.5,z*.35,z*1.2,chip,rot(debris()*6,debris()*.5,debris()*.5))}
+      else if(q>e*.7||i%4===0){const z=.012+.07*debris()**3;b.shape(fragment(z,i),u,z*.12,v,z*1.5,z*.35,z*1.2,chip,rot(debris()*6,debris()*.5,debris()*.5))}
       else B(u,.006,v,.02+q*.07,.006,.03+q*.08,i%3?flake:stains,rot(debris()*PI,.1*debris(),.1*debris()))
     }
     // Plaster, screed and laths have come down in heaps. Most lie against a wall.
@@ -405,7 +408,7 @@ export function buildHome(key,f,era){
       if(side===0)c0[0]=l+e;else if(side===1)c0[0]=r-e;else if(side===2)c0[1]=top+e;else if(side===3)c0[1]=bottom-e
       if(!inside(...c0,.1))continue
       b.shape('gravel'+i%3,c0[0],-.015,c0[1],q*1.5,q*.24,q*1.2,earth,rot(debris()*6))
-      for(let j=0;j<34;j++){const [u,v]=around(c0,q*1.25),z=.025+.13*debris()**3;if(inside(u,v,.06))b.shape('bit'+j%4,u,z*.2+.1*q*Math.max(0,1-Math.hypot(u-c0[0],v-c0[1])/q),v,z*1.5,z*.6,z*1.2,j%3?render:earth,rot(debris()*6,debris()*.7,debris()*.7))}
+      for(let j=0;j<34;j++){const [u,v]=around(c0,q*1.25),z=.025+.13*debris()**3;if(inside(u,v,.06))b.shape(fragment(z,j),u,z*.2+.1*q*Math.max(0,1-Math.hypot(u-c0[0],v-c0[1])/q),v,z*1.5,z*.6,z*1.2,j%3?render:earth,rot(debris()*6,debris()*.7,debris()*.7))}
       for(let j=0;j<5;j++){const [u,v]=around(c0,q),z=.12+.3*debris();if(inside(u,v,.2))b.shape('slab'+j%5,u,.05+.09*q,v,z,.022,z*.8,j%2?render:flake,rot(debris()*6,.5*debris()-.25,.5*debris()-.25))}
       if(i%2===0)for(let j=0;j<3;j++){const [u,v]=around(c0,q),z=.5+1.1*debris();if(inside(u,v,.35+z*.5))B(u,.07+.05*j,v,.035,.012,z,lath,rot(debris()*6,.12*debris()-.06))}
     }
