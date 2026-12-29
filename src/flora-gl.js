@@ -66,8 +66,8 @@ export function createFlora(gl,program,quality){
    gl.texParameteri(A,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(A,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(A,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);return t
   })
   // Render larger than needed, then average down to retain thin branches.
-  const over=4,big=gl.createFramebuffer(),depth=gl.createRenderbuffer(),read=gl.createFramebuffer(),write=gl.createFramebuffer()
-  const temp=[0,1].map(()=>{const t=gl.createTexture();gl.bindTexture(D,t);gl.texStorage2D(D,3,gl.RGBA8,W*over/tiles*4,H*over);return t})
+  const level=size<=128?1:2,over=2**level,big=gl.createFramebuffer(),depth=gl.createRenderbuffer(),read=gl.createFramebuffer(),write=gl.createFramebuffer()
+  const temp=[0,1].map(()=>{const t=gl.createTexture();gl.bindTexture(D,t);gl.texStorage2D(D,level+1,gl.RGBA8,W*over/tiles*4,H*over);return t})
   const BW=size*over*4,BH=size*over*2
   gl.bindFramebuffer(FB,big);gl.bindRenderbuffer(gl.RENDERBUFFER,depth);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,BW,BH)
   gl.framebufferRenderbuffer(FB,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,depth)
@@ -91,7 +91,7 @@ export function createFlora(gl,program,quality){
     }
     for(const [j,t] of temp.entries()){
      gl.activeTexture(gl.TEXTURE15);gl.bindTexture(D,t);gl.generateMipmap(D)
-     gl.bindFramebuffer(gl.READ_FRAMEBUFFER,read);gl.framebufferTexture2D(gl.READ_FRAMEBUFFER,gl.COLOR_ATTACHMENT0,D,t,2)
+     gl.bindFramebuffer(gl.READ_FRAMEBUFFER,read);gl.framebufferTexture2D(gl.READ_FRAMEBUFFER,gl.COLOR_ATTACHMENT0,D,t,level)
      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,write);gl.framebufferTextureLayer(gl.DRAW_FRAMEBUFFER,gl.COLOR_ATTACHMENT0,[crowns,crownShape][j],0,k+gold*N)
      gl.blitFramebuffer(0,0,size*4,size*2,half8*size*4,0,(half8+1)*size*4,size*2,gl.COLOR_BUFFER_BIT,gl.NEAREST)
     }

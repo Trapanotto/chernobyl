@@ -45,9 +45,23 @@ for(const detail of [false,true]){
  writeFileSync(root+'/'+path,bytes)
  manifest[path]={size:bytes.length,files}
 }
+const preview=readFileSync('assets/start.bin'),path='assets/start-'+hash(preview)+'.bin'
+const files=JSON.parse(read('assets/start.json'))
+const expected=[...Object.keys(Object.values(manifest)[0].files),panorama]
+let end=0
+for(const file of expected){
+ const [offset,length]=files[file]||[]
+ if(offset!==end||!(length>0))throw Error('Refresh start pack: '+file)
+ end+=length
+}
+if(end!==preview.length||end>128*1024)throw Error('Invalid mobile start pack')
+writeFileSync(root+'/'+path,preview)
+const start={[path]:{size:end,files}}
 const links=[...initial].map(path=>'<link rel="modulepreload" href="'+path.slice(root.length+1)+'">').join('\n  ')
 if(initial.size>10||Object.values(manifest).reduce((n,p)=>n+p.size,0)>5*1024*1024)throw Error('Public startup budget exceeded')
 const page=read('index.html').replace(/<!-- modules -->[\s\S]*?<!-- \/modules -->/,links+
+ '\n  <link rel="preload" as="fetch" crossorigin="anonymous" media="(hover:none) and (pointer:coarse)" href="'+path+'">'+
+ '\n  <script id="previewPack" type="application/json">'+JSON.stringify(start)+'</script>'+
  '\n  <script id="texturePacks" type="application/json">'+JSON.stringify(manifest)+'</script>')
  .replace('src="src/main.js"','src="'+dir+'/main.js"')
  .replace("</head>",'<link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><script type="module" src="install.js"></script></head>')

@@ -16,7 +16,7 @@ import {growModels,adoptModels} from './flora.js'
 import {order} from './workshop.js'
 import {createGround,soilFiles} from './ground.js'
 import {tiers,ladder,pocket,createGovernor} from './quality.js'
-import {picture,panoramaBytes} from './assets.js'
+import {picture,panoramaBytes,preview,firstPicture,firstSky} from './assets.js'
 import {handheld,textureSize,materialSize as SIZE,profile} from './device.js'
 import {groups,groupOf} from './surface-groups.js'
 import {cast,loadCast,stance,rows,BONES,ROWS,castLayers,layerFile} from './cast.js'
@@ -29,12 +29,12 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  const arriving=new Map()
  let fetched=0
  const expect=(file,size=SIZE)=>{
-  if(!arriving.has(file))arriving.set(file,picture(file,size).then(image=>{progress.set('files',++fetched/files);return image}))
+  if(!arriving.has(file))arriving.set(file,firstPicture(file,size).then(image=>{progress.set('files',++fetched/files);return image}))
   return arriving.get(file)
  }
  const woodFile='herringbone_parquet_Diffuse.jpg',sources=['Diffuse','nor_gl','Rough']
  const mapFile=(k,j)=>materials[k]+'_'+sources[j]+'.jpg'
- const skyRequest=panoramaBytes(panorama);skyRequest.catch(()=>{})
+ const skyRequest=firstSky(panorama,radiance);skyRequest.catch(()=>{})
  for(const [set,,file] of floraFiles)expect(file+'.jpg',set==='leaves'||set==='detail'?textureSize*2:textureSize)
  for(const [,,file] of soilFiles)expect(file+'.jpg',textureSize)
  expect(woodFile);for(let k=0;k<materials.length;k++)expect(mapFile(k,0))
@@ -310,13 +310,14 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  canvas.dataset.detail='loading'
  progress.set('models',1)
  /** Hand one picture to the graphics card and free it. */
- async function layer(k,j,file){
-   const size=sizes[j],image=await (j===0?expect(file):picture(file,size))
+ async function layer(k,j,file,refresh=false){
+   const size=sizes[j],image=await (j===0&&!refresh?expect(file):picture(file,size))
+   if(refresh)await new Promise(requestAnimationFrame)
    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(A,loaded[j])
    gl.texSubImage3D(A,0,0,0,k,size,size,1,j===2?gl.RED:gl.RGBA,gl.UNSIGNED_BYTE,image);image.close()
  }
  progress.say('Texturen und Oberflächen')
- const [bytes]=await Promise.all([skyRequest,...[flora,terrain].map(part=>part.load(expect)),
+ const [skyData]=await Promise.all([skyRequest,...[flora,terrain].map(part=>part.load(expect)),
    layer(materials.length,0,woodFile),finishPrograms(undefined,'shaders'),
    ...materials.map((_,k)=>layer(k,0,mapFile(k,0)))])
  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(A,loaded[0])
@@ -343,6 +344,23 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
      }
    }
    try{
+     if(preview){
+       // Restore full compact surfaces after the first frame, two uploads per frame.
+       let index=0
+       async function color(){
+         while(index<=materials.length&&!gl.isContextLost()){
+           const k=index++
+           await layer(k,0,k===materials.length?woodFile:mapFile(k,0),true)
+         }
+       }
+       await Promise.all([color(),color()])
+       gl.activeTexture(gl.TEXTURE0);gl.bindTexture(A,loaded[0]);gl.generateMipmap(A)
+       await terrain.load(file=>picture(file,textureSize))
+       await new Promise(requestAnimationFrame)
+       await flora.load(file=>picture(file,file.startsWith('flora_')?textureSize*2:textureSize))
+       uploadSky(radiance(await panoramaBytes(panorama)))
+       samples=0;fresh=true;probes.forget()
+     }
      await Promise.all(Array.from({length:3},worker))
      for(const tex of loaded.slice(1)){
        await new Promise(requestAnimationFrame)
@@ -360,11 +378,14 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  const signs=texture(D,gl.LINEAR_MIPMAP_LINEAR)
  gl.texImage2D(D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,atlas(look.tier===3||gl.getParameter(gl.MAX_TEXTURE_SIZE)<4096 ? .5 : 1));gl.generateMipmap(D)
  const horizon=texture(D,gl.LINEAR_MIPMAP_LINEAR)
- const skyData=radiance(bytes)
- gl.bindTexture(D,horizon)
- gl.texParameteri(D,gl.TEXTURE_WRAP_S,gl.REPEAT)
- gl.texImage2D(D,0,gl.RGBA16F,skyData.w,skyData.h,0,gl.RGBA,gl.FLOAT,skyData.pixels)
- gl.generateMipmap(D)
+ function uploadSky(skyData){
+   gl.activeTexture(gl.TEXTURE0)
+   gl.bindTexture(D,horizon)
+   gl.texParameteri(D,gl.TEXTURE_WRAP_S,gl.REPEAT)
+   gl.texImage2D(D,0,gl.RGBA16F,skyData.w,skyData.h,0,gl.RGBA,gl.FLOAT,skyData.pixels)
+   gl.generateMipmap(D)
+ }
+ uploadSky(skyData)
  const shadowSize=handheld?1024:2048
  const maps=texture(A)
  gl.texStorage3D(A,1,gl.DEPTH_COMPONENT24,shadowSize,shadowSize,5)

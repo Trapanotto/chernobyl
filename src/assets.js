@@ -1,5 +1,5 @@
 // Downloads with honest progress. Pictures are decoded off the main thread.
-import {compactTextures} from './device.js'
+import {handheld,profile,compactTextures} from './device.js'
 import {compact} from './compact.js'
 const embedded=()=>globalThis.embeddedTextures
 /** Small copies for phones, tightly packed ones for everybody else. tools/pack-textures.mjs writes them. */
@@ -62,6 +62,22 @@ export function packReader(manifest,request){
 }
 const manifest=globalThis.document?.getElementById?.('texturePacks')
 const packed=manifest&&packReader(JSON.parse(manifest.textContent),path=>fetch(path))
+const start=handheld&&profile==='compact'&&!embedded()&&globalThis.document?.getElementById?.('previewPack')
+export const preview=start&&packReader(JSON.parse(start.textContent),path=>fetch(path))
+export async function firstPicture(file,size){
+ if(preview){
+   const part=await preview(address(file))
+   if(part)try{return await createImageBitmap(await part.blob(),{resizeWidth:size,resizeHeight:size,resizeQuality:'low'})}catch{}
+ }
+ return picture(file,size)
+}
+export async function firstSky(file,decode){
+ if(preview){
+   const part=await preview(address(file))
+   if(part)try{return decode(new Uint8Array(await part.arrayBuffer()))}catch{}
+ }
+ return decode(await panoramaBytes(file))
+}
 async function loadVariant(file,decode,high=false){
  const url=address(file,high),original='assets/'+file
  if(packed&&!embedded()&&!high){

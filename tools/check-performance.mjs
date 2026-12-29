@@ -5,8 +5,8 @@ const {chromium}=createRequire(import.meta.url)('playwright')
 const root=process.argv.find(s=>/^https?:/.test(s))||'http://127.0.0.1:4173/_site/index.html'
 const browser=await chromium.launch({channel:process.argv.includes('--edge')?'msedge':undefined})
 try{
- for(const mode of ['desktop','fast','mobile','fallback']){
-   const mobile=mode==='mobile'
+ for(const mode of ['desktop','fast','mobile','missingStart','fallback']){
+   const mobile=mode==='mobile'||mode==='missingStart'
    const page=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1280,height:800},isMobile:mobile,hasTouch:mobile})
    const errors=[]
    page.on('pageerror',e=>errors.push(e.message))
@@ -22,6 +22,7 @@ try{
        if(!window.full&&document.querySelector('#view[data-detail=ready]'))window.full=Math.round(performance.now())
      }).observe(document,{subtree:true,attributes:true})
    },mode)
+   if(mode==='missingStart')await page.route('**/start-*.bin',route=>route.fulfill({body:'truncated'}))
    if(mode==='fallback')await page.route('**/base-*.bin',route=>route.fulfill({body:'truncated'}))
    if(mode==='desktop'||mobile){
      const session=await page.context().newCDPSession(page)
@@ -35,19 +36,26 @@ try{
      return {first,full,profile:document.querySelector('#view').dataset.textures,requests:files.length,
        MiB:+(files.reduce((n,f)=>n+f.transferSize,0)/1048576).toFixed(2),
        extras:files.filter(f=>/fieldbook-|house-map-/.test(f.name)).length,
+       early:files.filter(f=>/\/(base-|details-|.*\.hdr)/.test(f.name)&&f.startTime<first-1).length,
+       startBytes:files.find(f=>f.name.includes('/start-'))?.encodedBodySize,
        packs:files.filter(f=>f.name.endsWith('.bin')).length,
        singles:files.filter(f=>f.name.includes('/mobile/')&&f.name.endsWith('.webp')).length}
    })
    console.log(mode,info)
    assert.ok(info.requests<80&&info.MiB<15)
    assert.equal(info.extras,0)
-   assert.equal(info.packs,2)
+   assert.equal(info.packs,mobile?3:2)
    if(mode==='fallback')assert.ok(info.singles>0)
    else assert.equal(info.singles,0)
    if(mode==='fast'){
      assert.equal(info.profile,'auto')
      await page.waitForFunction(()=>performance.getEntriesByType('resource').some(r=>r.name.includes('/offline/')))
    }
+   if(mode==='mobile'){
+     assert.equal(info.early,0)
+     assert.ok(info.startBytes>0&&info.startBytes<=128*1024)
+   }
+   if(mode==='missingStart')assert.ok(info.early>0)
    if(mobile)assert.equal(info.profile,'compact')
    await page.keyboard.press('q')
    await page.waitForSelector('#archive[open]')
