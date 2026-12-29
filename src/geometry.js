@@ -175,6 +175,22 @@ export function meshes(){
  shapes.urn=lathe([[.3,-.5],[.32,-.47],[.2,-.41],[.2,-.35],[.32,-.32],[.45,-.2],[.5,-.06],[.5,.18],[.46,.29],[.39,.36],[.42,.41],[.42,.44],[.32,.48],[0,.5]],32)
  shapes.plate=lathe([[.26,-.5],[.28,-.3],[.5,.42],[.49,.5],[.34,-.05],[.3,-.16],[0,-.16]],32)
  shapes.mug=lathe([[.38,-.5],[.44,-.44],[.5,.5],[.45,.5],[.4,-.36],[0,-.38]],22)
+ // Torn stage fabric. Both sides follow the same fold and ragged lower edge.
+ shapes.tornVelvet=[]
+ const hem=[.073,.058,.038,.045,.014,.032,.022,.007,.061,.026,.041]
+ function velvetPoint(i,v,side){
+   const u=i/10,a=u*TAU+.52*(1-v),amp=.32+.13*v
+   const slope=amp*TAU*cos(a)
+   const normal=norm([-slope,0,1]),tangent=norm([1,0,slope])
+   const y=v-.5+hem[i]*(1-v)**4
+   return vertex([(u-.5)*(1-.17*v),y,amp*sin(a)],mul(normal,side),tangent,u,y+.5)
+ }
+ for(const side of [1,-1])for(let i=0;i<10;i++)for(const v of [0,.28]){
+   const top=v?1:.28
+   const a=velvetPoint(i,v,side),b=velvetPoint(i+1,v,side)
+   const c=velvetPoint(i+1,top,side),d=velvetPoint(i,top,side)
+   shapes.tornVelvet.push(...(side>0?quad(a,b,c,d):quad(b,a,d,c)))
+ }
  // Pleated curtain, hung from the top edge. Folds open towards the hem.
  shapes.curtain=[]
  const drape=(u,v,side)=>{

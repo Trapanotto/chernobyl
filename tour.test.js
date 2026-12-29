@@ -41,7 +41,7 @@ test('Render scale remains bounded and added meshes have valid positions and nor
  assert.equal(getSettings({scale:4}).scale,1.25)
  assert.equal(getSettings({scale:-1}).scale,.6)
  const g=meshes()
- for(const key of ['pillow','twig','trunk','pennant','gridPaper','dialScale','dialFace','dialRim','meterScale']){
+ for(const key of ['pillow','twig','trunk','pennant','gridPaper','dialScale','dialFace','dialRim','meterScale','tornVelvet']){
    const a=g[key]
    assert.equal(a.length%33,0)
    for(let i=0;i<a.length;i+=11){

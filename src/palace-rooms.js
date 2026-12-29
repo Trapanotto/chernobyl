@@ -293,7 +293,12 @@ function theatre({b,B,C,L,S,late,obstacles,lamps},c,Y){
  for(let j=-29;j<=29;j++){
    const y=late?1+R()*1.42:1.005
    const u=front-3.41+.15*cos(j*1.75),h=9.08-y
-   if(!late||R()>.37)C(u,y+h*.5,z+j*.314,.243,h,tint(velvet,.716+.266*cos(j*1.87)),rot(0,late?.073*sin(j):0),'pipe')
+   const cloth=tint(velvet,.716+.266*cos(j*1.87))
+   if(!late)C(u,y+h*.5,z+j*.314,.243,h,cloth,undefined,'pipe')
+   else if(R()>.37){
+     const width=.46+.12*cos(j*2.17),turn=j%2?H:-H
+     b.shape('tornVelvet',u,y+h*.5,z+j*.314,width,h,.31,cloth,rot(turn+.23*sin(j),0,.042*sin(j*1.4)))
+   }
  }
  for(const side of [-1,1]){
    for(let j=0;j<12;j++)C(front-1.029+.113*sin(j*2),5.29,z+side*(7.6+j*.216),.179,8.661,tint(velvet,.73+.21*cos(j)),undefined,'pipe')

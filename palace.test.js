@@ -60,6 +60,12 @@ test('Energetik. Shared high halls and reachable galleries on three distinct sto
      for(const c of m.rooms){
        const p=homeSpawn(b,f,c)
        if(c.k==='cinema'){
+         const strips=data.batch.sets.tornVelvet??[]
+         assert.equal(strips.length/20,n===2?35:0)
+         for(let i=0;i<strips.length;i+=20){
+           const top=strips[i+13]+strips[i+5]/2
+           assert.ok(Math.abs(top-9.08)<.01,'Curtain detached from upper rail')
+         }
          const rig={...p,...rigView(c)}
          assert.equal(roomAt(m,rig),c)
          assert.ok(!homeBlocked(d,rig.x,rig.z,[],rig))
