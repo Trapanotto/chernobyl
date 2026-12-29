@@ -107,6 +107,13 @@ export function meshes(){
  shapes.sheet=shapes.box.slice(2*66,3*66)
  shapes.trunk=round(12,-1,false);shapes.twig=round(6,-1,false)
  shapes.pane=shapes.sheet
+ // The same printed scale is shared by all round gauges in the control room.
+ shapes.dialScale=[]
+ for(let i=-5;i<=5;i++){
+   const a=i*.44,inner=i%5?.318:.268
+   const tick=(x,y)=>vertex([sin(a)*y+cos(a)*x,cos(a)*y-sin(a)*x,0],[0,0,1],[1,0,0],x+.5,y+.5)
+   shapes.dialScale.push(...quad(tick(-.014,inner),tick(.014,inner),tick(.014,.392),tick(-.014,.392)))
+ }
  // One flat, reusable printed grid per chart recorder.
  shapes.gridPaper=[]
  function gridLine(x,y,w,h){
