@@ -136,6 +136,7 @@ export function meshes(){
    for(let j=0;j<profile.length-1;j++)for(let i=0;i<n;i++){const p=at(i,j,i/n*TAU),q=at(i,j,(i+1)/n*TAU);out.push(...quad(p(0),q(0),q(1),p(1)))}
    return out
  }
+ shapes.urn=lathe([[.3,-.5],[.32,-.47],[.2,-.41],[.2,-.35],[.32,-.32],[.45,-.2],[.5,-.06],[.5,.18],[.46,.29],[.39,.36],[.42,.41],[.42,.44],[.32,.48],[0,.5]],32)
  shapes.plate=lathe([[.26,-.5],[.28,-.3],[.5,.42],[.49,.5],[.34,-.05],[.3,-.16],[0,-.16]],32)
  shapes.mug=lathe([[.38,-.5],[.44,-.44],[.5,.5],[.45,.5],[.4,-.36],[0,-.38]],22)
  // Pleated curtain, hung from the top edge. Folds open towards the hem.

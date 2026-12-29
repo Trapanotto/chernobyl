@@ -281,8 +281,56 @@ function restaurantPlace({b,B,C},course){
  }
  B(-.148,.018,-.181,.103,.033,.067,bread,rot(.16))
 }
+// Illustrative service trolley, with a turned brass samovar and pot of tea.
+function teaCart({B,C,L,b,late,obstacles},c){
+ const x=c.x+2.71,z=c.t+.55
+ obstacles.push([x-.64,z-.31,x+.64,z+.31])
+ b.group(x,0,z,rot(),()=>{
+   const rail=late?rust:steel,base=late?rust:walnut
+   for(const k of [-1,1]){
+     for(const side of [-1,1]){
+       C(k*.538,.51,side*.233,.017,.85,rail)
+       C(k*.538,.063,side*.233,.063,.032,dark,rot(0,H))
+       C(k*.538,.063,side*.233,.031,.04,rail,rot(0,H))
+     }
+     C(k*.538,.934,0,.018,.5,base,rot(0,H))
+   }
+   for(const y of [.226,.81]){
+     B(0,y,0,1.15,.038,.53,base)
+     for(const side of [-1,1])B(0,y+.031,.257*side,1.14,.028,.015,rail)
+   }
+   if(late)return
+   const brass=s(0xd7a55a,3,.25,.62,.16),tea=s(0x622d13,3,.22,.12,.33)
+   B(0,.833,0,1.021,.007,.452,linen)
+   b.shape('urn',0,1.014,-.046,.295,.35,.295,brass)
+   for(const k of [-1,1]){
+     for(const y of [1.011,1.077])L([k*.132,y,-.046],[k*.21,y,-.046],.013,brass)
+     C(k*.21,1.044,-.046,.015,.085,walnut)
+     C(k*.092,1.189,-.046,.012,.031,dark)
+   }
+   C(0,.959,.141,.014,.183,brass,rot(0,H))
+   C(0,.96,.203,.018,.074,brass)
+   C(0,1.015,.203,.007,.049,steel)
+   B(0,1.039,.203,.076,.012,.013,walnut)
+   C(0,1.206,-.046,.063,.046,brass)
+   b.shape('globe',0,1.282,-.046,.173,.137,.173,china)
+   C(0,1.342,-.046,.055,.013,teal)
+   C(0,1.356,-.046,.012,.023,china)
+   C(-.085,1.286,-.046,.046,.014,teal,rot(0,H),'ring')
+   L([.049,1.258,-.046],[.112,1.284,-.046],.038,china)
+   L([.112,1.284,-.046],[.14,1.331,-.046],.023,china)
+   for(const u of [-.385,.385])for(const v of [-.103,.105]){
+     b.shape('plate',u,.847,v,.156,.02,.156,china)
+     b.shape('mug',u,.886,v,.099,.076,.099,china)
+     C(u,.914,v,.043,.005,tea)
+     C(u,.917,v,.051,.006,teal,undefined,'ring')
+     C(u+.051,.889,v,.022,.009,china,rot(0,H),'ring')
+   }
+ })
+}
 function cafe(spec,c){
  const {B,C,b,late,obstacles}=spec
+ teaCart(spec,c)
  // Keep both wall-centre entrances and the cross aisle free.
  if(!late){const w=1.5,runner=s(0x6e2426,28,.92,.02,.4),band=s(0xb08c52,28,.92,.02,.4);B(c.x,.008,c.z,w,.014,c.d-2.2,runner);for(const k of [-1,1])B(c.x+k*(w/2-.09),.0125,c.z,.05,.012,c.d-2.2,band)}
  const rows=c.d>14?[-5.05,-1.95,1.95,5.05]:[-3.382,3.382]
