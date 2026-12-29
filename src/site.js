@@ -43,6 +43,8 @@ export const sitePlots=[
  ...unfinished.map(outline),outline(lastHall)
 ]
 
+// The same immutable canal outlines serve all dates and share one shore map.
+const outlines=waters.map(([x,z,w,d])=>[x-w/2,z-d/2,x+w/2,z-d/2,x+w/2,z+d/2,x-w/2,z+d/2])
 export function buildSite(era){
  const b=new Batch(),B=b.box.bind(b),C=b.cyl.bind(b),S=b.sign.bind(b),L=b.link.bind(b),G=b.group.bind(b),W=b.wire.bind(b)
  const rnd=rng(860425),range=(a,b)=>a+(b-a)*rnd(),late=era===2
@@ -79,7 +81,6 @@ export function buildSite(era){
     for(let u=3;u<n;u+=8)B(u-n/2,.029,0,3.57,.013,.106,paint)
    })
  }
- const outlines=waters.map(([x,z,w,d])=>[x-w/2,z-d/2,x+w/2,z-d/2,x+w/2,z+d/2,x-w/2,z+d/2])
  b.land={level:-1.6,water:outlines,frame:[-620,-1000,3080,3080]}
  for(let i=0;i<waters.length;i++){
    const [x,z,w,d]=waters[i]

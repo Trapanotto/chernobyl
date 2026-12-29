@@ -196,12 +196,16 @@ export function createFlora(gl,program,quality){
  /** Sort visible trees into mesh lists and collect whole cells of distant ones. */
  function select(g,vp,eye,zoom,range=null){
   for(const l of lists)l.n=0
-  const far=[],q=quality,n0=q.near*zoom,n1=q.mid*zoom
+  const far=[],q=quality,n0=q.near*zoom,n1=q.mid*zoom,limit=n1*1.75
   for(const c of g.cells){
-   const dx=Math.max(c.min[0]-eye[0],0,eye[0]-c.max[0]),dz=Math.max(c.min[2]-eye[2],0,eye[2]-c.max[2]),dist=Math.hypot(dx,dz)
-   if(range&&dist>range)continue
+   // Shadow passes have a short radius. Most cells miss even its bounding
+   // square. For the main view only nearby cells need an exact distance.
+   const dx=Math.max(c.min[0]-eye[0],0,eye[0]-c.max[0])
+   if(range&&dx>range)continue
+   const dz=Math.max(c.min[2]-eye[2],0,eye[2]-c.max[2])
+   if(range&&(dz>range||Math.hypot(dx,dz)>range))continue
    if(!visible(c,vp))continue
-   if(dist>n1*1.75||range===-1){far.push(c);continue}
+   if(dx>limit||dz>limit||Math.hypot(dx,dz)>limit){far.push(c);continue}
    for(let i=c.start*INSTANCE,e=i+c.size*INSTANCE;i<e;i+=INSTANCE){
     const d=g.data,k=d[i+11],s=d[i+3],size=.55+.45*s*species[k].height/12
     const X=d[i]-eye[0],Y=d[i+1]+boxes[k].y*s-eye[1],Z=d[i+2]-eye[2],r=boxes[k].reach*s*.62
@@ -218,7 +222,7 @@ export function createFlora(gl,program,quality){
   gl.bindBuffer(BUF,stream)
   if(total*4>capacity){capacity=Math.max(total*6,65536)}
   if(capacity)gl.bufferData(BUF,capacity,gl.STREAM_DRAW)
-  for(const l of lists)if(l.n)gl.bufferSubData(BUF,l.at*4,l.a.subarray(0,l.n))
+  for(const l of lists)if(l.n)gl.bufferSubData(BUF,l.at*4,l.a,0,l.n)
   return far
  }
  /** Draw trees. `setup` binds the common scene uniforms of a program. */

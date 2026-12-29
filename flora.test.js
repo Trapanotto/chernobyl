@@ -4,7 +4,7 @@ import {existsSync} from 'node:fs'
 import {species,models,grow,kinds,STRIDE,INSTANCE} from './src/flora.js'
 import {floraFiles,groupPlants} from './src/flora-gl.js'
 import {Raster} from './src/woodland.js'
-import {shoreField,soilFiles} from './src/ground.js'
+import {createGround,shoreField,soilFiles} from './src/ground.js'
 import {tiers,ladder,createGovernor} from './src/quality.js'
 import {buildCity,houses,inside} from './src/prypjat.js'
 import {buildSite} from './src/site.js'
@@ -165,4 +165,37 @@ test('Plant cells preserve source order, double precision boundaries and autumn 
  assert.equal(needed[1],1)
  assert.equal(needed[species.length],1)
  assert.equal(needed[species.length+1],0)
+})
+
+test('Shore maps survive a date change until the last scene is released',()=>{
+ const deleted=[],noop=()=>{}
+ let uploads=0
+ const gl={getExtension:noop,createVertexArray:noop,createTexture:()=>({}),bindTexture:noop,
+  texStorage2D:noop,texStorage3D:noop,texParameteri:noop,activeTexture:noop,
+  texSubImage2D:()=>uploads++,deleteTexture:t=>deleted.push(t)}
+ const terrain=createGround(gl,noop,{},null)
+ const water=[[0,0,160,0,160,180,0,180]],land={water,level:-1}
+ const a=terrain.survey(null,land),b=terrain.survey(null,land)
+ const shore=a.shore
+ assert.equal(uploads,1)
+ assert.equal(shore,b.shore)
+ assert.equal(a.water,b.water)
+ assert.ok(a.water.length>0)
+ const higher=terrain.survey(null,{water,level:0})
+ assert.notEqual(higher.shore,shore)
+ assert.notEqual(higher.water[0].min[1],b.water[0].min[1])
+ const other=terrain.survey(null,{water:water.slice(),level:-1})
+ assert.notEqual(other.shore,shore)
+ terrain.release(a)
+ terrain.release(a)
+ assert.deepEqual(deleted,[])
+ assert.equal(b.shore,shore)
+ terrain.release(b)
+ assert.equal(deleted.length,1)
+ assert.equal(deleted[0],shore)
+ const next=terrain.survey(null,land)
+ assert.notEqual(next.shore,shore)
+ assert.equal(uploads,4)
+ for(const item of [next,higher,other])terrain.release(item)
+ assert.equal(new Set(deleted).size,4)
 })

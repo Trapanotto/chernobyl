@@ -65,24 +65,36 @@ export function createGround(gl,program,quality,flora){
  }
  gl.activeTexture(gl.TEXTURE0)
  const none=flat(gl.RGBA8,1,1)
+ // The power station and the city each keep their shoreline when changing
+ // dates. Share the distance field and reflection cells while any scene uses them.
+ const shores=new Set()
+ function mapShore(banks,level){
+  let l=1e9,r=-1e9,t=1e9,b=-1e9;for(const p of banks)for(let i=0;i<p.length;i+=2){l=Math.min(l,p[i]);r=Math.max(r,p[i]);t=Math.min(t,p[i+1]);b=Math.max(b,p[i+1])}
+  l-=50;t-=50;const w=r+50-l,h=b+50-t,size=1024
+  const field=shoreField(banks,size,[l,t,w,h]),side=72
+  // Coarse cells that contain open water decide whether a reflection is drawn.
+  const water=[]
+  for(let z=t;z<t+h;z+=side)for(let x=l;x<l+w;x+=side){
+   let wet=false
+   for(let k=0;k<16&&!wet;k++){const i=Math.floor((x+side*(k%4+.5)/4-l)/w*size),j=Math.floor((z+side*((k>>2)+.5)/4-t)/h*size);wet=i<size&&j<size&&field[j*size+i]>0}
+   if(wet)water.push({min:[x,level-.1,z],max:[x+side,level+.1,z+side]})
+  }
+  const shore=flat(gl.R16F,size,size);gl.texSubImage2D(D,0,0,0,size,size,gl.RED,gl.FLOAT,field)
+  return {banks,level,water,shore,shoreFrame:[l,t,1/w,1/h]}
+ }
  /** Build the permanent maps of one world. */
  function survey(grove,land){
   const out={canopy:none,shore:none,canopyFrame:[0,0,0,0],shoreFrame:[0,0,0,0],level:land?.level??0,water:null}
   gl.activeTexture(gl.TEXTURE0)
   if(land?.water?.length){
-   let l=1e9,r=-1e9,t=1e9,b=-1e9;for(const p of land.water)for(let i=0;i<p.length;i+=2){l=Math.min(l,p[i]);r=Math.max(r,p[i]);t=Math.min(t,p[i+1]);b=Math.max(b,p[i+1])}
-   l-=50;t-=50;const w=r+50-l,h=b+50-t,size=1024
-   const field=shoreField(land.water,size,[l,t,w,h]),side=72
-   // Coarse cells that contain open water decide whether a reflection is drawn.
-   out.banks=land.water
-   out.water=[]
-   for(let z=t;z<t+h;z+=side)for(let x=l;x<l+w;x+=side){
-    let wet=false
-    for(let k=0;k<16&&!wet;k++){const i=Math.floor((x+side*(k%4+.5)/4-l)/w*size),j=Math.floor((z+side*((k>>2)+.5)/4-t)/h*size);wet=i<size&&j<size&&field[j*size+i]>0}
-    if(wet)out.water.push({min:[x,out.level-.1,z],max:[x+side,out.level+.1,z+side]})
+   let entry
+   for(const item of shores)if(item.map.banks===land.water&&item.map.level===out.level){entry=item;break}
+   if(!entry){
+    entry={map:mapShore(land.water,out.level),users:0}
+    shores.add(entry)
    }
-   out.shore=flat(gl.R16F,size,size);gl.texSubImage2D(D,0,0,0,size,size,gl.RED,gl.FLOAT,field)
-   out.shoreFrame=[l,t,1/w,1/h]
+   entry.users++
+   Object.assign(out,entry.map)
   }
   if(grove&&land?.frame){
    // Crowns and pine density use red and green. Only worn footpaths need
@@ -107,7 +119,16 @@ export function createGround(gl,program,quality,flora){
   }
   return out
  }
- const release=o=>{for(const k of ['canopy','shore'])if(o?.[k]&&o[k]!==none)gl.deleteTexture(o[k])}
+ function release(o){
+  if(!o)return
+  if(o.canopy!==none){gl.deleteTexture(o.canopy);o.canopy=none}
+  if(o.shore===none)return
+  for(const entry of shores)if(entry.map.shore===o.shore){
+   if(--entry.users===0){gl.deleteTexture(o.shore);shores.delete(entry)}
+   o.shore=none
+   break
+  }
+ }
  const SIZE=704,SPAN=176
  // Only grass and weeds read the top-down height and surface codes.
  // Allocate both attachments on the first frame that can use them.
