@@ -103,3 +103,15 @@ test('Energetik. Exterior geometry remains deterministic after switching time',(
    }
  }
 })
+test('Energetik projection booth has two solid pedestals and an open centre aisle',()=>{
+ const c=study(b,1).rooms.find(c=>c.k==='projection')
+ const p=homeSpawn(b,1,c)
+ for(const era of [0,1,2]){
+  const {barriers}=buildHome(b.key,1,era)
+  for(const side of [-1,1]){
+   assert.ok(homeBlocked(barriers,c.l+1.48,c.z+side*2.08,[],p))
+   assert.ok(homeBlocked(barriers,c.l+.69,c.z+side*7.36,[],p))
+  }
+  for(let z=c.t+1;z<c.b-1;z+=.2)assert.ok(!homeBlocked(barriers,c.x,z,[],p))
+ }
+})

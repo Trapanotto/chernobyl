@@ -55,6 +55,7 @@ export const stageView=c=>({x:c.l+10.86,z:c.z,yaw:-PI/2,pitch:.062})
 export function palaceView(p,c,f){
  const H=PI/2
  const positions={
+  projection:[c.l+3.06,c.z-4.12,-2.55,-.105],
   cinema:[c.r-2.31,c.z,-H,.112],court:[c.r-2.4,c.b-4.6,-1.31,.035],
   stand:[c.r-3.71,c.t+1.34,-1.149,-.262],foyer:[axis-2.6,c.t+.42,.2,.05],
   dance:[c.l+1.42,c.t+1.36,1.732,.035],plunge:[c.r-1.22,c.t+1.4,-1.91,-.158],

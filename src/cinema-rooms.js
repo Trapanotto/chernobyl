@@ -20,7 +20,7 @@ function addObs(obstacles,x,z,w,d){
 }
 
 // Soviet 35mm cinema projector (КПТ-style pedestal, lamp house, lens & film spools).
-function projector(b,late){
+export function projector(b,late){
  const B=b.box.bind(b),C=b.cyl.bind(b),body=late?rust:s(0x3b494e,2,.38,.58,.42)
  // Cast-iron pedestal base.
  B(0,.42,0,.58,.84,.72,dark)
@@ -35,8 +35,17 @@ function projector(b,late){
  // Upper and lower film reel magazines.
  for(const [y,z] of [[1.74,-.04],[.98,-.44]]){
   C(0,y,z,.23,.12,body,rot(0,0,H))
-  C(.068,y,z,.19,.015,late?dark:steel,rot(0,0,H))
+  for(const side of [-1,1]){
+   const axis=rot(0,0,H)
+   C(side*.068,y,z,.19,.015,late?dark:steel,axis)
+   C(side*.086,y,z,.038,.026,late?rust:brass,axis)
+   for(let i=0;i<6;i++){
+    const a=i*PI/3
+    C(side*.078,y+.121*Math.cos(a),z+.121*Math.sin(a),.04,.006,dark,axis)
+   }
+  }
  }
+ for(const side of [-1,1])for(let i=0;i<6;i++)B(side*.222,1.12+i*.049,.317,.009,.016,.405,dark)
  // Glow inside viewing aperture in 1986.
  if(!late)C(0,1.28,-.585,.045,.01,lit(0xfff1c4,3.2),rot(0,H))
 }

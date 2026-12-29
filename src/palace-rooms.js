@@ -1,3 +1,4 @@
+import {projector} from './cinema-rooms.js'
 import {theatreSeat,housePlant} from './furniture.js'
 import {sin,cos,PI,rot,rng} from './math.js'
 import {surface as s,tint,lit} from './geometry.js'
@@ -441,6 +442,43 @@ function pool({B,S,b,C,late,obstacles},c){
    for(let k of [-1,1])for(let j=0;j<72;j++)C(x-7.697+.215*j,.73,z+1.19*k,.058,.205,j%6<3?red:white,rot(0,0,H),'pipe')
  }
 }
+// Illustrative twin projection station. Keep the centre aisle and both doors clear.
+function projectionRoom({b,B,C,late,obstacles},c,Y){
+ const metal=late?oxide:steel,wood=late?dusty:walnut
+ for(const k of [-1,1]){
+  const x=c.l+1.48,z=c.z+k*2.08
+  b.group(x,0,z,rot(H),()=>{
+   projector(b,late)
+   const top=Y-.12
+   C(0,(top+1.64)/2,.28,.102,top-1.64,metal)
+   for(const y of [1.68,2.42,top])C(0,y,.28,.121,.052,black)
+   B(0,top+.052,.28,.48,.121,.48,metal)
+   B(0,1.34,-1.33,1.12,.82,.12,wood)
+   B(0,1.34,-1.259,.93,.626,.03,late?black:s(0x34414a,2,.15,.46,.32))
+   B(0,.921,-1.23,1.2,.06,.33,metal)
+  })
+  obstacles.push([x-.7,z-.34,x+.65,z+.34])
+ }
+ for(const side of [-1,1]){
+  const x=c.l+.69,z=c.z+side*7.36
+  b.group(x,0,z,rot(H),()=>{
+   for(const u of [-1.49,1.49])B(u,.44,0,.13,.88,.72,metal)
+   B(0,.9,0,3.22,.072,.86,wood)
+   B(0,.28,0,2.94,.045,.71,wood)
+   for(let n=-2;n<=2;n++){
+    const u=n*.54
+    for(let i=0;i<(late?1:2+(n+2)%3);i++){
+     const y=.968+i*.071
+     C(u,y,0,.208,.064,metal)
+     C(u,y+.029,0,.214,.011,late?black:dark)
+     if(!late)B(u,y+.036,0,.19,.003,.064,white)
+    }
+   }
+   if(!late)for(const u of [-1,0,1])B(u,.462,0,.66,.32,.45,oak)
+  })
+  obstacles.push([x-.44,z-1.61,x+.44,z+1.61])
+ }
+}
 export function palaceRoom(ctx,c,k,Y){
  const {b,B,S,C,L,f,lamps,late,obstacles,lamp,h}=ctx
  const {x,z,t,r,l,w,d,b:end}=c
@@ -528,18 +566,13 @@ export function palaceRoom(ctx,c,k,Y){
      L([u,h-.201,t+2],[u,2.43,t+2],.032,metal)
      C(u,1.756,t+2,.241,1.355,late?dusty:fabric)
    }
- }else if(k==='projection'||k==='props'||k==='studio'||k==='rehearsal'){
+ }else if(k==='projection')projectionRoom(ctx,c,Y)
+ else if(k==='props'||k==='studio'||k==='rehearsal'){
    for(let j=0;j<4;j++){
      const v=t+2+j*(d-4)/3,u=l+1.049
      B(u,.491,v,.607,.974,1.126,wood)
-     if(k==='projection'){
-       B(u,1.33,v,.53,.722,.77,black)
-       for(let i of [-1,1])C(u,1.983,v+.296*i,.29,.096,metal,rot(0,0,H))
-       C(u-.341,1.344,v,.089,.37,black,rot(0,0,H))
-     }else{
-       B(u,1.694,v,.109,1.469,1.311,wood)
-       S(u+.062,1.694,v,1.218,1.398,103+j%3,rot(H),.137)
-     }
+     B(u,1.694,v,.109,1.469,1.311,wood)
+     S(u+.062,1.694,v,1.218,1.398,103+j%3,rot(H),.137)
    }
    if(k==='studio'||k==='rehearsal')for(let i=0;i<4;i++){
      const u=r-3.4,v=t+2.093+i*2.62
