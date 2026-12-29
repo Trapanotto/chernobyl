@@ -123,6 +123,7 @@ export function createComparison(dialog,shoot,go){
  </div>
  <div class="plate"><div><b>ZEITVERGLEICH &nbsp; / &nbsp; 33 JAHRE</b><strong id="caption"></strong></div><div class="pairActions"><button id="pairFocus" aria-controls="pairPresets" aria-expanded="false">Freie Sicht</button><button id="leavePair" aria-label="Zeitvergleich schließen">Zurück <kbd>Esc</kbd></button></div></div>
  <div id="pairPresets" role="group" aria-label="Zeitansicht" hidden>
+  <div id="zoomTools" hidden><span>Beide Bilder ziehen</span><button id="zoomCenter" title="Zur Bildmitte (Pos1)">Zentrieren</button></div>
   <button data-split="100">1986</button><button data-split="50">Geteilt</button><button data-split="0">2019</button>
   <button id="pairZoom" aria-pressed="false" title="Gleichen Ausschnitt in beiden Jahren vergrößern">Lupe</button>
   <button id="pairPlay" title="Automatischer Zeitvergleich">Abspielen</button>
@@ -193,7 +194,9 @@ export function createComparison(dialog,shoot,go){
  function magnify(enabled){
    drag=null
    pair.classList.toggle('magnified',enabled)
+   $('#zoomTools').hidden=!enabled
    slider.hidden=enabled
+   for(const button of choices)button.setAttribute('aria-pressed',String(!enabled&&slider.value===button.dataset.split))
    loupe.setAttribute('aria-pressed',String(enabled))
    if(enabled){
      pause()
@@ -207,6 +210,10 @@ export function createComparison(dialog,shoot,go){
    }
  }
  new ResizeObserver(()=>{if(slider.hidden)pan(0,0)}).observe(pair)
+ $('#zoomCenter').onclick=()=>{
+   pan(0,0)
+   pair.focus({preventScroll:true})
+ }
  loupe.onclick=()=>magnify(!slider.hidden)
  pair.onpointerdown=e=>{
    if(!slider.hidden||!e.isPrimary||e.button!==0)return
@@ -221,7 +228,9 @@ export function createComparison(dialog,shoot,go){
  }
  pair.onlostpointercapture=()=>{drag=null}
  pair.onkeydown=e=>{
-   if(!slider.hidden||!e.key.startsWith('Arrow'))return
+   if(!slider.hidden)return
+   if(e.key==='Home'){e.preventDefault();pan(0,0);return}
+   if(!e.key.startsWith('Arrow'))return
    e.preventDefault()
    pan(offsetX+(e.key==='ArrowLeft'?1:e.key==='ArrowRight'?-1:0)*.05,offsetY+(e.key==='ArrowUp'?1:e.key==='ArrowDown'?-1:0)*.05)
  }

@@ -186,6 +186,8 @@ Im Vorführraum des Energetik wechselst du mit **E** zwischen dem [Filmtisch](ht
 
 [![Geteilter Blick auf das Schwimmbecken in zwei Zeitständen](dist/Zeitvergleich.jpg)](https://trapanotto.github.io/chernobyl/#schwimmbad)
 
+Mit **Freie Sicht → Lupe** siehst du denselben Ausschnitt beider Jahre zweifach vergrößert. Ziehe eines der Bilder oder nutze die Pfeiltasten, um beide Ansichten gemeinsam zu verschieben. **Zentrieren** oder **Pos1** bringt dich zur Bildmitte. Im Hochformat steht 1986 oben und 2019 unten.
+
 Über die Bildleiste kannst du 20 Motive ansteuern. Neu dabei sind die Kurvenschreiber, das Flussbild, das Schlagzeug, der OP-Tisch und der Trainertisch. Gehe dort frei umher, suche dir einen Bildausschnitt und drücke **X**. **Ins Album** speichert ein kleines Vorschaubild pro Motiv im lokalen Browserspeicher, sofern dieser verfügbar ist. Mit **Fotos ansehen** öffnest du die Galerie. Wische seitlich oder nutze die Pfeiltasten, um durch deine Aufnahmen zu blättern. **Zum Ort** bringt dich zum Ausgangspunkt des angezeigten Motivs. **Zurück** führt wieder zum offenen Vergleich. **Bild speichern** lädt den gewählten Bildvergleich in Renderauflösung mit Ortsangabe als JPEG herunter. **Album ↓** lädt alle gespeicherten Vorschaubilder als ein gemeinsames JPEG mit Ortsnamen herunter. Die Bilder bleiben auf deinem Gerät.
 
 In der [Nahansicht des Nachttischs](https://trapanotto.github.io/chernobyl/#reisewecker) siehst du den Reisewecker und den Schlüssel zu Zimmer 414. Mit **E** gelangst du zur Rezeption. Über **Q → Reisewecker** kehrst du zum Nachttisch zurück. Das ausgewählte Datum bleibt erhalten. Die persönlichen Gegenstände und die Uhrzeit sind frei gestaltet.
