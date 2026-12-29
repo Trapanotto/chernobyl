@@ -6,6 +6,7 @@ import {decorate} from './wall-decor.js'
 import {diningChair,bedding,housePlant} from './furniture.js'
 const H=PI/2
 const oak=s(0xbd8051,27,.423,.139,.43),walnut=s(0x673d29,27,.41,.16,.52)
+const fadedOak=s(0x998571,27,.82,.02,.43),fadedWalnut=s(0x695446,27,.86,.02,.52)
 const linen=s(0xe7e1c9,28,.743,.019,.39),cream=s(0xe5dbc1,3,.59,.045,.47)
 const gold=s(0xcda15a,2,.34,.64,.64),steel=s(0x797971,2,.41,.47,.17),dark=s(0x292b29,2,.526,.34,.52)
 const enamel=s(0xdfdfcf,31,.285,.061,.49),rust=s(0x915230,22,.792,.34,.24)
@@ -57,16 +58,25 @@ export function corridor(spec,c){
 }
 function bed(spec,u,z,hue){
  const {B,b,late}=spec
- const mat=late?rust:walnut
+ const mat=late?fadedWalnut:walnut
  for(const k of [-1,1]){
    B(u+k*.454,.322,z,.059,.139,2.097,mat)
    for(const j of [-1,1])B(u+k*.43,.174,z+j*.918,.063,.342,.072,mat)
  }
- B(u,.53,z+.998,.949,.895,.057,mat);B(u,.4,z-1.02,.949,.42,.045,mat);B(u,.3,z,.9,.06,2,mat)
+ B(u,.53,z+.998,.949,.895,.057,mat);B(u,.4,z-1.02,.949,.42,.045,mat)
  if(late){
-   for(let j=0;j<10;j++)B(u,.326,z+j*.197-.87,.923,.043,.074,rust)
+   // Keep wear independent of the shared room decoration sequence.
+   const wear=rng(Math.round(u*1000+z*113)+spec.f*773)
+   const gap=1+Math.floor(wear()*8)
+   for(let j=0;j<10;j++){
+     if(j===gap||wear()<.12)continue
+     const offset=(j-4.5)*.196
+     B(u,.354,z+offset,.912,.035,.093,wear()<.25?mat:fadedOak,rot((wear()-.5)*.14))
+   }
+   B(u,.021,z+(gap-4.5)*.196,.78,.035,.093,fadedOak,rot(.33))
    return
  }
+ B(u,.3,z,.9,.06,2,mat)
  b.group(u,0,z,rot(H),()=>bedding(b,hue,false,1.95,.9,.36))
 }
 // Illustrative guest belongings. Everything stays on existing furniture so
@@ -155,15 +165,15 @@ function guest(spec,c){
    if(twin||id%3===1)towels(spec,x,v-.55)
  }
  const night=x-(twin?2.101:.78)
- B(night,.295,v+.731,.491,.571,.488,late?rust:oak)
- B(night,.594,v+.731,.533,.047,.511,walnut)
+ B(night,.295,v+.731,.491,.571,.488,late?fadedOak:oak)
+ B(night,.594,v+.731,.533,.047,.511,late?fadedWalnut:walnut)
  for(let i=0;i<2;i++){
    if(late&&i===1&&id%3!==1){
      B(night,.431,v+.47,.447,.205,.037,dark)
      B(night,.338,v+.456,.46,.012,.057,rust)
      continue
    }
-   B(night,.209+i*.222,v+.471,.441,.202,.034,late?rust:oak)
+   B(night,.209+i*.222,v+.471,.441,.202,.034,late?fadedOak:oak)
    B(night,.209+i*.222,v+.439,.135,.021,.041,gold)
  }
  at(night,v+.731,.51,.552)
@@ -201,9 +211,9 @@ function guest(spec,c){
  }
  // Small luggage cupboard at the corridor end.
  const near=c.z-k*1.887
- B(c.r-.78,1.04,near,1.191,2.08,.539,late?rust:walnut)
+ B(c.r-.78,1.04,near,1.191,2.08,.539,late?fadedWalnut:walnut)
  for(const j of [-1,1]){
-   B(c.r-.78+j*.29,1.037,near+k*.287,.567,2.038,.052,late?rust:oak)
+   B(c.r-.78+j*.29,1.037,near+k*.287,.567,2.038,.052,late?fadedOak:oak)
    B(c.r-.78+j*.068,1.03,near+k*.327,.023,.241,.036,gold)
  }
  at(c.r-.78,near,1.21,.63)
@@ -213,11 +223,11 @@ function guest(spec,c){
      // Veneered cabinet, speaker grille and two mechanical tuning controls.
      B(0,.537,0,.796,1.053,.445,walnut)
      for(const side of [-1,1]){
-       B(side*.191,.54,.232,.37,.946,.023,late?rust:oak)
+       B(side*.191,.54,.232,.37,.946,.023,late?fadedOak:oak)
        B(side*.034,.862,.253,.018,.108,.024,gold)
      }
      B(0,1.065,0,.816,.032,.456,dark)
-     B(0,1.403,0,.796,.652,.411,late?rust:walnut)
+     B(0,1.403,0,.796,.652,.411,late?fadedWalnut:walnut)
      B(0,1.402,.211,.736,.577,.042,dark)
      B(-.045,1.406,.249,.543,.435,.033,s(0x2f3732,30,.179,.57))
      for(const side of [-1,1])B(-.045,1.406+side*.226,.243,.561,.014,.023,steel)
@@ -286,7 +296,7 @@ function teaCart({B,C,L,b,late,obstacles},c){
  const x=c.x+2.71,z=c.t+.55
  obstacles.push([x-.64,z-.31,x+.64,z+.31])
  b.group(x,0,z,rot(),()=>{
-   const rail=late?rust:steel,base=late?rust:walnut
+   const rail=late?rust:steel,base=late?fadedWalnut:walnut
    for(const k of [-1,1]){
      for(const side of [-1,1]){
        C(k*.538,.51,side*.233,.017,.85,rail)
@@ -341,7 +351,7 @@ function cafe(spec,c){
    obstacles.push([u-.26,v-.8,u+.26,v+.8],[c.x+a*(c.w/2-.5)-.2,c.z+k*(c.d/2-.55)-.2,c.x+a*(c.w/2-.5)+.2,c.z+k*(c.d/2-.55)+.2])
    housePlant(b,c.x+a*(c.w/2-.5),c.z+k*(c.d/2-.55),1.75,late)
    b.group(u,0,v,rot(-a*H),()=>{
-     B(0,.46,0,1.6,.74,.46,late?rust:walnut);B(0,.845,0,1.66,.035,.5,late?rust:oak);B(0,.05,0,1.5,.09,.4,dark)
+     B(0,.46,0,1.6,.74,.46,late?fadedWalnut:walnut);B(0,.845,0,1.66,.035,.5,late?fadedOak:oak);B(0,.05,0,1.5,.09,.4,dark)
      for(const j of [-1,1]){B(j*.4,.47,.235,.77,.66,.018,walnut);C(j*.07,.52,.25,.012,.02,gold,rot(0,H))}
      if(late)return
      B(0,1.72,-.2,1.3,.86,.03,oak);B(0,1.72,-.182,1.2,.76,.006,s(0xaab4b4,2,.08,.9,4))
@@ -357,7 +367,7 @@ function cafe(spec,c){
    const x=c.x+a*(2.01+i*3.33),z=c.z+row
    obstacles.push([x-.824,z-1.282,x+.824,z+1.282])
    b.group(x,0,z,rot(),()=>{
-     B(0,.744,0,late?1.6:1.5,.028,late?1.15:1.07,late?rust:oak);B(0,.69,0,1.46,.08,1.0,late?rust:walnut)
+     B(0,.744,0,late?1.6:1.5,.028,late?1.15:1.07,late?fadedOak:oak);B(0,.69,0,1.46,.08,1.0,late?fadedWalnut:walnut)
      if(!late){b.shape('cloth',0,.664,0,1.66,.21,1.21,linen)}
      for(let k of [-1,1])for(let u of [-1,1]){
        b.link([.72*u,0,.5*k],[.69*u,.7,.46*k],.05,walnut)
@@ -383,7 +393,7 @@ export function hotelRoom(spec,c,k){
  else if(k==='stair'&&spec.f&&spec.f<6)corridor(spec,c)
  else if(k==='cafe')cafe(spec,c)
  else if(k==='study'){
-    B(c.l+.429,.74,c.z,.614,.072,1.527,late?rust:oak)
+    B(c.l+.429,.74,c.z,.614,.072,1.527,late?fadedOak:oak)
     for(let j of [-1,1])B(c.l+.41,.342,c.z+.685*j,.521,.72,.094,walnut)
     if(!late){
       B(c.l+.484,.796,c.z,.266,.038,.412,linen,rot(.1))
@@ -392,7 +402,7 @@ export function hotelRoom(spec,c,k){
     }
  }else if(k==='linen'){
    for(let i=0;i<6;i++){
-     B(c.r-.446,.21+i*.416,c.z,.557,.063,c.d-.524,late?rust:walnut)
+     B(c.r-.446,.21+i*.416,c.z,.557,.063,c.d-.524,late?fadedWalnut:walnut)
      if(!late)for(let j=0;j<6;j++)b.shape('cushion'+(i+j)%2,c.r-.466,.389+i*.416,c.z+j*.64-1.61,.52,.3,.6,linen,rot((i*7+j*3)%5*.06-.12))
    }
  }else return false
