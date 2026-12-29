@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {Batch} from './src/geometry.js'
+import {Batch,meshes} from './src/geometry.js'
 import {controlRoom} from './src/control-room.js'
 
 for(const era of [0,1,2])test('Nine control desk key fields face upwards in era '+era,()=>{
@@ -21,6 +21,16 @@ for(const era of [0,1,2])test('Nine control desk key fields face upwards in era 
   const tipped=era===1&&i===20
   assert.ok(Math.abs(cups[i+5]-(tipped?0:.085))<1e-6)
   assert.ok(Math.abs(cups[i+13]-(tipped?.831:.838))<1e-6)
+ }
+})
+
+test('Rectangular gauges share a printed scale of thirteen ticks',()=>{
+ const scale=meshes().meterScale
+ assert.equal(scale.length,13*6*11)
+ for(const era of [0,1,2]){
+  const batch=new Batch()
+  controlRoom(batch,era,()=>{})
+  assert.equal(batch.sets.meterScale.length/20,era===2?132:188)
  }
 })
 

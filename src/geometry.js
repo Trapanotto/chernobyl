@@ -134,12 +134,17 @@ export function meshes(){
    const tick=(x,y)=>vertex([sin(a)*y+cos(a)*x,cos(a)*y-sin(a)*x,0],[0,0,1],[1,0,0],x+.5,y+.5)
    shapes.dialScale.push(...quad(tick(-.014,inner),tick(.014,inner),tick(.014,.392),tick(-.014,.392)))
  }
- // One flat, reusable printed grid per chart recorder.
- shapes.gridPaper=[]
- function gridLine(x,y,w,h){
+ // Flat ink shared by the meter scales and chart recorders.
+ function gridLine(x,y,w,h,target=shapes.gridPaper){
    const point=(i,j)=>vertex([x+i*w,y+j*h,0],[0,0,1],[1,0,0],i+.5,j+.5)
-   shapes.gridPaper.push(...quad(point(-.5,-.5),point(.5,-.5),point(.5,.5),point(-.5,.5)))
+   target.push(...quad(point(-.5,-.5),point(.5,-.5),point(.5,.5),point(-.5,.5)))
  }
+ shapes.meterScale=[]
+ for(let j=-6;j<=6;j++){
+   const length=j%2?.36:j%6?.65:1
+   gridLine(j*.081,(1-length)/2,j%2?.015:.023,length,shapes.meterScale)
+ }
+ shapes.gridPaper=[]
  for(let j=-3;j<=3;j++)gridLine(j/8,0,.006,1)
  for(let j=-4;j<=4;j++)gridLine(0,j*.1125,1,.004)
  // A two-sided cloth triangle anchored at the midpoint of the upper edge.

@@ -32,9 +32,11 @@ export function controlRoom(b,era,block){
  function meter(x,y,w,h){
   if(lost(.3))return hole(x,y,w*.9,h*.9)
   B(x,y,.014,w,h,.028,bezel);B(x,y+h*.06,.029,w*.82,h*.66,.002,face)
-  const upright=h>w*1.3;for(let k=0;k<7;k++)upright?B(x-w*.22,y-h*.2+k*h*.088,.0305,w*(k%3?.18:.3),h*.008,.001,black):B(x-w*.33+k*w*.11,y+h*.24,.0305,w*.008,h*(k%3?.07:.13),.001,black)
+  const upright=h>w*1.3
+  if(upright)M('meterScale',x-w*.22,y+h*.064,.031,h*.544,w*.3,.001,black,rot(0,0,H))
+  else M('meterScale',x,y+h*.24,.031,w*.68,h*.13,.001,black)
   const v=range(-.25,.3);upright?B(x+w*.1,y+h*(.06+v),.032,w*.4,h*.02,.002,red):B(x+w*v*.55,y+h*.02,.032,w*.013,h*.46,.002,black,rot(0,0,-v*1.5))
-  B(x,y-h*.38,.03,w*.4,h*.06,.002,ivory)
+  M('sheet',x,y-h*.38,.029,w*.4,h*.06,.001,ivory)
  }
  // The six recorders facing the inspection point share their actual pen
  // coordinates with the magnifier. Missing instruments leave an empty slot.
