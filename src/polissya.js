@@ -22,6 +22,16 @@ export function facesNightstand(p,c){
  return d<1.55&&dx*sin(p.yaw)-dz*cos(p.yaw)>.87*d
 }
 export const hotelTVView=c=>({x:c.l+1.025,z:c.z-.384,yaw:-.31,pitch:-.12})
+export const diningView=c=>({x:c.x,z:c.b-1.24,yaw:-.07,pitch:-.097})
+export const teaView=(c,aspect=1)=>aspect<1
+ ?{x:c.x+3.47,z:c.t+2.13,yaw:-.45,pitch:-.335}
+ :{x:c.x+2.71,z:c.t+1.493,yaw:0,pitch:-.52}
+export function diningAction(p,c){
+ if(!c)return
+ if(Math.hypot(p.x-c.x,p.z-c.b+1.24)<1.3&&cos(p.yaw)>.75)return 'toTea'
+ const dx=c.x+2.71-p.x,dz=c.t+.55-p.z,d=Math.hypot(dx,dz)
+ if(d<2.15&&dx*sin(p.yaw)-dz*cos(p.yaw)>.87*d&&p.pitch<-.08)return 'toDining'
+}
 export const receptionView=c=>({x:c.x-1.97,z:c.t+3.8,yaw:.33,pitch:-.16})
 const {w,d,h}=hotel
 export function fromHotel(x,z){

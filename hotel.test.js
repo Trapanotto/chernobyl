@@ -2,7 +2,7 @@ import {riverArt} from './src/murals.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {homes,openingArea} from './src/arrivals.js'
-import {hotel,fromHotel,plazaBlock,receptionView,hotelTVView,bedsideView,facesNightstand,riverPrintView,facesRiverPrint} from './src/polissya.js'
+import {hotel,fromHotel,plazaBlock,diningView,teaView,diningAction,receptionView,hotelTVView,bedsideView,facesNightstand,riverPrintView,facesRiverPrint} from './src/polissya.js'
 import {named,study,roomType} from './src/town-plans.js'
 import {homeSpawn,homeBlocked,buildHome,crossFlight,receiverInView} from './src/homes.js'
 import {cityBlocked,nearbyHouse} from './src/prypjat.js'
@@ -168,5 +168,20 @@ test('Only looking down at the nightstand in 414 offers the reception shortcut',
  assert.ok(facesNightstand(view,room))
  for(const p of [hotelTVView(room),riverPrintView(room),{...view,pitch:0},{...view,yaw:0},{...view,z:view.z-2}]){
    assert.equal(facesNightstand(p,room),false)
+ }
+})
+
+test('Samovar and aisle views stay accessible across dates and screen sizes',()=>{
+ const c=study(b,0).rooms.find(c=>c.k==='cafe'),p=homeSpawn(b,0,c)
+ for(const era of [0,1,2]){
+  const {barriers,batch}=buildHome(b.key,0,era)
+  assert.equal((batch.sets.urn||[]).length,era===2?0:20)
+  for(const aspect of [.56,1.75]){
+   const tea=teaView(c,aspect),aisle=diningView(c)
+   for(const view of [tea,aisle])assert.ok(!homeBlocked(barriers,view.x,view.z,[],p))
+   assert.equal(diningAction(tea,c),'toDining')
+   assert.equal(diningAction(aisle,c),'toTea')
+   assert.equal(diningAction({...tea,yaw:Math.PI},c),undefined)
+  }
  }
 })

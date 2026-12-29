@@ -65,9 +65,9 @@ const files=[
  },
  {
   title:'Hotel Polissja',tab:'Polissja',
-  places:[['hotelplatz','Platzansicht'],['polissja','Foyer'],['gaestebuch','Rezeption'],['restaurant','Speisesaal'],['hotelflur','Etagenflur'],['hotelzimmer','Zimmer 414'],['flussbild','Flussbild 414'],['hotelfernseher','Fernseher 414'],['reisewecker','Reisewecker 414'],['dachterrasse','Dachterrasse']],
+  places:[['hotelplatz','Platzansicht'],['polissja','Foyer'],['gaestebuch','Rezeption'],['restaurant','Speisesaal'],['samowar','Teewagen'],['hotelflur','Etagenflur'],['hotelzimmer','Zimmer 414'],['flussbild','Flussbild 414'],['hotelfernseher','Fernseher 414'],['reisewecker','Reisewecker 414'],['dachterrasse','Dachterrasse']],
   known:'Aufnahmen vom Platz zeigen fünf Reihen großer Fenster und einen teilweise offenen Dachaufbau. FindWay nennt rund 80 Gästezimmer. Die Angabe von 108 Plätzen bezieht sich auf einen Typenentwurf. Die Quellen unterscheiden sich bei der Geschosszählung. Um den Zentralplatz standen neun- und sechzehngeschossige Wohntürme mit Dachaufschriften („ХАЙ БУДЕ АТОМ РОБІТНИКОМ, А НЕ СОЛДАТОМ“) und sowjetischen Dachwappen.',
-  model:'Sieben geschlossene Ebenen und eine Dachterrasse. Die 80 Zimmer verteilen sich hier auf fünf Etagen. Grundrisse, Zimmernummern, Möbel und Höhen sind geschätzt. Der Reisewecker samt Zeigerstellung und der gerahmte Flussdruck in Zimmer 414 sind frei gestaltet. Mit E gelangst du vom Nachttisch zur Rezeption und vom Bild zum Schiffsanleger. 2019 bleiben im Modell nur eine Spur an der Tapete und der Nagel. Die Stahlbuchstaben auf den Dächern (OSM 175495067, 84141610) sowie die 14 Dachwappen auf den sieben 16-Geschossern sind Modellrekonstruktionen.',
+  model:'Sieben geschlossene Ebenen und eine Dachterrasse. Die 80 Zimmer verteilen sich hier auf fünf Etagen. Grundrisse, Zimmernummern, Möbel und Höhen sind geschätzt. Der Teewagen mit Samowar ist eine freie Ergänzung. Der Reisewecker samt Zeigerstellung und der gerahmte Flussdruck in Zimmer 414 sind frei gestaltet. Mit E gelangst du vom Nachttisch zur Rezeption und vom Bild zum Schiffsanleger. 2019 bleiben im Modell nur eine Spur an der Tapete und der Nagel. Die Stahlbuchstaben auf den Dächern (OSM 175495067, 84141610) sowie die 14 Dachwappen auf den sieben 16-Geschossern sind Modellrekonstruktionen.',
   links:[['Fassadenfotos','https://commons.wikimedia.org/wiki/Category:Polissya_hotel_(Pripyat)'],['Innenaufnahmen','https://commons.wikimedia.org/wiki/Category:Interiors_of_Polissya_hotel_(Pripyat)'],['FindWay','https://find-way.com.ua/en/oblast/chornobylska-zona/prypiat/hotel-polissia-prypiat'],['DomoPhoto','https://domophoto.ru/building/298499/'],['Typenkatalog','https://tipdoc.ru/catalog/14107/1623817/']]
  },
  {
@@ -721,6 +721,7 @@ export function fieldbook(root,go,currentDate=()=>0,wardFloor=()=>0){
    if(index===9)pairs.push({label:'Mittelpult',stops:[['schichtbuch','Mittelpult','Schichtbuch'],['schichttasse','Mittelpult','Tasse']]})
    if(index===0)pairs.push({label:'Unter der Galerie',stops:[['sporttasche','Sitzbank','Sporttasche'],['rettungsring','Beckenrand','Rettungsring']]})
    if(index===3)pairs.push({label:'Vorführraum',stops:[['filmtisch','Vorführraum','Filmtisch'],['projektor','Vorführraum','Projektor']]})
+   if(index===5)pairs.push({label:'Hotelrestaurant',stops:[['restaurant','Speisesaal','Mittelgang'],['samowar','Speisesaal','Teewagen']]})
    if(index===5)pairs.push({label:'Zimmer 414',stops:[['hotelfernseher','Zimmer 414','Fernseher'],['reisewecker','Zimmer 414','Reisewecker']]})
    const links=file.places.filter(([id])=>id!=='dienstzimmer'&&!pairs.some(pair=>pair.stops.some(([slug])=>id===slug))&&!(index===9&&Object.hasOwn(controlIcons,id)))
    const area=(index===8||index===9)?'KRAFTWERK':'PRYPJAT'
