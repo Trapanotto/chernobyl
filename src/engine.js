@@ -184,7 +184,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  function upload(batch,tile=0,sized=false){
    const parts=[]
    for(const [name,points] of Object.entries(batch.baked??{})){parts.push(baked(points,batch.sets[name]));delete batch.sets[name];delete batch.baked[name]}
-   for(const [name,all] of Object.entries(batch.sets))for(const [kind,arr,reach] of instanceBands(all instanceof Float32Array?all:new Float32Array(all),sized)){
+   for(const [name,all] of Object.entries(batch.sets))for(const [kind,arr,reach] of instanceBands(all,sized)){
      // Interior rubble is batched without distance bands. Reuse the same
      // instances with lighter fragments on the two economy settings.
      const fragments=!sized&&/^(bit[0-3]|gravel[0-2])$/.test(name)

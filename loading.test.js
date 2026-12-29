@@ -90,6 +90,20 @@ test('A single scatter preserves shader and distance order, including the highes
  assert.deepEqual(instanceBands(data,true),expected)
 })
 
+test('sorting raw geometry rounds material and distance thresholds exactly like a GPU buffer',()=>{
+ const raw=[]
+ for(const size of [.11999999999,.12,.12000001,.3999999999,.4,.40001]){
+   for(const id of [-3,0,11.50000001,19,32,50.5,56,72]){
+     raw.push(size,0,0,id,0,0,0,0,0,0,0,0,0,0,0,0,raw.length,0,0,1)
+   }
+ }
+ const gpu=new Float32Array(raw)
+ for(const sized of [true,false]){
+   assert.deepEqual(instanceBands(raw,sized),instanceBands(gpu,sized))
+   assert.ok(instanceBands(raw.slice(0,20),sized)[0][1] instanceof Float32Array)
+ }
+})
+
 test('Compact offline edition embeds the complete mobile texture set and smaller HDR sky',()=>{
  const html=readFileSync('dist/Block-04-Kompakt.html','utf8')
  assert.ok(html.includes('data-textures="compact"'))

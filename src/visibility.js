@@ -1,15 +1,23 @@
 import {groupOf} from './surface-groups.js'
 
+// Most instance materials are small integer IDs. Keep the general
+// classification for fractional codes and custom surfaces.
+const materialGroups=Uint8Array.from({length:57},(_,i)=>groupOf(i))
+function materialGroup(value){const id=Math.fround(value);return materialGroups[id]??groupOf(id)}
 const reaches=[42,105,Infinity]
-function squared(a,i){return a[i]*a[i]+a[i+1]*a[i+1]+a[i+2]*a[i+2]}
+// Match the precision of the GPU buffer even before conversion.
+function squared(a,i){
+ const x=Math.fround(a[i]),y=Math.fround(a[i+1]),z=Math.fround(a[i+2])
+ return x*x+y*y+z*z
+}
 function materialBand(a,i){
  const size=Math.max(squared(a,i),squared(a,i+4),squared(a,i+8))
- return groupOf(a[i+3])*3+(size<.0144?0:size<.16?1:2)
+ return materialGroup(a[i+3])*3+(size<.0144?0:size<.16?1:2)
 }
 // One stable scatter in shader-major order avoids copying an intermediate
 // array per shader before dividing outdoor batches into distance bands.
 export function instanceBands(data,sized){
- if(!sized)return sortOut(data,(a,i)=>groupOf(a[i+3])).map(([kind,list])=>[kind,list,Infinity])
+ if(!sized)return sortOut(data,(a,i)=>materialGroup(a[i+3])).map(([kind,list])=>[kind,list,Infinity])
  return sortOut(data,materialBand).map(([key,list])=>[Math.floor(key/3),list,reaches[key%3]])
 }
 /** How many squares of this size hold something. */
@@ -33,7 +41,7 @@ export function tileSize(data,side,vertices,minimum){
 export function sortOut(data,choose){
  const n=data.length/20,at=new Uint8Array(n),sizes=[]
  for(let i=0;i<n;i++){const k=at[i]=choose(data,i*20);sizes[k]=(sizes[k]||0)+20}
- if(Object.keys(sizes).length<2)return n?[[at[0],data]]:[]
+ if(Object.keys(sizes).length<2)return n?[[at[0],data instanceof Float32Array?data:new Float32Array(data)]]:[]
  const lists=sizes.map(size=>new Float32Array(size)),heads=sizes.map(()=>0)
  for(let i=0,j=0;i<n;i++){const k=at[i],list=lists[k];let h=heads[k];for(const end=h+20;h<end;)list[h++]=data[j++];heads[k]=h}
  return Object.keys(lists).map(k=>[+k,lists[k]])
