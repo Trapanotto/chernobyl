@@ -93,7 +93,7 @@ const files=[
  },
  {
   title:'Leitwarte 4 & Maschinenhalle',tab:'Leitwarte & Turbinen',
-  places:[['leitwarte','Leitwarte 4'],['plantisch','Plantisch'],['pult-links','Linkes Pult'],['pult-mitte','Mittelpult'],['schichtbuch','Schichtbuch'],['schichttasse','Tasse'],['wandtelefon','Wandtelefon'],['feuerloescher','Feuerlöscher'],['pult-rechts','Rechtes Pult'],['schreiber','Kurvenschreiber'],['zeigertafel','Zeigertafel'],['kanaltafel','Kanaltafel'],['leitwarte-1986','Unfallnacht 26. April'],['leitwarte-2019','Zustand 2019'],['leitwarte3','Leitwarte 3 (1986)'],['leitwarte3-2019','Leitwarte 3 (2019)'],['maschinenhalle-1986','Turbinenhalle 26. April'],['maschinenhalle-2019','Trennwand 2019'],['korridor-2019','Trennwand & Denkmal 2019'],['schaltanlage','Schaltanlage 330/750 kV'],['elektro43-1986','Schaltanlage 2002/4'],['antrieb50-1986','Abluftantrieb 4002/2'],['barbotermess-1986','Messgalerie 106/6'],['abluft0-1986','Abluftkammer 014/2'],['pumpen6-1986','Pumpenraum 211/2'],['dachmess-1986','Dach-Messwarte 1312/2'],['kabelraum-1986','Kabelraum 502/6'],['tankkammer-1986','Tankkammer 2008/1'],['schlotgalerie-1986','Schlotgalerie 6004'],['gelaende','Geländeplan'],['galerie','Zur Galerie']],
+  places:[['leitwarte','Leitwarte 4'],['plantisch','Plantisch'],['pult-links','Linkes Pult'],['pult-mitte','Mittelpult'],['schichtbuch','Schichtbuch'],['schichttasse','Tasse'],['aktenregal','Aktenregal'],['wandtelefon','Wandtelefon'],['feuerloescher','Feuerlöscher'],['pult-rechts','Rechtes Pult'],['schreiber','Kurvenschreiber'],['zeigertafel','Zeigertafel'],['kanaltafel','Kanaltafel'],['leitwarte-1986','Unfallnacht 26. April'],['leitwarte-2019','Zustand 2019'],['leitwarte3','Leitwarte 3 (1986)'],['leitwarte3-2019','Leitwarte 3 (2019)'],['maschinenhalle-1986','Turbinenhalle 26. April'],['maschinenhalle-2019','Trennwand 2019'],['korridor-2019','Trennwand & Denkmal 2019'],['schaltanlage','Schaltanlage 330/750 kV'],['elektro43-1986','Schaltanlage 2002/4'],['antrieb50-1986','Abluftantrieb 4002/2'],['barbotermess-1986','Messgalerie 106/6'],['abluft0-1986','Abluftkammer 014/2'],['pumpen6-1986','Pumpenraum 211/2'],['dachmess-1986','Dach-Messwarte 1312/2'],['kabelraum-1986','Kabelraum 502/6'],['tankkammer-1986','Tankkammer 2008/1'],['schlotgalerie-1986','Schlotgalerie 6004'],['gelaende','Geländeplan'],['galerie','Zur Galerie']],
   known:'GRS-121 zeigt die ca. 750 m lange, gemeinsame Maschinenhalle (51 m breit) für acht Turbogeneratoren K-500-65/3000. Filmtranskript und EBRD-Bericht belegen den Goldenen Korridor auf +10 m Höhe als Verbindung zwischen den Blöcken. Fotos aus Vergleichsblöcken zeigen den Bogen aus Instrumententafeln und drei Bedienpulten.',
   model:'Reihenfolge und Anzeigen der Einzelinstrumente in Leitwarte 4, genaue Aufstellung der Abscheider-Überhitzer (СПП-500) sowie Nebenräume auf +5 bis +30 m sind rekonstruierte Ergänzungen. Im Stand 2019 trennt eine 20 m hohe Stahlbeton-Schutzwand mit Durchfahrtsportal (x = 62,5 m) die Maschinenhalle zwischen Block 3 und Block 4; im Goldenen Korridor steht daneben die Gedenktafel für Walerij Chodemtschuk.',
   links:[['GRS-121 Lageplan','https://www.grs.de/sites/default/files/2024-03/GRS_121_eng_0.pdf#page=20'],['CHNPP · Maschinenhalle','https://chnpp.gov.ua/panorama/180/turbine.html'],['Carl Willis · Fotos','https://carlwillis.wordpress.com/tag/chernobyl/'],['EBRD · Korridor','https://www.ebrd.com/content/dam/ebrd_dxp/assets/pdfs/nuclear-safety/chernobyl-book.pdf#page=38']]
@@ -726,7 +726,7 @@ export function fieldbook(root,go,currentDate=()=>0,wardFloor=()=>0,currentAisle
    const file=files[index]
    const picker=index===9?controlPlan(file.places):index===0?lanePlan():directories[index]?roomDirectory(directories[index],floors[index],date):index===3?theatreDirectory(row,position):''
    const pairs=pairedViews[index]?[pairedViews[index]]:[]
-   if(index===9)pairs.push({label:'Eingang',stops:[['wandtelefon','Eingang','Wand&shy;telefon'],['feuerloescher','Eingang','Feuer&shy;löscher']]})
+   if(index===9)pairs.push({label:'Eingang',stops:[['wandtelefon','Eingang','Wand&shy;telefon'],['feuerloescher','Eingang','Feuer&shy;löscher'],['aktenregal','Eingang','Akten&shy;regal']]})
    if(index===9)pairs.push({label:'Mittelpult',stops:[['schichtbuch','Mittelpult','Schichtbuch'],['schichttasse','Mittelpult','Tasse']]})
    if(index===0)pairs.push({label:'Unter der Galerie',stops:[['sporttasche','Sitzbank','Sporttasche'],['rettungsring','Beckenrand','Rettungsring']]})
    if(index===3)pairs.push({label:'Vorführraum',stops:[['filmtisch','Vorführraum','Filmtisch'],['projektor','Vorführraum','Projektor']]})
@@ -739,8 +739,8 @@ export function fieldbook(root,go,currentDate=()=>0,wardFloor=()=>0,currentAisle
     <article>
       <h2>${file.title}</h2>
       ${picker||pairs.length?visitDate(date):''}
-      ${pairs.map(pair=>`<div class="pairedStops" role="group" aria-label="${pair.label}">
-       ${pair.stops.map(([id,place,text])=>`<button data-visit="${id}"><small>${place}</small>${text}</button>`).join('<span aria-hidden="true">↔</span>')}
+      ${pairs.map(pair=>`<div class="pairedStops${pair.stops.length===3?' threeStops':''}" role="group" aria-label="${pair.label}">
+       ${pair.stops.map(([id,place,text])=>`<button data-visit="${id}"><small>${place}</small>${text}</button>`).join(pair.stops.length===3?'':'<span aria-hidden="true">↔</span>')}
       </div>`).join('')}
       ${picker}
       ${index===9?'<button id="readTable">Raumplan mit Erklärungen öffnen →</button>':''}

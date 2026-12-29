@@ -303,7 +303,38 @@ export function controlRoom(b,era,block){
   }
  })
  block(5.3,26.6,.85,1.75)
- G(4.55,0,35.6,rot(H),()=>{B(0,1,0,1.5,2,.36,wood);for(let j=0;j<5;j++){B(0,.24+j*.38,.03,1.42,.32,.34,pit);let u=-.68;while(u<.62){const q=range(.035,.075);if(!lost(.4))B(u+q/2,.22+j*.38+range(-.01,.01),.12,q*.94,range(.25,.3),.22,pick([red,blue,green,black,ivory,grey,amber]));u+=q}}});block(4.6,35.6,.5,1.55)
+ // Keep the placement RNG independent of the spine decoration.
+ G(4.55,0,35.6,rot(H),()=>{
+  B(0,1,0,1.5,2,.36,wood)
+  const colors=[red,blue,green,black,ivory,grey,amber]
+  for(let j=0;j<5;j++){
+   const base=.081+j*.38
+   B(0,base+.159,.03,1.42,.32,.34,pit)
+   B(0,base-.012,.185,1.42,.023,.102,wood)
+   let u=-.68,i=0
+   while(u<.62){
+    const q=range(.035,.075)
+    if(!lost(.4)){
+     const x=u+q/2,z=.232+range(-.01,.01),h=range(.25,.3),cover=pick(colors)
+     B(x,base+h/2,z-.11,q*.94,h,.22,cover)
+     if(j>=2&&(!late||(j+i)%3)){
+      const y=base+h-.079
+      B(x,y,z+.001,q*.76,.102,.002,late?paper:face)
+      B(x,y+.032,z+.003,q*.63,.011,.002,[red,green,blue][j-2])
+      if(q>.049){
+       B(x,y+.005,z+.003,q*.55,.004,.002,grey)
+       B(x,y-.011,z+.003,q*.39,.004,.002,grey)
+       C(x,base+.049,z+.002,.012,.004,steel,facing)
+       C(x,base+.049,z+.005,.008,.003,pit,facing)
+      }
+     }
+    }
+    u+=q
+    i++
+   }
+  }
+ })
+ block(4.6,35.6,.5,1.55)
  // Imagined entrance telephone. In 2019 only its mounting plate remains.
  G(4.025,1.56,34.46,rot(H),()=>{
   B(0,0,.022,.32,.42,.045,late?grey:wood)

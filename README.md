@@ -56,7 +56,7 @@ Die [Fototour](https://trapanotto.github.io/chernobyl/#leitwarte) umfasste in Ve
 
 Bei den [Kurvenschreibern](https://trapanotto.github.io/chernobyl/#schreiber) vergrößerst du mit **E** oder per Touch einen der sechs Papierstreifen. Die Kurven sind frei gestaltet. In der [Ansicht von 2019](https://trapanotto.github.io/chernobyl/#schreiber-2019) fehlen zwei Geräte.
 
-Am Eingang der Leitwarte wechselst du mit **E** zwischen [Wandtelefon](https://trapanotto.github.io/chernobyl/#wandtelefon) und [Feuerlöscher](https://trapanotto.github.io/chernobyl/#feuerloescher). Über **Q → Leitwarte & Turbinen** wählst du das Datum. Im Modell von 2019 sind vom Telefon noch die Halterung und ein Stück Kabel zu sehen. Ausstattung und Position sind frei gestaltet.
+Am Eingang der Leitwarte führt **E** vom [Wandtelefon](https://trapanotto.github.io/chernobyl/#wandtelefon) zum [Feuerlöscher](https://trapanotto.github.io/chernobyl/#feuerloescher), weiter zum [Aktenregal](https://trapanotto.github.io/chernobyl/#aktenregal) und zurück. Über **Q → Leitwarte & Turbinen** wählst du das Datum. Im Modell von 2019 sind vom Telefon noch die Halterung und ein Stück Kabel zu sehen. Ausstattung und Position sind frei gestaltet.
 
 Am [Plantisch der Leitwarte](https://trapanotto.github.io/chernobyl/#plantisch) öffnet **E** die Raumskizze. Wähle eines der drei Pulte oder eine der drei Instrumententafeln, lies den Hinweis und wähle den Zeitstand. Über **Quellen** gelangst du zu den Modellangaben. Die Auswahl bleibt beim Zurückwechseln erhalten.
 

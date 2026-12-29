@@ -342,6 +342,8 @@ p{font-size:13px;margin:11px 0 0}
 #archive:has(.coachSheet) footer button{min-height:44px}
 @media(max-height:460px){#archive:has(.coachSheet) footer{position:static}}
 #archive .pairedStops{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;margin:10px 0 14px;color:#92d8cd}
+#archive .threeStops{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+#archive .threeStops button{overflow-wrap:anywhere}
 #archive .pairedStops button{display:grid;gap:4px;height:100%;padding:9px 6px;border:1px solid #92d8cd66;border-radius:6px;background:#1c3337;color:#fff;font-size:13px}
 #archive .pairedStops button:hover{border-color:#efbe6c}
 #archive .pairedStops small{color:#efbe6c;font-size:11px}

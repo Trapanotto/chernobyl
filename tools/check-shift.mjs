@@ -11,13 +11,18 @@ try{
   await p.waitForFunction(()=>window.lab&&lab.times.length>=5&&!document.querySelector('#loading').getClientRects().length)
   p.setDefaultTimeout(12000)
   const press=selector=>mobile?p.tap(selector):p.click(selector)
-  for(const pair of [[['schichtbuch','Tasse'],['schichttasse','Schichtbuch']],[['wandtelefon','Feuerlöscher'],['feuerloescher','telefon']]])
+  for(const pair of [[['schichtbuch','Tasse'],['schichttasse','Schichtbuch']],[['wandtelefon','Feuerlöscher'],['feuerloescher','Aktenregal'],['aktenregal','telefon']]])
   for(const [index,suffix] of ['','-1986','-2019'].entries()){
    if(mobile){
     if(await p.isVisible('[data-do="menu"]'))await p.tap('[data-do="menu"]')
     await p.tap('#openNotes')
    }else await p.keyboard.press('q')
    await press('[data-date="'+index+'"]')
+   if(process.env.CAPTURE&&pair.length===3&&!index){
+    await p.locator('.threeStops').scrollIntoViewIfNeeded()
+    await p.screenshot({path:'/tmp/three-'+mobile+'.png'})
+   }
+   assert.ok(await p.locator('#archive').evaluate(d=>d.scrollWidth<=d.clientWidth))
    await press('[data-visit="'+pair[0][0]+'"]')
    if(mobile&&await p.isVisible('#enter'))await p.tap('#enter')
    for(const [id,target] of pair){
