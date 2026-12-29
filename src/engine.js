@@ -6,7 +6,7 @@ import {radiance,panorama} from './sky.js'
 import {closestFloor} from './levels.js'
 import {meshes,furnishings} from './geometry.js'
 import {materials,atlas,deferredColors} from './textures.js'
-import {artwork,artLayers} from './murals.js'
+import {artwork,artLayers} from './paintings.js'
 import {PI,view,perspective,ortho,product,mul,add,norm,cross,sub} from './math.js'
 import * as shader from './shaders.js'
 import * as post from './post.js'
@@ -27,7 +27,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  const gl=canvas.getContext('webgl2',{powerPreference:'high-performance',antialias:false,alpha:false,depth:false,stencil:false})
  if(!gl||!gl.getExtension('EXT_color_buffer_float'))throw Error('WebGL2 mit HDR-Unterstützung wird benötigt. Bitte Hardwarebeschleunigung aktivieren.')
  const signScale=look.tier===3||gl.getParameter(gl.MAX_TEXTURE_SIZE)<4096 ? .5 : 1
- const signsJob=globalThis.OffscreenCanvas?order('decals',signScale):null
+ const signsJob=globalThis.OffscreenCanvas?order('decals',{scale:signScale,size:SIZE}):null
  // Request every file before the processor gets busy. Downloads and decoding run beside it.
  const arriving=new Map()
  let fetched=0
@@ -382,8 +382,12 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  const [skyData]=await Promise.all([skyRequest,...[flora,terrain].map(part=>part.load(expect,natureLevel)),
    layer(materials.length,0,woodFile),finishPrograms(undefined,'shaders'),
    ...materials.map((_,k)=>layer(k,0,mapFile(k,0)))])
+ const decals=SIZE<=512?await signsJob:null
+ const paintings=decals?.paintings?.length===artLayers?decals.paintings:artwork(SIZE)
  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(A,loaded[0])
- for(const [i,canvas] of artwork(SIZE).entries())gl.texSubImage3D(A,0,0,0,materials.length+1+i,SIZE,SIZE,1,gl.RGBA,gl.UNSIGNED_BYTE,canvas)
+ try{
+   for(const [i,canvas] of paintings.entries())gl.texSubImage3D(A,0,0,0,materials.length+1+i,SIZE,SIZE,1,gl.RGBA,gl.UNSIGNED_BYTE,canvas)
+ }finally{for(const canvas of paintings)canvas.close?.()}
  for(let i=0;i<peopleLayers;i++)await layer(materials.length+1+artLayers+i,0,layerFile(i))
  arriving.clear()
  if(preview)preview.clear()
@@ -482,7 +486,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
    canvas.dataset.detail=failed?'reduced':'ready'
  }
 
- const sheet=await signsJob??atlas(signScale)
+ const sheet=(await signsJob)?.sheet??atlas(signScale)
  const signs=texture(D,gl.LINEAR_MIPMAP_LINEAR)
  try{gl.texImage2D(D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,sheet)}finally{sheet.close?.()}
  gl.generateMipmap(D)

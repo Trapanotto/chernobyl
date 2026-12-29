@@ -28,12 +28,15 @@ try{
    })
    await page.addInitScript(mode=>{
      if(mode==='fallback')localStorage.setItem('block04.optics.v1',JSON.stringify({tier:3}))
-     if(mode==='fallback'){
+     if(mode==='fallback'||mode==='mobile'){
        const Worker=window.Worker
        window.Worker=class extends Worker{
          constructor(url,options){
-           if(options?.name==='decals')throw Error('Worker blocked')
+           if(mode==='fallback'&&options?.name==='decals')throw Error('Worker blocked')
            super(url,options)
+           if(options?.name==='decals')this.addEventListener('message',({data})=>{
+             if(data?.paintings)window.paintings=data.paintings
+           })
          }
        }
      }
@@ -213,6 +216,8 @@ try{
      assert.ok(info.materialArrays.slice(1).every(a=>a.layers<=info.materialArrays[0].layers-4))
      assert.ok(info.staticBytes>0&&info.staticBytes<6*1024*1024)
      assert.equal(info.decals,'ImageBitmap')
+     // Each of the four painted layers should be released after GPU upload.
+     assert.deepEqual(await page.evaluate(()=>window.paintings?.map(image=>image.width)),[0,0,0,0])
      assert.ok(info.uniformReads.total>0)
      assert.equal(info.uniformReads.duplicates,0)
      assert.ok(info.vertexStages.unique>0)

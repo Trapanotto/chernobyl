@@ -87,4 +87,3 @@ export function posters(g){
 }
 const floor=Math.floor
 /** Place of each picture on the sheet: x, y, width, height in units of 1024. */
-export const sheets={map:[0,0,512,340],elements:[512,0,512,340],eyes:[0,340,256,340],atom:[256,340,256,340],books:[512,340,256,340],hands:[768,340,256,340],alphabet:[0,680,512,340],notes:[512,680,512,340]}
