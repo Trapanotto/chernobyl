@@ -589,7 +589,7 @@ function coachSheet({elapsed,running,count,rows}){
    ${rows.length?`<table>
     <caption>${count>rows.length?'Letzte '+rows.length+' von '+count+' Zwischenzeiten':'Zwischenzeiten'}</caption>
     <thead><tr><th scope="col">Nr.</th><th scope="col">Abschnitt</th><th scope="col">Gesamt</th></tr></thead>
-    <tbody>${rows.map(r=>`<tr><th scope="row">${r.number}</th><td>${r.interval}</td><td>${r.total}</td></tr>`).join('')}</tbody>
+    <tbody>${rows.slice().reverse().map(r=>`<tr><th scope="row">${r.number}</th><td>${r.interval}</td><td>${r.total}</td></tr>`).join('')}</tbody>
    </table>`:'<p>Keine Zwischenzeiten. Starte die Trainingsuhr mit E und drücke 4 oder tippe auf „Zwischenzeit“.</p>'}
   </article>
   <footer><button data-visit="trainingsuhr">Zur Trainingsuhr →</button></footer>`
