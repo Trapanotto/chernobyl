@@ -106,6 +106,14 @@ async function albumPicture(saved){
  ctx.fillText('3D-Modell   ·   © OpenStreetMap-Mitwirkende   ·   osm.org/copyright',24,height-22)
  return canvas
 }
+// Express a clipped, translated canvas in source pixels, including after rotation.
+export function detailCrop(image,frame,w,h){
+ const sw=Math.min(w,w*frame.width/image.width),sh=Math.min(h,h*frame.height/image.height)
+ const x=Math.max(0,Math.min(w-sw,w*(frame.left-image.left)/image.width))
+ const y=Math.max(0,Math.min(h-sh,h*(frame.top-image.top)/image.height))
+ return [x,y,sw,sh]
+}
+
 export function createComparison(dialog,shoot,go){
  const saved=new Map(),prefix='block04.motiv.'
  for(const {slug} of stops){
@@ -123,7 +131,7 @@ export function createComparison(dialog,shoot,go){
  </div>
  <div class="plate"><div><b>ZEITVERGLEICH &nbsp; / &nbsp; 33 JAHRE</b><strong id="caption"></strong></div><div class="pairActions"><button id="pairFocus" aria-controls="pairPresets" aria-expanded="false">Freie Sicht</button><button id="leavePair" aria-label="Zeitvergleich schließen">Zurück <kbd>Esc</kbd></button></div></div>
  <div id="pairPresets" role="group" aria-label="Zeitansicht" hidden>
-  <div id="zoomTools" hidden><span>Beide Bilder ziehen</span><button id="zoomCenter" title="Zur Bildmitte (Pos1)">Zentrieren</button></div>
+  <div id="zoomTools" hidden><span>Bild ziehen</span><button id="zoomCenter" title="Zur Bildmitte (Pos1)">Zentrieren</button><button id="exportZoom" title="Beide Ausschnitte als JPEG speichern">Ausschnitt ↓</button></div>
   <button data-split="100">1986</button><button data-split="50">Geteilt</button><button data-split="0">2019</button>
   <button id="pairZoom" aria-pressed="false" title="Gleichen Ausschnitt in beiden Jahren vergrößern">Lupe</button>
   <button id="pairPlay" title="Automatischer Zeitvergleich">Abspielen</button>
@@ -362,6 +370,38 @@ export function createComparison(dialog,shoot,go){
      e.preventDefault()
      showPhoto(e.key==='ArrowLeft'?-1:1)
    }
+ }
+ $('#exportZoom').onclick=()=>{
+   if(busy||!slider.hidden)return
+   const frame=left.parentElement.getBoundingClientRect()
+   const crop=detailCrop(left.getBoundingClientRect(),frame,left.width,left.height)
+   const stacked=pair.clientHeight>=pair.clientWidth
+   const width=stacked?960:1600,w=stacked?width:width/2
+   const h=Math.round(w*frame.height/frame.width)
+   const picture=document.createElement('canvas')
+   const bar=stacked?92:72
+   picture.width=width
+   picture.height=h*(stacked?2:1)+bar
+   const ctx=picture.getContext('2d')
+   ctx.fillStyle='#10191b'
+   ctx.fillRect(0,0,width,picture.height)
+   for(const [i,image] of [left,right].entries()){
+     const x=stacked?0:i*w,y=stacked?i*h:0
+     ctx.drawImage(image,...crop,x,y,w,h)
+     ctx.fillStyle='#10191bdb'
+     ctx.fillRect(x+14,y+14,166,44)
+     ctx.fillStyle='#f1d5a2'
+     ctx.font='bold 24px sans-serif'
+     ctx.fillText(i?'2019':'25.04.1986',x+28,y+45)
+   }
+   ctx.fillStyle='#f1d5a2'
+   if(stacked)ctx.fillRect(0,h-1,width,2)
+   else ctx.fillRect(w-1,0,2,h)
+   ctx.fillText(label.textContent,22,picture.height-(stacked?53:26),stacked?width-44:width*.56)
+   ctx.font='18px sans-serif'
+   ctx.fillStyle='#c3d1d2'
+   ctx.fillText('3D-Modell  ·  © OpenStreetMap-Mitwirkende  ·  osm.org/copyright',stacked?22:width*.59,picture.height-(stacked?20:26),width*.65)
+   download(picture,'Tschernobyl-'+(current?.slug||'Vergleich')+'-Detail.jpg')
  }
  function compose(width,download){
    const picture=document.createElement('canvas')

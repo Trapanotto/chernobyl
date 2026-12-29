@@ -75,6 +75,18 @@ try{
      const moved=await views.first().boundingBox()
      assert.ok(Math.abs(moved.x-start.x-30)<1&&Math.abs(moved.y-start.y+20)<1)
      assert.equal(await views.evaluateAll(list=>new Set(list.map(c=>getComputedStyle(c).transform)).size),1)
+     const [detail]=await Promise.all([page.waitForEvent('download'),page.locator('#exportZoom').tap()])
+     assert.equal(detail.suggestedFilename(),'Tschernobyl-leitwarte-Detail.jpg')
+     const bytes=await readFile(await detail.path())
+     assert.equal(bytes.readUInt16BE(),0xffd8)
+     const dimensions=await page.evaluate(async src=>{
+      const image=new Image()
+      image.src=src
+      await image.decode()
+      return [image.width,image.height]
+     },'data:image/jpeg;base64,'+bytes.toString('base64'))
+     assert.deepEqual(dimensions,width===320?[960,1796]:[1600,850])
+     if(process.argv.includes('--shots'))await detail.saveAs('/tmp/cn-detail-'+width+'.jpg')
      if(process.argv.includes('--shots'))await page.screenshot({path:'/tmp/cn-loupe-'+width+'.png'})
     }
     await page.setViewportSize({width:390,height:780})

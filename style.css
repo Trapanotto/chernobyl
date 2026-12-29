@@ -675,4 +675,6 @@ p.touch{display:none}
 #pair.magnified .late:after{content:"";position:absolute;inset:0;border-left:1px solid #f2be75;pointer-events:none}
 @media(orientation:portrait){#pair.magnified .late:after{border-left:0;border-top:1px solid #f2be75}}
 #zoomTools:not([hidden]){position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;background:#0b1619e8;color:#e6e4d7;padding:4px 4px 4px 12px;border-radius:7px;white-space:nowrap;font-size:13px}
-#compare #zoomCenter{padding:7px 10px;min-height:36px;color:#a3ddcc}
+#compare :is(#zoomCenter,#exportZoom){padding:7px 10px;min-height:36px;color:#a3ddcc}
+
+@media(max-width:390px){#zoomTools:not([hidden]){gap:5px;font-size:12px}#compare #zoomTools button{padding:6px 8px}}

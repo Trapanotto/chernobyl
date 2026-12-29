@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {Batch,meshes,surface} from './src/geometry.js'
 import {norm,product,perspective,view,rot} from './src/math.js'
 import {partition,visible} from './src/visibility.js'
-import {albumLayout,motif,stops,nextStop} from './src/comparison.js'
+import {detailCrop,albumLayout,motif,stops,nextStop} from './src/comparison.js'
 import {instrumentViews} from './src/arrivals.js'
 import {riverPrintView} from './src/polissya.js'
 import {musicianView} from './src/energetik.js'
@@ -111,4 +111,11 @@ test('Close-ups and room views keep separate album slots',()=>{
   assert.equal(motif({...spawn,...view(room)}).slug,id)
   assert.equal(motif(spawn).slug,wide)
  }
+})
+
+test('Loupe crops match the moved viewport and clamp at the source edge',()=>{
+ const image={left:-120,top:-240,width:800,height:1200}
+ const frame={left:0,top:0,width:400,height:300}
+ assert.deepEqual(detailCrop(image,frame,400,600),[60,120,200,150])
+ assert.deepEqual(detailCrop({...image,left:-410,top:1},frame,400,600),[200,0,200,150])
 })
