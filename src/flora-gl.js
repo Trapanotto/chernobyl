@@ -9,6 +9,42 @@ export const floraFiles=[
  ['barks',0,'pine_bark_Diffuse'],['barks',1,'Bark012_Diffuse'],['barkNormals',0,'pine_bark_nor_gl'],['barkNormals',1,'Bark012_nor_gl']
 ]
 const N=species.length,CELL=96,S=INSTANCE+1
+export function groupPlants(grove,boxes){
+ // Match the Float32 instance attributes and the shader's autumn cutoff.
+ // Spring scenes need no yellow crowns. Later visits fill only missing layers.
+ const needed=new Uint8Array(N*2)
+ const cells=new Map(),src=grove.data
+ // First count each cell and remember its index. One flat array replaces
+ // thousands of growing lists and keeps each cell's insertion order stable.
+ const membership=new Uint32Array(grove.count)
+ for(let i=0,n=0;i<src.length;i+=INSTANCE,n++){
+  needed[src[i+11]+(Math.fround(src[i+5])>.5?N:0)]=1
+  const x=Math.floor(src[i]/CELL),z=Math.floor(src[i+2]/CELL),id=x*65536+z
+  let c=cells.get(id)
+  if(!c){
+   // Keep the 8 × 8 neighbourhood ordering without stringifying each tree.
+   const order=(Math.floor(z/8)+99)*1e6+(Math.floor(x/8)+99)*1e3+((z&7)<<3|x&7)
+   c={order,index:cells.size,start:0,size:0,min:[1e9,1e9,1e9],max:[-1e9,-1e9,-1e9]}
+   cells.set(id,c)
+  }
+  const {reach}=boxes[src[i+11]],s=src[i+3]*reach
+  for(let k=0;k<3;k++){c.min[k]=Math.min(c.min[k],src[i+k]-(k===1?1:s));c.max[k]=Math.max(c.max[k],src[i+k]+s)}
+  membership[n]=c.index;c.size++
+ }
+ // Neighbouring cells are stored together. Distant runs become one draw call.
+ const sorted=[...cells.values()].sort((a,b)=>a.order-b.order)
+ const data=new Float32Array(src.length),cursor=new Uint32Array(sorted.length)
+ let start=0
+ for(const c of sorted){
+  c.start=start;cursor[c.index]=start*INSTANCE;start+=c.size
+ }
+ for(let n=0,i=0;n<membership.length;n++,i+=INSTANCE){
+  const id=membership[n],head=cursor[id]
+  for(let k=0;k<INSTANCE;k++)data[head+k]=src[i+k]
+  cursor[id]=head+INSTANCE
+ }
+ return {data,needed,cells:sorted}
+}
 export function createFlora(gl,program,quality){
  const {TEXTURE_2D:D,TEXTURE_2D_ARRAY:A,ARRAY_BUFFER:BUF,FRAMEBUFFER:FB}=gl
  const programs={
@@ -142,34 +178,10 @@ export function createFlora(gl,program,quality){
  function upload(grove){
   const count=grove?.count||0;if(!count)return null
   if(!meshes)uploadModels()
-  // Match the Float32 instance attributes and the shader's autumn cutoff.
-  // Spring scenes need no yellow crowns. Later visits fill only missing layers.
-  const needed=new Uint8Array(N*2)
-  const cells=new Map(),src=grove.data
-  for(let i=0;i<src.length;i+=INSTANCE){
-   needed[src[i+11]+(Math.fround(src[i+5])>.5?N:0)]=1
-   const x=Math.floor(src[i]/CELL),z=Math.floor(src[i+2]/CELL),id=x*65536+z
-   let c=cells.get(id)
-   if(!c){
-    // Keep the 8 × 8 neighbourhood ordering without stringifying each tree.
-    const order=(Math.floor(z/8)+99)*1e6+(Math.floor(x/8)+99)*1e3+((z&7)<<3|x&7)
-    c={order,list:[],min:[1e9,1e9,1e9],max:[-1e9,-1e9,-1e9]}
-    cells.set(id,c)
-   }
-   const {reach}=boxes[src[i+11]],s=src[i+3]*reach
-   for(let k=0;k<3;k++){c.min[k]=Math.min(c.min[k],src[i+k]-(k===1?1:s));c.max[k]=Math.max(c.max[k],src[i+k]+s)}
-   c.list.push(i)
-  }
+  const {data,needed,cells}=groupPlants(grove,boxes)
   if(needed.some((used,i)=>used&&!baked[i]))bake(needed)
-  // Neighbouring cells are stored together. Distant runs become one draw call.
-  const sorted=[...cells.values()].sort((a,b)=>a.order-b.order)
-  const data=new Float32Array(src.length);let head=0
-  for(const c of sorted){
-   c.start=head/INSTANCE;for(const i of c.list){for(let k=0;k<INSTANCE;k++)data[head+k]=src[i+k];head+=INSTANCE}
-   c.size=c.list.length;delete c.list
-  }
   const buf=gl.createBuffer();gl.bindBuffer(BUF,buf);gl.bufferData(BUF,data,gl.STATIC_DRAW)
-  return {data,buf,cells:sorted,count}
+  return {data,buf,cells,count}
  }
  const release=g=>g&&gl.deleteBuffer(g.buf)
  const lists=Array.from({length:N*2+1},()=>({a:new Float32Array(S*64),n:0}))

@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {existsSync} from 'node:fs'
 import {species,models,grow,kinds,STRIDE,INSTANCE} from './src/flora.js'
-import {floraFiles} from './src/flora-gl.js'
+import {floraFiles,groupPlants} from './src/flora-gl.js'
 import {Raster} from './src/woodland.js'
 import {shoreField,soilFiles} from './src/ground.js'
 import {tiers,ladder,createGovernor} from './src/quality.js'
@@ -145,4 +145,24 @@ test('Road and building margins match polygon coverage, including clipped and de
    actual.line(x,z,u,v,half,2)
    assert.deepEqual(actual.data,expected.data)
  }
+})
+
+test('Plant cells preserve source order, double precision boundaries and autumn layers',()=>{
+ const boxes=species.map(()=>({reach:2}))
+ const records=[
+  [96,2,4,1,0,.5,1,0,1,1,1,0],
+  [96-1e-8,1,3,2,0,.5+1e-9,1,0,1,1,1,1],
+  [-1,0,-1,3,0,.51,1,0,1,1,1,0],
+  [97,4,5,1,0,.3,1,0,1,1,1,0]
+ ]
+ const grove={count:records.length,data:new Float64Array(records.flat())}
+ const {cells,data,needed}=groupPlants(grove,boxes)
+ assert.deepEqual(cells.map(c=>[c.start,c.size]),[[0,1],[1,1],[2,2]])
+ assert.deepEqual(data,new Float32Array([2,1,0,3].flatMap(i=>records[i])))
+ assert.deepEqual(cells[2].min,[94,1,2])
+ assert.deepEqual(cells[2].max,[99,6,7])
+ assert.equal(needed[0],1)
+ assert.equal(needed[1],1)
+ assert.equal(needed[species.length],1)
+ assert.equal(needed[species.length+1],0)
 })

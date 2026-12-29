@@ -85,13 +85,20 @@ export function createGround(gl,program,quality,flora){
    out.shoreFrame=[l,t,1/w,1/h]
   }
   if(grove&&land?.frame){
-   const [l,t,w,h]=land.frame,size=2048;out.canopyFrame=[l,t,1/w,1/h];out.canopy=flat(gl.RGBA8,size,size,gl.LINEAR,12)
+   // Crowns and pine density use red and green. Only worn footpaths need
+   // blue, which samples as zero on an RG texture for all other landscapes.
+   const [l,t,w,h]=land.frame,size=2048,list=land.trails
+   out.canopyFrame=[l,t,1/w,1/h]
+   out.canopy=flat(list?.length?gl.RGBA8:gl.RG8,size,size,gl.LINEAR,12)
    const fb=gl.createFramebuffer();gl.bindFramebuffer(FB,fb);gl.framebufferTexture2D(FB,gl.COLOR_ATTACHMENT0,D,out.canopy,0);gl.viewport(0,0,size,size)
    gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE)
    const {program:p,loc:u}=programs.crowns;gl.useProgram(p);gl.uniform4fv(u.frame,out.canopyFrame);gl.uniform1fv(u.widths,flora.widths)
    flora.cover(grove)
-   if(land.trails?.length){
-    const list=land.trails,data=new Float32Array(list.flat()),buffer=gl.createBuffer(),vao=gl.createVertexArray(),{program:q,loc:v}=programs.trails
+   if(list?.length){
+    // Six floats per path segment. Avoid a second, boxed copy of the map.
+    const data=new Float32Array(list.length*6)
+    for(let i=0;i<list.length;i++)data.set(list[i],i*6)
+    const buffer=gl.createBuffer(),vao=gl.createVertexArray(),{program:q,loc:v}=programs.trails
     gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW)
     for(const [at,n,o] of [[4,4,0],[5,2,16]]){gl.enableVertexAttribArray(at);gl.vertexAttribPointer(at,n,gl.FLOAT,false,24,o);gl.vertexAttribDivisor(at,1)}
     gl.useProgram(q);gl.uniform4fv(v.frame,out.canopyFrame);gl.blendEquation(gl.MAX);gl.drawArraysInstanced(gl.TRIANGLES,0,6,list.length);gl.blendEquation(gl.FUNC_ADD);gl.bindVertexArray(null);gl.deleteVertexArray(vao);gl.deleteBuffer(buffer)
