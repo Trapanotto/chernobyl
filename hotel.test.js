@@ -69,3 +69,23 @@ test('Hotel furnishings do not obstruct doors or introduce non-finite geometry',
    }
  }
 })
+test('Polissja restaurant retains the same settings across visits and clears the tables in 2019',()=>{
+ const c=study(b,0).rooms.find(c=>c.k==='cafe')
+ function dishes(era){
+  const sets=buildHome(b.key,0,era).batch.sets
+  const result=[]
+  for(const kind of ['plate','mug','ring']){
+   const data=sets[kind]||[]
+   for(let i=0;i<data.length;i+=20){
+    const x=data[i+12],z=data[i+14]
+    if(x>c.l+1&&x<c.r-1&&z>c.t&&z<c.b)result.push([kind,x,data[i+13],z])
+   }
+  }
+  return result
+ }
+ const first=dishes(0)
+ assert.equal(first.filter(([k,,y])=>k==='mug'&&Math.abs(y-.827)<.001).length,32)
+ assert.deepEqual(dishes(1),first)
+ assert.deepEqual(dishes(2),[])
+ assert.deepEqual(dishes(0),first)
+})

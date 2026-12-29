@@ -3,7 +3,7 @@ import {surface as s,lit} from './geometry.js'
 import {rng,rot,PI,sin,cos} from './math.js'
 import {woven} from './murals.js'
 import {decorate} from './wall-decor.js'
-import {diningChair,placeSetting,bedding,housePlant} from './furniture.js'
+import {diningChair,bedding,housePlant} from './furniture.js'
 const H=PI/2
 const oak=s(0xbd8051,27,.423,.139,.43),walnut=s(0x673d29,27,.41,.16,.52)
 const linen=s(0xe7e1c9,28,.743,.019,.39),cream=s(0xe5dbc1,3,.59,.045,.47)
@@ -16,7 +16,6 @@ function digits({B,S},n,y){
  B(0,y,.109,.38,.18,.029,teal)
  for(let i=0;i<t.length;i++)S((i-(t.length-1)/2)*.095,y,.134,.147,.153,64+Number(t[i]))
 }
-const diner=rng(8604)
 export function corridor(spec,c){
  const {b,B,C,S,m,f,late}=spec
  for(const e of m.doors){
@@ -176,6 +175,36 @@ function guest(spec,c){
    }
  }
 }
+// One coordinated setting per chair. Local +Z points towards the diner.
+function restaurantPlace({b,B,C},course){
+ const rim=s(0x2f6473,3,.28,.12,.43),tea=s(0x8e461f,3,.23,.05,.3)
+ const bread=s(0xb67941,3,.78,.01,.42)
+ b.shape('plate',0,.014,0,.25,.028,.25,china)
+ C(0,.026,0,.115,.002,rim,undefined,'ring')
+ // Linen napkin with a woven stripe, fork to the left and knife to the right.
+ B(-.237,.003,.004,.092,.006,.194,linen)
+ for(const x of [-.27,-.26])B(x,.0065,.004,.004,.001,.192,rim)
+ for(const k of [-1,1])B(k*.158,.004,.047,.013,.007,.117,steel)
+ B(.158,.005,-.052,.022,.004,.09,steel)
+ B(-.158,.004,-.028,.022,.006,.042,steel)
+ for(const x of [-.166,-.158,-.15])B(x,.004,-.068,.004,.005,.045,steel)
+ // A cup on a saucer sits beyond the knife, clear of the plate.
+ b.shape('plate',.188,.01,-.159,.136,.017,.136,china)
+ b.shape('mug',.188,.057,-.159,.078,.086,.078,china)
+ C(.188,.092,-.159,.034,.003,tea)
+ C(.232,.059,-.159,.024,.009,china,rot(0,H),'ring')
+ if(!course)return
+ if(course===1){
+   b.shape('plate',0,.038,0,.184,.047,.184,china)
+   C(0,.053,0,.074,.004,s(0x9c3822,3,.36,.08,.3))
+   b.shape('ball',.017,.057,.01,.041,.009,.033,cream)
+ }else{
+   b.shape('ball',-.039,.041,0,.091,.051,.118,s(0xe1c077,3,.76,.01,.38))
+   b.shape('ball',.039,.038,.011,.069,.036,.122,s(0x814326,3,.69,.01,.48),rot(.32))
+   for(let j=0;j<3;j++)C(.012+j*.023,.026,-.066,.019,.012,verdant,rot(0,.25,.54))
+ }
+ B(-.148,.018,-.181,.103,.033,.067,bread,rot(.16))
+}
 function cafe(spec,c){
  const {B,C,b,late,obstacles}=spec
  // Keep both wall-centre entrances and the cross aisle free.
@@ -211,10 +240,8 @@ function cafe(spec,c){
        if(late&&k<0)continue
        b.group(.38*u+.02*k,0,(.86+.05*u)*k,rot((k>0?0:PI)+.09*u),()=>diningChair(b,walnut,leather,late))
        if(late)continue
-       b.shape('plate',.38*u,.782,.36*k,.25,.026,.25,china)
-       b.shape('mug',.52*u,.822,.12*k,.066,.105,.066,china)
-       if((i+u+k+Math.round(row))%3)b.group(.38*u,.772,.36*k,rot(k>0?0:PI),()=>placeSetting(b,diner,false))
-       for(const j of [-1,1]){B(.38*u+j*.155,.771,.37*k,.011,.004,.19,steel);B(.38*u+j*.155,.771,(.37-.075*(j*k>0?1:-1)*k)*k,.022,.004,.05,steel)}
+       const course=(i+(a+1)+rows.indexOf(row))%3
+       b.group(.38*u,.77,.323*k,rot(k>0?0:PI),()=>restaurantPlace(spec,course))
      }
      if(!late){
        b.shape('mug',0,.845,0,.075,.155,.075,teal)
