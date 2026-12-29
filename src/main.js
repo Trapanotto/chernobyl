@@ -25,7 +25,7 @@ import {inDistrictsArea} from './districts.js'
 import {inMosaicsArea} from './mosaics.js'
 import {inCivicSchoolsArea} from './civic-schools.js'
 import {inSchoolsIndustryArea} from './schools-industry.js'
-import {chapters,chapterMenu,createHints,arrivalEra,recordDestination} from './chapters.js'
+import {chapters,chapterMenu,routeStop,createHints,arrivalEra,recordDestination} from './chapters.js'
 import {createComparison} from './comparison.js'
 import {buildHome,homeSpawn,homeLeaves,homeAction,crossFlight,receiverInView} from './homes.js'
 import {named,study,storey,floorTitle,featured,roomAt as homeRoomAt} from './town-plans.js'
@@ -264,7 +264,7 @@ async function start(){
    leave()
    const slug=location.hash.slice(1)
    const active=chapters.find(c=>c.slug===slug||(!slug&&c.id==='galerie'))?.id||''
-   showChapters(active)
+   showChapters(routeStop(slug)||active)
  }
  $('#openChapters').onclick=openChapters
  async function notes(table=false){

@@ -17,6 +17,10 @@
 
 **Direkte Einstiege** · [Block 4](https://trapanotto.github.io/chernobyl/#block-4) · [Leitwarte 4](https://trapanotto.github.io/chernobyl/#leitwarte) · [Pumpensaal](https://trapanotto.github.io/chernobyl/#pumpensaal) · [Unfallnacht](https://trapanotto.github.io/chernobyl/#unfallnacht) · [Krankenhaus Nr. 126](https://trapanotto.github.io/chernobyl/#notaufnahme) · [Kraftwerksgelände](https://trapanotto.github.io/chernobyl/#gelaende) · [Stadtplan](https://trapanotto.github.io/chernobyl/#stadtplan) · [Riesenrad 1986](https://trapanotto.github.io/chernobyl/#prypjat) · [Riesenrad 2019](https://trapanotto.github.io/chernobyl/#prypjat-2019)
 
+### Zehn Stationen zum Ausprobieren
+
+Unter **0 → Interaktiv** liegen jeweils zwei Stationen pro Ort direkt hintereinander. Auch nach dem Wechsel zum Projektor, zur Tasse, zur Rezeption, zu Zimmer 106 oder zum Rettungsring findest du mit **0** den nächsten Halt.
+
 ### Fotogalerie und Filmtisch in Version 1.10
 
 Die [Fototour](https://trapanotto.github.io/chernobyl/#leitwarte) hat jetzt **20 Motive**. Öffne den Zeitvergleich mit **X**, speichere ein Motiv und wähle **Fotos ansehen**. Mit den Pfeiltasten oder einer Wischgeste blätterst du durch die Galerie. **Zum Ort** bringt dich zum Ausgangspunkt des Motivs.
@@ -29,7 +33,7 @@ Die [Fototour](https://trapanotto.github.io/chernobyl/#leitwarte) hat jetzt **20
 
 ### Rundgang und Nahansichten in Version 1.9
 
-Über **0 → Interaktiv** erreichst du den Rundgang mit fünf Stationen. Öffne die Stationen erneut, um vor- oder zurückzuspringen.
+Über **0 → Interaktiv** erreichst du den Rundgang, der in Version 1.9 mit fünf Stationen begann. Öffne die Stationen erneut, um vor- oder zurückzuspringen.
 
 - In [Leitwarte 4](https://trapanotto.github.io/chernobyl/#schreiber) vergrößerst du mit **E** die Papierstreifen der Kurvenschreiber. Die Kurven sind frei gestaltet.
 - Im [Hotel Polissja](https://trapanotto.github.io/chernobyl/#flussbild) führt **E** vom Flussbild zum Schiffsanleger. Mit **Q** kommst du zurück.
@@ -60,7 +64,7 @@ Drücke **E** direkt am Pult oder Schalter, um die Auswahl zu öffnen. Mit **Q**
 
 **Weitere Einstiege** · [Barboter 012/6](https://trapanotto.github.io/chernobyl/#barboter-1986) · [Separatoren 804/4](https://trapanotto.github.io/chernobyl/#separatoren) · [Filterstation 7001](https://trapanotto.github.io/chernobyl/#filterstation-1986) · [Entgaser 617/4](https://trapanotto.github.io/chernobyl/#deaerator-1986) · [Zuluft 915/4](https://trapanotto.github.io/chernobyl/#zuluft-1986) · [Filterhalle 504/4](https://trapanotto.github.io/chernobyl/#filterhalle-1986) · [Fujiyama 15. OG](https://trapanotto.github.io/chernobyl/#hochhaus) · [Großbäckerei](https://trapanotto.github.io/chernobyl/#brotfabrik) · [Okean](https://trapanotto.github.io/chernobyl/#okean) · [Sportwaren](https://trapanotto.github.io/chernobyl/#sportwaren) · [Stadtdruckerei](https://trapanotto.github.io/chernobyl/#druckerei)
 
-Mit **0** öffnest du jederzeit die **Stationen und Zeitstände** mit **70 kuratierten Einstiegen** (104 gestaltete Gebäude, inkl. Live-Suche & Zeitstand-Filter) vom 25. April 1986 über die Unfallnacht und Evakuierung bis 2019. Der Filter **Interaktiv** führt direkt zu Plantisch, Fernseher, Lichtbrücke, Leuchtkasten und Trainingsuhr. Öffne dort erneut **Stationen** mit **0**, um mit **Weiter** und **Zurück** zwischen den fünf Orten zu wechseln.
+Mit **0** öffnest du jederzeit die **Stationen und Zeitstände** mit **75 kuratierten Einstiegen** (104 gestaltete Gebäude, inkl. Live-Suche & Zeitstand-Filter) vom 25. April 1986 über die Unfallnacht und Evakuierung bis 2019. Der Filter **Interaktiv** führt direkt zu Plantisch, Fernseher, Lichtbrücke, Leuchtkasten und Trainingsuhr. Öffne dort erneut **Stationen** mit **0**, um mit **Weiter** und **Zurück** zwischen den fünf Orten zu wechseln.
 
 In der Stationssuche (**0**) und der Gebäudesuche (**U**) kannst du Begriffe kombinieren, etwa `2019 moebelhaus` oder `312 Mebli`. Die Reihenfolge ist egal. Mit **↓** und **↑** wählst du einen Treffer aus. **Enter** öffnet ihn oder direkt im Suchfeld den ersten Treffer. Im Gebäudeplan durchsucht das zweite Feld alle Etagen des ausgewählten Hauses. Suche zum Beispiel im Hotel Polissja nach `301` oder in der Stadtverwaltung nach `Krisenstab`. Ein Klick auf den Treffer bringt dich direkt in den Raum. **Esc** führt aus der Trefferliste zurück ins Suchfeld und leert dort die Eingabe.
 

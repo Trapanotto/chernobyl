@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {files} from './src/fieldbook.js'
-import {chapters,createHints,arrivalEra,recordDestination} from './src/chapters.js'
+import {chapters,routeStop,createHints,arrivalEra,recordDestination} from './src/chapters.js'
 import {parkViews} from './src/park.js'
 import {hospitalViews} from './src/hospital.js'
 import {cafeViews} from './src/cafe.js'
@@ -17,7 +17,7 @@ import {blocked} from './src/walk.js'
 
 test('Curated chapters have unique IDs, valid eras and clear target positions',()=>{
  const ids=new Set()
- assert.equal(chapters.length,70)
+ assert.equal(chapters.length,75)
  for(const c of chapters){
   assert.ok(!ids.has(c.id),'Duplicate chapter id '+c.id)
   ids.add(c.id)
@@ -85,4 +85,15 @@ test('Direct links and dated archive entries open the advertised era exactly onc
    assert.equal(recordDestination('prometej',current).at,0)
    assert.equal(recordDestination('hotelzimmer',current).at,current)
  }
+})
+
+test('Interactive detours keep their route position at each date',()=>{
+ for(const [destination,origin] of [['schichttasse','schichtbuch'],['gaestebuch','reisewecker'],['projektor','filmtisch'],['station-106','dienstzimmer'],['rettungsring','sporttasche']]){
+  for(const suffix of ['','-1986','-2019']){
+   assert.equal(routeStop(destination+suffix),origin)
+   assert.equal(routeStop(origin+suffix),origin)
+  }
+ }
+ assert.equal(routeStop('galerie'),undefined)
+ assert.equal(routeStop('station-109'),undefined)
 })

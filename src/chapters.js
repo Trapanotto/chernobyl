@@ -4,11 +4,23 @@ import {searchIndex,searchKeys} from './search.js'
 // one-time discovery hints so visitors find comparisons, sources and interactions.
 export const interactiveStops=[
  ['plantisch','Plantisch · Leitwarte 4','Mit E die Raumskizze öffnen und eines von sechs Pulten und Instrumenten erkunden.'],
+ ['schichtbuch','Schichtbuch · Leitwarte 4','Mit E vom aufgeschlagenen Buch zur Tasse am Mittelpult wechseln.'],
  ['hotelfernseher','Fernseher · Hotel Polissja','In Zimmer 414 mit E einschalten und mit 4 zwischen drei Testbildern wechseln.'],
+ ['reisewecker','Reisewecker · Hotel Polissja','Den Schlüssel in Zimmer 414 betrachten und mit E zur Rezeption gehen.'],
  ['lichtbruecke','Lichtbrücke · Kulturpalast Energetik','Vom Mittelgang aus mit E Warmweiß, Blau und Sololicht auf der Bühne vergleichen.'],
+ ['filmtisch','Filmtisch · Kulturpalast Energetik','Mit 4 die gezeichnete Flussfahrt ansehen oder mit E zum Projektor wechseln.'],
  ['leuchtkasten','Leuchtkasten · Krankenhaus 126','Mit E die Röntgenbilder von Brustkorb und Hand einzeln beleuchten.'],
- ['trainingsuhr','Trainingsuhr · Schwimmbad Lasurnyj','Mit E starten, stoppen und zurücksetzen. Mit 4 Zwischenzeiten festhalten.']
+ ['dienstzimmer','Dienstzimmer · Krankenhaus 126','Am Stationspult mit E der leuchtenden Rufanzeige zu Zimmer 106 folgen.'],
+ ['trainingsuhr','Trainingsuhr · Schwimmbad Lasurnyj','Mit E starten, stoppen und zurücksetzen. Mit 4 Zwischenzeiten festhalten.'],
+ ['sporttasche','Sporttasche · Schwimmbad Lasurnyj','Schwimmbrille und Spindschlüssel suchen. Mit E zum Rettungsring wechseln.']
 ].map(([slug,title,summary])=>({id:slug,slug,title,summary,group:'Interaktive Orte',eraLabel:'25. April 1986',era:0,day:true}))
+
+// Keep the route visible on the other side of an interactive stop.
+const returnStops=new Map([['schichttasse','schichtbuch'],['gaestebuch','reisewecker'],['projektor','filmtisch'],['station-106','dienstzimmer'],['rettungsring','sporttasche']])
+export function routeStop(slug){
+ const id=slug.replace(/-(1986|2019)$/,'')
+ return interactiveStops.find(stop=>stop.slug===(returnStops.get(id)||id))?.id
+}
 
 export const chapters=[
  {
