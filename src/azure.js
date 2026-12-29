@@ -218,8 +218,30 @@ function backstroke({b,C,late}){
 
 // Illustrative training dial below the original high wall clock.
 export const paceView=c=>({x:c.l+1.94,z:c.z+c.d*.202,yaw:-H,pitch:.122})
+export function trainingTimer(x,y,z){
+ const dial=[x,y,z,0]
+ let start=null,held=null
+ const read=now=>{
+   const ms=start===null?held??0:Math.max(0,now-start)
+   dial[3]=(ms%60000)*PI/30000
+   return ms
+ }
+ return {dial,read,
+  press(now){
+   if(start!==null){held=read(now);start=null}
+   else if(held!==null){held=null;read(now)}
+   else start=now
+  },
+  label(now){
+   if(start===null&&held===null)return 'Trainingsuhr starten'
+   const tenths=Math.floor(read(now)/100)
+   const stamp=Math.floor(tenths/600)+':'+String(Math.floor(tenths/10)%60).padStart(2,'0')+','+tenths%10
+   return stamp+' · '+(start===null?'Zurücksetzen':'Stopp')
+  }
+ }
+}
 function paceClock({b,B,C,S,late},x,z){
- const frame=late?rust:iron,red=s(0xe94324,3,.45,.04,.2)
+ const frame=late?rust:iron
  b.group(x,1.89,z,rot(H),()=>{
   B(0,0,0,1.19,1.19,.115,frame)
   B(0,0,.065,1.14,1.14,.034,late?stone:white)
@@ -233,8 +255,7 @@ function paceClock({b,B,C,S,late},x,z){
    const text=String(i||60)
    for(let j=0;j<text.length;j++)S(.35*sin(a)+(j-(text.length-1)/2)*.051,.35*cos(a),.13,.179,.103,64+Number(text[j]),undefined,late?0:.27)
   }
-  const angle=late?2.04:0
-  B(.171*sin(angle),.171*cos(angle),.147,.017,.596,.009,late?rust:red,rot(0,0,-angle))
+  if(late)B(.171*sin(2.04),.171*cos(2.04),.147,.017,.596,.009,rust,rot(0,0,-2.04))
   C(0,0,.16,.039,.052,frame,rot(0,H))
   C(0,0,.19,.018,.01,rubber,rot(0,H))
  })
@@ -360,6 +381,7 @@ export function bathhouse(spec,c,Y,base){
    }
    B(w/2-.342,lo,-d/2+span/2,.29,.137,span,post)
    paceClock(spec,-w/2+.186,d*.202)
+   if(!late)spec.lamps.timer=trainingTimer(c.l+.186+.1215,base+1.89,c.z+d*.202)
    S(-w/2+.183,4.14,d*.202,1.58,1.58,7,rot(H),late?0:.184)
    B(0,h-.174,d/2-balcony*.5,w,.348,balcony,post)
    for(let i=0;i<5;i++){

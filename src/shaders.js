@@ -113,7 +113,7 @@ uniform sampler2D horizon;
 uniform vec4 airState;uniform float cloudShift;
 uniform float time,rainfall;
 uniform vec3 eye,front,roomSun;
-uniform vec4 stage,lightbox,tvSet,dayWindow,basin;
+uniform vec4 stage,paceDial,lightbox,tvSet,dayWindow,basin;
 uniform mat4 lightVP[5];
 uniform sampler2DArrayShadow maps;
 uniform bool torch,bodycam,site,day;
@@ -1602,6 +1602,13 @@ if(kind==15.&&site){vec3 w=water(v);if(day)w*=vec3(1.01,.955,.9);result=vec4(aer
  }
  if(kind==54.)c=mix(vec3(1.3,.11,.006),mix(vec3(4.2,1.1,.09),vec3(7.,4.2,1.3),sat(fire54*1.9-.55)),sat(fire54*3.))*(day?1.2:.8);
  else c+=base*mat.z*(kind==53.&&!day?.07:1.)*(site?day?.057:2.4:hall&&era==0?.39:1.)*(hall?1.:.45+.55*sat(dot(n,v)));
+ // Project the second hand onto the dial face without rebuilding the hall.
+ if(zone==3&&kind==3.&&paceDial.w>=0.&&abs(P.x-paceDial.x)<.002){
+   vec2 radius=vec2(paceDial.z-P.z,P.y-paceDial.y);
+   vec2 axis=vec2(sin(paceDial.w),cos(paceDial.w));
+   float along=dot(radius,axis),across=abs(dot(radius,vec2(axis.y,-axis.x)));
+   if(along>-.126&&along<.469)c=mix(c,vec3(.99,.043,.009),1.-smoothstep(.006,.012,across));
+ }
  // Negatoscope films are separate from the illuminated backing. Dim only the
  // emissive glass and diagram ink in the unpowered half of the viewer.
  if(zone==3&&lightbox.w>=0.&&kind==12.&&all(lessThan(abs(P-lightbox.xyz),vec3(.05,.36,.48)))){

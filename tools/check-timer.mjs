@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict'
+import {createRequire} from 'node:module'
+const {chromium}=createRequire(import.meta.url)('playwright')
+const browser=await chromium.launch({channel:process.argv.includes('--edge')?'msedge':undefined})
+try{
+ for(const mobile of [true,false]){
+  const p=await browser.newPage({viewport:mobile?{width:390,height:780}:{width:960,height:560},isMobile:mobile,hasTouch:mobile,offline:true})
+  const errors=[]; p.on('pageerror',e=>{console.log(e.message.slice(0,300));errors.push(e.message)})
+  p.setDefaultTimeout(60000)
+  await p.goto(new URL('../dist/Block-04'+(mobile?'-Kompakt':'')+'.html?lab#trainingsuhr',import.meta.url).href)
+  await p.waitForFunction(()=>window.lab&&lab.times.length>=5&&!document.querySelector('#loading').getClientRects().length)
+  if(mobile)await p.tap('#enter')
+  else await p.click('#enter')
+  const press=()=>mobile?p.tap('#use'):p.keyboard.press('e')
+  const waitFor=word=>p.waitForFunction(word=>document.querySelector('#use span').textContent.includes(word),word)
+  await waitFor('Trainingsuhr starten')
+  await press()
+  await waitFor('Stopp')
+  await p.waitForTimeout(3200)
+  await press()
+  await waitFor('Zurücksetzen')
+  const held=await p.textContent('#use span')
+  assert.match(held,/0:0[3-9],/)
+  await p.waitForTimeout(400)
+  assert.equal(await p.textContent('#use span'),held)
+  if(process.argv.includes('--shots'))await p.screenshot({path:'/tmp/cn-timer-'+mobile+'.png'})
+  await press()
+  await waitFor('Trainingsuhr starten')
+  await p.keyboard.press('3')
+  await waitFor('Lasurnyj')
+  assert.deepEqual(errors,[])
+  console.log(mobile?'Touch':'Tastatur','· Trainingsuhr und Zeitwechsel geprüft')
+  await p.close()
+ }
+}finally{await browser.close()}

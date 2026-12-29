@@ -408,6 +408,7 @@ async function start(){
      if(home().kind==='pool'&&!player.floor){
        const c=barriers.plan.rooms.find(r=>r.k==='pool')
        const atClock=Math.hypot(player.x-c.l,player.z-c.z-c.d*.202)<2.4&&Math.sin(player.yaw)<-.4
+       if(atClock&&lights.timer&&player.pitch<.57&&player.pitch>-.3&&Math.abs(player.z-c.z-c.d*.202)<1.1)return 'trainingTimer'
        const atTower=Math.hypot(player.x-c.x-14,player.z-c.z)<2.28&&
          (c.x+13.5-player.x)*Math.sin(player.yaw)-(c.z-player.z)*Math.cos(player.yaw)>.23
        const atBlock=startingBlocks.some(({u,v,end})=>Math.abs(player.z-c.z-v)<1.15&&Math.abs(player.x-c.x-u)<2.4&&end*Math.sin(player.yaw)<-.55)
@@ -838,6 +839,11 @@ async function start(){
      if(gate.goal&&local(d,player.x,player.z)[1]<.35)return note('Einen Schritt zurücktreten')
      gate.goal=1-gate.goal;sound.door([player.x,1.36,player.z],!gate.goal);return
    }
+   if(action==='trainingTimer'){
+     lights.timer.press(performance.now())
+     sound.play('relay',.22,lights.timer.dial.slice(0,3))
+     return
+   }
    if(action==='filmLight'){
      const box=lights.lightbox
      box[3]=nextFilm[box[3]]
@@ -1118,7 +1124,12 @@ async function start(){
     delete use.dataset.cue
     use.removeAttribute('aria-label')
   }
-  use.classList.toggle('filmLight',action==='filmLight')
+  use.classList.toggle('filmLight',action==='filmLight'||action==='trainingTimer')
+  if(action==='trainingTimer'){
+   const label=lights.timer.label(performance.now())
+   if(useLabel.textContent!==label)useLabel.textContent=label
+   return
+  }
   const label=action==='filmLight'?'Leuchtkasten → '+filmSettings[nextFilm[lights.lightbox[3]]]:action==='house'?nearbyHouse(player).title+' · Tür öffnen':action?actions[action]:target[i]?'Tür schließen':indoors()||player.plan!=null?'Tür öffnen':i===2?'Goldener Korridor':i===0?(player.z<22?'Zum Treppenhaus':'Zur Reaktorhalle'):'Tür öffnen'
   if(useLabel.textContent!==label)useLabel.textContent=label
  }
@@ -1232,6 +1243,7 @@ async function start(){
   }
   const cell=!indoors()&&!player.city&&!player.site&&player.plan!=null?roomAt(player):null
   renderer.limit(cell?roomsInView(levels[player.plan],cell.idx,open):null)
+  lights?.timer?.read(performance.now())
   renderer.render(eye,dir,era,torch,elapsed,lab?.step||dt,look.bodycam,roll,openAir(),day,zone(),lights,rainfall,zoom,sky)
   requestAnimationFrame(tick)
  }

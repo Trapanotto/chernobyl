@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {depth,grade,pool,paceView,startingBlocks,laneView,divingViews,divingView} from './src/azure.js'
+import {depth,grade,pool,paceView,trainingTimer,startingBlocks,laneView,divingViews,divingView} from './src/azure.js'
 import {buildHome,homeSpawn,homeBlocked} from './src/homes.js'
 import {named,study} from './src/town-plans.js'
 import {homes} from './src/arrivals.js'
@@ -38,6 +38,7 @@ test('Modelled pools, starting blocks and deck are consistent across the three e
    assert.deepEqual(barriers.lamps.basin,[c.x,pool.water,c.z,1])
    const p=homeSpawn(house,0,c),blocked=(x,z)=>homeBlocked(barriers,x,z,[],p)
    assert.ok(!blocked(p.x,p.z))
+   assert.equal(!!barriers.lamps.timer,era!==2)
    const clock=paceView(c)
    assert.deepEqual(homes.trainingsuhr,[0,0,'pool'])
    assert.ok(!blocked(clock.x,clock.z))
@@ -98,4 +99,17 @@ test('Learner pool benches leave the end aisle and the door approach open',()=>{
   for(let j=-16;j<=16;j++)assert.ok(!blocked(r-1.45,z+j*.25))
   for(const offset of [-2.55,0,2.55])assert.ok(blocked(r-.52,z+offset))
  }
+})
+
+test('Training clock preserves minutes across revolutions, freezes on stop and resets',()=>{
+ const t=trainingTimer(1,2,3)
+ assert.equal(t.label(50),'Trainingsuhr starten')
+ t.press(100)
+ assert.equal(t.label(75100),'1:15,0 · Stopp')
+ assert.ok(Math.abs(t.dial[3]-Math.PI/2)<1e-8)
+ t.press(75899)
+ assert.equal(t.label(98000),'1:15,7 · Zurücksetzen')
+ t.press(99000)
+ assert.equal(t.read(100000),0)
+ assert.deepEqual(t.dial,[1,2,3,0])
 })
