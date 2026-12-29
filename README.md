@@ -134,7 +134,7 @@ Am [Zentralplatz](https://trapanotto.github.io/chernobyl/#zentrum) kannst du mit
 
 ### Trainingsuhr im Lasurnyj
 
-An der [Trainingsuhr](https://trapanotto.github.io/chernobyl/#trainingsuhr) startest und stoppst du die Messung mit **E**. Mit **4** nimmst du währenddessen eine Zwischenzeit. Die letzte Zwischenzeit bleibt nach dem Stoppen sichtbar. Erneutes Drücken von **E** setzt beide Zeiten zurück. Auf dem Touchscreen verwendest du die beiden Schaltflächen unter der Uhr.
+An der [Trainingsuhr](https://trapanotto.github.io/chernobyl/#trainingsuhr) startest und stoppst du die Messung mit **E**. Mit **4** nimmst du währenddessen eine Zwischenzeit. Die letzte Zwischenzeit bleibt nach dem Stoppen sichtbar. Erneutes Drücken von **E** setzt beide Zeiten zurück. Auf dem Touchscreen verwendest du die beiden Schaltflächen unter der Uhr. Über **Q** wechselst du zum [Trainertisch](https://trapanotto.github.io/chernobyl/#trainertisch) direkt unter der Uhr. Im selben Zeitstand läuft die Messung dabei weiter.
 
 ### OP-Leuchte und Leuchtkasten im Krankenhaus
 

@@ -225,6 +225,7 @@ function timeLabel(ms){
 export function trainingTimer(x,y,z){
  const dial=[x,y,z,0]
  let start=null,held=null,split=null,count=0
+ const splits=[]
  const read=now=>{
    const ms=start===null?held??0:Math.max(0,now-start)
    dial[3]=(ms%60000)*PI/30000
@@ -238,12 +239,17 @@ export function trainingTimer(x,y,z){
   },
   mark(now){
    if(start===null)return
+   const previous=split??0
    split=read(now)
-   count++
+   splits.push({number:++count,total:timeLabel(split),interval:timeLabel(split-previous)})
+   if(splits.length>12)splits.shift()
+  },
+  snapshot(now){
+   return {elapsed:timeLabel(read(now)),running:start!==null,count,rows:splits.map(row=>({...row}))}
   },
   press(now){
    if(start!==null){held=read(now);start=null}
-   else if(held!==null){held=null;split=null;count=0;read(now)}
+   else if(held!==null){held=null;split=null;count=0;splits.length=0;read(now)}
    else start=now
   },
   label(now){
@@ -252,6 +258,61 @@ export function trainingTimer(x,y,z){
   }
  }
 }
+// A coach's table below the pace clock. The sheet is an unfilled practice form.
+export const coachView=(c,aspect=1)=>({
+ x:c.l+(aspect<.8?1.58:1.36),z:c.z+c.d*.202,yaw:-H,pitch:aspect<.8?-.65:-.748
+})
+function coachTable({B,b,C,L,late},x,z){
+ const metal=late?rust:iron,wood=s(late?0x756555:0xb77c4a,27,.54,.05,.38)
+ const red=s(0xad3827,3,.58),paper=s(0xefe5cb,3,.88),ink=s(0x24486a,3,.8)
+ b.group(x,0,z,rot(H),()=>{
+  for(const side of [-1,1]){
+   for(const k of [-1,1]){
+    C(side*.52,.387,k*.226,.017,.756,metal)
+    C(side*.52,.024,k*.226,.021,.048,rubber)
+   }
+   B(side*.52,.223,0,.024,.026,.465,metal)
+  }
+  B(0,.224,-.226,1.054,.026,.024,metal)
+  B(0,.758,0,1.19,.057,.607,wood)
+  B(0,.701,0,1.078,.074,.497,late?rust:blue)
+  if(late){
+   B(.09,.789,-.124,.29,.003,.094,stone,rot(.24))
+   B(-.41,.792,.048,.153,.007,.25,stone,rot(-.12))
+   return
+  }
+  // Clipboard, five lanes, ruled split columns and a pencil.
+  b.group(0,.79,0,rot(-.103),()=>{
+   B(0,.009,0,.353,.018,.445,cobalt)
+   B(0,.022,0,.321,.007,.404,paper)
+   B(0,.03,-.185,.142,.012,.032,iron)
+   B(0,.04,-.194,.067,.009,.016,rubber)
+   for(let i=0;i<5;i++){
+    const u=(i-2)*.056
+    B(u,.026,-.12,.043,.001,.048,blue)
+    B(u,.027,-.12,.004,.001,.033,white)
+    B(u,.027,-.109,.021,.001,.004,white)
+   }
+   for(let i=0;i<6;i++)B((i-2.5)*.056,.027,.052,.002,.001,.252,ink)
+   for(let j=0;j<=9;j++)B(0,.027,.178-j*.028,.28,.001,.002,j===8?red:ink)
+  })
+  L([.198,.799,.166],[.246,.799,-.032],.012,s(0xe3a234,3,.63))
+  L([.246,.799,-.032],[.249,.799,-.046],.006,rubber)
+  // Mechanical stopwatch with a winding crown and a loose cord.
+  C(-.291,.8,.08,.064,.026,iron)
+  C(-.291,.815,.08,.056,.005,white)
+  for(let j=0;j<12;j++){
+   const a=j*PI/6
+   B(-.291+.046*sin(a),.819,.08+.046*cos(a),.003,.002,.009,rubber,rot(a))
+  }
+  L([-.291,.822,.08],[-.26,.822,.053],.003,red)
+  C(-.291,.801,.01,.013,.023,iron,rot(0,H))
+  const cord=[[-.291,.802,.005],[-.367,.792,-.038],[-.52,.792,.039],[-.478,.792,.182],[-.379,.792,.191],[-.406,.792,.039],[-.291,.803,.005]]
+  for(let j=1;j<cord.length;j++)L(cord[j-1],cord[j],.005,rubber)
+  for(let i=0;i<3;i++)b.shape('pad',.411,.81+i*.046,-.034,.246,.048,.349,i===1?red:white,rot(.02*i))
+ })
+}
+
 function paceClock({b,B,C,S,late},x,z){
  const frame=late?rust:iron
  b.group(x,1.89,z,rot(H),()=>{
@@ -393,6 +454,8 @@ export function bathhouse(spec,c,Y,base){
    }
    B(w/2-.342,lo,-d/2+span/2,.29,.137,span,post)
    paceClock(spec,-w/2+.186,d*.202)
+   coachTable(spec,-w/2+.58,d*.202)
+   if(!f)obstacles.push([c.l+.27,z+d*.202-.6,c.l+.89,z+d*.202+.6])
    if(!late)spec.lamps.timer=trainingTimer(c.l+.186+.1215,base+1.89,c.z+d*.202)
    S(-w/2+.183,4.14,d*.202,1.58,1.58,7,rot(H),late?0:.184)
    B(0,h-.174,d/2-balcony*.5,w,.348,balcony,post)

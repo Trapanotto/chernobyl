@@ -38,6 +38,22 @@ try{
   assert.ok(await p.isDisabled('#splitTime'))
   await p.waitForTimeout(400)
   assert.equal(await p.textContent('#use span'),held)
+  for(const id of ['trainertisch','trainingsuhr']){
+   if(mobile){
+    await p.tap('[data-do="menu"]')
+    await p.tap('#openNotes')
+    await p.tap('[data-visit="'+id+'"]')
+    await p.tap('#enter')
+   }else{
+    await p.keyboard.press('q')
+    await p.click('[data-visit="'+id+'"]')
+   }
+   await p.waitForFunction(id=>location.hash==='#'+id,id)
+   if(id==='trainertisch'&&process.argv.includes('--shots'))await p.screenshot({path:'/tmp/cn-coach-'+mobile+'.png'})
+  }
+  await waitFor('Zurücksetzen')
+  assert.equal(await p.textContent('#use span'),held)
+  assert.equal(await p.textContent('#splitTime span'),split)
   if(process.argv.includes('--shots'))await p.screenshot({path:'/tmp/cn-timer-'+mobile+'.png'})
   await press()
   await waitFor('Trainingsuhr starten')

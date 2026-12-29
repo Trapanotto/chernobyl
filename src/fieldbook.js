@@ -33,7 +33,7 @@ const photo='https://commons.wikimedia.org/wiki/File:Azure_Swimming_Pool_in_Prip
 const gallery='https://www.chernobylgallery.com/galleries/swimming-pool-azure/'
 const files=[
  {
-  title:'Schwimmhalle Lasurnyj',tab:'Becken',places:[['schwimmbad','Beckenrand'],['trainingsuhr','Trainingsuhr'],['sprungturm','Am Sprungturm'],['fensterfront','Fotoblick 2019']],
+  title:'Schwimmhalle Lasurnyj',tab:'Becken',places:[['schwimmbad','Beckenrand'],['trainingsuhr','Trainingsuhr'],['trainertisch','Trainertisch'],['sprungturm','Am Sprungturm'],['fensterfront','Fotoblick 2019']],
   known:'Fünf Bahnen auf 25 Metern. Am flachen Ende wird eine Wassertiefe von ungefähr 1,2 Metern beschrieben, am Sprungturm bis zu 4 Meter. Nach dem Unfall nutzten Aufräumkräfte das Bad noch bis 1998.',
   model:'Die fünf Bahnen sind hier je 2,50 m breit. Die beiden Knicke im Beckenboden und die Höhen der Plattformen sind geschätzt. Die Trainingsuhr unter der Wanduhr und die Wimpel für das Rückenschwimmen sind eine beispielhafte Trainingsausstattung. Für den Zeitvergleich bleibt das Becken im April 1986 gefüllt.',
   links:[['Beschreibung · FindWay',swim],['Foto · Wikimedia Commons',photo]]
@@ -582,6 +582,7 @@ function visitDate(date){
 }
 const riverPair={label:'Vom Flussbild zum Anleger',stops:[['flussbild','Hotel Polissja','Flussbild · Zimmer 414'],['bootsblick','Schiffsanleger','Liegeplatz am Café']]}
 const pairedViews={
+ 0:{label:'Zeitmessung',stops:[['trainingsuhr','Beckenrand','Trainingsuhr'],['trainertisch','Beckenrand','Trainertisch']]},
  3:{label:'Auf der Bühne',stops:[['buehnenorgel','Auf der Bühne','Orgel'],['schlagzeug','Auf der Bühne','Schlagzeug']]},
  4:riverPair,5:riverPair,
  7:{label:'Eingriffsraum',stops:[['behandlung','Eingriffsraum','OP-Tisch'],['instrumentenwagen','Eingriffsraum','Instrumenten&shy;wagen']]}

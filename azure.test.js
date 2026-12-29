@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {depth,grade,pool,paceView,trainingTimer,startingBlocks,laneView,divingViews,divingView} from './src/azure.js'
+import {depth,grade,pool,paceView,coachView,trainingTimer,startingBlocks,laneView,divingViews,divingView} from './src/azure.js'
 import {buildHome,homeSpawn,homeBlocked} from './src/homes.js'
 import {named,study} from './src/town-plans.js'
 import {homes} from './src/arrivals.js'
@@ -39,6 +39,11 @@ test('Modelled pools, starting blocks and deck are consistent across the three e
    const p=homeSpawn(house,0,c),blocked=(x,z)=>homeBlocked(barriers,x,z,[],p)
    assert.ok(!blocked(p.x,p.z))
    assert.equal(!!barriers.lamps.timer,era!==2)
+   for(const aspect of [.5,1.8]){
+    const desk=coachView(c,aspect)
+    assert.ok(!blocked(desk.x,desk.z))
+    assert.ok(blocked(c.l+.58,desk.z))
+   }
    const clock=paceView(c)
    assert.deepEqual(homes.trainingsuhr,[0,0,'pool'])
    assert.ok(!blocked(clock.x,clock.z))
@@ -130,4 +135,27 @@ test('Split times follow the running dial without interrupting it',()=>{
  assert.equal(t.read(80000),65000)
  t.press(81000)
  assert.equal(t.splitLabel,'')
+})
+
+test('The coach sheet records cumulative and interval times and retains the last twelve marks',()=>{
+ const timer=trainingTimer(0,0,0)
+ timer.press(500)
+ timer.mark(1850)
+ timer.mark(3070)
+ const first=timer.snapshot(4000)
+ assert.deepEqual(first.rows,[
+  {number:1,total:'0:01,3',interval:'0:01,3'},
+  {number:2,total:'0:02,5',interval:'0:01,2'}
+ ])
+ for(let i=1;i<=12;i++)timer.mark(3070+i*1000)
+ timer.press(16000)
+ const final=timer.snapshot(17000)
+ assert.equal(final.running,false)
+ assert.equal(final.count,14)
+ assert.equal(final.rows.length,12)
+ assert.equal(final.rows[0].number,3)
+ assert.equal(final.elapsed,'0:15,5')
+ timer.press(18000)
+ assert.equal(timer.snapshot(20000).rows.length,0)
+ assert.equal(first.rows.length,2)
 })
