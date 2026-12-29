@@ -215,11 +215,24 @@ export function controlRoom(b,era,block){
    L([.3,.8,-.4],[.42,.8,-.31],.009,blue)
    // Each shift station has its own cup. The middle one lies on the writing ledge in April.
    const cup=[face,ivory,blue][desk],tipped=era===1&&desk===1
-   G(-.33+desk*.036,tipped?.831:.838,-.36,rot(.42*desk,tipped?H:0),()=>{
+   const tea=s(0x582e12,3,.12,0,1),stripe=desk===2?ivory:blue
+   G(-.33+desk*.036,tipped?.831:.838,-.36,rot(.42*desk,tipped?-H:0),()=>{
     C(0,0,0,.036,.085,cup,undefined,'mug')
-    for(const y of [-.024,.024])B(.043,y,0,.027,.008,.009,cup)
-    B(.055,0,0,.008,.05,.009,cup)
-    if(!tipped)C(0,.032,0,.032,.004,s(0x4a2c16,3,.1,0,1),undefined,'pipe')
+    for(const y of [.023,.031])C(0,y,0,.0347+y*.05,y>.03?.005:.002,stripe,undefined,'ring')
+    let p=[.03,-.024,0]
+    for(let i=1;i<=8;i++){
+      const a=PI*i/8,q=[.03+.029*sin(a),-.024*cos(a),0]
+      L(p,q,.009,cup)
+      p=q
+    }
+    if(tipped)C(0,-.041,0,.028,.003,cup,undefined,"tube")
+    else C(0,.032,0,.032,.004,tea,undefined,'tube')
+   })
+   if(tipped)G(-.294,.795,-.36,rot(.42+PI),()=>{
+     // The wet edge starts at the lip and spreads towards the desk edge.
+     M('tube',0,.0006,.071,.084,.001,.081,tea)
+     M('tube',-.027,.0008,.09,.051,.001,.056,tea)
+     for(const [x,z,r] of [[.052,.078,.006],[-.062,.114,.004],[.029,.121,.008]])C(x,.0007,z,r,.001,tea)
    })
   }
   if(kind===0){
