@@ -58,7 +58,6 @@ const barriers=[...blocks.filter(a=>a.type!=='roof'&&a.id!==278811217),...water.
 const bins=new Map()
 for(const poly of barriers)indexBounds(bins,poly,poly.l,poly.t,poly.r,poly.b)
 const coaches=[[-17.04,15.3,red],[-9.61,16.5,blue],[12.68,15.6,red],[20.11,17.1,blue]]
-export let life=null
 const local=(dx,dz,a)=>[dx*cos(a)-dz*sin(a),dx*sin(a)+dz*cos(a)]
 function furniture(x,z,era,hop=0){
  if((x-62)*(x-62)+(z+42)*(z+42)<5625&&forecourtBlock(x,z,era))return true
@@ -93,15 +92,26 @@ export function cityGround(x,z){
  if(Math.hypot(x-50,z+71)<36)return forecourtHeight(x,z)
  return inPark(x,z)?parkGround(x,z):0
 }
-export function cityBlocked(player,x,z,era=0){
- // A landing must be clear even where walking allows escape from a moved object.
- const landing=player?.landing
+// Fixed outlines are common to all dates. The pier overrides the water
+// polygon. Elsewhere, an undecided position still needs the movable objects.
+function fixedBarrier(x,z){
  if(x< -2260||x>2260||z< -2200||z>2220)return true
  if(onCafePierDeck(x,z))return false
- if(leaving&&evac&&player&&evac.blocked(x,z)&&(landing||!evac.blocked(player.x,player.z)))return true
  const here=bins.get(tile(x,z))
  if(here)for(const a of here)if(inside(a,x,z))return true
- if(life&&(!player||landing||!life.blocked(player.x,player.z))&&life.blocked(x,z,era))return true
+}
+// Street objects and doorways need free ground on both dates. Their placement
+// must not recursively request the completed street layout.
+function reserved(x,z){
+ return fixedBarrier(x,z)??(furniture(x,z,0)||furniture(x,z,2))
+}
+export function cityBlocked(player,x,z,era=0){
+ const fixed=fixedBarrier(x,z)
+ if(fixed!==undefined)return fixed
+ const landing=player?.landing
+ if(leaving&&evac&&player&&evac.blocked(x,z)&&(landing||!evac.blocked(player.x,player.z)))return true
+ const objects=streets()
+ if((!player||landing||!objects.blocked(player.x,player.z))&&objects.blocked(x,z,era))return true
  const h=player?.hop||0
  // A vehicle might appear around the viewer after an epoch change.
  return furniture(x,z,era,h)&&(!player||landing||!furniture(player.x,player.z,era,h))
@@ -141,7 +151,7 @@ export const places=[
 ].map(([name,x,z,u,v,pitch])=>{
  if(typeof x==='object')return {name,...x}
  // Land on paving rather than inside the polygon of the destination.
- for(let d=1;cityBlocked(null,x,z)&&d<121;d++){x-=cos(d*.58)*d*.16;z-=sin(d*.58)*d*.16}
+ for(let d=1;(fixedBarrier(x,z)??furniture(x,z,0))&&d<121;d++){x-=cos(d*.58)*d*.16;z-=sin(d*.58)*d*.16}
  return {name,x,z,y:0,yaw:Math.atan2(u-x,z-v),pitch,site:true,city:true}
 })
 export const nearestCity=p=>places.reduce((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)<Math.hypot(b.x-p.x,b.z-p.z)?a:b)
@@ -200,7 +210,7 @@ function entrance(b){
   const dx=sin(a),dz=cos(a)
   for(const d of [1.86,2.91,4.21,6.61,9.8]){
    const u=x+d*dx,v=z+d*dz
-   if(cityBlocked(null,u,v)||cityBlocked(null,u,v,2))continue
+   if(reserved(u,v))continue
    const rank=Math.min(len,190)-d*14
    if(rank>score){
     score=rank
@@ -241,7 +251,26 @@ for(const b of [...houses].sort((a,b)=>a.l-b.l)){
  b.visitId=houseIds.has(b.id)?-b.id:b.id
  houseIds.add(b.id)
 }
-life=layout({houses:houses.filter(b=>b.id!==hotel.id&&b.id!==hospital.id&&b.id!==reception.id&&b.id!==cafe.id&&b.id!==riverPort.id),roads,free:(x,z)=>!cityBlocked(null,x,z)&&!cityBlocked(null,x,z,2)&&!inPark(x,z)&&!places.some(q=>Math.abs(q.x-x)+Math.abs(q.z-z)<30&&[0,2,4,6].some(j=>Math.hypot(q.x+j*sin(q.yaw)-x,q.z-j*cos(q.yaw)-z)<2.2))&&Math.hypot(x-60,z+30)>95})
+// A reactor-only visit never needs the thousands of movable objects in town.
+let streetPlan
+function streets(){
+ if(streetPlan)return streetPlan
+ const custom=new Set([hotel.id,hospital.id,reception.id,cafe.id,riverPort.id])
+ const approaches=places.flatMap(q=>[0,2,4,6].map(j=>[q.x+j*sin(q.yaw),q.z-j*cos(q.yaw)]))
+ function free(x,z){
+   if(Math.hypot(x-60,z+30)<=95||inPark(x,z)||reserved(x,z))return false
+   for(const [u,v] of approaches)if(Math.abs(u-x)<2.2&&Math.hypot(u-x,v-z)<2.2)return false
+   return true
+ }
+ streetPlan=layout({houses:houses.filter(b=>!custom.has(b.id)),roads,free})
+ return streetPlan
+}
+// Keep one stable view for houses, routes and builds across all eras.
+export const life={
+ get items(){return streets().items},
+ get near(){return streets().near},
+ get blocked(){return streets().blocked}
+}
 let tracks=null
 /** Worn lawns of the inhabited town. */
 export const trails=()=>tracks??=beaten({items:life.items,houses,roads,free:(x,z)=>!cityBlocked(null,x,z)&&!inPark(x,z)&&Math.hypot(x-60,z+30)>42})

@@ -21,8 +21,13 @@ export function layout({houses,roads,free}){
  function put(kind,x,z,a,clear=0,seed=R()){
    const [u,v]=box[kind]||[reach[kind],reach[kind]]
    if(doors.has(square(x,z))&&doors.get(square(x,z)).some(e=>Math.hypot(e.out.x-x,e.out.z-z)<Math.max(u,v)+1.15))return false
-   for(let i=-2;i<=2;i++)for(let j=-1;j<=1;j++){const p=i/2*(u+.35+clear),q=j*(v+.35+clear);if(!free(x+cos(a)*p+sin(a)*q,z-sin(a)*p+cos(a)*q))return false}
+   // Reject occupied cells before the fifteen footprint samples.
    if(near(x,z,Math.max(u,v)+.25))return false
+   const c=cos(a),s=sin(a)
+   for(let i=-2;i<=2;i++)for(let j=-1;j<=1;j++){
+     const p=i/2*(u+.35+clear),q=j*(v+.35+clear)
+     if(!free(x+c*p+s*q,z-s*p+c*q))return false
+   }
    const o={kind,x,z,a,seed};items.push(o);const k=cell(x,z);bins.has(k)||bins.set(k,[]);bins.get(k).push(o);return true
  }
  const strips=new Map()
