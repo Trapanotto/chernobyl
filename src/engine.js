@@ -184,7 +184,16 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
   gl.bindVertexArray(null)
   return {reach:Infinity,low:null,glass:groupOf(paint[3]),buf:own,mesh:buffer,vao,count:points.length/11,instances:1,box}
  }
- function upload(batch,tile=0,sized=false){
+ // Later scene changes are synchronous. The initial city can yield between
+ // material bands while the loading screen still owns the display.
+ function finish(work){
+   for(;;){
+     const step=work.next()
+     if(step.done)return step.value
+   }
+ }
+ function upload(batch){return finish(uploadParts(batch))}
+ function* uploadParts(batch,tile=0,sized=false){
    const parts=[]
    for(const [name,points] of Object.entries(batch.baked??{})){parts.push(baked(points,batch.sets[name]));delete batch.sets[name];delete batch.baked[name]}
    for(const [name,all] of Object.entries(batch.sets))for(const [kind,arr,reach] of instanceBands(all,sized)){
@@ -204,6 +213,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
      for(const g of groups){
        parts.push({name,fragments,fine:sized&&reach<1e3,reach:/^(rebar|gravel)/.test(name)?Math.min(reach,65):reach,low:low?{vao:null,buffer:low.buffer,count:low.count}:null,glass:name==='pane'?true:kind,buf:g.start===0?buf:null,vao:null,buffer,instanceBuffer:buf,offset:g.start*4,count,instances:g.size,box:grouped?g:null})
      }
+     yield
    }
    return parts
  }
@@ -964,6 +974,32 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  // return from any interior needs neither city generation nor another upload.
  const towns=new Map()
  let kept=false
+ function* assemble({batch,barriers,plots},city){
+     const inner=batch.inner?yield* uploadParts(batch.inner,30,true):[];// The aisles are 750 m long: tools and trays end after a few dozen metres, round parts become plain earlier.
+     for(const p of inner){p.inner=true;if(p.reach<50)p.reach=26;else if(p.reach<1e3)p.reach=72;p.soon=true}
+     const wreck=batch.wreck?yield* uploadParts(batch.wreck,16,true):[]
+     // Bars and gravel are too fine for shadow maps and for reflections in the water.
+     for(const p of wreck)p.loose=p.reach<1e3||/^(rebar|bit|gravel|bent)/.test(p.name)
+     // Street furniture: many small parts, drawn only near the viewer.
+     const small=batch.small?yield* uploadParts(batch.small,96,true):[]
+     for(const p of small){p.reach=Math.min(p.reach,p.name.startsWith('bed')?110:p.name.startsWith('car')?420:260);p.loose=p.reach<50}
+     const rooms=[];for(const [room,sets] of batch.rooms??[])for(const p of upload({sets})){p.room=room;rooms.push(p)}
+     const column=batch.convoy?yield* uploadParts(batch.convoy,96,true):[];for(const p of column){p.only=true;p.reach=Math.min(p.reach,520)}
+     // Out of doors small and round parts of the main batch step down with the distance as well.
+     const open=yield* uploadParts(batch,city!=null?320:72,!!batch.land);if(batch.land)for(const p of open){if(p.reach<50)p.reach=140;else if(p.reach<1e3)p.reach=340}
+     yield
+     const item={parts:[...column,...rooms,...open,...small,...wreck,...inner],flora:flora.upload(batch.flora),barriers,plots}
+     if(profile==='auto')areas.set(item.parts,indexSurfaces(batch))
+     yield
+     item.ground=terrain.survey(item.flora,batch.land)
+     return item
+ }
+ function* prepareCity(world,late){
+   // Only publish complete items. A new hash during loading can still
+   // select another scene without ever drawing a partial city.
+   const item=yield* assemble(world,late)
+   towns.set(late,item)
+ }
  // Recently visited rooms stay in memory, so walking back through a door is immediate.
  function world(build,city,name){
    const id=city??name,keep=id!=null
@@ -971,22 +1007,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
    kept=keep
    let item=towns.get(id)
    if(!item){
-     const {batch,barriers,plots}=build()
-     const inner=batch.inner?upload(batch.inner,30,true):[];// The aisles are 750 m long: tools and trays end after a few dozen metres, round parts become plain earlier.
-     for(const p of inner){p.inner=true;if(p.reach<50)p.reach=26;else if(p.reach<1e3)p.reach=72;p.soon=true}
-     const wreck=batch.wreck?upload(batch.wreck,16,true):[]
-     // Bars and gravel are too fine for shadow maps and for reflections in the water.
-     for(const p of wreck)p.loose=p.reach<1e3||/^(rebar|bit|gravel|bent)/.test(p.name)
-     // Street furniture: many small parts, drawn only near the viewer.
-     const small=batch.small?upload(batch.small,96,true):[]
-     for(const p of small){p.reach=Math.min(p.reach,p.name.startsWith('bed')?110:p.name.startsWith('car')?420:260);p.loose=p.reach<50}
-     const rooms=[];for(const [room,sets] of batch.rooms??[])for(const p of upload({sets})){p.room=room;rooms.push(p)}
-     const column=batch.convoy?upload(batch.convoy,96,true):[];for(const p of column){p.only=true;p.reach=Math.min(p.reach,520)}
-     // Out of doors small and round parts of the main batch step down with the distance as well.
-     const open=upload(batch,city!=null?320:72,!!batch.land);if(batch.land)for(const p of open){if(p.reach<50)p.reach=140;else if(p.reach<1e3)p.reach=340}
-     item={parts:[...column,...rooms,...open,...small,...wreck,...inner],flora:flora.upload(batch.flora),barriers,plots}
-     if(profile==='auto')areas.set(item.parts,indexSurfaces(batch))
-     item.ground=terrain.survey(item.flora,batch.land)
+     item=finish(assemble(build(),city))
      if(keep)towns.set(id,item)
    }else if(city==null){towns.delete(id);towns.set(id,item)}
    const rooms=[...towns.keys()].filter(k=>typeof k==='string')
@@ -1069,5 +1090,5 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
    dynamic=uploadDoors(batch,moving,buildStill)
    if(settled)bake=true
  }
- return {refine,get cold(){return cold.length},crowd,evacuate,limit,capture,aside,passage,ready:(site,zone)=>finishPrograms(whole.filter(kind=>!kind||kind===56||occurs(kind)).map(kind=>areaShader(site,zone,kind)).filter(p=>pending.includes(p)),'area'),render,world,pace,quality,programs,stats:flora.stats,resetExposure(){first=true;fresh=true;samples=0},doors}
+ return {refine,prepareCity,get cold(){return cold.length},crowd,evacuate,limit,capture,aside,passage,ready:(site,zone)=>finishPrograms(whole.filter(kind=>!kind||kind===56||occurs(kind)).map(kind=>areaShader(site,zone,kind)).filter(p=>pending.includes(p)),'area'),render,world,pace,quality,programs,stats:flora.stats,resetExposure(){first=true;fresh=true;samples=0},doors}
 }

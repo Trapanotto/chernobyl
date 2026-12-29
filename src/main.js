@@ -83,25 +83,13 @@ async function start(){
   loading.style.setProperty('--done',share);loading.setAttribute('aria-valuenow',percent)
   $('#percent').textContent=percent+' %';$('#step').textContent=label
  })
- let prepared=null
- function town(n){
-   const ready=prepared
-   prepared=null
-   return ready?.era===n?ready.world:buildCity(n)
- }
- progress.plan({files:45,shaders:14,models:16,setup:6,world:9,area:8,frame:2})
- progress.say('Vegetation und Geometrie')
- await progress.breathe()
- const renderer=await createRenderer(canvas,progress,look,openingArea(location.hash.slice(1)),async()=>{
-  if(openingArea(location.hash.slice(1))[1]!==2)return
-  progress.say('Prypjat entsteht');await progress.breathe()
-  const slug=location.hash.slice(1),era=arrivalEra(slug),work=cityInParts(era,slug!=='evakuierung')
+ async function runStages(work){
   // Numeric checkpoints mark completed stages. Between them, let the
   // browser handle input without waiting for a whole display refresh.
   let resumed=performance.now()
   for(;;){
     const {done,value}=work.next()
-    if(done){prepared={era,world:value};break}
+    if(done)return value
     if(value!==undefined){
       progress.set('world',value)
       await progress.breathe()
@@ -111,10 +99,24 @@ async function start(){
     }else continue
     resumed=performance.now()
   }
+ }
+ let prepared=null
+ progress.plan({files:45,shaders:14,models:16,setup:6,world:9,area:8,frame:2})
+ progress.say('Vegetation und Geometrie')
+ await progress.breathe()
+ const renderer=await createRenderer(canvas,progress,look,openingArea(location.hash.slice(1)),async()=>{
+  if(openingArea(location.hash.slice(1))[1]!==2)return
+  progress.say('Prypjat entsteht');await progress.breathe()
+  const slug=location.hash.slice(1),era=arrivalEra(slug),work=cityInParts(era,slug!=='evakuierung')
+  prepared={slug,era,world:await runStages(work)}
   progress.set('world',.8)
  })
  if(failure.open)return
  progress.set('setup',1);progress.say('Gebäude und Gelände');await progress.breathe()
+ if(prepared&&prepared.slug===location.hash.slice(1)){
+   await runStages(renderer.prepareCity(prepared.world,prepared.era===2))
+ }
+ prepared=null
  const instruments=$('#instruments'),destination=$('#destination')
  function markGoal(goal){
    player.waypoint=goal?.roomGoal?goal:goal&&{x:goal.x,z:goal.z,name:goal.name}
@@ -252,10 +254,10 @@ async function start(){
    // Reuse the full outdoor city buffers on the terrace. Walk tests and
    // the floor plan stay in hotel coordinates, only the camera changes.
    if(onTerrace()){
-     const city=renderer.world(()=>town(n),n===2)
+     const city=renderer.world(()=>buildCity(n),n===2)
      return {...city,barriers:buildHome(player.house,player.floor,n).barriers}
    }
-   return renderer.world(()=>indoors()?buildHome(player.house,player.floor,n):player.city?town(n):player.site?buildSite(n):player.plan!=null?buildBlock(player.plan,n):buildWorld(n),player.city&&!indoors()?n===2:null,scene()+'/'+n)
+   return renderer.world(()=>indoors()?buildHome(player.house,player.floor,n):player.city?buildCity(n):player.site?buildSite(n):player.plan!=null?buildBlock(player.plan,n):buildWorld(n),player.city&&!indoors()?n===2:null,scene()+'/'+n)
  }
  const zone=()=>onTerrace()?2:indoors()?3:player.plan!=null?1:player.city?2:0
  const dialog=$('#compare'),archive=$('#archive'),chaptersDialog=$('#chapters')
@@ -874,7 +876,6 @@ async function start(){
  }
  launch()
  window.addEventListener('pagehide',()=>save())
- prepared=null // A changed hash during startup may have led elsewhere.
  window.addEventListener('hashchange',()=>{if(!failure.open)launch()})
  function toggleFlight(){
    if(player.seated)stand()
