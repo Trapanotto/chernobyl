@@ -385,8 +385,9 @@ export function buildHome(key,f,era){
     const flake=s(0xa8a08d,3,.85,.02,.5),chip=s(0xa39a87,0,.92,0,1.3),n=Math.min(1100,w*d*15)
     // A smaller mesh for fragments under 6 cm across. Keep the same
     // random stream so the larger rubble and furnishings stay in place.
-    // Batch larger hotel fragments together to keep spatial culling active.
-    const fragment=(size,index)=>(culture||isHotel)&&size<.04?'grit0':isHotel?'bit0':'bit'+index%4
+    // Keep enough instances per mesh for spatial culling on each floor.
+    const variants=isHotel?1:isHospital?2:4
+    const fragment=(size,index)=>(culture||isHotel||isHospital)&&size<.04?'grit0':'bit'+index%variants
     for(let i=0;i<n;i++){
       // Two thirds have slid off the walls and lie along them.
       let u=l+debris()*w,v=top+debris()*d

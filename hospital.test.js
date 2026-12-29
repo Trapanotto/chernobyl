@@ -108,6 +108,13 @@ test('All floors, special rooms, numbered wards and obstacles are valid across a
   for(const era of [0,1,2]){
    const {batch,barriers}=buildHome(mainB.key,f,era)
    assert.deepEqual(barriers.obstacles,base)
+   if(era===2){
+    // The renderer partitions indoor batches above 2500 instances.
+    const count=name=>(batch.sets[name]?.length??0)/20
+    const large=count('bit0')+count('bit1')+count('bit2')+count('bit3')
+    assert.ok(count('grit0')>large,'Most plaster chips should use the lighter mesh on floor '+f)
+    for(const name of ['bit0','bit1'])assert.ok(count(name)>2500,'Sparse rubble batch '+name+' on floor '+f)
+   }
    for(const a of Object.values(batch.sets))assert.ok(a.every(Number.isFinite))
    for(const c of m.rooms){
     const p=homeSpawn(mainB,f,c)
