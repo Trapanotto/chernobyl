@@ -591,6 +591,63 @@ function stripChart(points){
   ${points.slice(1).map((_,i)=>`<path d="M${x(i)} ${y(i)}L${x(i+1)} ${y(i+1)}" stroke="${i%2?'#ac3c2b':'#214c79'}" stroke-width="3" stroke-linecap="round"/>`).join('')}
  </svg>`
 }
+function inspectFilm(root){
+ root.innerHTML=`<div class="title"><b>ENERGETIK · FILMTISCH</b><button aria-label="Schließen" id="closeNotes">×</button></div>
+ <article id="filmViewer">
+  <h2>Auf dem Prypjat</h2>
+  <svg viewBox="0 0 480 216" role="img" aria-label="Illustration eines fahrenden Flussschiffs vor dem bewaldeten Ufer">
+   <rect width="480" height="216" fill="#eed2a3"/>
+   <circle cx="360" cy="69" r="40" fill="#e57f55"/>
+   <path fill="#919e86" d="M0 88L72 72 143 92 222 80 315 105 380 88 480 69V137H0Z"/>
+   <path fill="#3e6159" d="M0 125${Array.from({length:84},(_,i)=>'L'+(i*6)+' '+(96+14*Math.sin(i*.09)-i*19%17)+'l4 16').join('')}V140H0Z"/>
+   <rect y="133" width="480" height="83" fill="#53878a"/>
+   <g fill="#e5d19e">${Array.from({length:20},(_,i)=>`<rect x="${323+i*17%32}" y="${136+4*i}" width="${64-i*1.6}" height="1.6"/>`).join('')}</g>
+   <g id="boat">
+    <path fill="#f8e9bc" d="M-120 8L-39 -2 55 0 13 5Z"/>
+    <path fill="#263d43" d="M-48 -12H62L49 0H-42Z"/>
+    <path fill="#fdf1cd" d="M-43 -13V-24H28L44 -13ZM5 -24V-32H23L28 -24Z"/>
+    <path stroke="#344b4e" stroke-width="5" stroke-dasharray="7 2" d="M-39 -19H32M9 -28H22"/>
+    <path stroke="#bf553a" stroke-width="3" d="M-47 -11H61"/>
+    <path stroke="#303c39" stroke-width="2" d="M0 -24V-42"/>
+    <path fill="#c55843" d="M0 -42L-14 -39 0 -36Z"/>
+   </g>
+  </svg>
+  <input type="range" min="1" max="96" value="1" aria-label="Einzelbild">
+  <div><button id="filmPlay">Abspielen</button><output></output></div>
+  <p>Frei gezeichnete Modellsequenz · 24 Bilder pro Sekunde. Ziehe den Regler, um einzelne Bilder zu betrachten.</p>
+ </article>`
+ const range=root.querySelector('input'),boat=root.querySelector('#boat'),play=root.querySelector('#filmPlay'),counter=root.querySelector('output')
+ let timer
+ function draw(){
+   const n=Number(range.value)
+   boat.setAttribute('transform','translate('+(57+3.7*n)+' '+(169+1.3*Math.sin(n*.22))+')')
+   counter.textContent='Bild '+n+' / 96'
+ }
+ function stop(){
+   clearInterval(timer)
+   timer=null
+   play.textContent='Abspielen'
+ }
+ play.onclick=()=>{
+   if(timer)return stop()
+   if(range.value==='96')range.value='1'
+   draw()
+   play.textContent='Pause'
+   const start=performance.now(),first=Number(range.value)
+   timer=setInterval(()=>{
+     range.value=Math.min(96,first+Math.floor((performance.now()-start)*.024))
+     draw()
+     if(range.value==='96')stop()
+   },1000/24)
+ }
+ range.oninput=()=>{stop();draw()}
+ root.addEventListener('close',stop,{once:true})
+ root.querySelector('#closeNotes').onclick=()=>root.close()
+ draw()
+ root.showModal()
+ root.scrollTop=0
+}
+
 function inspectStrips(root,strips,date){
  const names=['oben links','oben Mitte','oben rechts','unten links','unten Mitte','unten rechts']
  root.innerHTML=`<div class="title"><b>LEITWARTE 4 · ${['25.04.1986','26.04.1986','2019'][date]}</b><button aria-label="Schließen" id="closeNotes">×</button></div>
@@ -641,6 +698,7 @@ export function fieldbook(root,go,currentDate=()=>0){
  let selectedDesk='pult-mitte'
  let row=10
  const show=(index=0,date=currentDate(),table=false,log=null)=>{
+   if(log?.film)return inspectFilm(root)
    if(log?.strips)return inspectStrips(root,log.strips,date)
    const file=files[index]
    const picker=index===9?controlPlan(file.places):index===0?lanePlan():directories[index]?roomDirectory(directories[index],floors[index]):index===3?theatreDirectory(row):''

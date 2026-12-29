@@ -25,6 +25,18 @@ try{
      await p.waitForTimeout(350)
      await p.screenshot({path:'/tmp/'+id+'-'+mobile+index+'.png'})
     }
+    if(id==='filmtisch'&&index!==2){
+     if(mobile)await p.tap('#splitTime')
+     else await p.keyboard.press('4')
+     await press('#filmPlay')
+     await p.waitForFunction(()=>Number(document.querySelector('#filmViewer input').value)>24)
+     await press('#filmPlay')
+     if(process.env.CAPTURE)await p.screenshot({path:'/tmp/filmviewer-'+mobile+'.png'})
+     await p.locator('#filmViewer input').evaluate(el=>{el.value='96';el.dispatchEvent(new Event('input'))})
+     assert.equal(await p.textContent('#filmViewer output'),'Bild 96 / 96')
+     await press('#closeNotes')
+     if(mobile&&await p.isVisible('#enter'))await p.tap('#enter')
+    }else assert.ok(await p.isHidden('#splitTime'))
     if(mobile)await p.tap('#use')
     else await p.keyboard.press('e')
    }

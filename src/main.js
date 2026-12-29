@@ -280,6 +280,7 @@ async function start(){
      }catch{if(task===uiTask)note('Quellen konnten nicht geladen werden.');return}
      if(at!==player||task!==uiTask)return
    }
+   if(table==='film')return showRecord(3,era,false,{film:true})
    if(table==='strips'&&barriers.recorders?.some(Boolean))return showRecord(9,era,false,{strips:barriers.recorders})
    if(table==='coach'&&lights?.timer)return showRecord(0,era,false,lights.timer.snapshot(performance.now()))
    if(!indoors()&&!player.city){
@@ -1051,6 +1052,7 @@ async function start(){
   if(code==='Escape'){guide.hidden=true;return}
   if(!guide.hidden)return
   if(code==='Digit4'&&!player.fly){
+    if(era!==2&&interaction()==='toProjector')return notes('film')
     if(tv)tuneReceiver()
     else if(lights?.timer?.running)markSplit()
   }
@@ -1111,7 +1113,7 @@ async function start(){
    lights.timer.mark(performance.now())
    sound.play('relay',.18,lights.timer.dial.slice(0,3))
  }
- splitTime.onclick=()=>{splitTime.blur();markSplit()}
+ splitTime.onclick=()=>{splitTime.blur();if(era!==2&&interaction()==='toProjector')return notes('film');markSplit()}
  const channelNames=['Farbbalken','Prüfraster','Bildrauschen']
  function tuneReceiver(){
    if(!tv||interaction()!=='tvOff')return
@@ -1153,10 +1155,12 @@ async function start(){
     return
   }
   const action=interaction(),i=action||player.site?-1:nearest(player)
-  const split=action==='trainingTimer'?lights.timer.splitLabel:''
+  const film=action==='toProjector'&&era!==2
+  const split=film?'Film ansehen':action==='trainingTimer'?lights.timer.splitLabel:''
   if(splitTime.hidden===!!split)splitTime.hidden=!split
   if(split){
-    if(splitTime.disabled===lights.timer.running)splitTime.disabled=!lights.timer.running
+    const enabled=film||lights.timer.running
+    if(splitTime.disabled===enabled)splitTime.disabled=!enabled
     if(splitLabel.textContent!==split)splitLabel.textContent=split
   }
   if(tuner.hidden!==(action!=='tvOff'))tuner.hidden=action!=='tvOff'
