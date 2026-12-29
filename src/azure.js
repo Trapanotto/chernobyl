@@ -557,16 +557,29 @@ export function bathhouse(spec,c,Y,base){
      for(const q of [-.8,.8]){C(w/2-.75,.55,q-7.7,.5,.05,late?rust:blue,rot(0,H),'tube');for(const e of [-.3,.3])B(w/2-.75+e,.1,q-7.7,.06,.2,.3,metal)}C(w/2-.75,.55,-7.7,.12,1.6,metal,rot(0,H))
      if(!late)for(let i=0;i<34;i++){const a=i*.74,r=.17+.0075*i;C(w/2-.75+r*cos(a),.55+r*sin(a),-8.3+(i*.37)%1.2,.05,.24,i%5?white:blue,rot(0,H),'pipe')}
      obstacles.push([x+w/2-1.3,z-8.65,x+w/2-.2,z-6.75])
-     for(const u of [-4.8,4.8])b.group(u,1.6,wall-.12,rot(),()=>{
+     for(const u of [-4.8,4.8])b.group(u,1.6,wall-.186,rot(),()=>{
        const foam=late?s(0xac6242,3,.84,.02,.4):s(0xe65332,3,.5,.05,.4)
-       B(0,.356,.037,.052,.13,.151,metal)
+       // Wall plate, two exposed bolts and a bent hook under the top cuff.
+       B(0,.363,.104,.084,.28,.038,metal)
+       for(const x of [-.024,.024])C(x,.474,.081,.009,.012,late?rust:iron,rot(0,H),'stick')
+       B(0,.229,.018,.043,.014,.19,metal)
+       B(0,.254,-.07,.043,.064,.014,metal)
        C(0,0,0,.35,.11,foam,rot(0,H),'lifebuoy')
+       const cord=late?s(0xb4a583,28,.94,.01):white
+       const join=(p,q,d=.014)=>b.link(p,q,d,cord,0,'stick')
+       if(late){
+         const end=[.395,-.327,-.037]
+         join([.35,0,-.016],[.389,-.052,-.03])
+         join([.389,-.052,-.03],[.403,-.169,-.044])
+         join([.403,-.169,-.044],end)
+         for(const k of [-1,0,1])join(end,[.394+k*.013,-.366+.009*k,-.043],.005)
+       }
        for(let j=0;j<4;j++)b.group(0,0,0,rot(0,0,j*H),()=>{
          C(0,.293,0,.06,.098,late?stone:white,rot(0,0,H),'tube')
+         if(!late||j===3)B(0,.35,-.016,.032,.041,.04,cord)
          if(late)return
          const rope=t=>[(.352+.055*sin(t*PI))*sin(t*H),(.352+.055*sin(t*PI))*cos(t*H),-.016]
-         for(let i=0;i<8;i++)L(rope(i/8),rope((i+1)/8),.014,white)
-         B(0,.35,-.016,.032,.041,.04,white)
+         for(let i=0;i<8;i++)join(rope(i/8),rope((i+1)/8))
        })
      })
      L([-9,.75,wall-.1],[-5.6,.86,wall-.1],.035,wood);b.shape('hoop',-5.4,.87,wall-.1,.42,.05,.42,metal,rot(0,H))
