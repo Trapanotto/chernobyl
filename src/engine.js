@@ -332,7 +332,6 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  gl.bindBuffer(BUF,flesh);gl.bufferData(BUF,cast.vertices,gl.STATIC_DRAW)
  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,joinery);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,cast.index,gl.STATIC_DRAW);cast.vertices=cast.index=null}
  gl.bindTexture(D,bonesTex);gl.texStorage2D(D,1,gl.RGBA32F,BONES*3,cast.shown?ROWS:1)
- flora.bake(1)
  // Start with neutral micro-normals and scalar roughness. Limit simultaneous
  // decodes and publish both complete mip chains atomically.
  async function refine(){

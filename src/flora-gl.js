@@ -55,11 +55,12 @@ export function createFlora(gl,program,quality){
   if(stride===S){gl.enableVertexAttribArray(7);gl.vertexAttribPointer(7,1,gl.FLOAT,false,stride*4,offset*4+48)}
   else{gl.disableVertexAttribArray(7);gl.vertexAttrib1f(7,1)}
  }
- let crowns,crownShape,tiles=8,baked=''
- function bake(full){
-  const size=quality.impostor,key=size+'/'+full;if(baked===key)return
-  baked=key
-  for(const t of [crowns,crownShape])if(t)gl.deleteTexture(t)
+ let crowns,crownShape
+ const tiles=8
+ // Interior starts need neither the tree views nor their temporary render targets.
+ // The renderer fixes the impostor resolution at creation, even in automatic mode.
+ function bake(){
+  const size=quality.impostor
   const W=size*tiles,H=size*2
   ;[crowns,crownShape]=[0,1].map(()=>{
    const t=gl.createTexture();gl.bindTexture(A,t);gl.texStorage3D(A,5,gl.RGBA8,W,H,N*2)
@@ -79,7 +80,7 @@ export function createFlora(gl,program,quality){
   for(let k=0;k<N;k++)for(let gold=0;gold<2;gold++){
    gl.uniform1f(l.height,species[k].height)
    gl.bindVertexArray(meshes[k][0].vao);for(let i=4;i<8;i++)gl.disableVertexAttribArray(i)
-   gl.vertexAttrib4f(4,0,0,0,1);gl.vertexAttrib4f(5,0,gold?.86:.04,full,.3);gl.vertexAttrib4f(6,1,1,1,k);gl.vertexAttrib1f(7,1)
+   gl.vertexAttrib4f(4,0,0,0,1);gl.vertexAttrib4f(5,0,gold?.86:.04,1,.3);gl.vertexAttrib4f(6,1,1,1,k);gl.vertexAttrib1f(7,1)
    const {half,y}=boxes[k]
    for(let half8=0;half8<2;half8++){
     gl.bindFramebuffer(FB,big);gl.viewport(0,0,BW,BH);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
@@ -110,6 +111,7 @@ export function createFlora(gl,program,quality){
  }
  function upload(grove){
   const count=grove?.count||0;if(!count)return null
+  if(!crowns)bake()
   const cells=new Map(),src=grove.data
   for(let i=0;i<src.length;i+=INSTANCE){
    const id=Math.floor(src[i]/CELL)+','+Math.floor(src[i+2]/CELL)
@@ -200,5 +202,5 @@ export function createFlora(gl,program,quality){
  function cover(g){
   gl.bindVertexArray(quad);gl.bindBuffer(BUF,g.buf);point(0,INSTANCE);gl.drawArraysInstanced(gl.TRIANGLES,0,6,g.count);gl.bindVertexArray(null)
  }
- return {cover,widths:Float32Array.from({length:24},(_,i)=>models()[i]?.radius||0),programs,load,bake,upload,release,draw,tex,stats,bindTextures}
+ return {cover,widths:Float32Array.from({length:24},(_,i)=>models()[i]?.radius||0),programs,load,upload,release,draw,tex,stats,bindTextures}
 }
