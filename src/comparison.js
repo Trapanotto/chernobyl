@@ -1,4 +1,7 @@
-import {facesRiverPrint} from './polissya.js'
+import {projectionAction} from './energetik.js'
+import {atDutyDesk} from './hospital.js'
+import {benchAction} from './azure.js'
+import {diningAction,facesRiverPrint} from './polissya.js'
 import {instrumentViews} from './arrivals.js'
 import {controlY,shift} from './levels.js'
 import {blocks,places} from './prypjat.js'
@@ -25,13 +28,22 @@ export const stops=[
  ['flussbild','Flussbild','Achte auf die helle Spur an der Tapete, wo das gerahmte Bild hing.'],
  ['schlagzeug','Schlagzeug','Halte die Trommeln und den Mittelgang aus der Bühnenperspektive fest.'],
  ['behandlung','OP-Tisch','Vergleiche die Lichtfelder über dem Tisch und den Wagen daneben.',6,'surgery'],
- ['trainertisch','Trainertisch','Rahme die Stoppuhr und den Papierbogen unter der Trainingsuhr ein.']
+ ['trainertisch','Trainertisch','Rahme die Stoppuhr und den Papierbogen unter der Trainingsuhr ein.'],
+ ['schichtbuch','Schichtbuch','Halte den roten Lesefaden und den Stift am Mittelpult fest.'],
+ ['samowar','Teewagen','Vergleiche das Teeservice am Fenster mit dem leeren Wagen.'],
+ ['filmtisch','Filmtisch','Rahme die beiden Spulen mit dem Filmstreifen über dem Lichtfeld ein.'],
+ ['dienstzimmer','Rufanzeige','Suche die sechste Lampe zwischen Stationsbuch und Wählscheibentelefon.'],
+ ['sporttasche','Sporttasche','Zeige die Schwimmbrille auf dem Handtuch und den Spindschlüssel daneben.']
 ].map(([slug,name,hint,building,room])=>({slug,name,hint,building,room}))
 
 const bySlug=new Map(stops.map(item=>[item.slug,item]))
 export function motif(p){
  if(p.house!=null){
    const b=blocks[p.house],room=roomAt(study(b,p.floor),p)
+   if(b.id===featured[2]&&room?.k==='cafe'&&diningAction(p,room)==='toDining')return bySlug.get('samowar')
+   if(b.id===featured[1]&&room?.k==='projection'&&projectionAction(p,room)==='toProjector')return bySlug.get('filmtisch')
+   if(b.id===featured[6]&&p.floor>0&&room?.k==='duty'&&atDutyDesk(p,room))return bySlug.get('dienstzimmer')
+   if(b.id===featured[0]&&!p.floor&&room?.k==='pool'&&benchAction(p,room)==='toRing')return bySlug.get('sporttasche')
    if(b.id===featured[2]&&p.floor===4&&room?.guest===14&&facesRiverPrint(p,room))return bySlug.get('flussbild')
    if(b.id===featured[1]&&p.seated?.instrument==='schlagzeug')return bySlug.get('schlagzeug')
    if(b.id===featured[0]&&room?.k==='pool'&&!p.floor&&p.pitch<=-.3&&Math.sin(p.yaw)<-.4&&
@@ -43,6 +55,8 @@ export function motif(p){
      if(Math.hypot(places[i].x-p.x,places[i].z-p.z)<36)return bySlug.get(slug)
    }
  }else if(!p.site&&p.plan==null){
+   const book=instrumentViews.schichtbuch
+   if(Math.abs(p.y-controlY)<1.3&&p.pitch<-.5&&Math.hypot(p.x-book.x,p.z-book.z)<.52&&Math.cos(p.yaw-book.yaw)>.86)return bySlug.get('schichtbuch')
    const recorder=instrumentViews.schreiber
    if(Math.abs(p.y-controlY)<1.5&&Math.hypot(p.x-recorder.x,p.z-recorder.z)<.87&&Math.cos(p.yaw-recorder.yaw)>.89)return bySlug.get('schreiber')
    if(Math.abs(p.y-controlY)<1.5&&p.x>3&&p.x<21&&p.z>=shift+23&&p.z<shift+39)return bySlug.get('leitwarte')

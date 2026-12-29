@@ -21,8 +21,9 @@ try{
    await page.waitForSelector('#compare[open]:not(.busy)')
    assert.equal(await cards.count(),stops.length)
   }
-  for(const [i,slug] of ['leitwarte','hotelzimmer','station','roentgen','lehrbecken','schreiber','flussbild','schlagzeug','behandlung','trainertisch'].entries()){
-   const item=stops.find(s=>s.slug===slug)
+  const route=[stops.find(s=>s.slug==='leitwarte'),...stops.filter(s=>s.slug!=='leitwarte')]
+  for(const [i,item] of route.entries()){
+   const slug=item.slug
    if(i){
     await cards.filter({hasText:item.name}).tap()
     await page.waitForFunction(slug=>location.hash==='#'+slug,slug)
@@ -129,7 +130,7 @@ try{
   await page.reload()
   await ready()
   await open()
-  assert.equal(await page.locator('#contactSheet .recorded').count(),10)
+  assert.equal(await page.locator('#contactSheet .recorded').count(),stops.length)
   const gallery=page.locator('#gallery')
   await page.locator('#browsePhotos').tap()
   await gallery.waitFor()
@@ -162,7 +163,7 @@ try{
   assert.ok(size[0]>900&&size[1]>1000)
   await page.locator('#browsePhotos').tap()
   await page.locator('#nextPhoto').tap()
-  assert.equal(await photo.getAttribute('alt'),'Leitwarte 4')
+  assert.equal(await photo.getAttribute('alt'),stops[0].name)
   for(const [width,height] of [[320,568],[568,320]]){
    await page.setViewportSize({width,height})
    await photo.evaluate(img=>img.decode())
@@ -174,14 +175,14 @@ try{
    if(process.argv.includes('--shots'))await gallery.screenshot({path:'/tmp/cn-gallery-'+edition+'-'+width+'.png'})
   }
   await page.locator('#visitPhoto').tap()
-  await page.waitForFunction(()=>location.hash==='#leitwarte'&&!document.querySelector('#compare').open)
+  await page.waitForFunction(()=>location.hash==='#galerie'&&!document.querySelector('#compare').open)
   assert.ok(await gallery.isHidden())
   await page.setViewportSize({width:390,height:780})
   await open()
-  assert.ok((await current.textContent()).endsWith('Leitwarte 4'))
-  assert.equal(await page.locator('#contactSheet .recorded').count(),10)
+  assert.ok((await current.textContent()).endsWith(stops[0].name))
+  assert.equal(await page.locator('#contactSheet .recorded').count(),stops.length)
   assert.deepEqual(errors,[])
   await page.close()
-  console.log(edition+' · 10 Motive nach Neustart erhalten, JPEG '+size.join(' × '))
+  console.log(edition+' · 25 Motive nach Neustart erhalten, JPEG '+size.join(' × '))
  }
 }finally{await browser.close()}
