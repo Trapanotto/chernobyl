@@ -192,6 +192,17 @@ export function meshes(){
    const c=velvetPoint(i+1,top,side),d=velvetPoint(i,top,side)
    shapes.tornVelvet.push(...(side>0?quad(a,b,c,d):quad(b,a,d,c)))
  }
+ // Bath towel gathered at one peg. Widen the folds below the shoulder.
+ shapes.towel=[]
+ function towel(u,v,side){
+   const x=u-.5,w=1-.88*v**5,a=u*TAU*3+.55*v
+   const n=norm([-1.65*cos(a),0,1])
+   return vertex([x*w,v-.5+.14*x*x*(1-2*v),.36*sin(a)*w],mul(n,side),[1,0,0],u,v)
+ }
+ for(const k of [1,-1])for(let i=0;i<18;i++)for(let j=0;j<4;j++){
+   const a=towel(i/18,j/4,k),b=towel((i+1)/18,j/4,k),c=towel((i+1)/18,(j+1)/4,k),d=towel(i/18,(j+1)/4,k)
+   shapes.towel.push(...(k>0?quad(a,b,c,d):quad(b,a,d,c)))
+ }
  // Pleated curtain, hung from the top edge. Folds open towards the hem.
  shapes.curtain=[]
  const drape=(u,v,side)=>{

@@ -535,8 +535,16 @@ export function bathhouse(spec,c,Y,base){
      if(Math.abs(u)<1.6)continue
      for(let j=0;j<4;j++)B(u,.44,wall-.24-j*.1,2.1,.03,.08,wood);for(const k of [-.85,.85]){B(u+k,.22,wall-.38,.05,.44,.4,metal)}for(let j=0;j<2;j++)B(u,.72+j*.16,wall-.13,2.1,.1,.025,wood)
      obstacles.push([x+u-1.1,z+wall-.66,x+u+1.1,z+wall])
-     for(let j=0;j<7;j++){C(u-.9+j*.3,1.74,wall-.09,.012,.1,metal,rot(0,H));if(!late&&(i*3+j)%3)b.shape('curtain',u-.9+j*.3,1.4,wall-.11,.2,.62,.05,cloth([0xe9e4d6,0x4f86a8,0xc9584a,0xe0bf5c,0x7fa58c][(i*2+j)%5]))}
-     B(u,1.78,wall-.03,2.2,.12,.03,wood)
+     for(const k of [-.85,.85])B(u+k,.67,wall-.106,.044,.51,.032,metal)
+     B(u,1.74,wall-.105,2.2,.12,.044,wood)
+     for(let j=0;j<7;j++){
+       const peg=u-.9+j*.3
+       C(peg,1.74,wall-.17,.013,.1,metal,rot(0,H))
+       if(!late&&j%3){
+         const h=.58+.036*((i+j)%4)
+         b.shape('towel',peg,1.74-h/2,wall-.19,.227,h,.054,cloth([0xe9e4d6,0x4f86a8,0xc9584a,0xe0bf5c,0x7fa58c][(i*2+j)%5]))
+       }
+     }
      if(!late){
        if(i===3)swimKit(spec,u,wall)
        else b.shape('pillow',u+.55,.56,wall-.4,.42,.24,.26,cloth([0x33506e,0x7a3b34,0x55624a][i%3]))
