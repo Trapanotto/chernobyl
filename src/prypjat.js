@@ -389,7 +389,10 @@ function* buildConvoy(){
 }
 /** The same in steps, so that the page can breathe in between. */
 export function* cityInParts(era,withInhabitants=false,deferConvoy=false){
- const b=new Batch(),B=b.box.bind(b),C=b.cyl.bind(b),S=b.sign.bind(b),L=b.link.bind(b),rnd=rng(182),late=era===2
+ // Write the dense city meshes at GPU precision from the first instance.
+ // Both eras fit these initial capacities. Extra records grow automatically.
+ const b=new Batch({box:71000,patch:40000,pipe:13000,pad:3000,tube:2000,sheet:1400,litter:4300})
+ const B=b.box.bind(b),C=b.cyl.bind(b),S=b.sign.bind(b),L=b.link.bind(b),rnd=rng(182),late=era===2
  // Allow for the denser woodland of 2019 without growing the buffer on every visit.
  b.flora.reserve(late?230400:94208)
  const lamp=lit(0xf8d293,late?.02:1.4)
@@ -787,6 +790,7 @@ export function* cityInParts(era,withInhabitants=false,deferConvoy=false){
  // city batch so the GPU cache need not retain its source geometry.
  if(era===0&&deferConvoy)b.buildConvoy=buildConvoy
  else if(!late)b.convoy=finishPlan(buildConvoy())
+ b.finishInstances()
  b.small.finishInstances()
  if(withInhabitants&&!late){
    yield .7

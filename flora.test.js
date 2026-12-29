@@ -84,6 +84,11 @@ test('The shore distance is positive over water, negative on land and exact in m
 })
 for(const era of [0,2])test('Trees keep clear of houses and of the river, phase '+era,()=>{
  const {batch}=buildCity(era),late=era===2,field=shoreField(batch.land.water,600,batch.land.frame),[l,t,w,h]=batch.land.frame
+ for(const name of ['box','patch','pipe','tube','sheet','pad']){
+  const instances=batch.sets[name]
+  assert.ok(instances instanceof Float32Array,name)
+  assert.ok(instances.length>0&&instances.length%20===0,name)
+ }
  let trees=0,wet=0,indoors=0
  const cells=new Map(),key=(x,z)=>Math.floor(x/60)+','+Math.floor(z/60)
  for(const b of houses)for(let x=b.l-60;x<b.r+60;x+=60)for(let z=b.t-60;z<b.b+60;z+=60){const k=key(x,z);(cells.get(k)||cells.set(k,new Set()).get(k)).add(b)}
