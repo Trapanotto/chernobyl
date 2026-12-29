@@ -56,7 +56,7 @@ const webps=readdirSync('assets/mobile').filter(file=>file.endsWith('.webp')).so
 const group=file=>late.has(file)?'details':colors.has(file)?'base':'nature'
 const manifest={}
 for(const sky of ['assets/mobile/'+panorama,'assets/'+panorama]){
- writeFileSync(root+'/'+sky+'.d1.gz',gzipSync(deltaSky(readFileSync(sky))))
+ writeFileSync(root+'/'+sky+'.d2.gz',gzipSync(deltaSky(readFileSync(sky)),{level:9}))
 }
 for(const name of ['base','nature','details']){
  const chunks=[],files={}

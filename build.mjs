@@ -56,7 +56,7 @@ function bundle(compact){
     images[castFile]='data:application/gzip;base64,'+readFileSync('assets/'+castFile).toString('base64')
   }
   const sky=readFileSync((compact?folder:'assets/')+panorama)
-  const packedSky=gzipSync(deltaSky(sky))
+  const packedSky=gzipSync(deltaSky(sky),{level:9})
   packedSky[9]=255 // RFC 1952 OS = unknown, identical header on macOS and Linux.
   images[panorama]='data:application/gzip;base64,'+packedSky.toString('base64')
   const page=compact?template.replace('<html lang="de">','<html lang="de" data-textures="compact">')

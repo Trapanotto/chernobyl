@@ -4,11 +4,24 @@ export function rgbeRows(bytes){
  const header=new TextDecoder().decode(bytes.subarray(0,512))
  const match=/-Y (\d+) \+X (\d+)\r?\n/.exec(header)
  if(!match)throw Error('HDR-Format')
- const h=Number(match[1]),w=Number(match[2]),delta=header.startsWith("#?BLOCK04-D1\n")
+ const h=Number(match[1]),w=Number(match[2]),green=header.startsWith("#?BLOCK04-D2\n")
+ const delta=green||header.startsWith("#?BLOCK04-D1\n")
  let ptr=match.index+match[0].length
  if(delta&&bytes.length-ptr!==w*h*4)throw Error('HDR-Daten')
  const row=new Uint8Array(w*4)
  function read(y){
+   if(green){
+     // Restore all four planes in one pass. Uint8Array wraps both the
+     // horizontal differences and the signed offsets from green.
+     const start=ptr+y*w,n=w*h
+     let r=0,g=0,b=0,e=0
+     for(let x=0;x<w;x++){
+       const i=start+x
+       r+=bytes[i];g+=bytes[i+n];b+=bytes[i+2*n];e+=bytes[i+3*n]
+       row[x]=r+g;row[x+w]=g;row[x+2*w]=b+g;row[x+3*w]=e
+     }
+     return row
+   }
    if(delta){
      // The web pack stores each channel separately, restarting at every row.
      for(let c=0;c<4;c++){
@@ -39,7 +52,9 @@ export function radiance(bytes){
    const row=read(y)
    for(let x=0;x<w;x++){
     const f=scales[row[3*w+x]],i=4*(y*w+x)
-    for(let c=0;c<3;c++)pixels[i+c]=Math.min(30000,row[c*w+x]*f)
+    pixels[i]=Math.min(30000,row[x]*f)
+    pixels[i+1]=Math.min(30000,row[w+x]*f)
+    pixels[i+2]=Math.min(30000,row[2*w+x]*f)
     pixels[i+3]=1
    }
  }

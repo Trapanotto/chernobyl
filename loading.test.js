@@ -6,7 +6,7 @@ import {groups,groupOf,only} from './src/surface-groups.js'
 import {createProgress} from './src/assets.js'
 import {materialFor} from './src/shaders.js'
 import {instanceBands,sortOut,squares,partition,tileSize} from './src/visibility.js'
-import {panorama,radiance} from './src/sky.js'
+import {panorama,radiance,rgbeRows} from './src/sky.js'
 import {compact} from './src/compact.js'
 import {block} from './tools/preload.mjs'
 
@@ -216,8 +216,22 @@ test('packing mixed long and short runs preserves all instance attributes in til
 test('Web sky preserves every mobile HDR sample and rejects truncated planes',async()=>{
  const {deltaSky}=await import('./tools/pack-sky.mjs')
  const source=readFileSync('assets/mobile/'+panorama),packed=deltaSky(source)
+ assert.ok(packed.subarray(0,14).toString().startsWith('#?BLOCK04-D2\n'))
+ const raw=rgbeRows(source),decoded=rgbeRows(packed)
+ for(let y=0;y<raw.h;y++)assert.deepEqual(decoded.read(y),raw.read(y))
  assert.deepEqual(radiance(packed),radiance(source))
  assert.throws(()=>radiance(packed.subarray(0,-1)),/HDR-Daten/)
+})
+
+test('Legacy sky rows and green residuals preserve wraparound and restart independently',async()=>{
+ const {deltaSky}=await import('./tools/pack-sky.mjs')
+ const legacy=Buffer.concat([Buffer.from('#?BLOCK04-D1\n-Y 2 +X 2\n'),
+   Buffer.from([255,1,0,255, 0,255,255,1, 128,128,1,254, 127,1,128,255])])
+ for(const data of [legacy,deltaSky(legacy)]){
+   const {read}=rgbeRows(data)
+   assert.deepEqual([...read(1)],[0,255,255,0,1,255,128,127])
+   assert.deepEqual([...read(0)],[255,0,0,255,128,0,127,128])
+ }
 })
 
 test('HD web sky tries the lossless pack, then the original gzip on damaged downloads',async t=>{
@@ -228,10 +242,10 @@ test('HD web sky tries the lossless pack, then the original gzip on damaged down
  const requests=[]
  t.mock.method(globalThis,'fetch',async url=>{
    requests.push(url)
-   return new Response(url.endsWith('.d1.gz')?'broken':readFileSync(url))
+   return new Response(url.endsWith('.d2.gz')?'broken':readFileSync(url))
  })
  const data=await panoramaBytes(panorama)
- assert.deepEqual(requests,['assets/'+panorama+'.d1.gz','assets/'+panorama+'.gz'])
+ assert.deepEqual(requests,['assets/'+panorama+'.d2.gz','assets/'+panorama+'.gz'])
  assert.ok(readFileSync('assets/'+panorama).equals(data))
 })
 

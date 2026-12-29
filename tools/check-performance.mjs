@@ -119,7 +119,7 @@ try{
      }).observe(document,{subtree:true,attributes:true})
    },mode)
    if(mode==='missingStart')await page.route('**/start-*.bin',route=>route.fulfill({body:'truncated'}))
-   if(mode==='fallback')await page.route('**/*.hdr.d1.gz',route=>route.fulfill({body:'truncated'}))
+   if(mode==='fallback')await page.route('**/*.hdr.d2.gz',route=>route.fulfill({body:'truncated'}))
    if(mode==='fallback')await page.route('**/base-*.bin',route=>route.fulfill({body:'truncated'}))
    if(mode==='desktop'||mobile){
      const session=await page.context().newCDPSession(page)
@@ -137,7 +137,7 @@ try{
        MiB:+(files.reduce((n,f)=>n+f.transferSize,0)/1048576).toFixed(2),
        extras:files.filter(f=>/fieldbook-|map-dialog-|photo-dialog-/.test(f.name)).length,
        early:files.filter(f=>/\/(base-|nature-|details-|.*\.hdr)/.test(f.name)&&f.startTime<first-1).length,
-       skyBytes:files.find(f=>f.name.endsWith('.hdr.d1.gz'))?.encodedBodySize,
+       skyBytes:files.find(f=>f.name.endsWith('.hdr.d2.gz'))?.encodedBodySize,
        rawSky:files.some(f=>f.name.endsWith('.hdr')),
        startBytes:files.find(f=>f.name.includes('/start-'))?.encodedBodySize,
        packs:files.filter(f=>f.name.endsWith('.bin')).length,
