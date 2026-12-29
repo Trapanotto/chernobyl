@@ -1,5 +1,5 @@
 import {levels,accessible} from './blueprints.js'
-import {cityMini} from './atlas.js'
+import {cityMini} from './city-mini.js'
 import {places} from './prypjat.js'
 import {closestFloor,isTower,wings} from './levels.js'
 import {dimensions,roads,waters,west,east,front,back,northEntrance} from './survey.js'

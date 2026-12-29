@@ -102,7 +102,7 @@ try{
      return {first,full,crownCopies,materialArrays,decals:window.decals,detailsStart:details?.startTime,detailsEnd:details?.responseEnd,natureEnd:nature?.responseEnd,
        uniformReads:window.uniformReads,staticBytes:window.staticBytes,vertexStages:window.vertexStages,previewBytes:window.previewBytes,baseBytes:base?.encodedBodySize,baseEnd:base?.responseEnd,natureStart:nature?.startTime,profile:document.querySelector('#view').dataset.textures,requests:files.length,
        MiB:+(files.reduce((n,f)=>n+f.transferSize,0)/1048576).toFixed(2),
-       extras:files.filter(f=>/fieldbook-|house-map-|photo-dialog-/.test(f.name)).length,
+       extras:files.filter(f=>/fieldbook-|map-dialog-|photo-dialog-/.test(f.name)).length,
        early:files.filter(f=>/\/(base-|nature-|details-|.*\.hdr)/.test(f.name)&&f.startTime<first-1).length,
        skyBytes:files.find(f=>f.name.endsWith('.hdr.d1.gz'))?.encodedBodySize,
        rawSky:files.some(f=>f.name.endsWith('.hdr')),
@@ -143,6 +143,19 @@ try{
    if(mode==='missingStart')assert.ok(info.early>0)
    if(mobile)assert.equal(info.profile,'compact')
    if(mode==='mobile'){
+     // A late map download must respect Escape and remain usable afterwards.
+     const mapResponse=page.waitForResponse(r=>r.url().includes('/map-dialog-'))
+     await page.route('**/map-dialog-*.js',async route=>{
+       await page.keyboard.press('Escape')
+       await route.continue()
+     })
+     await page.keyboard.press('m')
+     await (await mapResponse).finished()
+     await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))))
+     assert.equal(await page.locator('#plan').isVisible(),false)
+     await page.keyboard.press('m')
+     await page.waitForSelector('#plan[data-mode="yard"]:visible')
+     await page.keyboard.press('Escape')
      // Cancel while the module is in flight, then reopen from the same view.
      const pending=page.waitForResponse(r=>r.url().includes('/photo-dialog-'))
      await page.route('**/photo-dialog-*.js',async route=>{

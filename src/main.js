@@ -29,7 +29,6 @@ import {chapters,interactiveStops,chapterMenu,routeStop,createHints,arrivalEra,r
 import {photos} from './comparison.js'
 import {buildHome,homeSpawn,homeLeaves,homeAction,crossFlight,receiverInView} from './homes.js'
 import {named,study,storey,floorTitle,featured,roomAt as homeRoomAt} from './town-plans.js'
-import {drawBlock,drawCity,navigation} from './atlas.js'
 import {levels,roomAt,visit} from './blueprints.js'
 import {onDuty,nightCrew} from './staff.js'
 import {guests} from './guests.js'
@@ -45,9 +44,7 @@ import {Soundscape,radiationLevel} from './audio.js'
 import {flightModes,takeOff,land,blocked,advance,spawn,camera,nearest,locationName,atDoor,height} from './walk.js'
 import {buildSite,sitePlots} from './site.js'
 import {controlY,transfer} from './levels.js'
-import {drawLevels} from './directory.js'
 import {stops} from './survey.js'
-import {drawPlan} from './map.js'
 import {clamp} from './math.js'
 import {steadyAim} from './aim.js'
 import {passageFor,carry,transferMatrix,doorway,local,place,DEPTH} from './passages.js'
@@ -248,7 +245,18 @@ async function start(){
  const zone=()=>onTerrace()?2:indoors()?3:player.plan!=null?1:player.city?2:0
  const dialog=$('#compare'),archive=$('#archive'),chaptersDialog=$('#chapters')
  const hints=createHints(text=>note(text))
- let showRecord,recordAt,showHomes,uiTask=0
+ let showRecord,recordAt,uiTask=0
+ let mapTools=globalThis.embeddedTextures?await import('./map-dialog.js'):null
+ async function loadMap(){
+   const at=player,task=uiTask
+   try{
+     mapTools=await import('./map-dialog.js')
+   }catch{
+     if(task===uiTask&&at===player)note('Karte konnte nicht geladen werden.')
+     return false
+   }
+   return task===uiTask&&at===player&&!failure.open
+ }
  function openRecord(id,date=era){
    const {slug,at}=recordDestination(id,date)
    arrival(slug,at)
@@ -577,10 +585,12 @@ async function start(){
    if(title)note(title)
    status()
  }
- function directory(ride=false){
+ async function directory(ride=false){
   panel.hidden=true
   if(!map.hidden&&map.querySelector('.sections')){map.hidden=true;return}
   guide.hidden=true;leave()
+  if(!mapTools&&!await loadMap())return
+  const {drawLevels,navigation}=mapTools
   drawLevels(map,player,ride,(dest,title)=>{
     if(ride)sound.play('elevator',.28)
     travel(dest,title)
@@ -588,21 +598,17 @@ async function start(){
   navigation(map,'route',showAtlas)
   map.hidden=false
  }
- function showAtlas(page,index,ride=false){
+ async function showAtlas(page,index,ride=false){
   if(map.hidden||map.dataset.mode!==page)guidance.picking=false
   panel.hidden=guide.hidden=true;leave()
   if(page!=='homes')map.hidden=true
   if(page==='route')return directory()
+  if(!mapTools){
+    map.hidden=true
+    if(!await loadMap())return
+  }
+  const {drawCity,drawBlock,drawPlan,navigation,showHomes}=mapTools
   if(page==='homes'){
-    if(!showHomes){
-      const at=player,task=uiTask
-      map.hidden=true
-      import('./house-map.js').then(module=>{
-        showHomes=module.showHomes
-        if(task===uiTask&&at===player)showAtlas(page,index,ride)
-      },()=>{if(task===uiTask)note('Gebäudeverzeichnis konnte nicht geladen werden.')})
-      return
-    }
     showHomes(map,player,travel,(b,f)=>showAtlas('homes',{b,f}),index,markGoal,guidance,barriers,book.visited)
   }else if(page==='city')pendingCityLine=drawCity(map,player,era,travel,b=>showAtlas('homes',{b,f:0}),markGoal,day,walking.current(player,era,day),book,pinSpot)
   else if(page==='block'){
