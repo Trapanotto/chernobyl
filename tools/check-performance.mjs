@@ -63,6 +63,10 @@ try{
        if(args.length===6&&args[5]?.width>=2048)window.decals=args[5].constructor.name
        return send.apply(this,args)
      }
+     if(mode==='desktop'){
+       Object.defineProperty(navigator,'deviceMemory',{value:4})
+       Object.defineProperty(navigator,'hardwareConcurrency',{value:4})
+     }
      if(mode==='fast'){
        Object.defineProperty(navigator,'connection',{value:{downlink:20,effectiveType:'4g'}})
        Object.defineProperty(navigator,'deviceMemory',{value:8})
@@ -208,6 +212,9 @@ try{
    const quick=mobile||mode==='fallback'
    assert.equal(info.fade,mode==='missingStart' ? 0 : quick ? .12 : .4)
    if(mode==='desktop'){
+     assert.equal(info.profile,'compact')
+     assert.ok(info.startBytes>0&&info.startBytes<=128*1024)
+     assert.ok(info.natureStart>=info.first-1&&info.detailsStart>=info.first-1)
      await page.emulateMedia({reducedMotion:'reduce'})
      const durations=await page.locator('#loading,#loading i').evaluateAll(nodes=>nodes.map(n=>getComputedStyle(n).transitionDuration))
      assert.deepEqual(durations,['0s','0s'])
@@ -215,7 +222,7 @@ try{
    }
    assert.ok(info.requests<80&&info.MiB<15)
    assert.equal(info.extras,0)
-   assert.equal(info.packs,mobile?5:4)
+   assert.equal(info.packs,info.profile==='compact'?5:4)
    if(mode==='fallback'){assert.ok(info.rawSky);assert.ok(info.singles>0);assert.equal(info.decals,'HTMLCanvasElement')}
    else assert.equal(info.singles,0)
    if(mode==='fast'){

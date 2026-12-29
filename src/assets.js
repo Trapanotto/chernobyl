@@ -1,5 +1,5 @@
 // Downloads with honest progress. Pictures are decoded off the main thread.
-import {handheld,profile,compactTextures} from './device.js'
+import {profile,compactTextures} from './device.js'
 import {compact} from './compact.js'
 const embedded=()=>globalThis.embeddedTextures
 /** Small copies for phones, tightly packed ones for everybody else. tools/pack-textures.mjs writes them. */
@@ -88,7 +88,8 @@ export function packReader(manifest,request){
 }
 const manifest=globalThis.document?.getElementById?.('texturePacks')
 const packed=manifest&&packReader(JSON.parse(manifest.textContent),path=>fetch(path))
-const start=handheld&&profile==='compact'&&!embedded()&&globalThis.document?.getElementById?.('previewPack')
+// The compact web profile also covers memory-limited laptops and slow links.
+const start=profile==='compact'&&!embedded()&&globalThis.document?.getElementById?.('previewPack')
 const previewIndex=start&&JSON.parse(start.textContent)
 export const preview=previewIndex&&packReader(previewIndex,path=>fetch(path))
 // A completed link preload may still be waiting for the main thread to
