@@ -3,15 +3,22 @@ import assert from 'node:assert/strict'
 import {createRequire} from 'node:module'
 const {chromium}=createRequire(import.meta.url)('playwright')
 const root=process.argv.find(s=>/^https?:/.test(s))||'http://127.0.0.1:4173/_site/index.html'
+// --slow runs the two mobile cold starts with throttled CPU and network.
+// Skipping every other refresh approximates 30 Hz on a 60 Hz host.
+const slow=process.argv.includes('--slow')
 const browser=await chromium.launch({channel:process.argv.includes('--edge')?'msedge':undefined})
 try{
- for(const mode of ['desktop','fast','mobile','outside','missingStart','fallback']){
+ for(const mode of slow?['mobile','outside']:['desktop','fast','mobile','outside','missingStart','fallback']){
    const mobile=mode==='mobile'||mode==='outside'||mode==='missingStart'
-   const page=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1280,height:800},isMobile:mobile,hasTouch:mobile})
+   const page=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1280,height:800},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:slow?3:1})
    await page.emulateMedia({reducedMotion:mode==='missingStart'?'reduce':'no-preference'})
    const errors=[]
    page.on('pageerror',e=>errors.push(e.message))
    page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url())})
+   if(slow)await page.addInitScript(()=>{
+     const frame=requestAnimationFrame.bind(window)
+     window.requestAnimationFrame=fn=>frame(()=>frame(fn))
+   })
    await page.addInitScript(mode=>{
      if(mode==='fallback')localStorage.setItem('block04.optics.v1',JSON.stringify({tier:3}))
      if(mode==='fallback'){
@@ -140,9 +147,10 @@ try{
    if(mode==='desktop'||mobile){
      const session=await page.context().newCDPSession(page)
      await session.send('Network.enable')
-     await session.send('Network.emulateNetworkConditions',{offline:false,latency:70,downloadThroughput:1250000,uploadThroughput:500000})
+     if(slow)await session.send('Emulation.setCPUThrottlingRate',{rate:4})
+     await session.send('Network.emulateNetworkConditions',{offline:false,latency:70,downloadThroughput:slow?200000:1250000,uploadThroughput:500000})
    }
-   await page.goto(root+(mode==='fallback'?'?compact#zentrum':mode==='outside'?'#zentrum':''),{waitUntil:'domcontentloaded'})
+   await page.goto(root+(mode==='fallback'?'?compact#zentrum':mode==='outside'?'#zentrum':slow?'#schichttasse':''),{waitUntil:'domcontentloaded'})
    await page.waitForFunction(()=>window.first&&window.full,null,{timeout:60000})
    const info=await page.evaluate(()=>{
      const files=performance.getEntriesByType('resource')
@@ -161,6 +169,10 @@ try{
        singles:files.filter(f=>f.name.includes('/mobile/')&&f.name.endsWith('.webp')).length}
    })
    console.log(mode,info)
+   if(slow)console.log('Simulated mobile (4x CPU slowdown, 1.6 Mbps, 70 ms)',{
+     scene:new URL(page.url()).hash,firstHudMs:info.first,
+     backgroundMs:info.full-info.first,allDetailsMs:info.full
+   })
    const quick=mobile||mode==='fallback'
    assert.equal(info.fade,mode==='missingStart' ? 0 : quick ? .12 : .4)
    if(mode==='desktop'){
