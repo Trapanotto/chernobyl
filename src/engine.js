@@ -15,7 +15,7 @@ import {createFlora,floraFiles} from './flora-gl.js'
 import {growModels,adoptModels} from './flora.js'
 import {order} from './workshop.js'
 import {createGround,soilFiles} from './ground.js'
-import {tiers,ladder,pocket,createGovernor} from './quality.js'
+import {tiers,ladder,pocket,createGovernor,renderScale} from './quality.js'
 import {picture,panoramaBytes,preview,firstPicture,firstSky} from './assets.js'
 import {handheld,textureSize,materialSize as SIZE,profile} from './device.js'
 import {groups,groupOf} from './surface-groups.js'
@@ -111,10 +111,10 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  const grown=await plants;if(grown)adoptModels(grown)
  await growModels(share=>{progress.set('models',share*.75);return progress.breathe()})
  const formed=await shapes??Object.entries(meshes()).map(([name,points])=>[name,new Float32Array(points)])
- const steps=handheld?pocket:ladder,key=handheld?'block04.pocket.v1':'block04.level.v1'
+ const steps=handheld?pocket:ladder,key=handheld?'block04.pocket.v2':'block04.level.v1'
  let remembered;try{remembered=JSON.parse(localStorage.getItem(key))}catch{}
  const constrained=navigator.deviceMemory<=4||navigator.hardwareConcurrency<=4
- const governor=createGovernor(Number.isInteger(remembered)?remembered:handheld?2:constrained?2:5,steps),quality={scale:1}
+ const governor=createGovernor(Number.isInteger(remembered)?remembered:handheld?(constrained?2:3):constrained?2:5,steps),quality={scale:1}
  function adopt(first){
   const [tier,scale]=look.tier<0?steps[governor.level]:[look.tier,look.tier===3 ? .72 : 1],{impostor}=quality
   Object.assign(quality,tiers[tier],{scale})
@@ -469,7 +469,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  const roofSun=norm([-.58,1,-.32]),yardSun=norm([-.91,.335,-.414]),westLight=norm([-1,1.065,-.718])
  levels.set(product(ortho(56,.4,205),view(add([0,0,21],mul(roofSun,97)),mul(roofSun,-1))),32)
  function resize(){
-   const scale=Math.min(devicePixelRatio,Math.sqrt((handheld?950000:2410000)/(innerWidth*innerHeight)))*look.scale*quality.scale
+   const scale=renderScale(handheld,look.tier,quality.scale,devicePixelRatio,innerWidth*innerHeight)*look.scale
    const W=Math.max(16,Math.floor(innerWidth*scale)),H=Math.max(16,Math.floor(innerHeight*scale))
    // Auto can switch tiers without changing resolution. Rebuild when the
    // required passes change too, so disabled passes own no GPU attachments.
@@ -815,6 +815,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
   show.sampler('source',graded.tex)
   gl.uniform1i(show.l.bodycam,+bodycam);gl.uniform1f(show.l.noiseLevel,look.grain)
   gl.uniform2f(show.l.pixel,1/w,1/h)
+  gl.uniform1f(show.l.sharpness,handheld?Math.min(.94,.38*devicePixelRatio*innerWidth/w):.26)
   gl.uniform1f(show.l.time,time)
   full()
   ;[targets.next,targets.previous]=[targets.previous,targets.next]

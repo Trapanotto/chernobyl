@@ -8,15 +8,23 @@ export const tiers=[
 ]
 // From weak laptops to desktop cards: tier and render scale.
 export const ladder=[[3,.55],[0,.7],[0,.85],[0,1],[1,.85],[1,1],[2,1]]
-// Phones: always the plainest plants, no traced reflections, down to half the pixels each way.
-export const pocket=[[3,.5],[3,.62],[3,.76],[3,.9],[3,1],[0,1]]
+// Prefer sharp geometry over reflections on phones. Keep a low emergency step.
+export const pocket=[[3,.5],[3,.64],[3,.78],[3,.9],[3,1],[3,1.15],[0,1.15]]
+export function renderScale(mobile,tier,scale,dpr,pixels){
+ const budget=mobile?(tier===2?1600000:950000):2410000
+ const limit=Math.sqrt(budget/pixels)
+ return mobile&&scale>1?Math.min(dpr,limit*scale):Math.min(dpr,limit)*scale
+}
 const median=a=>a.slice().sort((x,y)=>x-y)[a.length>>1]
 /**
  * Watches frame times and moves along the ladder. Steps down after a second of
  * slow frames. While frames arrive on time it tries the next level, and a level
- * that proved too slow is not tried again in the same session.
+ * that proved too slow stays blocked except for one mobile recovery probe.
  */
 export function createGovernor(start=5,steps=ladder){
+ // A steady 30 Hz phone should not keep losing resolution until it hits the floor.
+ const mobile=steps===pocket,slow=mobile?35:21.5,fast=mobile?23:17.6
+ let retry=mobile
  let level=Math.max(0,Math.min(steps.length-1,start)),ceiling=steps.length-1,frames=[],rest=0,good=0
  return {
   get level(){return level},
@@ -36,11 +44,18 @@ export function createGovernor(start=5,steps=ladder){
    const time=median(frames)
    if(turning&&time<32){frames.shift();return false}
    frames=[]
-   if(time>21.5&&level>0){
+   if(time>slow&&level>0){
     ceiling=level-1;level-=time>60&&level>1?2:1;rest=1;good=0;return true
    }
-   good=time<17.6?good+1:0
-   if(level<ceiling&&good>2){level++;rest=1;good=0;return true}
+   // A 30 Hz display may never produce a 23 ms frame. After an initial
+   // loading stall, allow one retry below the normal phone starting level.
+   const stablePhone=mobile&&level<3&&time<=34.5
+   good=time<fast||stablePhone?good+1:0
+   if(retry&&level<3&&level===ceiling&&good>=4){
+    ceiling=3;retry=false
+   }
+   const windows=time>=fast?4:mobile?2:3
+   if(level<ceiling&&good>=windows){level++;rest=1;good=0;return true}
    return false
   }
  }

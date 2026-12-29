@@ -1,4 +1,5 @@
 import test from 'node:test'
+import {createGovernor,pocket,renderScale} from './src/quality.js'
 import assert from 'node:assert/strict'
 import {textureProfile} from './src/device.js'
 import {packReader} from './src/assets.js'
@@ -71,4 +72,31 @@ test('A pending upgrade never queues a previous room and failed layers do not lo
  visit(()=>4,[],3)
  assert.deepEqual(started,[0,2])
  finish(Error('done'))
+})
+
+test('Mobile Auto holds 30 Hz, sharpens on faster phones and still backs off under load',()=>{
+ const g=createGovernor(3,pocket)
+ for(let i=0;i<300;i++)g.sample(1/30)
+ assert.equal(g.level,3)
+ for(let i=0;i<110;i++)g.sample(1/60)
+ assert.equal(g.level,4)
+ for(let i=0;i<100;i++)g.sample(.05)
+ assert.ok(g.level<3)
+ const pixels=390*844
+ assert.equal(renderScale(true,-1,1.15,1,pixels),1)
+ assert.ok(renderScale(true,2,1,3,pixels)>renderScale(true,-1,1.15,3,pixels))
+ assert.equal(renderScale(false,2,1,2,pixels),2)
+ assert.equal(renderScale(true,3,.72,1,pixels),.72)
+})
+
+test('A phone capped at 30 Hz can leave emergency resolution after loading, without cycling',()=>{
+ const g=createGovernor(3,pocket)
+ const run=(ms,count)=>{for(let i=0;i<count;i++)g.sample(ms/1000)}
+ run(60,100)
+ assert.equal(g.level,0)
+ run(1000/30,1000)
+ assert.equal(g.level,3)
+ run(60,100)
+ run(1000/30,1000)
+ assert.equal(g.level,0)
 })

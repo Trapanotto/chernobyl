@@ -1749,7 +1749,7 @@ uniform sampler2D source;
 uniform float time;
 uniform vec2 pixel;
 uniform bool bodycam;
-uniform float noiseLevel;
+uniform float noiseLevel,sharpness;
 float sensor(vec2 v){
   vec3 h=fract(vec3(v.xyx)*vec3(.1031,.1030,.0973));
   h+=dot(h,h.yzx+33.33);
@@ -1760,7 +1760,9 @@ void main(){
  vec3 c=texture(source,uv).rgb;
  vec3 d=.25*(texture(source,uv+vec2(pixel.x,0.)).rgb+texture(source,uv-vec2(pixel.x,0.)).rgb+
   texture(source,uv+vec2(0.,pixel.y)).rgb+texture(source,uv-vec2(0.,pixel.y)).rgb);
- c+=.26*(c-d);
+ // Limit additional contrast to keep bright outlines off dark silhouettes.
+ vec3 edge=c-d;
+ c+=.26*edge+clamp((sharpness-.26)*edge,vec3(-.045),vec3(.045));
  float grain=fract(52.982*fract(dot(gl_FragCoord.xy+fract(time)*74.28,vec2(.06711056,.00583715))))-.5;
  if(bodycam){
    float tick=floor(time*30.);
