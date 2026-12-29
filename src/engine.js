@@ -355,9 +355,8 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  }
  /** Hand one picture to the graphics card and free it. */
  async function layer(k,j,file,refresh=false){
-   const size=sizes[j],image=await (j?detailPicture(file,size,j===2?1:4):refresh?picture(file,size):expect(file))
+   const size=sizes[j],image=await (j||refresh?detailPicture(file,size,j===2?1:4):expect(file))
    try{
-     if(refresh)await new Promise(requestAnimationFrame)
      gl.activeTexture(gl.TEXTURE0)
      if(!loaded[j])loaded[j]=materialArray(j)
      gl.bindTexture(A,loaded[j])
@@ -396,7 +395,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
      }
    }
    async function colors(){
-     // Restore full compact surfaces after the first frame, two uploads per frame.
+     // Four compact colour layers fit the shared 4 MiB frame budget.
      let index=0
      async function color(){
        while(index<=materials.length&&!gl.isContextLost()){
@@ -404,7 +403,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
          await layer(k,0,k===materials.length?woodFile:mapFile(k,0),true)
        }
      }
-     await Promise.all([color(),color()])
+     await Promise.all(Array.from({length:4},color))
      gl.activeTexture(gl.TEXTURE0);gl.bindTexture(A,loaded[0]);gl.generateMipmap(A)
    }
    const terrainFile=soilFiles[0][2]+'.jpg',detailFile=mapFile(0,1)

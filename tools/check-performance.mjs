@@ -90,8 +90,18 @@ try{
          if(!window.first&&target===this.ARRAY_BUFFER&&usage===this.STATIC_DRAW&&data instanceof Float32Array)window.staticBytes+=data.byteLength
          return buffer.apply(this,arguments)
        }
+       let frameBytes=0
+       window.peakUpload=0
+       requestAnimationFrame(function reset(){
+         frameBytes=0
+         if(!window.full)requestAnimationFrame(reset)
+       })
        window.previewBytes=0
-       proto.texSubImage3D=function(target,level,x,y,z,width,height){
+       proto.texSubImage3D=function(target,level,x,y,z,width,height,depth,format){
+         if(window.first&&!window.full&&target===this.TEXTURE_2D_ARRAY){
+           frameBytes+=width*height*depth*(format===this.RED?1:4)
+           window.peakUpload=Math.max(window.peakUpload,frameBytes)
+         }
          if(!window.first&&level===2)window.previewBytes+=width*height*4
          return upload.apply(this,arguments)
        }
@@ -117,7 +127,7 @@ try{
      const base=files.find(f=>f.name.includes('/base-')),nature=files.find(f=>f.name.includes('/nature-'))
      const details=files.find(f=>f.name.includes('/details-'))
      return {first,full,crownCopies,materialArrays,decals:window.decals,detailsStart:details?.startTime,detailsEnd:details?.responseEnd,natureEnd:nature?.responseEnd,
-       bitmapPixels:window.bitmapPixels,uniformReads:window.uniformReads,staticBytes:window.staticBytes,vertexStages:window.vertexStages,previewBytes:window.previewBytes,baseBytes:base?.encodedBodySize,baseEnd:base?.responseEnd,natureStart:nature?.startTime,profile:document.querySelector('#view').dataset.textures,requests:files.length,
+       peakUpload:window.peakUpload,bitmapPixels:window.bitmapPixels,uniformReads:window.uniformReads,staticBytes:window.staticBytes,vertexStages:window.vertexStages,previewBytes:window.previewBytes,baseBytes:base?.encodedBodySize,baseEnd:base?.responseEnd,natureStart:nature?.startTime,profile:document.querySelector('#view').dataset.textures,requests:files.length,
        MiB:+(files.reduce((n,f)=>n+f.transferSize,0)/1048576).toFixed(2),
        extras:files.filter(f=>/fieldbook-|map-dialog-|photo-dialog-/.test(f.name)).length,
        early:files.filter(f=>/\/(base-|nature-|details-|.*\.hdr)/.test(f.name)&&f.startTime<first-1).length,
@@ -139,6 +149,7 @@ try{
    }
    if(mode==='mobile'){
      assert.equal(info.early,0)
+     assert.ok(info.peakUpload>0&&info.peakUpload<=4*1024*1024)
      assert.equal(info.bitmapPixels.live,0)
      assert.ok(info.bitmapPixels.peak>0&&info.bitmapPixels.peak<=2*1024*1024)
      assert.ok(info.skyBytes>0&&info.skyBytes<640*1024&&!info.rawSky)
