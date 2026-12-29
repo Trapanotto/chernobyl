@@ -1,4 +1,4 @@
-import {startingBlocks} from './azure.js'
+import {startingBlocks,divingViews} from './azure.js'
 import {places} from './prypjat.js'
 import {postcard} from './polissya.js'
 import {outsideViews,aisles} from './energetik.js'
@@ -86,6 +86,7 @@ for(let f=1;f<=5;f++)for(let guest=1;guest<=16;guest++){
 for(let floor=1;floor<=4;floor++)for(let ward=1;ward<=9;ward++){
  homes['station-'+(100*floor+ward)]=[6,floor,'ward',ward]
 }
+for(const key of Object.keys(divingViews))homes[key]=[0,0,'pool']
 for(const block of startingBlocks)homes[block.slug]=[0,0,'pool',block]
 export const arrivalView=slug=>slug==='autowerkstatt-1986'?'autowerkstatt':slug.replace(/-2019$/,'')
 export function blockView(view){

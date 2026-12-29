@@ -302,10 +302,10 @@ function elevation(){
 function lanePlan(){
  const start=(lane,end)=>{
   const block=startingBlocks.find(b=>b.lane===lane&&b.end===end)
-  if(!block)return `<span>${lane===3?'Turm':'Brett'}</span>`
+  if(!block)return lane===3?'<button data-visit="turmprofil">Turm</button>':'<button data-visit="sprungbrett">Brett</button>'
   return `<button data-visit="${block.slug}" aria-label="Bahn ${lane} von der ${end<0?'Uhrseite':'Turmseite'}">${end<0?lane+' →':'← '+lane}</button>`
  }
- return `<section class="lanePlan" aria-label="Blick vom Startblock">
+ return `<section class="lanePlan" aria-label="Standort am Beckenrand">
   <b>Uhrseite</b><span>25 m</span><b>Turmseite</b>
   ${[1,2,3,4,5].map(n=>start(n,-1)+'<i aria-hidden="true"></i>'+start(n,1)).join('')}
  </section>`

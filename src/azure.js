@@ -11,6 +11,11 @@ export const startingBlocks=[-1,1].flatMap(end=>[1,2,3,4,5]
 export function laneView(c,{end,v}){
  return {x:c.x+end*14.85,z:c.z+v,yaw:-end*H,pitch:-.205}
 }
+export const divingViews={
+ turmprofil:{u:10.76,v:7.06,yaw:.19,pitch:.15},
+ sprungbrett:{u:14.96,v:5.99,yaw:-.86,pitch:-.185}
+}
+export const divingView=(c,{u,v,yaw,pitch})=>({x:c.x+u,z:c.z+v,yaw,pitch})
 export const grade=[[-12.5,1.2],[-2,1.62],[4.6,4],[12.5,4]]
 export function depth(x){
  for(let i=1;i<grade.length;i++){
@@ -156,26 +161,35 @@ function diving({B,L,C,late}){
  const finish=late?s(0xbdb9a8,7,.86,.06,.34):white,bar=late?rust:iron
  // Forked cantilever and its return. Heights here are relative to water.
  L([13.13,-.09,0],[10.36,4.76,0],.63,finish,1.26)
- L([12.48,1.02,0],[14.31,2.66,0],.46,finish,1.04)
- for(const [u,y,w] of [[10.84,4.78,4.48],[13.73,2.76,2.72]]){
+ L([12.48,1.02,0],[13.55,2.66,0],.46,finish,1.04)
+ for(const [u,y,w] of [[10.84,4.78,4.48],[13.2,2.76,1.66]]){
    B(u,y,0,w,.187,1.58,finish)
    B(u,y+.109,0,w-.081,.036,1.525,late?stone:blue)
    for(const side of [-1,1]){
      const z=side*.749
-     for(let j=0;j<4;j++)C(u+w*.45-j*.62,y+.58,z,.021,.92,bar)
-     for(const v of [.57,1.03])B(u+w*.45-.936,y+v,z,1.89,.041,.041,bar)
+     const run=Math.min(w-.09,1.89),rear=u+w/2-.045
+     for(let j=0;j<4;j++)C(rear-j*run/3,y+.58,z,.021,.92,bar)
+     for(const v of [.57,1.03])B(rear-run/2,y+v,z,run,.041,.041,bar)
    }
  }
- for(let j=0;j<18;j++){
-   const u=14.741-.127*j,y=.179+j*.263
-   B(u,y,.023,.224,.044,.784,bar)
- }
- for(let k of [-1,1]){
-   L([14.786,.104,k*.4],[12.517,4.799,k*.4],.058,bar)
-   L([14.786,.86,k*.4],[12.517,5.62,k*.4],.04,bar)
+ // Split the access ladder at the intermediate landing so no rungs pierce the slab.
+ for(const [start,base,end,top,steps] of [[15.12,0,14.03,2.887,11],[13.79,2.887,13.08,4.907,8]]){
+   for(let j=1;j<steps;j++){
+     const t=j/steps
+     B(start+(end-start)*t,base+(top-base)*t,0,.16,.04,.8,bar)
+   }
+   for(const z of [-.4,.4]){
+     L([start,base,z],[end,top,z],.05,bar)
+     L([start,base+.77,z],[end,top+.9,z],.039,bar)
+     for(const [u,y,h] of [[start,base,.77],[end,top,.9]])C(u,y+h/2,z,.02,h,bar)
+   }
  }
  // Low springboard to the right of the platform.
  B(13.59,.34,2.93,1.69,.68,.673,finish)
+ for(const u of [12.88,14.24]){
+   C(u,.708,2.93,.028,.57,bar,rot(0,H))
+   for(const z of [2.71,3.15])B(u,.709,z,.1,.058,.072,bar)
+ }
  B(11.92,.799,2.93,4.94,.128,.538,late?stone:blue)
 }
 
@@ -209,7 +223,7 @@ export function bathhouse(spec,c,Y,base){
  const metal=late?rust:iron,post=late?s(0xbcc4bd,51,.55,.02):white
  const rand=rng(532)
  if(!f){
-   obstacles.push([x-half,z-side,x+half,z+side,1],[x+half,z-.85,x+14.9,z+.85],[x+half,z+2.54,x+14.5,z+3.26])
+   obstacles.push([x-half,z-side,x+half,z+side,1],[x+half,z-.85,x+15.16,z+.85],[x+half,z+2.54,x+14.5,z+3.26])
    for(const {u,v} of startingBlocks)obstacles.push([x+u-.43,z+v-.46,x+u+.43,z+v+.46])
  }else obstacles.push([c.l,c.t,c.r,z+rim,1])
  b.group(x,base,z,rot(),()=>{
