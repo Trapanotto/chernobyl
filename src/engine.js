@@ -133,7 +133,28 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  programs.rain=program(shader.rainVertex,shader.rainFrag)
  programs.pool=program(shader.poolVertex,shader.poolFrag)
  programs.specks=program(shader.speckVertex,shader.speckFrag)
- for(const name of ['occlusion','calm','reflections','compose','temporal','tiles','blur','shrink','widen','grade'])programs[name]=program(shader.quad,post[name])
+ for(const name of ['occlusion','calm','compose','temporal','shrink','widen','grade'])programs[name]=program(shader.quad,post[name])
+ const steps=handheld?pocket:ladder,key=handheld?'block04.pocket.v2':'block04.level.v1'
+ let remembered;try{remembered=JSON.parse(localStorage.getItem(key))}catch{}
+ const constrained=navigator.deviceMemory<=4||navigator.hardwareConcurrency<=4
+ const governor=createGovernor(Number.isInteger(remembered)?remembered:handheld?(constrained?2:3):constrained?2:5,steps),quality={scale:1}
+ function adopt(first){
+  const [tier,scale]=look.tier<0?steps[governor.level]:[look.tier,look.tier===3 ? .72 : 1],{impostor}=quality
+  Object.assign(quality,tiers[tier],{scale})
+  // Compile optional passes only for tiers with matching render targets.
+  // use() settles any new programs when the player changes quality later.
+  if(quality.reflections&&!programs.reflections)programs.reflections=program(shader.quad,post.reflections)
+  if(quality.blur&&!programs.blur){
+   programs.tiles=program(shader.quad,post.tiles)
+   programs.blur=program(shader.quad,post.blur)
+  }
+  if(!first){
+   quality.impostor=impostor
+   if(quality.grass&&!programs.probe)Object.assign(programs,terrain.prepareGrass())
+  }
+ }
+ adopt(true)
+ let tierSet=look.tier
  programs.probeSky=program(shader.quad,probeSky(shader.common));programs.probeFilter=program(shader.quad,probeFilter(shader.common))
  programs.gate=program(gateVertex,gateView);programs.gateCopy=program(shader.quad,gateCopy(shader.common))
  // One large material shader takes long to compile. Each kind of area gets its own,
@@ -158,20 +179,6 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
    await growModels(share=>{progress.set('models',share*.75);return progress.breathe()})
  }
  const formed=await shapes??Object.entries(meshes(!hallStart)).map(([name,points])=>[name,new Float32Array(points)])
- const steps=handheld?pocket:ladder,key=handheld?'block04.pocket.v2':'block04.level.v1'
- let remembered;try{remembered=JSON.parse(localStorage.getItem(key))}catch{}
- const constrained=navigator.deviceMemory<=4||navigator.hardwareConcurrency<=4
- const governor=createGovernor(Number.isInteger(remembered)?remembered:handheld?(constrained?2:3):constrained?2:5,steps),quality={scale:1}
- function adopt(first){
-  const [tier,scale]=look.tier<0?steps[governor.level]:[look.tier,look.tier===3 ? .72 : 1],{impostor}=quality
-  Object.assign(quality,tiers[tier],{scale})
-  if(!first){
-   quality.impostor=impostor
-   if(quality.grass&&!programs.probe)Object.assign(programs,terrain.prepareGrass())
-  }
- }
- adopt(true)
- let tierSet=look.tier
  const flora=createFlora(gl,program,quality)
  const terrain=createGround(gl,program,quality,flora)
  Object.assign(programs,flora.programs,terrain.prepareGrass())
@@ -602,7 +609,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  const noLight=[0,0,0,0],inactiveLight=[0,0,0,-1],noLamp=[0,-200,0]
  function setInt(location,value){if(location!=null)gl.uniform1i(location,value)}
  function use(name,bindings){
-  // Area variants and grass enabled after startup may still need linking.
+  // Area variants, effects and grass enabled after startup may still need linking.
   const prog=programs[name];if(prog.shaders)settle(prog)
   gl.useProgram(prog.program)
   let unit=0
@@ -1045,7 +1052,11 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
      const rooms=[];for(const [room,sets] of batch.rooms??[])for(const p of upload({sets})){p.room=room;rooms.push(p)}
      const column=batch.convoy?yield* uploadConvoy(batch.convoy):[]
      // Out of doors small and round parts of the main batch step down with the distance as well.
-     const open=yield* uploadParts(batch,city!=null?320:72,!!batch.land);if(batch.land)for(const p of open){if(p.reach<50)p.reach=140;else if(p.reach<1e3)p.reach=340}
+     // Compact city scenes have no near-texture index. After sorting into
+     // material bands the original instance buffers can stage tile uploads.
+     const reuse=city!=null&&profile==='compact'
+     const open=yield* uploadParts(batch,city!=null?320:72,!!batch.land,reuse)
+     if(batch.land)for(const p of open){if(p.reach<50)p.reach=140;else if(p.reach<1e3)p.reach=340}
      yield
      const item={parts:[...column,...rooms,...open,...small,...wreck,...inner],flora:flora.upload(batch.flora),barriers,plots}
      if(batch.buildConvoy)item.pendingConvoy=prepareConvoy(item,batch.buildConvoy)

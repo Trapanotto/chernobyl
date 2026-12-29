@@ -56,6 +56,17 @@ try{
        }
      }
      const gl=WebGL2RenderingContext.prototype,send=gl.texImage2D
+     // The fallback starts in economy mode. Count optional passes through
+     // two trips to higher quality, including programs compiled after start.
+     if(mode==='fallback'){
+       const source=gl.shaderSource
+       window.optionalPasses=[]
+       gl.shaderSource=function(shader,text){
+         const pass=text.match(/uniform (?:float (shutter)|bool (spread)|int (steps));/)
+         if(pass)window.optionalPasses.push(pass[1]||pass[2]||pass[3])
+         return source.apply(this,arguments)
+       }
+     }
      const createArray=gl.createVertexArray
      window.initialVaos=0
      gl.createVertexArray=function(){
@@ -329,6 +340,22 @@ try{
    await page.keyboard.press('i')
    await page.click('[data-tier="3"]')
    assert.equal(await page.getAttribute('[data-tier="3"]','aria-pressed'),'true')
+   if(mode==='fallback'){
+     const check=async(tier,expected)=>{
+       await page.click('[data-tier="'+tier+'"]')
+       const result=await page.evaluate(async()=>{
+         await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))
+         return {passes:window.optionalPasses.slice().sort(),error:document.querySelector('#view').getContext('webgl2').getError()}
+       })
+       assert.deepEqual(result,{passes:expected,error:0})
+     }
+     assert.deepEqual(await page.evaluate(()=>window.optionalPasses),[])
+     await check(0,['steps'])
+     const all=['shutter','spread','steps']
+     await check(2,all)
+     await check(3,all)
+     await check(1,all)
+   }
    assert.deepEqual(errors,[])
    await page.close()
  }

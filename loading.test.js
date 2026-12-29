@@ -314,3 +314,19 @@ test('Tile uploads may borrow old buffers but never overwrite source instances',
  }
  assert.deepEqual(input,original)
 })
+
+test('A packed city mesh can stage successive tile uploads without corrupting later bands',()=>{
+ const mesh=new Float32Array(6*20)
+ for(let i=0;i<6;i++){
+   mesh[i*20+3]=i%2?12:0
+   mesh[i*20+12]=[3,4,50,55,7,9][i]
+ }
+ const bands=instanceBands(mesh,true)
+ assert.equal(bands.length,2)
+ const expected=bands.map(([,values])=>partition(values,20))
+ for(const [i,[,values]] of bands.entries()){
+   const upload=partition(values,20,mesh)
+   assert.equal(upload.data.buffer,mesh.buffer)
+   assert.deepEqual(upload,expected[i])
+ }
+})
