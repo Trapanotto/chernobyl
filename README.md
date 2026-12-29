@@ -24,7 +24,7 @@
 Für einen geführten Rundgang wähle **0 → Interaktiv**. Zehn Stationen verteilen sich auf fünf Gebäude. **Fortsetzen** führt zur ersten offenen Station, sofern dein Browser den Fortschritt speichern konnte.
 
 - Im Hotel Polissja wechselst du mit **E** zwischen [Teewagen](https://trapanotto.github.io/chernobyl/#samowar) und Speisesaal.
-- Am [Sprungbrett](https://trapanotto.github.io/chernobyl/#sprungbrett) führt **E** zum [Stellrad](https://trapanotto.github.io/chernobyl/#stellrad), weiter zur Seitenansicht des Turms und zurück zum Brett. Über **Q → Becken** erreichst du alle drei Ansichten für jedes Datum. Das Stellrad und die Führungsschienen sind frei gestaltet.
+- Am [Sprungbrett](https://trapanotto.github.io/chernobyl/#sprungbrett) führt **E** zum [Stellrad](https://trapanotto.github.io/chernobyl/#stellrad), weiter zur Seitenansicht des Turms und zurück zum Brett. Über **Q → Becken** erreichst du alle drei Ansichten für jedes Datum. Die Schilder mit 3 und 5 Metern zeigen die geschätzten Plattformhöhen im Modell. Das Stellrad und die Führungsschienen sind frei gestaltet.
 
 Im [Lehrbecken](https://trapanotto.github.io/chernobyl/#lehrbecken) führt **E** zu den Möwen, weiter zur Sonne im Fliesenbild und zurück ans Becken.
 - An der [Kasse des Energetik](https://trapanotto.github.io/chernobyl/#kasse) öffnet **E** den Saalplan. Wähle einen der drei Schalter und folge der Karte mit **E** zur Sitzreihe. **Q** zeigt im Gang deinen Standort.

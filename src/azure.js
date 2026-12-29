@@ -166,7 +166,7 @@ function treeline({b,S},w,d){
  }
 }
 
-function diving({B,L,C,late}){
+function diving({B,L,C,S,late}){
  const finish=late?s(0xbdb9a8,7,.86,.06,.34):white,bar=late?rust:iron
  // Forked cantilever and its return. Heights here are relative to water.
  L([13.13,-.09,0],[10.36,4.76,0],.63,finish,1.26)
@@ -174,10 +174,23 @@ function diving({B,L,C,late}){
  for(const [u,y,w] of [[10.84,4.78,4.48],[13.2,2.76,1.66]]){
    B(u,y,0,w,.187,1.58,finish)
    B(u,y+.109,0,w-.081,.036,1.525,late?stone:blue)
+   const edge=u-w/2
+   if(!late)B(edge+.078,y+.126,0,.074,.009,1.522,white)
    for(const side of [-1,1]){
      const z=side*.749
      const run=Math.min(w-.09,1.89),rear=u+w/2-.045
-     for(let j=0;j<4;j++)C(rear-j*run/3,y+.58,z,.021,.92,bar)
+     for(let j=0;j<4;j++){
+       const x=rear-j*run/3
+       C(x,y+.58,z,.021,.92,bar)
+       C(x,y+.143,z,.047,.042,bar)
+     }
+     // Estimated platform heights in the model, not documented signage.
+     const height=Math.round(y+.127-pool.water),plate=rear-run*.5
+     B(plate,y+.805,side*.779,.411,.403,.026,late?rust:cobalt)
+     if(!late)S(plate,y+.805,side*.796,.342,.323,64+height,side<0?rot(PI):undefined,.39)
+     for(const v of [.635,.972])for(const d of [-.171,.171])
+       C(plate+d,y+v,side*.795,.011,.012,bar,rot(0,H))
+     B(u,y+.03,side*.792,w,.052,.009,late?stone:blue)
      for(const v of [.57,1.03])B(rear-run/2,y+v,z,run,.041,.041,bar)
    }
  }
@@ -185,7 +198,9 @@ function diving({B,L,C,late}){
  for(const [start,base,end,top,steps] of [[15.12,0,14.03,2.887,11],[13.79,2.887,13.08,4.907,8]]){
    for(let j=1;j<steps;j++){
      const t=j/steps
-     B(start+(end-start)*t,base+(top-base)*t,0,.16,.04,.8,bar)
+     const x=start+(end-start)*t,y=base+(top-base)*t
+     B(x,y,0,.16,.04,.8,bar)
+     if(!late)B(x+.054,y+.021,0,.035,.007,.76,rubber)
    }
    for(const z of [-.4,.4]){
      L([start,base,z],[end,top,z],.05,bar)
