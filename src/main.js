@@ -1,4 +1,4 @@
-import {laneView,startingBlocks,divingViews,divingView} from './azure.js'
+import {paceView,laneView,startingBlocks,divingViews,divingView} from './azure.js'
 import {atmosphere,advanceSky,weatherNames} from './atmosphere.js'
 import {createJournal,encodeSpot,decodeSpot} from './journal.js'
 import {placesMenu} from './places-menu.js'
@@ -579,6 +579,7 @@ async function start(){
     const c=room[2]==='ward'&&room[3]?list.find(q=>q.ward===room[3]):room[2]==='hotel'&&room[3]?list.find(q=>q.guest===room[3]):view==='hotelzimmer'?list.find(q=>q.guest===14):view==='werkhalle'?list.find(q=>q.w>30)||list[0]:view==='zivilschutz'?study(b,0).rooms[27]:view==='physikraum'?study(b,0).rooms[28]:view==='labor'?study(b,0).rooms[16]:view==='gesundheitsamt'||view==='infektion'||view==='miliz'?study(b,0).rooms[11]:view==='wohnheimkueche'?study(b,0).rooms[25]:view==='wohnheim'?study(b,0).rooms[27]:view==='schulbibliothek'?study(b,0).rooms[9]:view==='werkunterricht'?study(b,0).rooms[3]:view==='biologieraum'?study(b,0).rooms[6]:view==='spezialisten'?study(b,0).rooms[3]:view==='hochhaus'?study(b,15).rooms[2]:view==='aufzugshalle'?study(b,0).rooms[0]:view==='trainingshalle'?study(b,0).rooms[0]:view==='sprecherkabine'?study(b,1).rooms[0]:view==='zahnklinik'?study(b,0).rooms[8]:view==='physiotherapie'?study(b,0).rooms[6]:view==='kunstschule'?study(b,0).rooms[1]:view==='gaestehaus'?study(b,0).rooms[6]:view==='sparkasse'?study(b,0).rooms[1]:view==='rohrkombinat'?study(b,0).rooms[0]:view==='uferwohnheim'?study(b,0).rooms[6]:view==='sputnik'?study(b,0).rooms[1]:view==='diagnostik'?study(b,0).rooms[9]:view==='volksgericht'?study(b,0).rooms[2]:view==='bauleitung'?study(b,0).rooms[5]:view==='chemieraum'||view==='verkaufshalle'?list[1]:room[2]==='flat'?list[1]:list[0]
     Object.assign(player,homeSpawn(b,room[1],c))
     if(c?.k==='pool'&&divingViews[view])Object.assign(player,divingView(c,divingViews[view]))
+    if(view==='trainingsuhr')Object.assign(player,paceView(c))
     if(c?.k==='pool'&&room[3])Object.assign(player,laneView(c,room[3]))
     if(c?.k==='pool'&&slug.startsWith('sprungturm'))Object.assign(player,{x:c.r-1.37,z:c.z-4.88,yaw:-1.84,pitch:-.09})
     if(c?.k==='pool'&&slug.startsWith('fensterfront'))Object.assign(player,{x:c.l+1.57,z:c.z+3.45,yaw:1.313,pitch:-.084})

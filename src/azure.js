@@ -216,6 +216,30 @@ function backstroke({b,C,late}){
  }
 }
 
+// Illustrative training dial below the original high wall clock.
+export const paceView=c=>({x:c.l+1.94,z:c.z+c.d*.202,yaw:-H,pitch:.122})
+function paceClock({b,B,C,S,late},x,z){
+ const frame=late?rust:iron,red=s(0xe94324,3,.45,.04,.2)
+ b.group(x,1.89,z,rot(H),()=>{
+  B(0,0,0,1.19,1.19,.115,frame)
+  B(0,0,.065,1.14,1.14,.034,late?stone:white)
+  for(const u of [-.51,.51])for(const v of [-.51,.51])C(u,v,.087,.018,.014,frame,rot(0,H))
+  C(0,0,.094,.544,.028,rubber,rot(0,H),'drum')
+  C(0,0,.112,.521,.019,s(0x233b4c,3,.56,.07,.5),rot(0,H),'drum')
+  for(let i=0;i<60;i++){
+   const a=i*PI/30,major=i%5===0,r=major?.463:.48
+   B(r*sin(a),r*cos(a),.125,major?.016:.007,major?.072:.035,.006,late?stone:white,rot(0,0,-a))
+   if(!major)continue
+   const text=String(i||60)
+   for(let j=0;j<text.length;j++)S(.35*sin(a)+(j-(text.length-1)/2)*.051,.35*cos(a),.13,.179,.103,64+Number(text[j]),undefined,late?0:.27)
+  }
+  const angle=late?2.04:0
+  B(.171*sin(angle),.171*cos(angle),.147,.017,.596,.009,late?rust:red,rot(0,0,-angle))
+  C(0,0,.16,.039,.052,frame,rot(0,H))
+  C(0,0,.19,.018,.01,rubber,rot(0,H))
+ })
+}
+
 export function bathhouse(spec,c,Y,base){
  const {B,b,S,C,L,f,h,late,obstacles}=spec
  const {x,z,w,d}=c,{half,side,balcony,water:level}=pool
@@ -335,6 +359,7 @@ export function bathhouse(spec,c,Y,base){
      for(let j=0;j<=2;j++)B(w/2-.325,lo+Hg*j/2,v,.095,.085,bay,metal)
    }
    B(w/2-.342,lo,-d/2+span/2,.29,.137,span,post)
+   paceClock(spec,-w/2+.186,d*.202)
    S(-w/2+.183,4.14,d*.202,1.58,1.58,7,rot(H),late?0:.184)
    B(0,h-.174,d/2-balcony*.5,w,.348,balcony,post)
    for(let i=0;i<5;i++){

@@ -33,9 +33,9 @@ const photo='https://commons.wikimedia.org/wiki/File:Azure_Swimming_Pool_in_Prip
 const gallery='https://www.chernobylgallery.com/galleries/swimming-pool-azure/'
 const files=[
  {
-  title:'Schwimmhalle Lasurnyj',tab:'Becken',places:[['schwimmbad','Beckenrand'],['sprungturm','Am Sprungturm'],['fensterfront','Fotoblick 2019']],
+  title:'Schwimmhalle Lasurnyj',tab:'Becken',places:[['schwimmbad','Beckenrand'],['trainingsuhr','Trainingsuhr'],['sprungturm','Am Sprungturm'],['fensterfront','Fotoblick 2019']],
   known:'Fünf Bahnen auf 25 Metern. Am flachen Ende wird eine Wassertiefe von ungefähr 1,2 Metern beschrieben, am Sprungturm bis zu 4 Meter. Nach dem Unfall nutzten Aufräumkräfte das Bad noch bis 1998.',
-  model:'Die fünf Bahnen sind hier je 2,50 m breit. Die beiden Knicke im Beckenboden und die Höhen der Plattformen sind geschätzt. Die Wimpel für das Rückenschwimmen sind eine beispielhafte Trainingsausstattung. Für den Zeitvergleich bleibt das Becken im April 1986 gefüllt.',
+  model:'Die fünf Bahnen sind hier je 2,50 m breit. Die beiden Knicke im Beckenboden und die Höhen der Plattformen sind geschätzt. Die Trainingsuhr unter der Wanduhr und die Wimpel für das Rückenschwimmen sind eine beispielhafte Trainingsausstattung. Für den Zeitvergleich bleibt das Becken im April 1986 gefüllt.',
   links:[['Beschreibung · FindWay',swim],['Foto · Wikimedia Commons',photo]]
  },
  {
