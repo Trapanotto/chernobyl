@@ -19,6 +19,19 @@ try{
      if(mode==='mobile'){
        // Track submitted RGBA8 bytes, not physical GPU allocations.
        const proto=WebGL2RenderingContext.prototype,upload=proto.texSubImage3D
+       const make=proto.createShader,source=proto.shaderSource,vertices=new Set(),texts=new Set()
+       window.vertexStages={count:0,unique:0}
+       proto.createShader=function(type){
+         const shader=make.apply(this,arguments)
+         if(type===this.VERTEX_SHADER)vertices.add(shader)
+         return shader
+       }
+       proto.shaderSource=function(shader,text){
+         if(vertices.has(shader)){
+           texts.add(text);window.vertexStages.count++;window.vertexStages.unique=texts.size
+         }
+         return source.apply(this,arguments)
+       }
        window.previewBytes=0
        proto.texSubImage3D=function(target,level,x,y,z,width,height){
          if(!window.first&&level===2)window.previewBytes+=width*height*4
@@ -45,7 +58,7 @@ try{
      const base=files.find(f=>f.name.includes('/base-')),nature=files.find(f=>f.name.includes('/nature-'))
      const details=files.find(f=>f.name.includes('/details-'))
      return {first,full,detailsStart:details?.startTime,detailsEnd:details?.responseEnd,natureEnd:nature?.responseEnd,
-       previewBytes:window.previewBytes,baseBytes:base?.encodedBodySize,baseEnd:base?.responseEnd,natureStart:nature?.startTime,profile:document.querySelector('#view').dataset.textures,requests:files.length,
+       vertexStages:window.vertexStages,previewBytes:window.previewBytes,baseBytes:base?.encodedBodySize,baseEnd:base?.responseEnd,natureStart:nature?.startTime,profile:document.querySelector('#view').dataset.textures,requests:files.length,
        MiB:+(files.reduce((n,f)=>n+f.transferSize,0)/1048576).toFixed(2),
        extras:files.filter(f=>/fieldbook-|house-map-/.test(f.name)).length,
        early:files.filter(f=>/\/(base-|nature-|details-|.*\.hdr)/.test(f.name)&&f.startTime<first-1).length,
@@ -65,6 +78,8 @@ try{
    }
    if(mode==='mobile'){
      assert.equal(info.early,0)
+     assert.ok(info.vertexStages.unique>0)
+     assert.equal(info.vertexStages.count,info.vertexStages.unique)
      assert.equal(info.previewBytes,(4*256*256+8*128*128)*4)
      assert.ok(info.baseBytes>0&&info.baseBytes<700*1024)
      assert.ok(info.baseEnd<=info.detailsStart&&info.detailsEnd<=info.natureStart)

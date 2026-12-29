@@ -50,14 +50,18 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  // Queue the entire shader graph first. Waiting on each individual
  // compile here used to delay the first texture request.
  const parallel=gl.getExtension('KHR_parallel_shader_compile')
- const pending=[]
+ // Share vertex stages within this context, including late area variants.
+ // Fragment stages are unique and can be released once linked.
+ const pending=[],vertices=new Map()
+ function compile(type,source){
+   const stage=gl.createShader(type)
+   gl.shaderSource(stage,source);gl.compileShader(stage)
+   return stage
+ }
  function program(v,f){
-   const program=gl.createProgram(),shaders=[],loc={}
-   for(const [type,src] of [[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){
-     const sh=gl.createShader(type)
-     gl.shaderSource(sh,src);gl.compileShader(sh)
-     gl.attachShader(program,sh);shaders.push(sh)
-   }
+   if(!vertices.has(v))vertices.set(v,compile(gl.VERTEX_SHADER,v))
+   const program=gl.createProgram(),shaders=[vertices.get(v),compile(gl.FRAGMENT_SHADER,f)],loc={}
+   for(const sh of shaders)gl.attachShader(program,sh)
    gl.linkProgram(program)
    const entry={program,shaders,loc}
    pending.push(entry)
@@ -82,7 +86,8 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
      const details=shaders.map(sh=>gl.getShaderInfoLog(sh)).filter(Boolean)
      throw Error(details.join('\n')||gl.getProgramInfoLog(program))
    }
-   for(const sh of shaders)gl.deleteShader(sh)
+   for(const sh of shaders)gl.detachShader(program,sh)
+   gl.deleteShader(shaders[1]);entry.shaders=null
    const count=gl.getProgramParameter(program,gl.ACTIVE_UNIFORMS)
    for(let i=0;i<count;i++){
      const n=gl.getActiveUniform(program,i).name
