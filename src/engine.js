@@ -2,7 +2,7 @@ import {indexSurfaces,proximity} from './near-textures.js'
 import {createDoorUpload} from './door-buffers.js'
 import {partition,visible,tileSize,instanceBands} from './visibility.js'
 import * as hall from './survey.js'
-import {radiance,panorama} from './sky.js'
+import {skyForUpload,panorama} from './sky.js'
 import {closestFloor} from './levels.js'
 import {meshes,furnishings} from './geometry.js'
 import {materials,atlas,deferredColors} from './textures.js'
@@ -50,7 +50,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  }
  const woodFile='herringbone_parquet_Diffuse.jpg',sources=['Diffuse','nor_gl','Rough']
  const mapFile=(k,j)=>materials[k]+'_'+sources[j]+'.jpg'
- const skyRequest=firstSky(panorama,radiance);skyRequest.catch(()=>{})
+ const skyRequest=firstSky(panorama,skyForUpload);skyRequest.catch(()=>{})
  // The mobile preview fits directly in mip 2. Leave full-size levels
  // untouched until the detailed foliage and terrain arrive.
  const natureLevel=preview?2:0,natureSize=textureSize>>natureLevel
@@ -499,7 +499,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
      // actual texture uploads sequential and within their frame budget.
      await preloadPack(terrainFile)
      const [sky]=await Promise.all([panoramaBytes(panorama),vegetation()])
-     uploadSky(radiance(sky))
+     uploadSky(skyForUpload(sky))
      samples=0;fresh=true;probes.forget()
    }
    async function surfaces(){
@@ -554,7 +554,10 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
    gl.activeTexture(gl.TEXTURE0)
    gl.bindTexture(D,horizon)
    gl.texParameteri(D,gl.TEXTURE_WRAP_S,gl.REPEAT)
-   gl.texImage2D(D,0,gl.RGBA16F,skyData.w,skyData.h,0,gl.RGBA,gl.FLOAT,skyData.pixels)
+   // WebGL accepts half-float samples as their unsigned 16-bit bit pattern.
+   const {pixels,w,h}=skyData,half=pixels.BYTES_PER_ELEMENT===2
+   gl.texImage2D(D,0,gl.RGBA16F,w,h,0,gl.RGBA,half?gl.HALF_FLOAT:gl.FLOAT,
+     half?new Uint16Array(pixels.buffer,pixels.byteOffset,pixels.length):pixels)
    gl.generateMipmap(D)
  }
  uploadSky(skyData)

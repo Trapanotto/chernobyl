@@ -330,3 +330,13 @@ test('A packed city mesh can stage successive tile uploads without corrupting la
    assert.deepEqual(upload,expected[i])
  }
 })
+
+test('Native half-float sky uploads preserve every sample in both panorama sizes',async()=>{
+ const {skyForUpload}=await import('./src/sky.js')
+ for(const folder of ['assets/mobile/','assets/']){
+   const bytes=readFileSync(folder+panorama)
+   const original=radiance(bytes),upload=skyForUpload(bytes)
+   assert.equal(upload.pixels.byteLength,original.pixels.byteLength/(globalThis.Float16Array?2:1))
+   assert.equal(upload.pixels.findIndex((value,i)=>value!==original.pixels[i]),-1)
+ }
+})

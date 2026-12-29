@@ -46,8 +46,8 @@ export function rgbeRows(bytes){
  return {w,h,read}
 }
 const scales=Float32Array.from({length:256},(_,e)=>2**(e-136))
-export function radiance(bytes){
- const {w,h,read}=rgbeRows(bytes),pixels=new Float32Array(w*h*4)
+export function radiance(bytes,Format=Float32Array){
+ const {w,h,read}=rgbeRows(bytes),pixels=new Format(w*h*4)
  for(let y=0;y<h;y++){
    const row=read(y)
    for(let x=0;x<w;x++){
@@ -60,3 +60,7 @@ export function radiance(bytes){
  }
  return {pixels,w,h}
 }
+
+// Decode directly at the precision of the RGBA16F sky texture. Asset tools
+// keep the Float32 default, as do browsers without native half precision.
+export const skyForUpload=bytes=>radiance(bytes,globalThis.Float16Array??Float32Array)
