@@ -104,6 +104,27 @@ function towels({b,B},x,z){
    }
  })
 }
+// Fold-out travel alarm, an illustrative personal item in room 414.
+function travelAlarm({b,B,C,L},x,z){
+ b.group(x,.618,z,rot(PI-.12),()=>{
+   B(0,.009,0,.152,.018,.148,teal)
+   B(0,.019,0,.138,.003,.135,leather)
+   C(0,.024,.059,.009,.009,gold)
+   b.group(0,.084,-.002,rot(0,-.58),()=>{
+     B(0,0,0,.147,.145,.026,teal)
+     C(0,0,.015,.067,.009,gold,rot(0,H))
+     C(0,0,.021,.061,.005,cream,rot(0,H))
+     for(let i=0;i<12;i++){
+       const a=i*PI/6
+       B(.052*sin(a),.052*cos(a),.025,i%3?.003:.006,i%3?.008:.013,.002,dark,rot(0,0,-a))
+     }
+     for(const [angle,length,depth] of [[-.92,.031,.028],[1.76,.044,.032]]){
+       L([0,0,depth],[sin(angle)*length,cos(angle)*length,depth],.0026,dark)
+     }
+     C(0,0,.035,.006,.006,gold,rot(0,H))
+   })
+ })
+}
 function guest(spec,c){
  const {B,C,b,S,f,late,obstacles}=spec
  const twin=c.w>4&&c.guest%2===0
@@ -147,6 +168,15 @@ function guest(spec,c){
  }
  at(night,v+.731,.51,.552)
  if(!late){
+   if(id===414){
+     travelAlarm(spec,night-.159,v+.593)
+     C(night,1.136,v+.728,.165,.011,gold)
+     C(night,1.142,v+.728,.156,.004,lit(0xffedc5,1.19))
+     for(let i=0;i<36;i++){
+       const a=i*PI/18
+       B(night+.162*sin(a),1.04,v+.728+.162*cos(a),.004,.184,.004,cream,rot(a))
+     }
+   }
    // A room key with a brass fob, away from the lamp foot.
    C(night+.119,.623,v+.555,.038,.009,teal)
    C(night+.119,.629,v+.555,.023,.004,gold)
