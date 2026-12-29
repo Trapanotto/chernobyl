@@ -409,7 +409,9 @@ export function buildHome(key,f,era){
       const side=i<edge?i%5:4,e=.18+.35*debris(),c0=[l+debris()*w,top+debris()*d],q=(.4+1.15*debris()**1.7)*Math.min(1,Math.min(w,d)/4.4)
       if(side===0)c0[0]=l+e;else if(side===1)c0[0]=r-e;else if(side===2)c0[1]=top+e;else if(side===3)c0[1]=bottom-e
       if(!inside(...c0,.1))continue
-      b.shape('gravel'+i%3,c0[0],-.015,c0[1],q*1.5,q*.24,q*1.2,earth,rot(debris()*6))
+      // The clinic already scatters individual chips over each pile. Use
+      // a lighter underlay and keep the seeded rotations and debris.
+      b.shape(isHospital?'scree0':'gravel'+i%3,c0[0],-.015,c0[1],q*1.5,q*.24,q*1.2,earth,rot(debris()*6))
       for(let j=0;j<34;j++){const [u,v]=around(c0,q*1.25),z=.025+.13*debris()**3;if(inside(u,v,.06))b.shape(fragment(z,j),u,z*.2+.1*q*Math.max(0,1-Math.hypot(u-c0[0],v-c0[1])/q),v,z*1.5,z*.6,z*1.2,j%3?render:earth,rot(debris()*6,debris()*.7,debris()*.7))}
       for(let j=0;j<5;j++){const [u,v]=around(c0,q),z=.12+.3*debris();if(inside(u,v,.2))b.shape('slab'+j%5,u,.05+.09*q,v,z,.022,z*.8,j%2?render:flake,rot(debris()*6,.5*debris()-.25,.5*debris()-.25))}
       if(i%2===0)for(let j=0;j<3;j++){const [u,v]=around(c0,q),z=.5+1.1*debris();if(inside(u,v,.35+z*.5))B(u,.07+.05*j,v,.035,.012,z,lath,rot(debris()*6,.12*debris()-.06))}
