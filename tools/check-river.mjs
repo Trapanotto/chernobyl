@@ -21,6 +21,16 @@ try{
    }
    await notes()
    await press('[data-date="'+index+'"]')
+   for(const id of ['hotelfernseher','reisewecker']){
+    await press('[data-visit="'+id+'"]')
+    await p.waitForFunction(hash=>location.hash===hash&&lab.player().floor===4,'#'+id+suffix)
+    if(process.env.CAPTURE&&id==='reisewecker'){
+     await p.waitForTimeout(400)
+     await p.screenshot({path:'/tmp/alarm-'+mobile+index+'.png'})
+    }
+    await notes()
+    assert.equal(await p.getAttribute('[data-date="'+index+'"]','aria-pressed'),'true')
+   }
    if(process.env.CAPTURE&&!index)await p.screenshot({path:'/tmp/river-notes-'+mobile+'.png'})
    await press('[data-visit="flussbild"]')
    await p.waitForFunction(hash=>location.hash===hash,'#flussbild'+suffix)

@@ -583,7 +583,7 @@ async function start(){
   if(archive.open)archive.close()
   if(chaptersDialog.open)chaptersDialog.close()
   const view=arrivalView(slug)
-  zoom=view==='flussbild'&&innerWidth>innerHeight?1.59:view==='hotelplatz'?1.8:view==='kulturpalast'?1.59:1
+  zoom=view==='reisewecker'?(innerWidth>innerHeight?1.95:1.14):view==='flussbild'&&innerWidth>innerHeight?1.59:view==='hotelplatz'?1.8:view==='kulturpalast'?1.59:1
   const dest=cityView(view),plan=blockView(view)
   player=spawn()
   const room=homes[view]
@@ -608,6 +608,7 @@ async function start(){
     if(view==='buehnenorgel'||view==='schlagzeug')Object.assign(player,musicianView(c,view,innerWidth/innerHeight))
     if(view==='bandprobe')Object.assign(player,stageView(c))
     if(view==='dachterrasse')Object.assign(player,{x:22.43,z:c.b-.443,yaw:-2.601,pitch:-.226})
+    if(view==='reisewecker')Object.assign(player,{x:c.r-3.07,z:c.z+.736,yaw:3.02,pitch:-.982})
     if(view==='flussbild')Object.assign(player,riverPrintView(c))
     if(view==='hotelfernseher')Object.assign(player,hotelTVView(c))
     if(view==='hotelzimmer')Object.assign(player,{x:c.x-.32,z:c.t+.61,yaw:2.994,pitch:-.152})

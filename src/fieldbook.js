@@ -65,9 +65,9 @@ const files=[
  },
  {
   title:'Hotel Polissja',tab:'Polissja',
-  places:[['hotelplatz','Platzansicht'],['polissja','Foyer'],['gaestebuch','Rezeption'],['restaurant','Speisesaal'],['hotelflur','Etagenflur'],['hotelzimmer','Zimmer 414'],['flussbild','Flussbild 414'],['hotelfernseher','Fernseher 414'],['dachterrasse','Dachterrasse']],
+  places:[['hotelplatz','Platzansicht'],['polissja','Foyer'],['gaestebuch','Rezeption'],['restaurant','Speisesaal'],['hotelflur','Etagenflur'],['hotelzimmer','Zimmer 414'],['flussbild','Flussbild 414'],['hotelfernseher','Fernseher 414'],['reisewecker','Reisewecker 414'],['dachterrasse','Dachterrasse']],
   known:'Aufnahmen vom Platz zeigen fünf Reihen großer Fenster und einen teilweise offenen Dachaufbau. FindWay nennt rund 80 Gästezimmer. Die Angabe von 108 Plätzen bezieht sich auf einen Typenentwurf. Die Quellen unterscheiden sich bei der Geschosszählung. Um den Zentralplatz standen neun- und sechzehngeschossige Wohntürme mit Dachaufschriften („ХАЙ БУДЕ АТОМ РОБІТНИКОМ, А НЕ СОЛДАТОМ“) und sowjetischen Dachwappen.',
-  model:'Sieben geschlossene Ebenen und eine Dachterrasse. Die 80 Zimmer verteilen sich hier auf fünf Etagen. Grundrisse, Zimmernummern, Möbel und Höhen sind geschätzt. Der gerahmte Flussdruck in Zimmer 414 ist eine freie Illustration. Mit E gelangst du vom Bild direkt zum Schiffsanleger. 2019 bleiben im Modell nur eine Spur an der Tapete und der Nagel. Die Stahlbuchstaben auf den Dächern (OSM 175495067, 84141610) sowie die 14 Dachwappen auf den sieben 16-Geschossern sind Modellrekonstruktionen.',
+  model:'Sieben geschlossene Ebenen und eine Dachterrasse. Die 80 Zimmer verteilen sich hier auf fünf Etagen. Grundrisse, Zimmernummern, Möbel und Höhen sind geschätzt. Der Reisewecker samt Zeigerstellung und der gerahmte Flussdruck in Zimmer 414 sind frei gestaltet. Mit E gelangst du vom Bild direkt zum Schiffsanleger. 2019 bleiben im Modell nur eine Spur an der Tapete und der Nagel. Die Stahlbuchstaben auf den Dächern (OSM 175495067, 84141610) sowie die 14 Dachwappen auf den sieben 16-Geschossern sind Modellrekonstruktionen.',
   links:[['Fassadenfotos','https://commons.wikimedia.org/wiki/Category:Polissya_hotel_(Pripyat)'],['Innenaufnahmen','https://commons.wikimedia.org/wiki/Category:Interiors_of_Polissya_hotel_(Pripyat)'],['FindWay','https://find-way.com.ua/en/oblast/chornobylska-zona/prypiat/hotel-polissia-prypiat'],['DomoPhoto','https://domophoto.ru/building/298499/'],['Typenkatalog','https://tipdoc.ru/catalog/14107/1623817/']]
  },
  {
@@ -644,17 +644,18 @@ export function fieldbook(root,go,currentDate=()=>0){
    if(log?.strips)return inspectStrips(root,log.strips,date)
    const file=files[index]
    const picker=index===9?controlPlan(file.places):index===0?lanePlan():directories[index]?roomDirectory(directories[index],floors[index]):index===3?theatreDirectory(row):''
-   const pair=pairedViews[index]
-   const links=file.places.filter(([id])=>!pair?.stops.some(([slug])=>id===slug)&&!(index===9&&Object.hasOwn(controlIcons,id)))
+   const pairs=pairedViews[index]?[pairedViews[index]]:[]
+   if(index===5)pairs.push({label:'Zimmer 414',stops:[['hotelfernseher','Zimmer 414','Fernseher'],['reisewecker','Zimmer 414','Reisewecker']]})
+   const links=file.places.filter(([id])=>!pairs.some(pair=>pair.stops.some(([slug])=>id===slug))&&!(index===9&&Object.hasOwn(controlIcons,id)))
    const area=(index===8||index===9)?'KRAFTWERK':'PRYPJAT'
    root.innerHTML=log?coachSheet(log):table?tableSheet(file.places,date):`<div class="title"><b>${area} &nbsp; / &nbsp; QUELLEN</b><button aria-label="Schließen" id="closeNotes">×</button></div>
     <nav>${files.map((f,i)=>`<button data-file="${i}" aria-pressed="${i===index}">${f.tab}</button>`).join('')}</nav>
     <article>
       <h2>${file.title}</h2>
-      ${picker||pair?visitDate(date):''}
-      ${pair?`<div class="pairedStops" role="group" aria-label="${pair.label}">
+      ${picker||pairs.length?visitDate(date):''}
+      ${pairs.map(pair=>`<div class="pairedStops" role="group" aria-label="${pair.label}">
        ${pair.stops.map(([id,place,text])=>`<button data-visit="${id}"><small>${place}</small>${text}</button>`).join('<span aria-hidden="true">↔</span>')}
-      </div>`:''}
+      </div>`).join('')}
       ${picker}
       ${index===9?'<button id="readTable">Raumplan mit Erklärungen öffnen →</button>':''}
       ${drawingFor(index)}

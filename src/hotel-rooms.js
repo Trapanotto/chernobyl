@@ -180,6 +180,17 @@ function guest(spec,c){
    // A room key with a brass fob, away from the lamp foot.
    C(night+.119,.623,v+.555,.038,.009,teal)
    C(night+.119,.629,v+.555,.023,.004,gold)
+   if(id===414)b.group(night+.119,.632,v+.555,rot(PI,-H),()=>{
+     C(0,0,0,.029,.002,gold,rot(0,H))
+     C(0,0,.001,.026,.002,teal,rot(0,H))
+     for(const x of [-.015,0,.015]){
+       B(x+(x?.004:0),0,.003,.003,.019,.001,linen)
+       if(x){
+         B(x-.004,.005,.003,.003,.009,.001,linen)
+         B(x,-.001,.003,.011,.003,.001,linen)
+       }
+     }
+   })
    B(night+.044,.624,v+.555,.097,.006,.012,gold)
    B(night+.007,.624,v+.545,.018,.006,.018,gold)
    C(night,.649,v+.728,.102,.048,gold)
