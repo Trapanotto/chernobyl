@@ -598,10 +598,45 @@ function stripChart(points){
   ${points.slice(1).map((_,i)=>`<path d="M${x(i)} ${y(i)}L${x(i+1)} ${y(i+1)}" stroke="${i%2?'#ac3c2b':'#214c79'}" stroke-width="3" stroke-linecap="round"/>`).join('')}
  </svg>`
 }
+// Original miniature of the fairground. Each cabin pivots about its hanger.
+function wheelFilm(){
+ return `<svg viewBox="0 0 480 216" role="img" aria-label="Gezeichnetes Riesenrad vor den Wohnblocks von Prypjat">
+  <defs>
+   <linearGradient id="fairSky" x2="0" y2="1"><stop stop-color="#427f90"/><stop offset="1" stop-color="#f2c894"/></linearGradient>
+   <pattern id="fairWindows" width="11" height="9" patternUnits="userSpaceOnUse"><rect width="7" height="5" fill="#466572"/></pattern>
+  </defs>
+  <rect width="480" height="216" fill="url(#fairSky)"/>
+  <circle cx="92" cy="74" r="34" fill="#ffe2a5"/>
+  <path stroke="#fff2d6" opacity=".54" stroke-width="3" d="M36 53h43m-18 4h88m226-24h54m-83 5h55"/>
+  ${Array.from({length:9},(_,i)=>{
+    const h=38+i*37%67
+    return `<g transform="translate(${59*i-10} ${193-h})"><rect width="54" height="${h}" fill="#abb6aa"/><rect x="3" y="4" width="49" height="${h-5}" fill="url(#fairWindows)"/><path fill="#708889" d="M0 0h9v${h}H0Z"/></g>`
+  }).join('')}
+  ${Array.from({length:44},(_,i)=>`<ellipse cx="${i*11}" cy="179" rx="11" ry="${16+i*19%37}" fill="${i%2?'#305858':'#4a7162'}"/>`).join('')}
+  <rect y="184" width="480" height="32" fill="#334b47"/>
+  <path fill="#cb9968" d="M120 216L228 186H330L446 216Z"/>
+  <path d="M225 193L268 94 311 193M236 166H300" stroke="#233c47" stroke-width="7" fill="none"/>
+  <g transform="translate(268 94)">
+   <g id="fairWheel" stroke="#612f29" fill="none">
+    <circle r="82" stroke-width="3"/><circle r="71" stroke-width="2"/>
+    ${Array.from({length:20},(_,i)=>`<g transform="rotate(${i*18})">
+     <path d="M0 0V-82L22 -67.5M0 -82L-22 -67.5" stroke-width="1.35"/>
+     <g transform="translate(0 -82)"><g class="fairCabin">
+      <path d="M0 0L-7 11H7Z" stroke-width="1.5"/>
+      <path fill="#efaa35" d="M-9 10H9L6 18H-6Z"/>
+      <path stroke="#fee5a4" stroke-width="2" d="M-8 11H8"/>
+     </g></g>
+    </g>`).join('')}
+   </g>
+   <circle r="10" fill="#db663a" stroke="#643d33" stroke-width="3"/><circle r="4" fill="#ffe2a5"/>
+  </g>
+  <path fill="#20393b" d="M0 170L83 184 147 216H0ZM480 158L438 185 393 216H480Z"/>
+ </svg>`
+}
 function inspectFilm(root){
  root.innerHTML=`<div class="title"><b>ENERGETIK · FILMTISCH</b><button aria-label="Schließen" id="closeNotes">×</button></div>
  <article id="filmViewer">
-  <h2>Auf dem Prypjat</h2>
+  <select aria-label="Film auswählen" id="filmChoice"><option>Auf dem Prypjat</option><option>Das Riesenrad</option></select>
   <svg viewBox="0 0 480 216" role="img" aria-label="Illustration eines fahrenden Flussschiffs vor dem bewaldeten Ufer">
    <rect width="480" height="216" fill="#eed2a3"/>
    <circle cx="360" cy="69" r="40" fill="#e57f55"/>
@@ -626,12 +661,31 @@ function inspectFilm(root){
    <output aria-live="off"></output></div>
   <p>Frei gezeichnete Modellsequenz · 24 Bilder pro Sekunde. Ziehe den Regler, um einzelne Bilder zu betrachten.</p>
  </article>`
- const range=root.querySelector('input'),boat=root.querySelector('#boat'),play=root.querySelector('#filmPlay'),counter=root.querySelector('output')
+ const range=root.querySelector('input'),play=root.querySelector('#filmPlay'),counter=root.querySelector('output')
  const prev=root.querySelector('#filmPrev'),next=root.querySelector('#filmNext')
- let timer
+ const choice=root.querySelector('#filmChoice'),river=root.querySelector('svg')
+ let timer,wheel,cabins
+ choice.onchange=()=>{
+   stop()
+   const current=root.querySelector('svg')
+   if(choice.selectedIndex){
+    current.outerHTML=wheelFilm()
+    wheel=root.querySelector('#fairWheel')
+    cabins=root.querySelectorAll('.fairCabin')
+   }else{
+    current.replaceWith(river)
+    wheel=cabins=null
+   }
+   range.value='1'
+   draw()
+ }
  function draw(){
    const n=Number(range.value)
-   boat.setAttribute('transform','translate('+(57+3.7*n)+' '+(169+1.3*Math.sin(n*.22))+')')
+   if(wheel){
+    const angle=(n-1)*.24
+    wheel.setAttribute('transform','rotate('+angle+')')
+    cabins.forEach((c,i)=>c.setAttribute('transform','rotate('+(-angle-i*18)+')'))
+   }else river.querySelector('#boat').setAttribute('transform','translate('+(57+3.7*n)+' '+(169+1.3*Math.sin(n*.22))+')')
    prev.disabled=n===1
    next.disabled=n===96
    counter.textContent='Bild '+n+' / 96'

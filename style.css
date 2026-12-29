@@ -634,6 +634,7 @@ p.touch{display:none}
 #gallery button:disabled{opacity:.4}
 
 #archive #filmViewer{max-width:780px;margin:auto;display:grid;gap:12px}
+#archive #filmChoice{min-width:0;width:100%;background:#142a2e;color:#ffda99;border:1px solid #567071;border-radius:5px;font:inherit;font-weight:600;min-height:42px;padding:4px}
 #archive #filmViewer svg{width:100%;height:auto;max-height:44dvh;margin:0;background:#101414;border-block:8px dashed #dacda9}
 #filmViewer input{width:100%;height:32px;accent-color:#f2be75}
 #filmViewer div{display:flex;justify-content:space-between;align-items:center;font-variant-numeric:tabular-nums}

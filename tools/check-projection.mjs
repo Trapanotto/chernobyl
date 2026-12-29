@@ -40,6 +40,14 @@ try{
      assert.ok(await p.isDisabled('#filmNext'))
      await press('#filmPrev')
      assert.equal(await p.textContent('#filmViewer output'),'Bild 95 / 96')
+     await p.selectOption('#filmChoice',{index:1})
+     assert.equal(await p.textContent('#filmViewer output'),'Bild 1 / 96')
+     assert.equal(await p.locator('.fairCabin').count(),20)
+     await press('#filmPlay')
+     await p.waitForFunction(()=>Number(document.querySelector('#filmViewer input').value)>12)
+     await p.locator('#filmViewer input').evaluate(el=>{el.value='51';el.dispatchEvent(new Event('input'))})
+     assert.equal(await p.getAttribute('#fairWheel','transform'),'rotate(12)')
+     assert.equal(await p.locator('.fairCabin').nth(5).getAttribute('transform'),'rotate(-102)')
      if(mobile&&!index){
       for(const [width,height] of [[320,568],[568,320]]){
        await p.setViewportSize({width,height})
@@ -52,6 +60,9 @@ try{
       }
       await p.setViewportSize({width:390,height:780})
      }
+     await p.selectOption('#filmChoice',{index:0})
+     assert.equal(await p.locator('#boat').count(),1)
+     assert.equal(await p.textContent('#filmViewer output'),'Bild 1 / 96')
      await press('#closeNotes')
      if(mobile&&await p.isVisible('#enter'))await p.tap('#enter')
     }else assert.ok(await p.isHidden('#splitTime'))
