@@ -230,3 +230,15 @@ test('HD web sky tries the lossless pack, then the original gzip on damaged down
  assert.deepEqual(requests,['assets/'+panorama+'.d1.gz','assets/'+panorama+'.gz'])
  assert.ok(readFileSync('assets/'+panorama).equals(data))
 })
+
+test('offline sign painter loads without an import map and falls back without OffscreenCanvas',async t=>{
+ const html=readFileSync('dist/Block-04-Kompakt.html','utf8')
+ const url=html.match(/globalThis\.embeddedDecalsWorker="([^"]+)"/)?.[1]
+ assert.ok(url?.startsWith('data:text/javascript'))
+ const messages=[],old=globalThis.self
+ globalThis.self={postMessage:value=>messages.push(value)}
+ t.after(()=>{if(old===undefined)delete globalThis.self;else globalThis.self=old})
+ await import(url)
+ await self.onmessage({data:.5})
+ assert.deepEqual(messages,['started',null])
+})

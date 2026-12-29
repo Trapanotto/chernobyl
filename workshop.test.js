@@ -31,3 +31,29 @@ test('Stalled worker downloads fall back early while active geometry can finish'
  assert.equal(await order('decals',1),null)
  assert.equal(worker.stopped,true)
 })
+
+test('embedded signs receive the requested resolution and can finish after the download timeout',async t=>{
+ const saved=['Worker','embeddedTextures','embeddedDecalsWorker'].map(key=>[key,globalThis[key]])
+ t.after(()=>{for(const [key,old] of saved)if(old===undefined)delete globalThis[key];else globalThis[key]=old})
+ t.mock.timers.enable({apis:['setTimeout']})
+ let worker
+ globalThis.embeddedTextures={}
+ globalThis.embeddedDecalsWorker='data:text/javascript,'
+ globalThis.Worker=class{
+  constructor(url,opts){worker=this;this.url=url;this.name=opts.name}
+  postMessage(scale){this.scale=scale}
+  terminate(){this.stopped=true}
+ }
+ assert.equal(await order('interior'),null)
+ assert.equal(worker,undefined)
+ const pending=order('decals',.5)
+ assert.equal(worker.url,globalThis.embeddedDecalsWorker)
+ assert.equal(worker.name,'decals')
+ assert.equal(worker.scale,.5)
+ worker.onmessage({data:'started'})
+ t.mock.timers.tick(2200)
+ assert.ok(!worker.stopped)
+ worker.onmessage({data:'image'})
+ assert.equal(await pending,'image')
+ assert.ok(worker.stopped)
+})

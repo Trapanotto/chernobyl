@@ -8,12 +8,16 @@ import { floraFiles } from './src/flora-gl.js'
 import { soilFiles } from './src/ground.js'
 import { cast, castFile, castLayers, layerFile } from './src/cast.js'
 const text=path=>readFileSync(path,'utf8').replace(/^\uFEFF/,'')
-// Workers have no access to the document's import map. Give the plant worker
-// its two dependencies as absolute data URLs so it runs even under file://.
+// Worker modules cannot see the document's import map. Embed their
+// small dependency trees as absolute URLs, including under file://.
 const moduleURL=js=>'data:text/javascript;charset=utf-8;base64,'+Buffer.from(js).toString('base64')
-const plantMath=moduleURL(text('src/math.js'))
-const plantLibrary=moduleURL(text('src/flora.js').replace('./math.js',plantMath))
-const plantWorker=moduleURL(text('src/plants-worker.js').replace('./flora.js',plantLibrary))
+function workerModule(name,parents=[]){
+ if(parents.includes(name))throw Error('Circular offline worker dependency: '+name)
+ return moduleURL(text('src/'+name).replace(/(from\s+)(['"])\.\/([\w-]+\.js)\2/g,
+   (_,prefix,quote,file)=>prefix+quote+workerModule(file,[...parents,name])+quote))
+}
+const plantWorker=workerModule('plants-worker.js')
+const decalsWorker=workerModule('decals-worker.js')
 const imports={}
 for(const name of readdirSync('src').sort().filter(name=>name.endsWith('.js'))){
   if(name.endsWith('-worker.js')||name==='forge.js')continue
@@ -48,6 +52,7 @@ function bundle(compact){
     .replace('</title>',' · Kompakt</title>'):template
   const html=page.replace(/<script type="module" src="src\/main.js"><\/script>[\s\S]*?<\/script>/,()=>
     importMap+'<script>globalThis.embeddedPlantsWorker='+JSON.stringify(plantWorker)+'</script>\n'+
+    '<script>globalThis.embeddedDecalsWorker='+JSON.stringify(decalsWorker)+'</script>\n'+
     '<script>globalThis.embeddedAudio='+JSON.stringify(readFileSync('assets/sound-v1.mp3').toString('base64'))+'</script>\n'+
     '<script>globalThis.embeddedTextures='+JSON.stringify(images)+'</script>\n'+
     '<script type="module">import "block04/main.js"</script>')
