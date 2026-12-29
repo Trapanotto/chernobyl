@@ -5,7 +5,7 @@ import {placesMenu} from './places-menu.js'
 import {gamepad} from './controller.js'
 import {createWalkingRoute} from './walking-route.js'
 import {createGuidance,bearing,turnAhead,doorHint} from './guidance.js'
-import {instrumentViews,homes,arrivalView,cityView,blockView,openingArea} from './arrivals.js'
+import {instrumentViews,planTableView,homes,arrivalView,cityView,blockView,openingArea} from './arrivals.js'
 import {handheld} from './device.js'
 import {createProgress} from './assets.js'
 import {touchControls} from './touch.js'
@@ -685,6 +685,7 @@ async function start(){
     else if(c?.k==='flat'&&view!=='hochhaus')Object.assign(player,{x:c.l+.72,z:c.t+.72,yaw:2.17,pitch:-.208})
   }else if(dest)Object.assign(player,dest)
   else if(plan)Object.assign(player,plan)
+  else if(view==='plantisch')Object.assign(player,planTableView,{y:controlY})
   else if(Object.hasOwn(instrumentViews,view))Object.assign(player,instrumentViews[view],{y:controlY})
   else if(view==='leitwarte'||view==='leitwarte-1986')Object.assign(player,{x:7.2,z:38,y:controlY,yaw:Math.PI/2,pitch:-.04})
   else if(view==='unfallnacht'||view==='ruine'||view==='schutzhuelle'){

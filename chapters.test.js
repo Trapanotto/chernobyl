@@ -10,7 +10,7 @@ import {fireViews} from './src/firehouse.js'
 import {places,cityBlocked} from './src/prypjat.js'
 import {named,study,featured} from './src/town-plans.js'
 import {homeSpawn,homeBlocked,buildHome} from './src/homes.js'
-import {instrumentViews} from './src/arrivals.js'
+import {instrumentViews,planTableView} from './src/arrivals.js'
 import {controlY} from './src/levels.js'
 import {buildWorld,doors} from './src/world.js'
 import {blocked} from './src/walk.js'
@@ -51,7 +51,7 @@ test('Instrument close-ups remain in the clear aisle across all three eras',()=>
  const addresses=files.flatMap(tab=>tab.places.map(([slug])=>slug))
  for(const era of [0,1,2]){
   const {barriers}=buildWorld(era)
-  for(const [slug,view] of Object.entries(instrumentViews)){
+  for(const [slug,view] of Object.entries({...instrumentViews,plantisch:planTableView})){
    const p={...view,y:controlY,landing:true}
    assert.ok(addresses.includes(slug))
    assert.ok(!blocked(p,p.x,p.z,barriers,doors.map(()=>0)),slug+' '+era)

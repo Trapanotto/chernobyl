@@ -227,7 +227,49 @@ export function controlRoom(b,era,block){
  for(const [t,a] of late?[[.4,2.2]]:[[-.98,.12],[-.05,-.2],[.95,.35]]){const x=dx+(RD-.98)*cos(t),z=cz+(RD-.98)*sin(t)*1.12;G(x,.01,z,rot(Math.atan2(cos(t),sin(t))+a),chair);block(x,z,.55,.55)}
 
  // Entrance side: coats, plan table, document shelf, wall telephone, extinguisher, plants.
- G(5.3,0,26.6,rot(H),()=>{B(0,.76,0,1.7,.04,.8,wood);for(const u of [-.78,.78])for(const v of [-.33,.33])B(u,.37,v,.05,.74,.05,steel);for(let k=0;k<5;k++)B(-.4+k*.2,.785+k*.004,range(-.12,.12),.42,.004,.3,pick([face,paper,s(0x9fb4c6,3,.7,0,1)]),rot(range(-.3,.3)));C(.6,.9,.1,.05,.26,s(0x9fb8b4,3,.1,0,1));C(.62,.82,-.12,.034,.09,face,undefined,'pipe')});block(5.3,26.6,.85,1.75)
+ // Illustrated room plan, oriented with the panel arc at the top of the page.
+ G(5.3,0,26.6,rot(H),()=>{
+  B(0,.76,0,1.7,.04,.8,wood)
+  for(const u of [-.78,.78])for(const v of [-.33,.33])B(u,.37,v,.05,.74,.05,steel)
+  const ink=late?grey:blue
+  G(0,.78,0,rot(late?-.21:.056),()=>{
+   B(0,.004,0,.768,.008,.597,late?paper:face)
+   for(const k of [-1,1]){
+    B(k*.271,.009,0,.003,.001,.541,ink)
+    B(0,.009,k*.27,.732,.001,.003,ink)
+    B(k*.361,.009,0,.003,.001,.54,ink)
+    for(let i=0;i<5;i++)B(k*.215,.01,.012+i*.04,.027,.002,.036,ink)
+   }
+   for(let i=0;i<16;i++){
+    const t=(i-7.5)*PI/16
+    B(.215*sin(t),.01,-.215*cos(t),.038,.002,.026,i===3||i===4||i===7||i===8?red:ink,rot(-t))
+   }
+   for(const t of [-.98,0,.98]){
+    B(.112*sin(t),.01,.066-.112*cos(t),.081,.002,.032,ink,rot(-t))
+    C(.071*sin(t),.01,.066-.071*cos(t),.012,.002,red)
+   }
+   for(let j=0;j<6;j++)B(.314,.01,.245-.024*j,.066,.002,.002,ink)
+   for(let j=0;j<4;j++)B(-.317,.01,-.247+.023*j,.055,.002,.009,j?ink:red)
+   B(0,.01,.223,.058,.002,.009,red)
+  })
+  // Bound folders, a pencil and a stoppered flask.
+  for(let j=0;j<3;j++)G(-.59+j*.013,.78+j*.023,-.035,rot(.13-j*.066),()=>{
+   B(0,.011,0,.278,.021,.4,paper)
+   B(0,.022,0,.29,.003,.408,late?grey:[red,green,blue][j])
+   B(-.14,.012,0,.018,.024,.41,wood)
+   B(0,.024,-.095,.15,.002,.065,face)
+   for(let i=0;i<3;i++)B(0,.026,-.112+i*.016,.094,.001,.003,ink)
+  })
+  if(!late){
+   L([-.297,.788,.331],[-.075,.788,.349],.012,red)
+   C(.635,.91,-.12,.053,.26,green)
+   for(const y of [.795,1.034])C(.635,y,-.12,.056,.017,steel)
+   C(.635,1.065,-.12,.046,.048,black)
+   C(.55,.827,.101,.039,.094,face)
+   C(.55,.876,.101,.034,.005,wood)
+  }
+ })
+ block(5.3,26.6,.85,1.75)
  G(4.55,0,35.6,rot(H),()=>{B(0,1,0,1.5,2,.36,wood);for(let j=0;j<5;j++){B(0,.24+j*.38,.03,1.42,.32,.34,pit);let u=-.68;while(u<.62){const q=range(.035,.075);if(!lost(.4))B(u+q/2,.22+j*.38+range(-.01,.01),.12,q*.94,range(.25,.3),.22,pick([red,blue,green,black,ivory,grey,amber]));u+=q}}});block(4.6,35.6,.5,1.55)
  G(4.02,0,33.6,rot(H),()=>{B(0,1.05,.08,.14,.5,.13,red);M('globe',0,1.32,.08,.13,.1,.13,red);B(0,1.4,.09,.12,.03,.03,black)})
  S(4.02,1.95,29.0,1.0,.75,19,rot(H));S(4.02,1.95,33.6,.36,.28,53,rot(H))

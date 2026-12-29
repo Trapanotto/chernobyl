@@ -18,6 +18,7 @@ import {civicSchoolsViews} from './civic-schools.js'
 
 // The three desks follow the same arc as the console segments in control-room.js.
 // Allow enough space for both the occupied and the abandoned chair positions.
+export const planTableView={x:6.32,z:33.6,yaw:-Math.PI/2,pitch:-.663}
 const deskView=t=>({x:11.4+1.35*Math.cos(t),z:38+1.35*1.12*Math.sin(t),yaw:Math.PI/2+t,pitch:-.33})
 export const instrumentViews={
  'pult-links':deskView(-.98),
