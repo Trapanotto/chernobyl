@@ -480,7 +480,8 @@ export function buildHome(key,f,era){
    if(culture&&curtainWall(spec,w,k,Y))continue
    const large=k==='pool'||k==='foyer'||k==='station'||k==='cafe'||k==='shop'
    const isLinkDoor=(isReception&&f===0&&k==='triage'&&w.side===0)||(isHospital&&f===0&&k==='hall'&&w.side===0)
-   const window=!isLinkDoor&&!(culture&&(k==='court'||k==='stand'||k==='projection'||k==='props'||k==='stair'))&&!(isHotel&&(w.side%2||k==='host'||k==='linen'||f===6))&&w.outer&&W>1.73&&k!=='cinema'&&k!=='bath'&&k!=='store'&&k!=='hall'&&(w!==g||f>0)
+   const solidGable=isHospital&&w.side%2===1
+   const window=!isLinkDoor&&!solidGable&&!(culture&&(k==='court'||k==='stand'||k==='projection'||k==='props'||k==='stair'))&&!(isHotel&&(w.side%2||k==='host'||k==='linen'||f===6))&&w.outer&&W>1.73&&k!=='cinema'&&k!=='bath'&&k!=='store'&&k!=='hall'&&(w!==g||f>0)
    if(window)lamps.windows.push({room:c,pos:[w.x,base+Y*.57,w.z,Math.min(11,3.7+W*.58)]})
    b.group(w.x,base,w.z,rot(a),()=>{
     const band=k==='pool'?3.28:domestic?.097:1.173

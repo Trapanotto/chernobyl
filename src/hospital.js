@@ -157,7 +157,8 @@ export function hospitalExterior(b,late=false,inside=null,floor=0){
   if(inside!==hospital.id)B(jU,.34,jV,jW+.1,.7,jD+.1,plinth)
   // Gable walls (north and south).
   for(const k of [-1,1]){
-   B(k*(len/2-.15),H5/2,vMid,.3,H5,vW,wall)
+   // The interior builds its own solid, plastered end walls.
+   if(inside!==hospital.id)B(k*(len/2-.15),H5/2,vMid,.3,H5,vW,wall)
    for(let f=1;f<=5;f++)B(k*(len/2+.02),f*h,.0+vMid,.04,.04,vW,concrete)
   }
   // Long west (v = -5.9) and east (v = +8.4) facades with 5 window rows.

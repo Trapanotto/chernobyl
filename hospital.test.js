@@ -114,6 +114,9 @@ test('All floors, special rooms, numbered wards and obstacles are valid across a
   for(const era of [0,1,2]){
    const {batch,barriers}=buildHome(mainB.key,f,era)
    assert.deepEqual(barriers.obstacles,base)
+   const ends=barriers.plan.walls.filter(w=>w.outer&&w.side%2)
+   assert.ok(ends.length>0&&ends.every(w=>w.window===false),'Solid gables must not contain windows')
+   assert.ok(barriers.lamps.windows.every(({pos})=>Math.abs(pos[0])<hospital.w/2-.01))
    // Exterior stand-ins must never sit across the playable floor's windows.
    const boxes=batch.sets.box,rows=new Set()
    for(let i=0;i<boxes.length;i+=20){
