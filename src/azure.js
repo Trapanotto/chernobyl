@@ -533,9 +533,27 @@ export function bathhouse(spec,c,Y,base){
    if(!f)for(let i=0;i<5;i++){
      const u=(i-2)*w/5
      if(Math.abs(u)<1.6)continue
-     for(let j=0;j<4;j++)B(u,.44,wall-.24-j*.1,2.1,.03,.08,wood);for(const k of [-.85,.85]){B(u+k,.22,wall-.38,.05,.44,.4,metal)}for(let j=0;j<2;j++)B(u,.72+j*.16,wall-.13,2.1,.1,.025,wood)
+     const faded=late?s(0xb1a28b,27,.91,.01,.42):s(0xc79866,27,.49,.03,.48)
+     for(let j=0;j<4;j++){
+       const z=wall-.24-j*.1
+       if(late&&i===3&&j===2){
+         // The broken ends remain bolted down. The middle fits between the legs.
+         const offset=.09
+         for(const side of [-1,1]){
+           const length=.43-side*offset
+           B(u+side*(1.05-length/2),.44,z,length,.03,.08,faded)
+           B(u+offset+side*.59,.439,z+.015,.09,.026,.034,wood)
+         }
+         B(u+offset,.016,wall-.43,1.08,.03,.08,faded,rot(.18))
+       }else B(u,.44,z,2.1,.03,.08,(i+j)%3?wood:faded)
+       if(i===3)for(const k of [-.85,.85])C(u+k,.456,z,.011,.004,metal,undefined,'stick')
+     }
+     for(const k of [-.85,.85]){
+       B(u+k,.212,wall-.38,.05,.425,.4,metal)
+       B(u+k,.67,wall-.145,.044,.51,.088,metal)
+     }
+     for(let j=0;j<2;j++)B(u,.72+j*.16,wall-.202,2.1,.1,.026,j?faded:wood)
      obstacles.push([x+u-1.1,z+wall-.66,x+u+1.1,z+wall])
-     for(const k of [-.85,.85])B(u+k,.67,wall-.106,.044,.51,.032,metal)
      B(u,1.74,wall-.105,2.2,.12,.044,wood)
      for(let j=0;j<7;j++){
        const peg=u-.9+j*.3
