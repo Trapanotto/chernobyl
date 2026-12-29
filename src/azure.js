@@ -12,8 +12,17 @@ export function laneView(c,{end,v}){
  return {x:c.x+end*14.85,z:c.z+v,yaw:-end*H,pitch:-.205}
 }
 export const divingViews={
+ stellrad:{u:13.16,v:4.25,yaw:0,pitch:-.76},
  turmprofil:{u:10.76,v:7.06,yaw:.19,pitch:.15},
  sprungbrett:{u:14.96,v:5.99,yaw:-.86,pitch:-.185}
+}
+const divingRoute={turmprofil:'sprungbrett',sprungbrett:'stellrad',stellrad:'turmprofil'}
+export function divingAction(p,c){
+ for(const id of Object.keys(divingRoute)){
+  const {u,v,yaw,pitch}=divingViews[id]
+  if(Math.hypot(p.x-c.x-u,p.z-c.z-v)<.85)
+   return cos(p.yaw-yaw)>.85&&Math.abs(p.pitch-pitch)<.45?divingRoute[id]:'poolHistory'
+ }
 }
 export const divingView=(c,{u,v,yaw,pitch})=>({x:c.x+u,z:c.z+v,yaw,pitch})
 export const grade=[[-12.5,1.2],[-2,1.62],[4.6,4],[12.5,4]]

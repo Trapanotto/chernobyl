@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {depth,grade,pool,paceView,kitView,ringView,benchAction,coachView,trainingTimer,startingBlocks,laneView,divingViews,divingView} from './src/azure.js'
+import {depth,grade,pool,paceView,kitView,ringView,benchAction,coachView,trainingTimer,startingBlocks,laneView,divingAction,divingViews,divingView} from './src/azure.js'
 import {buildHome,homeSpawn,homeBlocked} from './src/homes.js'
 import {named,study} from './src/town-plans.js'
 import {homes} from './src/arrivals.js'
@@ -71,6 +71,8 @@ test('Modelled pools, starting blocks and deck are consistent across the three e
     assert.deepEqual(homes[slug],[0,0,'pool'])
     const view=divingView(c,angle)
     assert.ok(!blocked(view.x,view.z),slug)
+    assert.equal(divingAction(view,c),{turmprofil:'sprungbrett',sprungbrett:'stellrad',stellrad:'turmprofil'}[slug])
+    assert.equal(divingAction({...view,yaw:view.yaw+Math.PI},c),'poolHistory')
    }
    for(const v of [0,2.93]){
     assert.ok(blocked(c.x+13.02,c.z+v))

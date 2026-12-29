@@ -35,7 +35,7 @@ const files=[
  {
   title:'Schwimmhalle Lasurnyj',tab:'Becken',places:[['schwimmbad','Beckenrand'],['trainingsuhr','Trainingsuhr'],['trainertisch','Trainertisch'],['sporttasche','Sporttasche'],['rettungsring','Rettungsring'],['sprungturm','Am Sprungturm'],['fensterfront','Fotoblick 2019']],
   known:'Fünf Bahnen auf 25 Metern. Am flachen Ende wird eine Wassertiefe von ungefähr 1,2 Metern beschrieben, am Sprungturm bis zu 4 Meter. Nach dem Unfall nutzten Aufräumkräfte das Bad noch bis 1998.',
-  model:'Die fünf Bahnen sind hier je 2,50 m breit. Die beiden Knicke im Beckenboden und die Höhen der Plattformen sind geschätzt. Die Trainingsuhr unter der Wanduhr und die Wimpel für das Rückenschwimmen sind eine beispielhafte Trainingsausstattung. Für den Zeitvergleich bleibt das Becken im April 1986 gefüllt.',
+  model:'Die fünf Bahnen sind hier je 2,50 m breit. Die beiden Knicke im Beckenboden und die Höhen der Plattformen sind geschätzt. Das Stellrad und die Führungsschienen am Sprungbrett sind frei gestaltet. Die Trainingsuhr unter der Wanduhr und die Wimpel für das Rückenschwimmen sind eine beispielhafte Trainingsausstattung. Für den Zeitvergleich bleibt das Becken im April 1986 gefüllt.',
   links:[['Beschreibung · FindWay',swim],['Foto · Wikimedia Commons',photo]]
  },
  {
@@ -343,6 +343,7 @@ function lanePlan(){
  return `<section class="lanePlan" aria-label="Standort am Beckenrand">
   <b>Uhrseite</b><span>25 m</span><b>Turmseite</b>
   ${[1,2,3,4,5].map(n=>start(n,-1)+'<i aria-hidden="true"></i>'+start(n,1)).join('')}
+  <button class="wheelVisit" data-visit="stellrad">Stellrad am Sprungbrett</button>
  </section>`
 }
 function section(){

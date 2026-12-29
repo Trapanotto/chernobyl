@@ -1,4 +1,4 @@
-import {mosaicView,mosaicAction,paceView,kitView,ringView,benchAction,coachView,laneView,startingBlocks,divingViews,divingView} from './azure.js'
+import {mosaicView,mosaicAction,paceView,kitView,ringView,benchAction,coachView,laneView,startingBlocks,divingAction,divingViews,divingView} from './azure.js'
 import {atmosphere,advanceSky,weatherNames} from './atmosphere.js'
 import {createJournal,encodeSpot,decodeSpot} from './journal.js'
 import {placesMenu} from './places-menu.js'
@@ -442,8 +442,9 @@ async function start(){
        const atTower=Math.hypot(player.x-c.x-14,player.z-c.z)<2.28&&
          (c.x+13.5-player.x)*Math.sin(player.yaw)-(c.z-player.z)*Math.cos(player.yaw)>.23
        const atBlock=startingBlocks.some(({u,v,end})=>Math.abs(player.z-c.z-v)<1.15&&Math.abs(player.x-c.x-u)<2.4&&end*Math.sin(player.yaw)<-.55)
-       const atProfile=Object.values(divingViews).some(({u,v})=>Math.hypot(player.x-c.x-u,player.z-c.z-v)<.85)
-       if(atClock||atTower||atBlock||atProfile)return 'poolHistory'
+       const dive=divingAction(player,c)
+       if(dive)return dive
+       if(atClock||atTower||atBlock)return 'poolHistory'
      }
      return ''
    }
@@ -889,7 +890,7 @@ async function start(){
    try{await canvas.requestPointerLock({unadjustedMovement:true})}
    catch{try{await canvas.requestPointerLock()}catch{note('Erneut klicken, um die Maus zu aktivieren')}}
  }
- const actions={...Object.fromEntries(ticketStops.map(t=>[t.target,'Zum Saal · Reihe '+t.row])),inspectStrips:'Papierstreifen vergrößern',coachLog:'Trainingsprotokoll öffnen',leaveStage:'Zurück in den Mittelgang',toDuty:'Zum Dienstzimmer',get toSwitch(){return era===2?'Zum Nachttisch':'Zum Ruftaster'},get wardCall(){return 'Ruf · Zimmer '+(player.floor*100+6)},toShelf:'Zum Aktenregal',toExtinguisher:'Zum Feuerlöscher',get toWallPhone(){return era===2?'Zur Telefonhalterung':'Zum Wandtelefon'},toCup:'Zur Tasse',toLogbook:'Zum Schichtbuch',toGulls:'Fliesenbild · Möwen',toSun:'Fliesenbild · Sonne',toLearner:'Zurück zum Lehrbecken',toRing:'Zum Rettungsring',toBenchSeat:'Zur Sitzbank',toBench:'Zum Filmtisch',toProjector:'Zum Projektor',toTea:'Zum Teewagen',toDining:'Zum Speisesaal',toRoom414:'Zu Zimmer 414',toReception:'Zur Hotelrezeption',riverTrip:'Zum Schiffsanleger springen',readPlan:'Plantisch · Raumplan lesen',closeGate:'Tür schließen',openGate:'Tür öffnen',stand:'Aussteigen',gondola:'In die Gondel setzen',dodgem:'Am Lenkrad Platz nehmen',program:'Kasse · Räume und Geschichte',reception:'Rezeption · Zimmer und Geschichte',hotelLift:'Aufzug · Etage wählen',poolHistory:'Lasurnyj · Bahnen und Geschichte',hospitalHistory:'МСЧ-126 · Stationen und Quellen',controlHistory:'Leitwarte 4 · Instrumente und Quellen',hallHistory:'Reaktorhalle · Maße und Quellen',turbineHistory:'Maschinenhalle · Turbinen und Quellen',toHospitalMain:'Zum Hauptbau · Poliklinik & Stationen',toHospitalReception:'Zur Notaufnahme · Empfang',tvOff:'Fernseher ausschalten',tvOn:'Fernseher einschalten',deadTV:'Fernseher · kein Strom',street:'Tür nach draußen öffnen',storeys:'Etage wählen',house:'Tür öffnen',toPlans:'Block 4 · Zum Transportgang',toHall:'Zur Reaktorhalle',archive:'Aufzug · Planebene wählen',works:'Zum Kraftwerk',town:'Nach Prypjat',main:'Zum Goldenen Korridor',forecourt:'Zum Vorplatz',gate:'Eingang · Block 3',outside:'Zum Gelände',machines:'Zur Maschinenhalle',turbine:'Zum Goldenen Korridor',lift:'Aufzug · Etage wählen'}
+ const actions={...Object.fromEntries(ticketStops.map(t=>[t.target,'Zum Saal · Reihe '+t.row])),inspectStrips:'Papierstreifen vergrößern',coachLog:'Trainingsprotokoll öffnen',leaveStage:'Zurück in den Mittelgang',toDuty:'Zum Dienstzimmer',get toSwitch(){return era===2?'Zum Nachttisch':'Zum Ruftaster'},get wardCall(){return 'Ruf · Zimmer '+(player.floor*100+6)},toShelf:'Zum Aktenregal',toExtinguisher:'Zum Feuerlöscher',get toWallPhone(){return era===2?'Zur Telefonhalterung':'Zum Wandtelefon'},toCup:'Zur Tasse',toLogbook:'Zum Schichtbuch',toGulls:'Fliesenbild · Möwen',toSun:'Fliesenbild · Sonne',toLearner:'Zurück zum Lehrbecken',stellrad:'Zum Stellrad',sprungbrett:'Zum Sprungbrett',turmprofil:'Zum Turmprofil',toRing:'Zum Rettungsring',toBenchSeat:'Zur Sitzbank',toBench:'Zum Filmtisch',toProjector:'Zum Projektor',toTea:'Zum Teewagen',toDining:'Zum Speisesaal',toRoom414:'Zu Zimmer 414',toReception:'Zur Hotelrezeption',riverTrip:'Zum Schiffsanleger springen',readPlan:'Plantisch · Raumplan lesen',closeGate:'Tür schließen',openGate:'Tür öffnen',stand:'Aussteigen',gondola:'In die Gondel setzen',dodgem:'Am Lenkrad Platz nehmen',program:'Kasse · Räume und Geschichte',reception:'Rezeption · Zimmer und Geschichte',hotelLift:'Aufzug · Etage wählen',poolHistory:'Lasurnyj · Bahnen und Geschichte',hospitalHistory:'МСЧ-126 · Stationen und Quellen',controlHistory:'Leitwarte 4 · Instrumente und Quellen',hallHistory:'Reaktorhalle · Maße und Quellen',turbineHistory:'Maschinenhalle · Turbinen und Quellen',toHospitalMain:'Zum Hauptbau · Poliklinik & Stationen',toHospitalReception:'Zur Notaufnahme · Empfang',tvOff:'Fernseher ausschalten',tvOn:'Fernseher einschalten',deadTV:'Fernseher · kein Strom',street:'Tür nach draußen öffnen',storeys:'Etage wählen',house:'Tür öffnen',toPlans:'Block 4 · Zum Transportgang',toHall:'Zur Reaktorhalle',archive:'Aufzug · Planebene wählen',works:'Zum Kraftwerk',town:'Nach Prypjat',main:'Zum Goldenen Korridor',forecourt:'Zum Vorplatz',gate:'Eingang · Block 3',outside:'Zum Gelände',machines:'Zur Maschinenhalle',turbine:'Zum Goldenen Korridor',lift:'Aufzug · Etage wählen'}
  function stand(){
    const {oldYaw,oldPitch,instrument}=player.seated
    Object.assign(player,{yaw:oldYaw,pitch:oldPitch,seated:null})
@@ -954,6 +955,7 @@ async function start(){
    if(action==='toGulls')return openRecord('fliesenbild')
    if(action==='toSun')return openRecord('abendsonne')
    if(action==='toLearner')return openRecord('lehrbecken')
+   if(Object.hasOwn(divingViews,action))return openRecord(action)
    if(action==='toRing'||action==='toBenchSeat')return openRecord(action==='toRing'?'rettungsring':'sporttasche')
    if(action==='toSwitch')return openRecord('ruftaster-'+player.floor)
    if(action==='toDuty')return openRecord(dutySlug(player.floor))

@@ -555,6 +555,7 @@ p.touch{display:none}
 .lanePlan{display:grid;grid-template-columns:72px 1fr 72px;gap:3px 6px;text-align:center;align-items:center;color:#c1d8d7;font-size:14px;margin-bottom:12px}
 .lanePlan button{background:#233c40;color:#ffda99;font:inherit;border:1px solid #567071;border-radius:4px;min-height:42px;cursor:pointer;pointer-events:auto;justify-content:center}
 .lanePlan button:hover,.lanePlan button:focus-visible{background:#ffda99;color:#13292c}
+.lanePlan .wheelVisit{grid-column:1/-1;margin-top:4px}
 .lanePlan i{height:100%;background:linear-gradient(#357883 47%,#173e49 47% 53%,#357883 53%);border-inline:6px solid #48929a}
 .hotelDirectory{background:#142a2e;border:1px solid #436263;border-radius:6px;padding:12px;margin-bottom:14px}
 .hotelDirectory>div{display:flex;align-items:center;justify-content:space-between;gap:6px}

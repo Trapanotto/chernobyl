@@ -24,7 +24,9 @@
 Für einen geführten Rundgang wähle **0 → Interaktiv**. Zehn Stationen verteilen sich auf fünf Gebäude. **Fortsetzen** führt zur ersten offenen Station, sofern dein Browser den Fortschritt speichern konnte.
 
 - Im Hotel Polissja wechselst du mit **E** zwischen [Teewagen](https://trapanotto.github.io/chernobyl/#samowar) und Speisesaal.
-- Im [Lehrbecken](https://trapanotto.github.io/chernobyl/#lehrbecken) führt **E** zu den Möwen, weiter zur Sonne im Fliesenbild und zurück ans Becken.
+- Am [Sprungbrett](https://trapanotto.github.io/chernobyl/#sprungbrett) führt **E** zum [Stellrad](https://trapanotto.github.io/chernobyl/#stellrad), weiter zur Seitenansicht des Turms und zurück zum Brett. Über **Q → Becken** erreichst du alle drei Ansichten für jedes Datum. Das Stellrad und die Führungsschienen sind frei gestaltet.
+
+Im [Lehrbecken](https://trapanotto.github.io/chernobyl/#lehrbecken) führt **E** zu den Möwen, weiter zur Sonne im Fliesenbild und zurück ans Becken.
 - An der [Kasse des Energetik](https://trapanotto.github.io/chernobyl/#kasse) öffnet **E** den Saalplan. Wähle einen der drei Schalter und folge der Karte mit **E** zur Sitzreihe. **Q** zeigt im Gang deinen Standort.
 - Im [Dienstzimmer von Krankenhaus 126](https://trapanotto.github.io/chernobyl/#dienstzimmer) führt **E** im Jahr 1986 vom Rufsignal zum Zimmer, weiter zum Taster am Bett und zurück. Über **Q** wählst du die Etage. 2019 bleibt die Anzeige dunkel.
 
@@ -72,7 +74,7 @@ Drücke **E** direkt am Pult oder Schalter, um die Auswahl zu öffnen. Mit **Q**
 | [Hotelrezeption](https://trapanotto.github.io/chernobyl/#gaestebuch) | 80 Zimmer auf fünf Etagen |
 | [Kasse im Energetik](https://trapanotto.github.io/chernobyl/#kasse) | 20 Sitzreihen mit je drei Blickwinkeln von den Gängen |
 | [Krankenhausaufnahme](https://trapanotto.github.io/chernobyl/#empfang) | 36 Krankenzimmer auf vier Etagen |
-| [Beckenrand im Lasurnyj](https://trapanotto.github.io/chernobyl/#bahn-3-uhr) | Acht Startblöcke, Sprungturm und Sprungbrett |
+| [Beckenrand im Lasurnyj](https://trapanotto.github.io/chernobyl/#bahn-3-uhr) | Acht Startblöcke, Sprungturm, Sprungbrett und Stellrad |
 
 
 **Weitere Einstiege** · [Barboter 012/6](https://trapanotto.github.io/chernobyl/#barboter-1986) · [Separatoren 804/4](https://trapanotto.github.io/chernobyl/#separatoren) · [Filterstation 7001](https://trapanotto.github.io/chernobyl/#filterstation-1986) · [Entgaser 617/4](https://trapanotto.github.io/chernobyl/#deaerator-1986) · [Zuluft 915/4](https://trapanotto.github.io/chernobyl/#zuluft-1986) · [Filterhalle 504/4](https://trapanotto.github.io/chernobyl/#filterhalle-1986) · [Fujiyama 15. OG](https://trapanotto.github.io/chernobyl/#hochhaus) · [Großbäckerei](https://trapanotto.github.io/chernobyl/#brotfabrik) · [Okean](https://trapanotto.github.io/chernobyl/#okean) · [Sportwaren](https://trapanotto.github.io/chernobyl/#sportwaren) · [Stadtdruckerei](https://trapanotto.github.io/chernobyl/#druckerei)
