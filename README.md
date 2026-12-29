@@ -141,6 +141,8 @@ Die Platzansicht beginnt mit 1,8-facher Vergrößerung. Mit **C** wechselst du i
 
 ## Lasurnyj und die Quellenansicht
 
+Im [Lehrbecken](https://trapanotto.github.io/chernobyl/#lehrbecken) führt **E** zu den Möwen im Fliesenbild, weiter zur Sonne und zurück zum Beckenrand. Unter **Q → Nebenräume** kannst du beide Nahansichten direkt für alle drei Zeitstände wählen. Das Fliesenbild, die Tauchreifen und die Schwimmleine sind frei gestaltete Modelldetails.
+
 [Am Beckenrand starten](https://trapanotto.github.io/chernobyl/#schwimmbad) · [Galerie](https://trapanotto.github.io/chernobyl/#badegalerie) · [Lehrbecken](https://trapanotto.github.io/chernobyl/#lehrbecken) · [Am Sprungturm](https://trapanotto.github.io/chernobyl/#sprungturm) · [Fotoblick 2019](https://trapanotto.github.io/chernobyl/#fensterfront-2019)
 
 Mit **Q** öffnest du die Quellenansicht. Sie zeigt einen Längsschnitt des Beckens und trennt veröffentlichte Angaben von geschätzten Maßen. Über die Reiter gelangst du zu weiteren Räumen, zum Kulturpalast und ins Café. Am Sprungturm und unter der Uhr kannst du die Angaben auch mit **E** aufrufen, wenn du zum Objekt blickst. Die Quellenlinks benötigen Internet. Texte und Zeichnung funktionieren offline.

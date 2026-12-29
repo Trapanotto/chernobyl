@@ -587,6 +587,14 @@ function teachingWall({b,B,C,L,late},w){
  })
 }
 
+export const mosaicView=(c,v)=>({x:c.r-1.65,z:c.z+v,yaw:H,pitch:.26})
+export function mosaicAction(p,c){
+ if(!c||sin(p.yaw)<.62||Math.abs(p.pitch)>.68)return
+ if(Math.hypot(p.x-c.l-1,p.z-c.b+.94)<1.12)return 'toGulls'
+ if(Math.abs(p.x-c.r+1.65)>.59)return
+ if(Math.abs(p.z-c.z+1.85)<.85)return 'toSun'
+ if(Math.abs(p.z-c.z-1.26)<.85)return 'toLearner'
+}
 export function learnerPool(spec,c){
  const {b,B,C,late,obstacles}=spec,{x,z,w,d}=c,a=3.75,r=2.25
  obstacles.push([x-a,z-r,x+a,z+r,1])

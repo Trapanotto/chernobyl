@@ -45,7 +45,7 @@ const files=[
   links:[['Fensterfront · Wikimedia Commons',photo],['Gegenblick · Chernobyl Gallery',gallery]]
  },
  {
-  title:'Schwimmen lernen',tab:'Nebenräume',places:[['lehrbecken','Zum Lehrbecken'],['turnhalle','Zur Turnhalle'],['duschen','Zu den Duschen']],
+  title:'Schwimmen lernen',tab:'Nebenräume',places:[['lehrbecken','Zum Lehrbecken'],['fliesenbild','Möwen'],['abendsonne','Sonne'],['turnhalle','Zur Turnhalle'],['duschen','Zu den Duschen']],
   known:'Zum Sportkomplex gehörten auch ein kleineres Kinderbecken und Räume für Gymnastik und Basketball.',
   model:'Die Position der Nebenräume, Wege durch die Umkleiden und Etagen folgen einem Modellgrundriss. Für das Lehrbecken wurden 7,50 × 4,50 m angenommen. Ein bemaßter Originalplan fehlt. Das Fliesenbild mit Möwen und die Trainingsgeräte sind frei gestaltet.',
   links:[['Sportkomplex · FindWay',swim],['Fotoreihe · Chernobyl Gallery',gallery]]
@@ -702,6 +702,7 @@ function coachSheet({elapsed,running,count,rows}){
 
 const riverPair={label:'Vom Flussbild zum Anleger',stops:[['flussbild','Hotel Polissja','Flussbild · Zimmer 414'],['bootsblick','Schiffsanleger','Liegeplatz am Café']]}
 const pairedViews={
+ 2:{label:'Fliesenbild im Lehrbecken',stops:[['fliesenbild','Wellen','Möwen'],['abendsonne','Wellen','Sonne']]},
  0:{label:'Zeitmessung',stops:[['trainingsuhr','Beckenrand','Trainingsuhr'],['trainertisch','Beckenrand','Trainertisch']]},
  3:{label:'Auf der Bühne',stops:[['buehnenorgel','Auf der Bühne','Orgel'],['schlagzeug','Auf der Bühne','Schlagzeug']]},
  4:riverPair,5:riverPair,
@@ -792,7 +793,7 @@ export function fieldbook(root,go,currentDate=()=>0,wardFloor=()=>0){
    }
    root.querySelector('#closeNotes').onclick=()=>root.close()
    for(const button of root.querySelectorAll('[data-file]'))button.onclick=()=>{show(+button.dataset.file,date);root.querySelector('nav [aria-pressed=true]').focus()}
-   for(const button of root.querySelectorAll('[data-visit]'))button.onclick=()=>{root.close();go(button.dataset.visit,button.closest('article')?date:undefined)}
+   for(const button of root.querySelectorAll('[data-visit]'))button.onclick=()=>{root.close();go(button.dataset.visit,(button.closest('article')||button.dataset.visit==='lehrbecken')?date:undefined)}
  }
  return show
 }
