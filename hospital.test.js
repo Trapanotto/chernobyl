@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {hospital,reception,triageView,cartView,cartPosition,procedureView,atLightbox,nextFilm,lightboxView,xrayView,hospitalBlock,hospitalViews,hospitalExterior,ambulances,inHospitalYard} from './src/hospital.js'
+import {hospital,reception,triageView,cartView,cartPosition,procedureView,atOperatingLight,atLightbox,nextFilm,lightboxView,xrayView,hospitalBlock,hospitalViews,hospitalExterior,ambulances,inHospitalYard} from './src/hospital.js'
 import {named,study,roomAt,featured} from './src/town-plans.js'
 import {homeSpawn,homeBlocked,buildHome,crossFlight} from './src/homes.js'
 import {cityBlocked,nearbyHouse,places} from './src/prypjat.js'
@@ -113,6 +113,10 @@ test('All floors, special rooms, numbered wards and obstacles are valid across a
       assert.ok(!homeBlocked(barriers,close.x,close.z,[],close))
      }
      const view={...p,...procedureView(c)}
+     const lamp=barriers.lamps.surgical
+     assert.equal(atOperatingLight(view,lamp),era!==2)
+     assert.ok(!atOperatingLight({...view,yaw:view.yaw+Math.PI},lamp))
+     assert.ok(!atOperatingLight({...view,...cartView(c)},lamp))
      assert.equal(roomAt(m,view),c)
      assert.ok(!homeBlocked(barriers,view.x,view.z,[],view))
     }

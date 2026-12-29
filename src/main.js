@@ -12,7 +12,7 @@ import {touchControls} from './touch.js'
 import {seatAt,inPark} from './park.js'
 import {palace,toPalace,stageView,musicianView,rigView,nextStageCue,stageCues,auditoriumView} from './energetik.js'
 import {hotel,fromHotel,receptionView,hotelTVView,riverPrintView,facesRiverPrint} from './polissya.js'
-import {inHospitalYard,lightboxView,atLightbox,filmSettings,nextFilm,xrayView,cartView,procedureView,triageView} from './hospital.js'
+import {inHospitalYard,atOperatingLight,lightboxView,atLightbox,filmSettings,nextFilm,xrayView,cartView,procedureView,triageView} from './hospital.js'
 import {inCafeArea} from './cafe.js'
 import {inCinemaArea} from './cinema.js'
 import {inFireArea} from './firehouse.js'
@@ -392,6 +392,7 @@ async function start(){
    if(player.fly)return ''
    if(atPassage())return gate.goal?'closeGate':'openGate'
    if(indoors()){
+     if(atOperatingLight(player,lights?.surgical))return 'surgicalLight'
      if(atLightbox(player,lights?.lightbox))return 'filmLight'
      const set=receiverInView(player,barriers.receivers)
      if(set)return era===2?'deadTV':tv===set?'tvOff':'tvOn'
@@ -855,6 +856,12 @@ async function start(){
      sound.play('relay',.22,lights.timer.dial.slice(0,3))
      return
    }
+   if(action==='surgicalLight'){
+     const lamp=lights.surgical
+     lamp[3]=1-lamp[3]
+     sound.play('relay',.22,lamp.slice(0,3))
+     return
+   }
    if(action==='filmLight'){
      const box=lights.lightbox
      box[3]=nextFilm[box[3]]
@@ -1154,13 +1161,13 @@ async function start(){
     delete use.dataset.cue
     use.removeAttribute('aria-label')
   }
-  use.classList.toggle('filmLight',action==='filmLight'||action==='trainingTimer'||action==='riverTrip'||action==='leaveStage')
+  use.classList.toggle('filmLight',action==='surgicalLight'||action==='filmLight'||action==='trainingTimer'||action==='riverTrip'||action==='leaveStage')
   if(action==='trainingTimer'){
    const label=lights.timer.label(performance.now())
    if(useLabel.textContent!==label)useLabel.textContent=label
    return
   }
-  const label=action==='filmLight'?'Leuchtkasten → '+filmSettings[nextFilm[lights.lightbox[3]]]:action==='house'?nearbyHouse(player).title+' · Tür öffnen':action?actions[action]:target[i]?'Tür schließen':indoors()||player.plan!=null?'Tür öffnen':i===2?'Goldener Korridor':i===0?(player.z<22?'Zum Treppenhaus':'Zur Reaktorhalle'):'Tür öffnen'
+  const label=action==='surgicalLight'?(lights.surgical[3]?'OP-Leuchte ausschalten':'OP-Leuchte einschalten'):action==='filmLight'?'Leuchtkasten → '+filmSettings[nextFilm[lights.lightbox[3]]]:action==='house'?nearbyHouse(player).title+' · Tür öffnen':action?actions[action]:target[i]?'Tür schließen':indoors()||player.plan!=null?'Tür öffnen':i===2?'Goldener Korridor':i===0?(player.z<22?'Zum Treppenhaus':'Zur Reaktorhalle'):'Tür öffnen'
   if(useLabel.textContent!==label)useLabel.textContent=label
  }
  const roomsInView=createRoomVisibility()

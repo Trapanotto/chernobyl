@@ -374,6 +374,11 @@ export function hospitalPlan(add,f){
 // Two independently backlit panels, with four settings on the shared action button.
 export const filmSettings=['Aus','Brustkorb','Hand','Beide']
 export const nextFilm=[3,2,0,1]
+export function atOperatingLight(p,light){
+ if(!light||p.floor||p.pitch<-.47)return false
+ const x=light[0]-p.x,z=light[2]-p.z,d=Math.hypot(x,z)
+ return d<3.65&&x*sin(p.yaw)-z*cos(p.yaw)>.89*d
+}
 export function atLightbox(p,box){
  if(!box||p.floor)return false
  const x=box[0]-p.x,z=box[2]-p.z

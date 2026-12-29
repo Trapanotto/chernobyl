@@ -524,7 +524,7 @@ export function hospitalRoom(spec,c,k){
   b.group(tx,0,tz,rot(),()=>operatingTable(spec))
   addObs(obstacles,tx-.12,tz+.11,2.32,.994)
   b.group(tx,3.26,tz,rot(late?.18:0,late?.12:0),()=>operatingLight(spec))
-  if(!late)lamps.push([tx,2.2,tz])
+  if(!late)lamps.surgical=[tx,2.4,tz,1]
   const {x:ix,z:iz}=cartPosition(c)
   b.group(ix,0,iz,rot(),()=>instrumentCart(spec))
   addObs(obstacles,ix,iz,1.06,.64)

@@ -136,7 +136,9 @@ Am [Zentralplatz](https://trapanotto.github.io/chernobyl/#zentrum) kannst du mit
 
 An der [Trainingsuhr](https://trapanotto.github.io/chernobyl/#trainingsuhr) startest und stoppst du die Messung mit **E**. Mit **4** nimmst du währenddessen eine Zwischenzeit. Die letzte Zwischenzeit bleibt nach dem Stoppen sichtbar. Erneutes Drücken von **E** setzt beide Zeiten zurück. Auf dem Touchscreen verwendest du die beiden Schaltflächen unter der Uhr.
 
-### Leuchtkasten im Krankenhaus
+### OP-Leuchte und Leuchtkasten im Krankenhaus
+
+Im [Eingriffsraum](https://trapanotto.github.io/chernobyl/#behandlung) kannst du die sieben Lichtfelder über dem OP-Tisch mit **E** oder per Touch gemeinsam ein- und ausschalten. Über **Q** wechselst du zum [Instrumentenwagen](https://trapanotto.github.io/chernobyl/#instrumentenwagen) und vergleichst die Ausstattung von 1986 mit dem verrosteten Wagen von 2019. In der verlassenen Klinik bleibt die Leuchte aus.
 
 Am [Leuchtkasten im Röntgenraum](https://trapanotto.github.io/chernobyl/#leuchtkasten) wechselst du mit **E** oder per Touch zwischen den beiden schematischen Filmen. Die Kontrolllampen zeigen, welche Seite eingeschaltet ist. Du kannst auch beide Seiten gleichzeitig beleuchten oder ausschalten. Im Jahr 2019 fehlen die Filme und das Gerät hat keinen Strom.
 

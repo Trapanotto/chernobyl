@@ -113,7 +113,7 @@ uniform sampler2D horizon;
 uniform vec4 airState;uniform float cloudShift;
 uniform float time,rainfall;
 uniform vec3 eye,front,roomSun;
-uniform vec4 stage,paceDial,lightbox,tvSet,dayWindow,basin;
+uniform vec4 stage,paceDial,surgical,lightbox,tvSet,dayWindow,basin;
 uniform mat4 lightVP[5];
 uniform sampler2DArrayShadow maps;
 uniform bool torch,bodycam,site,day;
@@ -1301,6 +1301,12 @@ if(kind==15.&&site){vec3 w=water(v);if(day)w*=vec3(1.01,.955,.9);result=vec4(aer
      float steep=normalize(l).y,side=.4*smoothstep(-.95,-.1,steep)*(1.-.6*smoothstep(.5,.9,steep));penumbra=10.;float vis=l.y>0.?mix(side,1.,shadow(4,P+ng*.026,true)*smoothstep(.5,.93,steep)):side;penumbra=1.;
      incoming+=local(localLamp,glow*mix(4.2,2.38,airState.w)*(.129+.871*vis),10.);
    }
+   // A narrow pool of light independent of the nearest room fixture.
+   if(surgical.w>.5&&P.y<surgical.y-.12){
+     vec3 delta=surgical.xyz-P;
+     float cone=1.-smoothstep(.15,.84,length(delta.xz)/delta.y);
+     if(cone>0.)incoming+=local(surgical.xyz,vec3(5.6,6.2,6.9)*cone,2.92);
+   }
    if(lightbox.w>.5&&P.x<lightbox.x+.21&&distance(P,lightbox.xyz)<1.45){
      float offset=lightbox.w==3.?0.:(lightbox.w==1.?-.223:.223);
      incoming+=local(lightbox.xyz+vec3(-.19,0.,offset),vec3(.28,.48,.58)*(lightbox.w==3.?1.:.55),1.28);
@@ -1609,6 +1615,7 @@ if(kind==15.&&site){vec3 w=water(v);if(day)w*=vec3(1.01,.955,.9);result=vec4(aer
    float along=dot(radius,axis),across=abs(dot(radius,vec2(axis.y,-axis.x)));
    if(along>-.126&&along<.469)c=mix(c,vec3(.99,.043,.009),1.-smoothstep(.006,.012,across));
  }
+ if(zone==3&&surgical.w==0.&&kind==12.&&all(lessThan(abs(P-surgical.xyz),vec3(.51,.025,.51))))c=base*.074;
  // Negatoscope films are separate from the illuminated backing. Dim only the
  // emissive glass and diagram ink in the unpowered half of the viewer.
  if(zone==3&&lightbox.w>=0.&&kind==12.&&all(lessThan(abs(P-lightbox.xyz),vec3(.05,.36,.48)))){

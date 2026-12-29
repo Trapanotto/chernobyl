@@ -581,6 +581,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
    gl.uniform4fv(l.dayWindow,windowLight||[0,0,0,0])
    gl.uniform4fv(l.basin,lights?.basin||[0,0,0,0])
    if(l.paceDial)gl.uniform4fv(l.paceDial,lights?.timer?.dial||[0,0,0,-1])
+   gl.uniform4fv(l.surgical,lights?.surgical||[0,0,0,-1])
    gl.uniform4fv(l.lightbox,lights?.lightbox||[0,0,0,-1])
    gl.uniform4fv(l.tvSet,lights?.screen||[0,0,0,0])
    gl.uniform4fv(l.stage,lights?.stage||[0,0,0,0])
