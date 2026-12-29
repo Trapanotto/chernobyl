@@ -38,6 +38,12 @@ try{
        }
      }
      const gl=WebGL2RenderingContext.prototype,send=gl.texImage2D
+     const createArray=gl.createVertexArray
+     window.initialVaos=0
+     gl.createVertexArray=function(){
+       if(!window.first)window.initialVaos++
+       return createArray.apply(this,arguments)
+     }
      const blit=gl.blitFramebuffer
      window.crownCopies=0
      gl.blitFramebuffer=function(x,y,w,h){
@@ -164,7 +170,7 @@ try{
      const base=files.find(f=>f.name.includes('/base-')),nature=files.find(f=>f.name.includes('/nature-'))
      const finish=files.find(f=>f.name.includes('/finish-'))
      const details=files.find(f=>f.name.includes('/details-'))
-     return {first,full,fade,mipFrames:window.mipFrames,colorPasses:window.colorPasses,finishStart:finish?.startTime,finishEnd:finish?.responseEnd,crownCopies,materialArrays,decals:window.decals,detailsStart:details?.startTime,detailsEnd:details?.responseEnd,natureEnd:nature?.responseEnd,
+     return {first,full,fade,initialVaos:window.initialVaos,mipFrames:window.mipFrames,colorPasses:window.colorPasses,finishStart:finish?.startTime,finishEnd:finish?.responseEnd,crownCopies,materialArrays,decals:window.decals,detailsStart:details?.startTime,detailsEnd:details?.responseEnd,natureEnd:nature?.responseEnd,
        peakUpload:window.peakUpload,bitmapPixels:window.bitmapPixels,uniformReads:window.uniformReads,staticBytes:window.staticBytes,vertexStages:window.vertexStages,previewBytes:window.previewBytes,baseBytes:base?.encodedBodySize,baseEnd:base?.responseEnd,natureStart:nature?.startTime,profile:document.querySelector('#view').dataset.textures,requests:files.length,
        MiB:+(files.reduce((n,f)=>n+f.transferSize,0)/1048576).toFixed(2),
        extras:files.filter(f=>/fieldbook-|map-dialog-|photo-dialog-/.test(f.name)).length,
@@ -222,6 +228,8 @@ try{
    }
    if(mode==='outside'){
      assert.ok(info.baseEnd<=info.finishStart&&info.finishEnd<=info.natureStart&&info.natureEnd<=info.detailsStart)
+     // Avoid configuring every distant city tile before the first view.
+     assert.ok(info.initialVaos>0&&info.initialVaos<2000)
      assert.ok(info.crownCopies>0&&info.crownCopies<=56)
    }
    if(mode==='missingStart')assert.ok(info.early>0)

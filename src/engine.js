@@ -202,28 +202,13 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
      const {data,groups}=grouped?partition(arr,cell):{data:arr,groups:[{start:0,size:arr.length/20}]}
      gl.bindBuffer(BUF,buf);gl.bufferData(BUF,data,gl.STATIC_DRAW)
      for(const g of groups){
-       const lay=buffer=>{
-       const vao=gl.createVertexArray()
-       gl.bindVertexArray(vao)
-       gl.bindBuffer(BUF,buffer)
-       for(let j=0;j<4;j++){
-         gl.enableVertexAttribArray(j)
-         gl.vertexAttribPointer(j,j===3?2:3,gl.FLOAT,false,44,j*12)
-       }
-       gl.bindBuffer(BUF,buf)
-       for(let j=4;j<9;j++){
-         gl.enableVertexAttribArray(j);gl.vertexAttribPointer(j,4,gl.FLOAT,false,80,g.start*4+(j-4)*16);gl.vertexAttribDivisor(j,1)
-       }
-       return vao}
-       const vao=lay(buffer)
-       parts.push({name,fragments,fine:sized&&reach<1e3,reach:/^(rebar|gravel)/.test(name)?Math.min(reach,65):reach,low:low?{vao:lay(low.buffer),count:low.count}:null,glass:name==='pane'?true:kind,buf:g.start===0?buf:null,vao,count,instances:g.size,box:grouped?g:null})
+       parts.push({name,fragments,fine:sized&&reach<1e3,reach:/^(rebar|gravel)/.test(name)?Math.min(reach,65):reach,low:low?{vao:null,buffer:low.buffer,count:low.count}:null,glass:name==='pane'?true:kind,buf:g.start===0?buf:null,vao:null,buffer,instanceBuffer:buf,offset:g.start*4,count,instances:g.size,box:grouped?g:null})
      }
-     gl.bindVertexArray(null)
    }
    return parts
  }
  function release(parts){
-   for(const p of parts){if(p.buf)gl.deleteBuffer(p.buf);if(p.mesh)gl.deleteBuffer(p.mesh);gl.deleteVertexArray(p.vao);if(p.low)gl.deleteVertexArray(p.low.vao)}
+   for(const p of parts){if(p.buf)gl.deleteBuffer(p.buf);if(p.mesh)gl.deleteBuffer(p.mesh);if(p.vao)gl.deleteVertexArray(p.vao);if(p.low?.vao)gl.deleteVertexArray(p.low.vao)}
  }
  // Bodies that move every frame: people, vehicles, birds. One growing buffer per mesh, refilled each frame.
  const troupe=new Map(),empty_=[];let company=empty_,shades=new Float32Array(96),shadeCount=0
@@ -300,15 +285,35 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
   sift(parts,vp,coarse,sifted)
   return sifted
  }
+ // The city has thousands of tiles. Only configure a vertex array once
+ // a tile actually passes culling, independently for each level of detail.
+ function bindInstances(part,mesh){
+   mesh.vao=gl.createVertexArray()
+   gl.bindVertexArray(mesh.vao)
+   gl.bindBuffer(BUF,mesh.buffer)
+   for(let j=0;j<4;j++){
+     gl.enableVertexAttribArray(j)
+     gl.vertexAttribPointer(j,j===3?2:3,gl.FLOAT,false,44,j*12)
+   }
+   gl.bindBuffer(BUF,part.instanceBuffer)
+   for(let j=4;j<9;j++){
+     gl.enableVertexAttribArray(j)
+     gl.vertexAttribPointer(j,4,gl.FLOAT,false,80,part.offset+(j-4)*16)
+     gl.vertexAttribDivisor(j,1)
+   }
+ }
  function draw(parts,vp,glass=false,coarse=false,bulk=false){
   const {list,plain,kinds}=visibleParts(parts,vp,coarse)
   if(glass!==false&&!kinds.has(glass))return
   for(let i=0;i<list.length;i++){
-   const {vao,count,instances,glass:pane,low,from}=list[i]
+   const part=list[i],{instances,glass:pane,from}=part
    if(glass===false?pane===true:pane!==glass)continue
    if(bulk&&list[i].fine)continue
-   if(plain[i]){gl.bindVertexArray(low.vao);gl.drawArraysInstanced(gl.TRIANGLES,0,low.count,instances);continue}
-   gl.bindVertexArray(vao);if(from>=0)gl.drawElementsInstanced(gl.TRIANGLES,count,gl.UNSIGNED_SHORT,from,instances);else gl.drawArraysInstanced(gl.TRIANGLES,0,count,instances)
+   const mesh=plain[i]?part.low:part
+   if(mesh.vao)gl.bindVertexArray(mesh.vao)
+   else bindInstances(part,mesh)
+   const count=mesh.count
+   if(from>=0)gl.drawElementsInstanced(gl.TRIANGLES,count,gl.UNSIGNED_SHORT,from,instances);else gl.drawArraysInstanced(gl.TRIANGLES,0,count,instances)
   }
   gl.bindVertexArray(null)
  }
