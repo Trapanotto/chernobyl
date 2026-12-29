@@ -24,7 +24,7 @@ mkdirSync(stage)
 try{
  cpSync('src',stage,{recursive:true})
  writeFileSync(stage+'/city-data.js',compactCity(city))
- execFileSync(bundle,[stage+'/main.js',stage+'/forge.js',stage+'/plants-worker.js','--bundle','--format=esm','--target=es2022','--minify','--splitting','--outdir='+root+'/'+dir,'--metafile='+metafile])
+ execFileSync(bundle,[stage+'/main.js',stage+'/forge.js',stage+'/plants-worker.js',stage+'/decals-worker.js','--bundle','--format=esm','--target=es2022','--minify','--splitting','--outdir='+root+'/'+dir,'--metafile='+metafile])
 }finally{rmSync(stage,{recursive:true,force:true})}
 const meta=JSON.parse(read(metafile))
 unlinkSync(metafile)

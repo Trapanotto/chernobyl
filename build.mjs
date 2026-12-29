@@ -15,7 +15,7 @@ const plantLibrary=moduleURL(text('src/flora.js').replace('./math.js',plantMath)
 const plantWorker=moduleURL(text('src/plants-worker.js').replace('./flora.js',plantLibrary))
 const imports={}
 for(const name of readdirSync('src').sort().filter(name=>name.endsWith('.js'))){
-  if(name==='plants-worker.js'||name==='forge.js')continue
+  if(name.endsWith('-worker.js')||name==='forge.js')continue
   const js=text('src/'+name).replace(/(from\s+|import\()(['"])\.\//g,'$1$2block04/')
   imports['block04/'+name]=moduleURL(js)
 }

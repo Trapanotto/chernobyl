@@ -25,6 +25,8 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  const shapes=order('shapes'),plants=opening[0]?order('plants'):null
  const gl=canvas.getContext('webgl2',{powerPreference:'high-performance',antialias:false,alpha:false,depth:false,stencil:false})
  if(!gl||!gl.getExtension('EXT_color_buffer_float'))throw Error('WebGL2 mit HDR-Unterstützung wird benötigt. Bitte Hardwarebeschleunigung aktivieren.')
+ const signScale=look.tier===3||gl.getParameter(gl.MAX_TEXTURE_SIZE)<4096 ? .5 : 1
+ const signsJob=globalThis.OffscreenCanvas?order('decals',signScale):null
  // Request every file before the processor gets busy. Downloads and decoding run beside it.
  const arriving=new Map()
  let fetched=0
@@ -401,8 +403,10 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
    canvas.dataset.detail=failed?'reduced':'ready'
  }
 
+ const sheet=await signsJob??atlas(signScale)
  const signs=texture(D,gl.LINEAR_MIPMAP_LINEAR)
- gl.texImage2D(D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,atlas(look.tier===3||gl.getParameter(gl.MAX_TEXTURE_SIZE)<4096 ? .5 : 1));gl.generateMipmap(D)
+ try{gl.texImage2D(D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,sheet)}finally{sheet.close?.()}
+ gl.generateMipmap(D)
  const horizon=texture(D,gl.LINEAR_MIPMAP_LINEAR)
  function uploadSky(skyData){
    gl.activeTexture(gl.TEXTURE0)

@@ -3,9 +3,13 @@ import {rng,PI,TAU,cos,sin} from './math.js'
 export const materials=['concrete_wall_004','hangar_concrete_floor','metal_plate','painted_plaster_wall','rusty_painted_metal','concrete_debris','asphalt_02','peeling_painted_wall','dirty_tiles','blue_metal_plate','grass_path_2','concrete_panels','square_concrete_pavers','rusty_metal_04','concrete_floor_worn_02','concrete_tile_facade','sparse_grass']
 export const names={unit:0,crane:1,warn:2,hazard:3,exit:4,main:5,console:6,clock:7,grill:8,door:9,number:10,plate:11,room:12,sign:13,diagram:14,caution:15,banner:16,facade:17,meter:18,poster:19,levels:20,cable:21,channel:22,glass:23,vent:24}
 // Cyrillic stencil work and instrument faces share a single mipmapped decal atlas.
-export function atlas(scale=1){
+function surface(w,h){
  const canvas=document.createElement('canvas')
- canvas.width=canvas.height=4096*scale
+ canvas.width=w;canvas.height=h
+ return canvas
+}
+export function atlas(scale=1,make=surface){
+ const canvas=make(4096*scale,4096*scale)
  const g=canvas.getContext('2d'),rand=rng(545)
  function cell(id,bg){
    g.setTransform(scale,0,0,scale*16/18,id%8*512*scale,Math.floor(id/8)*256*16/18*scale)
@@ -86,6 +90,7 @@ export function atlas(scale=1){
  cell(24,'#3a4742');frame('#62685f')
  for(let i=0;i<24;i++)rect(10,13+i*10,492,6,'#212723')
  // Crossed cutout foliage, with a distinct branching pattern for each layer.
+ const leafColors=new Map()
  for(let layer=0;layer<4;layer++){
    cell(28+layer)
    g.save()
@@ -106,7 +111,8 @@ export function atlas(scale=1){
     for(let j=0;j<34;j++){
      const angle=rand()*TAU,len=Math.sqrt(rand()),v=(mid*(.61+.87*rand())-12*sin(angle)*len)|0
      const lx=x+29*len*cos(angle),ly=y+14*len*sin(angle)
-     g.fillStyle='rgb('+v+','+Math.floor(v*1.18)+','+Math.floor(v*.65)+')'
+     if(!leafColors.has(v))leafColors.set(v,'rgb('+v+','+Math.floor(v*1.18)+','+Math.floor(v*.65)+')')
+     g.fillStyle=leafColors.get(v)
      g.beginPath();g.ellipse(lx,ly,2.2+rand()*4.6,1.18+rand()*1.5,angle*.48,0,TAU);g.fill()
     }
    }
@@ -163,8 +169,7 @@ export function atlas(scale=1){
  cell(102,'#241e17');txt('ПРИПЯТЬ',88,134,white)
  // Draw the textile flecks in one transparent layer per rug. Keep the three
  // random samples per thread so subsequent signs and posters stay unchanged.
- const weave=document.createElement('canvas')
- weave.width=512;weave.height=256
+ const weave=make(512,256)
  const cloth=weave.getContext('2d'),threads=cloth.createImageData(512,256)
  const light=[228,215,185,38],dark=[23,12,15,50]
  function flecks(){

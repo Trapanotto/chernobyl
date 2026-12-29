@@ -12,6 +12,20 @@ try{
    page.on('pageerror',e=>errors.push(e.message))
    page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url())})
    await page.addInitScript(mode=>{
+     if(mode==='fallback'){
+       const Worker=window.Worker
+       window.Worker=class extends Worker{
+         constructor(url,options){
+           if(options?.name==='decals')throw Error('Worker blocked')
+           super(url,options)
+         }
+       }
+     }
+     const gl=WebGL2RenderingContext.prototype,send=gl.texImage2D
+     gl.texImage2D=function(...args){
+       if(args.length===6&&args[5]?.width>=2048)window.decals=args[5].constructor.name
+       return send.apply(this,args)
+     }
      if(mode==='fast'){
        Object.defineProperty(navigator,'connection',{value:{downlink:20,effectiveType:'4g'}})
        Object.defineProperty(navigator,'deviceMemory',{value:8})
@@ -57,7 +71,7 @@ try{
      const files=performance.getEntriesByType('resource')
      const base=files.find(f=>f.name.includes('/base-')),nature=files.find(f=>f.name.includes('/nature-'))
      const details=files.find(f=>f.name.includes('/details-'))
-     return {first,full,detailsStart:details?.startTime,detailsEnd:details?.responseEnd,natureEnd:nature?.responseEnd,
+     return {first,full,decals:window.decals,detailsStart:details?.startTime,detailsEnd:details?.responseEnd,natureEnd:nature?.responseEnd,
        vertexStages:window.vertexStages,previewBytes:window.previewBytes,baseBytes:base?.encodedBodySize,baseEnd:base?.responseEnd,natureStart:nature?.startTime,profile:document.querySelector('#view').dataset.textures,requests:files.length,
        MiB:+(files.reduce((n,f)=>n+f.transferSize,0)/1048576).toFixed(2),
        extras:files.filter(f=>/fieldbook-|house-map-/.test(f.name)).length,
@@ -70,7 +84,7 @@ try{
    assert.ok(info.requests<80&&info.MiB<15)
    assert.equal(info.extras,0)
    assert.equal(info.packs,mobile?4:3)
-   if(mode==='fallback')assert.ok(info.singles>0)
+   if(mode==='fallback'){assert.ok(info.singles>0);assert.equal(info.decals,'HTMLCanvasElement')}
    else assert.equal(info.singles,0)
    if(mode==='fast'){
      assert.equal(info.profile,'auto')
@@ -78,6 +92,7 @@ try{
    }
    if(mode==='mobile'){
      assert.equal(info.early,0)
+     assert.equal(info.decals,'ImageBitmap')
      assert.ok(info.vertexStages.unique>0)
      assert.equal(info.vertexStages.count,info.vertexStages.unique)
      assert.equal(info.previewBytes,(4*256*256+8*128*128)*4)
