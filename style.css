@@ -36,6 +36,9 @@ kbd{display:inline-flex;align-items:center;justify-content:center;font:500 12px 
 #dot{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:3px;height:3px;background:#fffe;box-shadow:0 0 3px #000;border-radius:50%;opacity:0}
 #use,#notice{top:57%;padding:9px 14px;font-size:13px}
 #use{pointer-events:none;gap:8px;justify-content:center}
+#tvTune{position:absolute;left:50%;transform:translateX(-50%);top:calc(57% + 50px);background:#0b211ff0;border:1px solid #8bedd4aa;color:#b3ffeb;border-radius:6px;gap:8px;min-height:44px;padding:8px 14px;white-space:nowrap;font-size:13px}
+.handheld #tvTune{pointer-events:auto;touch-action:manipulation}
+.handheld #tvTune kbd,#hud:not(.playing) #tvTune{display:none}
 #use:disabled{color:inherit;-webkit-text-fill-color:currentColor;opacity:1}
 #use.ride{top:auto;bottom:9%;background:#0b10139c;white-space:nowrap}
 #notice{top:auto;bottom:15%;opacity:0;transition:opacity .2s}

@@ -200,7 +200,7 @@ async function start(){
  }
  weatherButtons.forEach((b,i)=>b.onclick=()=>weather(i))
  $('#resetLook').addEventListener('click',()=>{sky=atmosphere(day);weather(0);skyLabels()})
- let tv=null,zoom=1
+ let tv=null,channel=1,zoom=1
  let shiftAt,shiftIn,duty,plots,day=true,player=spawn(),era=0,barriers,torch=false,lastLocation='',statusTimer,noticeTimer,last=0,elapsed=0
  // Keep the requested end positions only for scenes where a door was used.
  const rememberedDoors=new Map(book.doors),movingDoors=new Set()
@@ -296,7 +296,7 @@ async function start(){
    try{
      for(const [n,picture] of [[0,left],[2,right]]){
        const data=stage(n)
-       const lamps=tv&&n===0?Object.assign([],data.barriers.lamps,{screen:[...tv.position,1]}):data.barriers.lamps
+       const lamps=tv&&n===0?Object.assign([],data.barriers.lamps,{screen:[...tv.position,channel]}):data.barriers.lamps
        renderer.doors(activeLeaves(n),true)
        renderer.resetExposure()
        for(let j=0;j<4;j++)renderer.render(eye,dir,n,torch,elapsed,1/60,look.bodycam,roll,openAir(),true,zone(),lamps,rainfall,zoom)
@@ -854,7 +854,8 @@ async function start(){
    if(action==='tvOn'||action==='tvOff'){
      const set=receiverInView(player,barriers.receivers)
      tv=tv===set?null:set
-     lights.screen=tv?[...tv.position,1]:null
+     channel=1
+     lights.screen=tv?[...tv.position,channel]:null
      sound.television(tv?.position)
      sound.play('relay',.34,set.position)
      return
@@ -983,6 +984,7 @@ async function start(){
   if(code==='KeyH'){help();return}
   if(code==='Escape'){guide.hidden=true;return}
   if(!guide.hidden)return
+  if(code==='Digit4'&&!player.fly&&tv)tuneReceiver()
   if(code==='KeyT')change((era+1)%3)
   if(/^Digit[123]$/.test(code))change(+code.slice(-1)-1)
   if(code==='KeyC')toggleZoom()
@@ -1033,7 +1035,15 @@ async function start(){
  // Development hook (?lab): fixed viewpoints and time steps for image checks.
  const lab=new URLSearchParams(location.search).has('lab')?globalThis.lab={renderer,sound,sky:()=>({...sky}),duty:()=>duty,folk:()=>inhabitants(),look,arrival,jump,change,player:()=>player,view:null,step:0,walk:null,times:[]}:null
  const locationLabel=$('#location'),sectorLabel=$('#sector')
- const use=$('#use'),useLabel=$('#use span')
+ const use=$('#use'),useLabel=$('#use span'),tuner=$('#tvTune')
+ const channelNames=['Farbbalken','Prüfraster','Bildrauschen']
+ function tuneReceiver(){
+   if(!tv||interaction()!=='tvOff')return
+   channel=channel%3+1
+   lights.screen=[...tv.position,channel]
+   sound.play('relay',.24,tv.position)
+ }
+ tuner.onclick=()=>{tuner.blur();tuneReceiver()}
  if(handheld){
    use.disabled=false
    use.onclick=e=>{
@@ -1060,10 +1070,16 @@ async function start(){
  }
  function showInteraction(dir){
   if(player.fly||!guide.hidden||!map.hidden||!panel.hidden){
+    if(!tuner.hidden)tuner.hidden=true
     if(!use.hidden)use.hidden=true
     return
   }
   const action=interaction(),i=action||player.site?-1:nearest(player)
+  if(tuner.hidden!==(action!=='tvOff'))tuner.hidden=action!=='tvOff'
+  if(!tuner.hidden&&tuner.dataset.channel!==String(channel)){
+    tuner.dataset.channel=String(channel)
+    tuner.querySelector('span').textContent='Umschalten · '+channelNames[channel%3]
+  }
   const d=activeDoors[i]
   const visible=!!action||i>=0&&((d.x-player.x)*dir[0]+(d.z-player.z)*dir[2])>-.1
   if(use.hidden===visible)use.hidden=!visible

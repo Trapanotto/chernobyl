@@ -756,12 +756,34 @@ if(kind==15.&&site){vec3 w=water(v);if(day)w*=vec3(1.01,.955,.9);result=vec4(aer
      if(tvSet.w>.5&&distance(P,tvSet.xyz)<.375&&abs(dot(P-tvSet.xyz,ng))<.004&&fade>.01){
        float interference=hash(floor(vec2(uv.x*388.,uv.y*286.+time*93.)));
        float line=sin(uv.y*861.)/(1.+556.*fwidth(uv.y));
-       vec3 bars[8]=vec3[8](vec3(.92),vec3(.92,.77,.094),vec3(.055,.78,.83),vec3(.04,.71,.18),vec3(.73,.069,.65),vec3(.91,.12,.07),vec3(.041,.17,.81),vec3(.085));
-       int band=int(clamp(floor((warp.x+1.)*4.),0.,7.));
-       vec3 rgb=bars[band];
-       if(warp.y<-.49)rgb=vec3(.094+float(band)*.114);
-       if(length(warp*vec2(1.32,1.))<.39)rgb=vec3((abs(warp.y)<.016||abs(warp.x)<.012)?.058:.79);
-       rgb=mix(rgb,vec3(interference),.156)*(.91+.42*line+.084*sin(time*21.+warp.y*4.));
+       vec3 rgb;
+       if(tvSet.w>2.5){
+         // Untuned analogue receiver. Grain changes independently on each scan line.
+         float snow=hash(floor(uv*vec2(342.,255.))+floor(time*24.));
+         rgb=vec3(.07+.54*snow*snow+.08*line);
+       }else if(tvSet.w>1.5){
+         // Monochrome calibration card with a square grid, circle and resolution wedges.
+         vec2 grid=warp*vec2(8.,6.);
+         float r=length(grid);
+         vec2 tick=abs(fract(grid+.5)-.5);
+         float ink=1.-smoothstep(.02,.055,min(tick.x,tick.y));
+         float value=mix(.14,.72,ink);
+         if(r<4.6){
+           value=.8;
+           if(abs(grid.y)<1.1)value=.09+.095*floor(grid.x+4.6);
+           else if(abs(grid.x)<3.)value=mix(.06,.81,step(0.,cos(grid.x*(grid.y>0.?13.:23.))));
+           if(abs(grid.x)<.045||abs(grid.y)<.045)value=.04;
+         }
+         if(abs(r-4.6)<.085)value=.96;
+         rgb=vec3(value*(.94+.14*line)+.04*interference);
+       }else{
+         vec3 bars[8]=vec3[8](vec3(.92),vec3(.92,.77,.094),vec3(.055,.78,.83),vec3(.04,.71,.18),vec3(.73,.069,.65),vec3(.91,.12,.07),vec3(.041,.17,.81),vec3(.085));
+         int band=int(clamp(floor((warp.x+1.)*4.),0.,7.));
+         rgb=bars[band];
+         if(warp.y<-.49)rgb=vec3(.094+float(band)*.114);
+         if(length(warp*vec2(1.32,1.))<.39)rgb=vec3((abs(warp.y)<.016||abs(warp.x)<.012)?.058:.79);
+         rgb=mix(rgb,vec3(interference),.156)*(.91+.42*line+.084*sin(time*21.+warp.y*4.));
+       }
        result=vec4(rgb*fade*1.67,1.);return;
      }
      base*=.67+.33*fade;
