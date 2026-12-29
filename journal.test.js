@@ -79,3 +79,18 @@ test('Gamepad dead zone, edge detection and modal pause',()=>{
  assert.ok(read(pad,true).move[1]>.99)
  assert.equal(read(null,true),null)
 })
+
+test('Tour visits persist independently of building visits and discard stale entries',()=>{
+ let data=JSON.stringify({tourVisits:['plantisch','removed','plantisch',null]})
+ const storage={getItem:()=>data,setItem:(_,v)=>{data=v}}
+ const stops=[{id:'plantisch'},{id:'filmtisch'}]
+ const book=createJournal(storage,stops)
+ assert.deepEqual([...book.tourVisits],['plantisch'])
+ assert.equal(book.visited.size,0)
+ book.tourVisits.add('filmtisch')
+ book.save()
+ assert.equal(createJournal(storage,stops).tourVisits.size,2)
+ book.tourVisits.clear()
+ book.save()
+ assert.equal(createJournal(storage,stops).tourVisits.size,0)
+})

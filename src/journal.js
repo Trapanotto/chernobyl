@@ -47,21 +47,23 @@ export function spotLink(value,href){
  return base+'#ort='+value
 }
 
-export function createJournal(storage){
+export function createJournal(storage,stops=[]){
  let raw={},available=!!storage,lastJSON=''
  try{raw=JSON.parse(storage?.getItem(key)||'{}')||{}}catch{}
  const list=a=>Array.isArray(a)?a:[]
  const valid=s=>s&&typeof s.name==='string'&&decodeSpot(s.value)
  const saved=list(raw.saved).filter(valid).slice(0,100)
+ const knownStops=new Set(stops.map(stop=>stop.id))
+ const tourVisits=new Set(list(raw.tourVisits).filter(id=>knownStops.has(id)))
  const visited=new Set(list(raw.visited).filter(id=>byId.has(id)))
  const doors=new Map(list(raw.doors).filter(a=>Array.isArray(a)&&typeof a[0]==='string'&&
    /^(route|floor\d+|house\d+-\d+)$/.test(a[0])&&Array.isArray(a[1])&&a[1].every(n=>n===0||n===1||n===-1)))
- const journal={saved,visited,doors,last:valid(raw.last)?raw.last:null,auto:raw.auto!==false,
+ const journal={saved,visited,tourVisits,doors,last:valid(raw.last)?raw.last:null,auto:raw.auto!==false,
    bindings:raw.bindings&&typeof raw.bindings==='object'?raw.bindings:{},
    get available(){return available},
    save(){
      if(!storage)return false
-     const data=JSON.stringify({saved,visited:[...visited],doors:[...doors],last:journal.last,auto:journal.auto,bindings:journal.bindings})
+     const data=JSON.stringify({saved,tourVisits:[...tourVisits],visited:[...visited],doors:[...doors],last:journal.last,auto:journal.auto,bindings:journal.bindings})
      if(data===lastJSON&&available)return true
      try{storage.setItem(key,data);lastJSON=data;available=true}catch{available=false}
      return available

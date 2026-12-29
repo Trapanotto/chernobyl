@@ -19,7 +19,7 @@
 
 ### Zehn Stationen zum Ausprobieren
 
-Unter **0 → Interaktiv** liegen jeweils zwei Stationen pro Ort direkt hintereinander. Auch nach dem Wechsel zum Projektor, zur Tasse, zur Rezeption, zu Zimmer 106 oder zum Rettungsring findest du mit **0** den nächsten Halt.
+Unter **0 → Interaktiv** liegen jeweils zwei Stationen pro Ort direkt hintereinander. Ein Häkchen markiert besuchte Stationen. Der Fortschritt bleibt lokal gespeichert, sofern der Browser dies erlaubt. Über **9 → Besuche löschen** setzt du ihn zusammen mit den Gebäudebesuchen zurück. Auch nach dem Wechsel zum Projektor, zur Tasse, zur Rezeption, zu Zimmer 106 oder zum Rettungsring findest du mit **0** den nächsten Halt.
 
 ### Fotogalerie und Filmtisch in Version 1.10
 

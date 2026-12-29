@@ -25,7 +25,7 @@ import {inDistrictsArea} from './districts.js'
 import {inMosaicsArea} from './mosaics.js'
 import {inCivicSchoolsArea} from './civic-schools.js'
 import {inSchoolsIndustryArea} from './schools-industry.js'
-import {chapters,chapterMenu,routeStop,createHints,arrivalEra,recordDestination} from './chapters.js'
+import {chapters,interactiveStops,chapterMenu,routeStop,createHints,arrivalEra,recordDestination} from './chapters.js'
 import {createComparison} from './comparison.js'
 import {buildHome,homeSpawn,homeLeaves,homeAction,crossFlight,receiverInView} from './homes.js'
 import {named,study,storey,floorTitle,featured,roomAt as homeRoomAt} from './town-plans.js'
@@ -76,7 +76,7 @@ async function start(){
  }
  let storage
  try{if(!new URLSearchParams(location.search).has('lab'))storage=localStorage}catch{}
- const book=createJournal(storage)
+ const book=createJournal(storage,interactiveStops)
  const panel=$('#optics'),{look,toggleCamera}=setupOptics(panel)
  // Weights follow the measured share of each step in the start time.
  const progress=createProgress((share,label)=>{
@@ -257,7 +257,7 @@ async function start(){
  const showChapters=chapterMenu(chaptersDialog,chapter=>{
    arrival(chapter.slug,chapter.era,chapter.day)
    try{history.replaceState(null,'',chapter.slug?'#'+chapter.slug:'#galerie')}catch{}
- },compare)
+ },compare,book.tourVisits)
  function openChapters(){
    if(chaptersDialog.open)return chaptersDialog.close()
    panel.hidden=guide.hidden=map.hidden=true
@@ -758,6 +758,10 @@ async function start(){
   day=sunlight??(at!==1||['evakuierung','krisenstab','roter-wald','autowerkstatt-1986'].includes(slug))
   sky=atmosphere(day,{...sky,light:+day,phase:day?0:.5,cycle:false})
   change(at,false)
+  if(interactiveStops.some(stop=>stop.slug===view)&&!book.tourVisits.has(view)){
+    book.tourVisits.add(view)
+    book.save()
+  }
   if(view==='gebaeude')showAtlas('homes')
   if(view==='block-4')showAtlas('block')
   if(view==='stadtplan')showAtlas('city')

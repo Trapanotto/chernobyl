@@ -354,7 +354,7 @@ export const chapters=[
 export const searchChapters=searchIndex(chapters,c=>[c.title,c.summary,c.eraLabel,c.id,c.slug,c.group].join(' '))
 const groups=['Kraftwerk Block 4','Prypjat & Unfallfolgen','33 Jahre später','Interaktive Orte']
 
-export function chapterMenu(dialog,onSelect,onTour){
+export function chapterMenu(dialog,onSelect,onTour,visited=new Set()){
  const filters=[['all','Alle'],['0','25. Apr 1986'],['1','26.–27. Apr'],['2','2019'],['interactive','Interaktiv']]
  const show=(activeId='')=>{
   let query='',eraFilter='all'
@@ -385,8 +385,9 @@ export function chapterMenu(dialog,onSelect,onTour){
    const sections=groups.map(group=>{
     const items=matches.filter(c=>c.group===group)
     if(!items.length)return ''
-    return `<section class="chapterGroup"><h3>${group} (${items.length})</h3><div class="chapterGrid">${items.map(c=>
-     `<button data-chapter="${c.id}" aria-current="${c.id===activeId}"><span>${c.eraLabel}</span><strong>${c.title}</strong><small>${c.summary}</small></button>`
+    const progress=group==='Interaktive Orte'&&!query?`<h3 class="routeProgress">Rundgang · ${visited.size} von ${count} besucht</h3>`:`<h3>${group} (${items.length})</h3>`
+    return `<section class="chapterGroup">${progress}<div class="chapterGrid">${items.map(c=>
+     `<button data-chapter="${c.id}" aria-current="${c.id===activeId}"><span>${c.eraLabel}${visited.has(c.id)?' <em class="routeVisited">✓ Besucht</em>':''}</span><strong>${c.title}</strong><small>${c.summary}</small></button>`
     ).join('')}</div></section>`
    }).join('')
    body.innerHTML=sections||'<p class="chapterEmpty">Keine passenden Stationen gefunden.</p>'

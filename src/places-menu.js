@@ -76,7 +76,7 @@ export function placesMenu(book,{current,save,restore,route,leave,street}){
  $('forgetSpot').onclick=()=>{book.auto=false;book.last=null;book.doors.clear();book.save();list();message('Spielstand gelöscht. Automatisches Speichern aus.')}
  $('autoSave').onchange=e=>{book.auto=e.target.checked;book.save();message(book.auto?'Automatisches Speichern an.':'Automatisches Speichern aus.')}
  $('clearSearch').onclick=()=>{clearSearchHistory();status.textContent='Suchverlauf gelöscht.'}
- $('clearVisits').onclick=()=>{book.visited.clear();book.save();$('journalDate').textContent=date(decodeSpot(spot.value))+'   /   0 von '+houses.length+' Gebäuden besucht';message('Besuche gelöscht.')}
+ $('clearVisits').onclick=()=>{book.visited.clear();book.tourVisits.clear();book.save();$('journalDate').textContent=date(decodeSpot(spot.value))+'   /   0 von '+houses.length+' Gebäuden besucht';message('Besuche gelöscht.')}
  $('closeJournal').onclick=()=>dialog.close()
  $('openJournal').onclick=()=>open()
  function wide(){
