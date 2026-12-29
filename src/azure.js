@@ -548,13 +548,19 @@ export function bathhouse(spec,c,Y,base){
      if(!late){
        if(i===3)swimKit(spec,u,wall)
        else b.shape('pillow',u+.55,.56,wall-.4,.42,.24,.26,cloth([0x33506e,0x7a3b34,0x55624a][i%3]))
-       for(const q of [-.5,-.32]){
-         const foot=u+q
-         B(foot,.028,wall-.75,.104,.031,.25,rubber)
-         B(foot,.046,wall-.75,.102,.009,.248,cloth([0x2f6f95,0xa33b30][i%2]))
-         for(const k of [-1,1])B(foot+k*.049,.076,wall-.69,.009,.058,.079,white)
-         B(foot,.103,wall-.69,.105,.011,.079,white)
-       }
+       const sole=cloth(i%2?0xa33b30:0x2f6f95)
+       for(const side of [-1,1])b.group(u-.41+side*.081,0,wall-.78+side*.019,rot(side*.13),()=>{
+         b.shape('pad',0,.011,0,.106,.022,.264,rubber)
+         b.shape('pad',0,.025,0,.103,.01,.261,sole)
+         // The instep strap arches over the footbed, leaving the toe open.
+         let p=[-.049,.019,.049]
+         for(let j=1;j<=6;j++){
+           const a=j*PI/6,q=[-.049*cos(a),.019+.065*sin(a),.049]
+           b.link(p,q,.009,white,.074)
+           b.link([p[0],p[1],.08],[q[0],q[1],.08],.01,sole,.007)
+           p=q
+         }
+       })
      }
    }
    if(!f){
