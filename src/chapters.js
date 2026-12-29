@@ -380,13 +380,15 @@ export function chapterMenu(dialog,onSelect,onTour,visited=new Set()){
     <button id="startTour">Fototour öffnen <kbd>X</kbd></button>
    </footer>`
   const body=dialog.querySelector('.chapterBody')
+  const remaining=interactiveStops.find(stop=>!visited.has(stop.id))
+  const resume=remaining?`<button data-resume="${remaining.id}">${visited.size?'Fortsetzen':'Starten'} · ${remaining.title.split(' · ')[0]} →</button>`:'<span class="routeDone">✓ Alle Stationen besucht</span>'
   const render=()=>{
    const matches=searchChapters(query).filter(c=>eraFilter==='interactive'?interactiveStops.includes(c):eraFilter==='all'||String(c.era)===eraFilter)
    const sections=groups.map(group=>{
     const items=matches.filter(c=>c.group===group)
     if(!items.length)return ''
     const progress=group==='Interaktive Orte'&&!query?`<h3 class="routeProgress">Rundgang · ${visited.size} von ${count} besucht</h3>`:`<h3>${group} (${items.length})</h3>`
-    return `<section class="chapterGroup">${progress}<div class="chapterGrid">${items.map(c=>
+    return `<section class="chapterGroup">${progress}${group==='Interaktive Orte'&&eraFilter==='interactive'&&!query?resume:''}<div class="chapterGrid">${items.map(c=>
      `<button data-chapter="${c.id}" aria-current="${c.id===activeId}"><span>${c.eraLabel}${visited.has(c.id)?' <em class="routeVisited">✓ Besucht</em>':''}</span><strong>${c.title}</strong><small>${c.summary}</small></button>`
     ).join('')}</div></section>`
    }).join('')
@@ -398,9 +400,9 @@ export function chapterMenu(dialog,onSelect,onTour,visited=new Set()){
   }
   for(const button of dialog.querySelectorAll('[data-stop]'))button.onclick=()=>visit(button.dataset.stop)
   body.onclick=e=>{
-    const btn=e.target.closest('[data-chapter]')
+    const btn=e.target.closest('[data-chapter],[data-resume]')
     if(!btn)return
-    visit(btn.dataset.chapter)
+    visit(btn.dataset.chapter||btn.dataset.resume)
   }
   render()
   if(!dialog.open)dialog.showModal()

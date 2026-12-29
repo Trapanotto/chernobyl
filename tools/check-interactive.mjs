@@ -29,9 +29,11 @@ try{
    if(slug==='hotelfernseher'){
     assert.equal(await p.locator('.routeVisited').count(),1)
     assert.match(await p.textContent('.routeProgress'),/1 von 10/)
+    assert.equal(await p.getAttribute('[data-resume]','data-resume'),'schichtbuch')
    }
    if(process.env.CAPTURE&&slug==='hotelfernseher')await p.screenshot({path:'/tmp/interactive-'+width+'.png'})
-   if(mobile)await press('[data-chapter="'+slug+'"]')
+   if(slug==='schichtbuch'||slug==='sporttasche')await press('[data-resume]')
+   else if(mobile)await press('[data-chapter="'+slug+'"]')
    else{
     await p.fill('#chapterSearch',slug)
     await p.press('#chapterSearch','Enter')
@@ -39,6 +41,11 @@ try{
    await p.waitForFunction(id=>location.hash==='#'+id&&!document.querySelector('#chapters').open,slug)
    await p.waitForFunction(text=>!document.querySelector('#use').hidden&&document.querySelector('#use span').textContent===text,label)
   }
+  if(mobile)await press('#openChapters')
+  else await p.keyboard.press('0')
+  await press('[data-era="interactive"]')
+  assert.ok(await p.isVisible('.routeDone'))
+  assert.equal(await p.locator('[data-resume]').count(),0)
   await p.reload()
   await p.waitForFunction(()=>!document.querySelector('#loading').getClientRects().length,null,{timeout:60000})
   const route=['plantisch','schichtbuch','hotelfernseher','reisewecker','lichtbruecke','filmtisch','leuchtkasten','dienstzimmer','trainingsuhr','sporttasche']
