@@ -279,14 +279,16 @@ function lightingBar({b,B,C,L,late},front,z,Y){
 }
 function theatre({b,B,C,L,S,late,obstacles,lamps},c,Y){
  const R=rng(2504),front=c.l+6.7,z=c.z
- const velvet=late?dusty:fabric,wood=late?dusty:walnut,metal=late?oxide:bronze
+ const velvet=late?s(0xba7974,28,.91,.015,.4):fabric
+ const wood=late?s(0xc8ae91,27,.81,.025,.48):walnut,metal=late?oxide:bronze
+ const dryOak=late?s(0xdbc099,27,.81,.025,.26):oak
  rehearsal({b,B,C,L,late},front,z)
  lightingBar({b,B,C,L,late},front,z,Y)
  lamps.stage=[front,0,z,stageCues[0][1]]
  obstacles.push([c.l+1.58,z-10.34,front,z+10.34])
  // Aisles run along X, with a cross-aisle between rows ten and eleven.
  B(front-2.49,.479,z,4.98,.957,20.68,wood)
- B(front-2.46,.984,z,5.2,.079,20.72,late?dusty:oak)
+ B(front-2.46,.984,z,5.2,.079,20.72,dryOak)
  B(front-4.94,5.34,z,.22,9.26,21.5,black)
  for(let j=-29;j<=29;j++){
    const y=late?1+R()*1.42:1.005
@@ -300,7 +302,7 @@ function theatre({b,B,C,L,S,late,obstacles,lamps},c,Y){
    for(let j=0;j<24;j++){
      const v=z+side*(c.d/2-.216),x=front+.46+j*1.236
      B(x,4.424,v,1.19,8.61,.186,wood,rot(side*.149))
-     for(let k=0;k<4;k++)B(x-.548+.293*k,4.192,v-side*.152,.039,8.195,.072,late?oxide:oak)
+     for(let k=0;k<4;k++)B(x-.548+.293*k,4.192,v-side*.152,.039,8.195,.072,dryOak)
      if(j%4===1){
        B(x,4.472,v-side*.521,.84,.072,.759,metal)
        C(x,4.695,v-side*.59,.262,.376,late?white:lamp)
@@ -333,11 +335,11 @@ function theatre({b,B,C,L,S,late,obstacles,lamps},c,Y){
      obstacles.push([x-.358,Math.min(lo,hi),x+.348,Math.max(lo,hi)])
      for(let j=0;j<20;j++){
        const v=lo+k*(j+.5)*.534,tilt=R()
-       const chair=tint(velvet,.838+.209*R())
+       const chair=tint(late?faded:velvet,.838+.209*R())
        if(late&&tilt<.79){
          B(x,.23,v,.227,.46,.063,oxide)
          B(x,.42,v,.062,.051,.518,oxide)
-         if(tilt<.38)B(x,.149,v,.442,.048,.416,dusty,rot(tilt*3,.41,k*.248))
+         if(tilt<.38)B(x,.149,v,.442,.048,.416,tilt<.19?dryOak:chair,rot(tilt*3,.41,k*.248))
          continue
        }
        b.group(x,0,v,rot(H),()=>theatreSeat(b,.534,chair,{late,wood,up:late,row:j===0||j===19?i+1:0,end:j===(k>0?0:19)}))
