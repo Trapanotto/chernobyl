@@ -46,6 +46,12 @@ try{
          }
          return source.apply(this,arguments)
        }
+       const buffer=proto.bufferData
+       window.staticBytes=0
+       proto.bufferData=function(target,data,usage){
+         if(!window.first&&target===this.ARRAY_BUFFER&&usage===this.STATIC_DRAW&&data instanceof Float32Array)window.staticBytes+=data.byteLength
+         return buffer.apply(this,arguments)
+       }
        window.previewBytes=0
        proto.texSubImage3D=function(target,level,x,y,z,width,height){
          if(!window.first&&level===2)window.previewBytes+=width*height*4
@@ -72,7 +78,7 @@ try{
      const base=files.find(f=>f.name.includes('/base-')),nature=files.find(f=>f.name.includes('/nature-'))
      const details=files.find(f=>f.name.includes('/details-'))
      return {first,full,decals:window.decals,detailsStart:details?.startTime,detailsEnd:details?.responseEnd,natureEnd:nature?.responseEnd,
-       vertexStages:window.vertexStages,previewBytes:window.previewBytes,baseBytes:base?.encodedBodySize,baseEnd:base?.responseEnd,natureStart:nature?.startTime,profile:document.querySelector('#view').dataset.textures,requests:files.length,
+       staticBytes:window.staticBytes,vertexStages:window.vertexStages,previewBytes:window.previewBytes,baseBytes:base?.encodedBodySize,baseEnd:base?.responseEnd,natureStart:nature?.startTime,profile:document.querySelector('#view').dataset.textures,requests:files.length,
        MiB:+(files.reduce((n,f)=>n+f.transferSize,0)/1048576).toFixed(2),
        extras:files.filter(f=>/fieldbook-|house-map-/.test(f.name)).length,
        early:files.filter(f=>/\/(base-|nature-|details-|.*\.hdr)/.test(f.name)&&f.startTime<first-1).length,
@@ -92,6 +98,7 @@ try{
    }
    if(mode==='mobile'){
      assert.equal(info.early,0)
+     assert.ok(info.staticBytes>0&&info.staticBytes<6*1024*1024)
      assert.equal(info.decals,'ImageBitmap')
      assert.ok(info.vertexStages.unique>0)
      assert.equal(info.vertexStages.count,info.vertexStages.unique)

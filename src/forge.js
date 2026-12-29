@@ -1,6 +1,7 @@
 // Some shapes share one list of points under two names.
-import {meshes} from './geometry.js'
-const known=new Map(),list=Object.entries(meshes()).map(([name,points])=>{
+import {meshes,furnishings} from './geometry.js'
+const group=self.name==='furnishings'?furnishings():meshes(self.name!=='interior')
+const known=new Map(),list=Object.entries(group).map(([name,points])=>{
  if(!known.has(points))known.set(points,new Float32Array(points))
  return [name,known.get(points)]
 })

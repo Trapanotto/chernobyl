@@ -4,7 +4,7 @@ import {partition,visible,tileSize,sortOut} from './visibility.js'
 import * as hall from './survey.js'
 import {radiance,panorama} from './sky.js'
 import {closestFloor} from './levels.js'
-import {meshes} from './geometry.js'
+import {meshes,furnishings} from './geometry.js'
 import {materials,atlas} from './textures.js'
 import {artwork,artLayers} from './murals.js'
 import {PI,view,perspective,ortho,product,mul,add,norm,cross,sub} from './math.js'
@@ -22,7 +22,8 @@ import {groups,groupOf} from './surface-groups.js'
 import {cast,loadCast,stance,rows,BONES,ROWS,castLayers,layerFile} from './cast.js'
 
 export async function createRenderer(canvas,progress,look,opening=[false,0],meanwhile=()=>{}){
- const shapes=order('shapes'),plants=opening[0]?order('plants'):null
+ const hallStart=!opening[0]&&opening[1]===0
+ const shapes=order(hallStart?'interior':'shapes'),plants=opening[0]?order('plants'):null
  const gl=canvas.getContext('webgl2',{powerPreference:'high-performance',antialias:false,alpha:false,depth:false,stencil:false})
  if(!gl||!gl.getExtension('EXT_color_buffer_float'))throw Error('WebGL2 mit HDR-Unterstützung wird benötigt. Bitte Hardwarebeschleunigung aktivieren.')
  const signScale=look.tier===3||gl.getParameter(gl.MAX_TEXTURE_SIZE)<4096 ? .5 : 1
@@ -122,7 +123,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
    const grown=await plants;if(grown)adoptModels(grown)
    await growModels(share=>{progress.set('models',share*.75);return progress.breathe()})
  }
- const formed=await shapes??Object.entries(meshes()).map(([name,points])=>[name,new Float32Array(points)])
+ const formed=await shapes??Object.entries(meshes(!hallStart)).map(([name,points])=>[name,new Float32Array(points)])
  const steps=handheld?pocket:ladder,key=handheld?'block04.pocket.v2':'block04.level.v1'
  let remembered;try{remembered=JSON.parse(localStorage.getItem(key))}catch{}
  const constrained=navigator.deviceMemory<=4||navigator.hardwareConcurrency<=4
@@ -138,11 +139,24 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  const terrain=createGround(gl,program,quality,flora)
  Object.assign(programs,flora.programs,terrain.programs)
  progress.set('models',.85);await progress.breathe()
- const geo={}
- for(const [name,points] of formed){
+ // Upload only the shapes used by a scene. A fast jump can request the
+ // deferred group before the background worker has had time to return.
+ const geo=Object.create(null),sourcesByName=new Map(formed)
+ let complete=!hallStart
+ function supply(list){
+  if(complete||!list)return
+  for(const [name,points] of list)sourcesByName.set(name,points instanceof Float32Array?points:new Float32Array(points))
+  complete=true
+ }
+ function geometry(name){
+  if(!name||geo[name])return geo[name]
+  if(!complete&&!sourcesByName.has(name))supply(Object.entries(furnishings()))
+  const points=sourcesByName.get(name)
+  if(!points)return
   const buffer=gl.createBuffer()
   gl.bindBuffer(BUF,buffer);gl.bufferData(BUF,points,gl.STATIC_DRAW)
-  geo[name]={buffer,count:points.length/11}
+  sourcesByName.delete(name)
+  return geo[name]={buffer,count:points.length/11}
  }
  // Far away, rounded shapes swap to plainer ones of the same outline.
  const plainer={hoop:'loop',gravel0:'scree0',gravel1:'scree1',gravel2:'scree2',pillow:'box',tube:'pipe',globe:'ball',curtain:'drape',ring:'band',pipe:'stick',drum:'tube',crag0:'bit0',crag1:'bit1',crag2:'bit2',crag3:'bit3',bit0:'grit0',bit1:'grit1',bit2:'grit2',bit3:'grit3'}
@@ -174,8 +188,8 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
      // Interior rubble is batched without distance bands. Reuse the same
      // instances with lighter fragments on the two economy settings.
      const fragments=!sized&&/^(bit[0-3]|gravel[0-2])$/.test(name)
-     const buf=gl.createBuffer(),{buffer,count}=geo[sized&&reach<50&&name==='globe'?'ball':name]
-     const low=(fragments||sized&&!(reach===Infinity&&(name==='globe'||name==='ring')))&&geo[plainer[name]]
+     const buf=gl.createBuffer(),{buffer,count}=geometry(sized&&reach<50&&name==='globe'?'ball':name)
+     const low=(fragments||sized&&!(reach===Infinity&&(name==='globe'||name==='ring')))&&geometry(plainer[name])
      // A few dozen swept shells may cost more vertices than thousands of boxes.
      const detailed=tile>48&&count>=288&&count*arr.length/20>92000
      const grouped=tile&&(sized||arr.length>50000||detailed)&&name!=='patch'&&!name.startsWith('stone')
@@ -214,7 +228,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
   company=[];shadeCount=0
   if(!sets)return
   for(const [name,{data,size}] of sets){
-   const mesh=name.replace(/^~\d*/,''),actor=mesh[0]==='@'?cast.pieces[mesh.slice(1,-1)]:null;if(!size||!actor&&!geo[mesh])continue
+   const mesh=name.replace(/^~\d*/,''),actor=mesh[0]==='@'?cast.pieces[mesh.slice(1,-1)]:null;if(!size||!actor&&!geometry(mesh))continue
    const lod=actor?.lods[+mesh.at(-1)]
    let t=troupe.get(name)
    if(!t||t.space<size){
@@ -349,6 +363,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  async function refine(){
    // An immediate trip outside can build synchronously. adoptModels keeps
    // that library if the background worker finishes after the trip.
+   if(!complete)order('furnishings').then(supply)
    if(!plants)order('plants').then(list=>{if(list)adoptModels(list)})
    let next=0,failed=false,stopMaps=false
    async function worker(){

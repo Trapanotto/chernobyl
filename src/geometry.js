@@ -11,7 +11,13 @@ export const surface=(c,tex=2,rough=.56,metal=.18,scale=1,glow=0)=>[...color(c),
 export const lit=(c,power)=>surface(c,12,.35,.1,1,power)
 export const label=(id,light=0)=>surface(0xffffff,-1-id,.52,.02,1,light)
 export const tint=(m,f)=>m.map((v,i)=>i<3?v*f:v)
-export function meshes(){
+// Cars, beds and hanging clothes are not needed in the opening reactor hall.
+export function furnishings(){
+ const shapes={}
+ streetMeshes(shapes);clothMeshes(shapes)
+ return shapes
+}
+export function meshes(includeFurnishings=true){
  const shapes={}
  function vertex(p,n,t,u,v){return [...p,...n,...t,u,v]}
  function quad(a,b,c,d){return [...a,...b,...c,...a,...c,...d]}
@@ -232,7 +238,9 @@ for(let i=0;i<96;i++){
     shapes.cloth.push(...quad(a(1),b(1),c(1),e(1)),...quad(b(-1),a(-1),e(-1),c(-1)))
   }
 }
-parkMeshes(shapes);machineMeshes(shapes);ruinMeshes(shapes);streetMeshes(shapes);clothMeshes(shapes);peopleMeshes(shapes)
+parkMeshes(shapes);machineMeshes(shapes);ruinMeshes(shapes)
+if(includeFurnishings)Object.assign(shapes,furnishings())
+peopleMeshes(shapes)
 return shapes
 }
 // Store an affine transform and material per instance. Local frames nest for machinery and doors.
