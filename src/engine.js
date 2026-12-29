@@ -343,43 +343,57 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
    // An immediate trip outside can build synchronously. adoptModels keeps
    // that library if the background worker finishes after the trip.
    if(!plants)order('plants').then(list=>{if(list)adoptModels(list)})
-   let next=0,failed=false
+   let next=0,failed=false,stopMaps=false
    async function worker(){
-     while(!failed&&next<materials.length*2&&!gl.isContextLost()){
+     while(!stopMaps&&next<materials.length*2&&!gl.isContextLost()){
        const i=next++
        await layer(i>>1,1+i%2,mapFile(i>>1,1+i%2))
      }
    }
-   try{
-     if(preview){
-       // Restore full compact surfaces after the first frame, two uploads per frame.
-       let index=0
-       async function color(){
-         while(index<=materials.length&&!gl.isContextLost()){
-           const k=index++
-           await layer(k,0,k===materials.length?woodFile:mapFile(k,0),true)
-         }
+   async function colors(){
+     // Restore full compact surfaces after the first frame, two uploads per frame.
+     let index=0
+     async function color(){
+       while(index<=materials.length&&!gl.isContextLost()){
+         const k=index++
+         await layer(k,0,k===materials.length?woodFile:mapFile(k,0),true)
        }
-       await Promise.all([color(),color()])
-       gl.activeTexture(gl.TEXTURE0);gl.bindTexture(A,loaded[0]);gl.generateMipmap(A)
-       await terrain.load(file=>picture(file,textureSize))
-       await new Promise(requestAnimationFrame)
-       await flora.load(file=>picture(file,file.startsWith('flora_')?textureSize*2:textureSize))
-       uploadSky(radiance(await panoramaBytes(panorama)))
-       samples=0;fresh=true;probes.forget()
      }
+     await Promise.all([color(),color()])
+     gl.activeTexture(gl.TEXTURE0);gl.bindTexture(A,loaded[0]);gl.generateMipmap(A)
+   }
+   async function nature(){
+     await terrain.load(file=>picture(file,textureSize))
+     await new Promise(requestAnimationFrame)
+     await flora.load(file=>picture(file,file.startsWith('flora_')?textureSize*2:textureSize))
+     uploadSky(radiance(await panoramaBytes(panorama)))
+     samples=0;fresh=true;probes.forget()
+   }
+   async function surfaces(){
      await Promise.all(Array.from({length:3},worker))
      for(const tex of loaded.slice(1)){
        await new Promise(requestAnimationFrame)
        if(gl.isContextLost())return
        gl.activeTexture(gl.TEXTURE0);gl.bindTexture(A,tex);gl.generateMipmap(A)
      }
-     mapsReady=true;samples=0;canvas.dataset.detail='ready'
-   }catch(error){
-     failed=true
-     canvas.dataset.detail='reduced'
-     console.warn('Feinstruktur nicht verfügbar',error)
+     mapsReady=true;samples=0
    }
+   // Choose after the colour download so a trip to town during startup counts.
+   // A failed optional group must not prevent the others from getting sharper.
+   async function attempt(load){
+     if(gl.isContextLost())return
+     try{await load()}catch(error){
+       failed=true
+       if(load===surfaces)stopMaps=true
+       console.warn('Feinstruktur nicht verfügbar',error)
+     }
+   }
+   if(preview)await attempt(colors)
+   const outside=!!grove
+   if(preview&&outside)await attempt(nature)
+   await attempt(surfaces)
+   if(preview&&!outside)await attempt(nature)
+   canvas.dataset.detail=failed?'reduced':'ready'
  }
 
  const signs=texture(D,gl.LINEAR_MIPMAP_LINEAR)

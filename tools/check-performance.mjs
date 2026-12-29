@@ -5,8 +5,8 @@ const {chromium}=createRequire(import.meta.url)('playwright')
 const root=process.argv.find(s=>/^https?:/.test(s))||'http://127.0.0.1:4173/_site/index.html'
 const browser=await chromium.launch({channel:process.argv.includes('--edge')?'msedge':undefined})
 try{
- for(const mode of ['desktop','fast','mobile','missingStart','fallback']){
-   const mobile=mode==='mobile'||mode==='missingStart'
+ for(const mode of ['desktop','fast','mobile','outside','missingStart','fallback']){
+   const mobile=mode==='mobile'||mode==='outside'||mode==='missingStart'
    const page=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1280,height:800},isMobile:mobile,hasTouch:mobile})
    const errors=[]
    page.on('pageerror',e=>errors.push(e.message))
@@ -38,12 +38,14 @@ try{
      await session.send('Network.enable')
      await session.send('Network.emulateNetworkConditions',{offline:false,latency:70,downloadThroughput:1250000,uploadThroughput:500000})
    }
-   await page.goto(root+(mode==='fallback'?'?compact#zentrum':''),{waitUntil:'domcontentloaded'})
+   await page.goto(root+(mode==='fallback'?'?compact#zentrum':mode==='outside'?'#zentrum':''),{waitUntil:'domcontentloaded'})
    await page.waitForFunction(()=>window.first&&window.full,null,{timeout:60000})
    const info=await page.evaluate(()=>{
      const files=performance.getEntriesByType('resource')
      const base=files.find(f=>f.name.includes('/base-')),nature=files.find(f=>f.name.includes('/nature-'))
-     return {first,full,previewBytes:window.previewBytes,baseBytes:base?.encodedBodySize,baseEnd:base?.responseEnd,natureStart:nature?.startTime,profile:document.querySelector('#view').dataset.textures,requests:files.length,
+     const details=files.find(f=>f.name.includes('/details-'))
+     return {first,full,detailsStart:details?.startTime,detailsEnd:details?.responseEnd,natureEnd:nature?.responseEnd,
+       previewBytes:window.previewBytes,baseBytes:base?.encodedBodySize,baseEnd:base?.responseEnd,natureStart:nature?.startTime,profile:document.querySelector('#view').dataset.textures,requests:files.length,
        MiB:+(files.reduce((n,f)=>n+f.transferSize,0)/1048576).toFixed(2),
        extras:files.filter(f=>/fieldbook-|house-map-/.test(f.name)).length,
        early:files.filter(f=>/\/(base-|nature-|details-|.*\.hdr)/.test(f.name)&&f.startTime<first-1).length,
@@ -65,9 +67,10 @@ try{
      assert.equal(info.early,0)
      assert.equal(info.previewBytes,(4*256*256+8*128*128)*4)
      assert.ok(info.baseBytes>0&&info.baseBytes<700*1024)
-     assert.ok(info.baseEnd<=info.natureStart)
+     assert.ok(info.baseEnd<=info.detailsStart&&info.detailsEnd<=info.natureStart)
      assert.ok(info.startBytes>0&&info.startBytes<=128*1024)
    }
+   if(mode==='outside')assert.ok(info.baseEnd<=info.natureStart&&info.natureEnd<=info.detailsStart)
    if(mode==='missingStart')assert.ok(info.early>0)
    if(mobile)assert.equal(info.profile,'compact')
    await page.keyboard.press('q')
