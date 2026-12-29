@@ -3,11 +3,13 @@ import {createRequire} from 'node:module'
 const {chromium}=createRequire(import.meta.url)('playwright')
 const browser=await chromium.launch({channel:process.argv.includes('--edge')?'msedge':undefined})
 try{
- for(const mobile of [true,false]){
-  const p=await browser.newPage({viewport:mobile?{width:390,height:780}:{width:960,height:560},isMobile:mobile,hasTouch:mobile,offline:true})
+ const phones=process.argv.includes('--phones')
+ for(const [width,height,compact] of phones?[[320,568,true],[740,360,false]]:[[390,780,true],[960,560,false]]){
+  const mobile=phones||compact
+  const p=await browser.newPage({viewport:{width,height},isMobile:mobile,hasTouch:mobile,offline:true})
   const errors=[]; p.on('pageerror',e=>{console.log(e.message.slice(0,300));errors.push(e.message)})
   p.setDefaultTimeout(60000)
-  await p.goto(new URL('../dist/Block-04'+(mobile?'-Kompakt':'')+'.html?lab#behandlung',import.meta.url).href)
+  await p.goto(new URL('../dist/Block-04'+(compact?'-Kompakt':'')+'.html?lab#behandlung',import.meta.url).href)
   await p.waitForFunction(()=>window.lab&&lab.times.length>=5&&!document.querySelector('#loading').getClientRects().length)
   if(mobile)await p.tap('#enter')
   else await p.click('#enter')
@@ -19,7 +21,11 @@ try{
     await p.waitForFunction(label=>document.querySelector('#use span').textContent===label,i===1?'OP-Leuchte einschalten':'OP-Leuchte ausschalten')
     await p.evaluate(()=>{lab.times.length=0})
     await p.waitForFunction(()=>lab.times.length>7)
-    const image=await p.screenshot(process.argv.includes('--shots')?{path:'/tmp/cn-op-'+mobile+era+i+'.png'}:{})
+    if(mobile)assert.ok(await p.locator('#use').evaluate(button=>{
+     const r=button.getBoundingClientRect()
+     return r.height>=44&&r.y>=innerHeight*.66&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth
+    }))
+    const image=await p.screenshot(process.argv.includes('--shots')?{path:'/tmp/cn-op-'+width+'-'+era+i+'.png'}:{})
     const sample=await p.evaluate(async data=>{
      const img=new Image()
      img.src='data:image/png;base64,'+data
