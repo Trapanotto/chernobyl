@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {hallViews} from './tools/start-views.mjs'
 import {arrivalView,homes,instrumentViews,isDirectoryView,blockView,cityView,openingArea} from './src/arrivals.js'
 import {files} from './src/fieldbook.js'
 import {chapters,arrivalEra,recordDestination} from './src/chapters.js'
@@ -48,5 +49,14 @@ test('River excursion and musician views retain the chosen date on reload',()=>{
   const {slug}=recordDestination(id,at)
   assert.equal(arrivalView(slug),id)
   assert.equal(arrivalEra(slug),at)
+ }
+})
+
+test('Early mobile geometry matches every chapter, instrument and fieldbook destination',()=>{
+ const links=new Set(['',...Object.keys(instrumentViews),...chapters.map(c=>c.slug),
+   ...files.flatMap(f=>f.places.map(([id])=>id))])
+ for(const slug of links){
+   const [outside,zone]=openingArea(slug)
+   assert.equal(hallViews.includes(slug.replace(/-(1986|2019)$/,'')),!outside&&zone===0,slug)
  }
 })

@@ -25,7 +25,10 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  const hallStart=!opening[0]&&opening[1]===0
  const early=globalThis.earlyWorkshop
  delete globalThis.earlyWorkshop
- const shapes=hallStart?(early?.interior??order('interior')):order('shapes'),plants=opening[0]?order('plants'):null
+ // The visitor can follow another link while the scripts download.
+ const kind=hallStart?'interior':'shapes'
+ const shapes=early?.kind===kind?early.meshes:order(kind)
+ const plants=opening[0]?order('plants'):null
  const gl=canvas.getContext('webgl2',{powerPreference:'high-performance',antialias:false,alpha:false,depth:false,stencil:false})
  if(!gl||!gl.getExtension('EXT_color_buffer_float'))throw Error('WebGL2 mit HDR-Unterstützung wird benötigt. Bitte Hardwarebeschleunigung aktivieren.')
  const signScale=look.tier===3||gl.getParameter(gl.MAX_TEXTURE_SIZE)<4096 ? .5 : 1

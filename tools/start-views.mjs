@@ -1,0 +1,12 @@
+// Use the same scene selection as the renderer. Exclude dated variants
+// that resolve to a different scene, such as the exterior turbine hall.
+import {instrumentViews,openingArea} from '../src/arrivals.js'
+import {chapters} from '../src/chapters.js'
+import {files} from '../src/fieldbook.js'
+
+const views=new Set(['',...Object.keys(instrumentViews),...chapters.map(c=>c.slug),
+ ...files.flatMap(f=>f.places.map(([id])=>id))].map(id=>id.replace(/-(1986|2019)$/,'')))
+export const hallViews=[...views].filter(id=>['','-1986','-2019'].every(suffix=>{
+ const [outside,zone]=openingArea(id+suffix)
+ return !outside&&zone===0
+}))
