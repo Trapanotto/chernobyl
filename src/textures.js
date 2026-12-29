@@ -161,6 +161,26 @@ export function atlas(scale=1){
  cell(100,'#274543');frame();txt('КОРИДОР',93,132,white)
  cell(101,'#35655f');frame();txt('МСЧ   № 126',94,134,white)
  cell(102,'#241e17');txt('ПРИПЯТЬ',88,134,white)
+ // Draw the textile flecks in one transparent layer per rug. Keep the three
+ // random samples per thread so subsequent signs and posters stay unchanged.
+ const weave=document.createElement('canvas')
+ weave.width=512;weave.height=256
+ const cloth=weave.getContext('2d'),threads=cloth.createImageData(512,256)
+ const light=[228,215,185,38],dark=[23,12,15,50]
+ function flecks(){
+   const pixels=threads.data
+   pixels.fill(0)
+   for(let i=0;i<16000;i++){
+     const x=Math.floor(rand()*512),y=Math.floor(rand()*256),color=rand()<.5?light:dark
+     const offset=4*(x+512*y)
+     pixels.set(color,offset)
+     if(x<511){
+       pixels.set(color,offset+4)
+       pixels[offset+7]=color[3]/2
+     }
+   }
+   cloth.putImageData(threads,0,0);g.drawImage(weave,0,0)
+ }
  // Woven medallions, bulletin boards, exhibition graphics and shop signs.
  for(const [id,col] of ['#732f28','#3b5a58','#523844'].entries()){
    cell(103+id,col)
@@ -184,7 +204,7 @@ export function atlas(scale=1){
      for(let j=0;j<7;j++){const r=61-7*j;rect(-r,-r,2*r,2*r,[col,'#d6b679','#392d25',col,'#a55c3f','#dabf91',col][j])}
      g.restore()
    }
-   for(let i=0;i<16000;i++)rect(rand()*512,rand()*256,1.5,1,rand()<.5?'#e4d7b926':'#170c0f32')
+   flecks()
  }
  cell(106,'#22382f')
  // Wiped chalk: broad pale swipes of the sponge, then a hand that never repeats a letter.
