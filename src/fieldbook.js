@@ -582,6 +582,7 @@ function visitDate(date){
 }
 export function fieldbook(root,go,currentDate=()=>0){
  const floors={5:4,7:1}
+ let selectedDesk='pult-mitte'
  let row=10
  const show=(index=0,date=currentDate(),table=false)=>{
    const file=files[index]
@@ -593,6 +594,7 @@ export function fieldbook(root,go,currentDate=()=>0){
     <article>
       <h2>${file.title}</h2>
       ${picker?visitDate(date)+picker:''}
+      ${index===9?'<button id="readTable">Raumplan mit Erklärungen öffnen →</button>':''}
       ${drawingFor(index)}
       <div class="provenance">
        <div><b>ÖFFENTLICHE QUELLEN</b>${file.known}</div>
@@ -604,6 +606,7 @@ export function fieldbook(root,go,currentDate=()=>0){
    if(table){
     const buttons=root.querySelectorAll('[data-desk]'),visit=root.querySelector('[data-visit]')
     const choose=id=>{
+     selectedDesk=id
      for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.desk===id))
      root.querySelector('.deskNote').textContent=tableNotes[id]
      visit.dataset.visit=id
@@ -611,10 +614,13 @@ export function fieldbook(root,go,currentDate=()=>0){
     }
     for(const button of buttons)button.onclick=()=>choose(button.dataset.desk)
     root.querySelector('#toArchive').onclick=()=>show(9,date)
-    choose('pult-mitte')
+    choose(selectedDesk)
    }
+   if(index===9&&!table)root.querySelector('#readTable').onclick=()=>show(9,date,true)
    root.scrollTop=0
    if(!root.open)root.showModal()
+   else if(table)root.querySelector('[data-desk][aria-pressed=true]').focus()
+   else if(index===9)root.querySelector('#readTable').focus({preventScroll:true})
    const hall=root.querySelector('.theatreDirectory')
    if(hall)hall.querySelector('select').onchange=e=>{
      row=Number(e.target.value)

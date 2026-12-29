@@ -17,7 +17,13 @@
 
 **Direkte Einstiege** · [Block 4](https://trapanotto.github.io/chernobyl/#block-4) · [Leitwarte 4](https://trapanotto.github.io/chernobyl/#leitwarte) · [Pumpensaal](https://trapanotto.github.io/chernobyl/#pumpensaal) · [Unfallnacht](https://trapanotto.github.io/chernobyl/#unfallnacht) · [Krankenhaus Nr. 126](https://trapanotto.github.io/chernobyl/#notaufnahme) · [Kraftwerksgelände](https://trapanotto.github.io/chernobyl/#gelaende) · [Stadtplan](https://trapanotto.github.io/chernobyl/#stadtplan) · [Riesenrad 1986](https://trapanotto.github.io/chernobyl/#prypjat) · [Riesenrad 2019](https://trapanotto.github.io/chernobyl/#prypjat-2019)
 
-### Ortsauswahl in Version 1.7
+### Fünf interaktive Orte in Version 1.8
+
+Am [Plantisch der Leitwarte](https://trapanotto.github.io/chernobyl/#plantisch) öffnet **E** die Raumskizze. Wähle eines der drei Pulte oder eine der drei Instrumententafeln, lies den Hinweis und wähle den Zeitstand. Über **Quellen** gelangst du zu den Modellangaben. Die Auswahl bleibt beim Zurückwechseln erhalten.
+
+Im Hotel kannst du den [Fernseher](https://trapanotto.github.io/chernobyl/#hotelfernseher) umschalten. Im Energetik steuerst du das [Bühnenlicht](https://trapanotto.github.io/chernobyl/#lichtbruecke), im Krankenhaus den [Leuchtkasten](https://trapanotto.github.io/chernobyl/#leuchtkasten) und im Lasurnyj die [Trainingsuhr](https://trapanotto.github.io/chernobyl/#trainingsuhr). Die vier Geräte sind im Zeitstand 2019 außer Betrieb.
+
+### Ortsauswahl und Zeitstände
 
 Drücke **E** direkt am Pult oder Schalter, um die Auswahl zu öffnen. Mit **Q** erreichst du das Quellenfenster auch von anderen Standorten aus. Auf dem Touchscreen tippst du auf den gewünschten Standort. Zimmernummern, Blickrichtungen und Arbeitsunterlagen sind Modellannahmen.
 

@@ -552,6 +552,8 @@ p.touch{display:none}
 .hallRows i.chosen{background:#ffce7e;box-shadow:0 0 6px #ffce7e66}
 
 /* Plan table in Unit 4 */
+#archive #readTable{width:100%;justify-content:center;margin:0 0 14px;min-height:44px;border:1px solid #628781;color:#a1e1d0;border-radius:4px}
+#archive #readTable:hover,#archive #readTable:focus-visible{background:#274646}
 #archive:has(.tableSheet){width:min(560px,94vw)}
 #archive .deskSketch{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 5px;padding:12px 6px 48px;background-color:#ebe4ce;background-image:linear-gradient(#3d66951a 1px,transparent 1px),linear-gradient(90deg,#3d66951a 1px,transparent 1px);background-size:16px 16px;border-radius:4px}
 .deskSketch::before{content:"";position:absolute;inset:28px 10% 15px;border:8px dashed #49627d;border-bottom:none;border-radius:50% 50% 0 0}
