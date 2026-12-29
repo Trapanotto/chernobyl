@@ -126,3 +126,18 @@ test('The governor lowers detail when slow, recovers when fast and never flips b
  const paused=createGovernor(6);assert.equal(run(paused,2000,200),0)
  for(const [tier,scale] of ladder)assert.ok(tiers[tier]&&scale>.5&&scale<=1)
 })
+
+test('Road and building margins match polygon coverage, including clipped and degenerate lines',()=>{
+ for(const cell of [1,2,4])for(const [x,z,u,v,half] of [
+   [1,2,9,2,1.5],[7,9,7,1,2.6],[-4,-8,20,16,3],[9,3,2,8,1.3],
+   [2.5,2.5,2.5,2.5,3],[3,3,4,9,0],[-4,-1,0,20,1.5],[21,1,21,6,1]
+ ]){
+   const expected=new Raster(-1,-1,11,11,cell),actual=new Raster(-1,-1,11,11,cell)
+   expected.data.fill(4);actual.data.fill(4)
+   const len=Math.hypot(u-x,v-z)||1,a=(u-x)/len,b=(v-z)/len
+   expected.polygon([x-b*half-a*half,z+a*half-b*half,u-b*half+a*half,v+a*half+b*half,
+     u+b*half+a*half,v-a*half+b*half,x+b*half-a*half,z-a*half-b*half],2)
+   actual.line(x,z,u,v,half,2)
+   assert.deepEqual(actual.data,expected.data)
+ }
+})

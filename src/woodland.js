@@ -83,7 +83,23 @@ export class Raster {
  }
  line(x,z,u,v,half,bit){
   const len=Math.hypot(u-x,v-z)||1,a=(u-x)/len,b=(v-z)/len
-  this.polygon([x-b*half-a*half,z+a*half-b*half,u-b*half+a*half,v+a*half+b*half,u+b*half+a*half,v-a*half+b*half,x+b*half-a*half,z-a*half-b*half],bit)
+  // A swept road or building edge is convex. Its centre scan has at
+  // most two crossings, so it needs neither a cut list nor a sort.
+  const p=[x-b*half-a*half,z+a*half-b*half,u-b*half+a*half,v+a*half+b*half,u+b*half+a*half,v-a*half+b*half,x+b*half-a*half,z-a*half-b*half]
+  const low=Math.min(p[1],p[3],p[5],p[7]),high=Math.max(p[1],p[3],p[5],p[7])
+  const from=Math.max(0,floor((low-this.t)/this.cell)),to=Math.min(this.h-1,floor((high-this.t)/this.cell))
+  for(let row=from;row<=to;row++){
+   const centre=this.t+(row+.5)*this.cell
+   let left=Infinity,right=-Infinity
+   for(let i=0,j=6;i<8;j=i,i+=2){
+    if((p[i+1]>centre)===(p[j+1]>centre))continue
+    const cut=(p[j]-p[i])*(centre-p[i+1])/(p[j+1]-p[i+1])+p[i]
+    left=Math.min(left,cut);right=Math.max(right,cut)
+   }
+   const start=Math.max(0,Math.ceil((left-this.l)/this.cell-.5)),end=Math.min(this.w-1,floor((right-this.l)/this.cell-.5))
+   const base=row*this.w
+   for(let i=start;i<=end;i++)this.data[base+i]|=bit
+  }
  }
 }
 const core={l:-1290,r:1330,t:-930,b:1160}
