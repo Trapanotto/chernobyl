@@ -1,4 +1,4 @@
-import {isDirectoryView} from './arrivals.js'
+import {supportsDate} from './arrivals.js'
 import {searchIndex,searchKeys} from './search.js'
 // Curated starting points across the plant, Prypjat and the three eras, plus
 // one-time discovery hints so visitors find comparisons, sources and interactions.
@@ -434,5 +434,5 @@ export function recordDestination(id,current){
  const explicit=arrivalEra(id)
  if(explicit)return {slug:id,at:explicit}
  const at=['leitwarte3','prometej','feuerwache'].includes(id)?0:current
- return {slug:at===2?id+'-2019':at===1&&isDirectoryView(id)?id+'-1986':id,at}
+ return {slug:at===2?id+'-2019':at===1&&supportsDate(id)?id+'-1986':id,at}
 }

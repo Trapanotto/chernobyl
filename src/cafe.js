@@ -37,6 +37,7 @@ const pierView=(u,v,tu,tv,pitch=.05)=>{
 }
 export const cafeViews={
  uferpromenade:lookAt(624,-248,632,-234,.09),
+ bootsblick:pierView(2.14,-20.95,5.35,-15.6,-.145),
  anleger:pierView(-.4,-17.5,2.2,-11,.02),
  flusshafen:lookAt(576,-234,580,-246,.08)
 }

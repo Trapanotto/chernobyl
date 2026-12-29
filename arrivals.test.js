@@ -42,3 +42,11 @@ test('All 192 directory links reopen at their selected viewpoint and date',()=>{
  assert.equal(arrivalView('maschinenhalle-1986'),'maschinenhalle-1986')
  assert.equal(arrivalView('autowerkstatt-1986'),'autowerkstatt')
 })
+
+test('Both ends of the hotel river excursion retain the chosen date on reload',()=>{
+ for(const id of ['flussbild','bootsblick'])for(const at of [0,1,2]){
+  const {slug}=recordDestination(id,at)
+  assert.equal(arrivalView(slug),id)
+  assert.equal(arrivalEra(slug),at)
+ }
+})

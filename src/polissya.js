@@ -6,6 +6,15 @@ import {furnishSquare,wares} from './kiosks.js'
 import {wheeled} from './streetlife.js'
 const H=PI/2
 export const hotel={id:357266685,x:164.24773945,z:-118.04844273,a:-.967566474,w:51.1599522,d:13.5659152,h:3.05}
+export function riverPrintView(c){
+ const x=c.r-1.74,z=c.z-.86
+ return {x,z,yaw:Math.atan2(c.r-.162-x,z-c.z-.701),pitch:.084}
+}
+export function facesRiverPrint(p,c){
+ if(!c||p.x<c.l||p.x>c.r||p.z<c.t||p.z>c.b)return false
+ const dx=c.r-.162-p.x,dz=c.z+.701-p.z,d=Math.hypot(dx,dz)
+ return d<2.95&&dx*sin(p.yaw)-dz*cos(p.yaw)>.972*d&&Math.abs(p.pitch-.084)<.24
+}
 export const hotelTVView=c=>({x:c.l+1.025,z:c.z-.384,yaw:-.31,pitch:-.12})
 export const receptionView=c=>({x:c.x-1.97,z:c.t+3.8,yaw:.33,pitch:-.16})
 const {w,d,h}=hotel

@@ -2,7 +2,7 @@ import {riverArt} from './src/murals.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {homes,openingArea} from './src/arrivals.js'
-import {hotel,fromHotel,plazaBlock,receptionView,hotelTVView} from './src/polissya.js'
+import {hotel,fromHotel,plazaBlock,receptionView,hotelTVView,riverPrintView,facesRiverPrint} from './src/polissya.js'
 import {named,study,roomType} from './src/town-plans.js'
 import {homeSpawn,homeBlocked,buildHome,crossFlight,receiverInView} from './src/homes.js'
 import {cityBlocked,nearbyHouse} from './src/prypjat.js'
@@ -146,5 +146,18 @@ test('Room 414 has one framed river print in 1986 and an empty wall in 2019',()=
      found++
    }
    assert.equal(found,era===2?0:1)
+ }
+})
+
+test('The river print can be examined from the aisle without triggering the TV',()=>{
+ const c=study(b,4).rooms.find(c=>c.guest===14)
+ const p={...homeSpawn(b,4,c),...riverPrintView(c)}
+ assert.ok(facesRiverPrint(p,c))
+ assert.ok(!facesRiverPrint({...p,yaw:p.yaw+Math.PI},c))
+ assert.ok(!facesRiverPrint({...p,z:c.b+.1},c))
+ for(const era of [0,1,2]){
+  const {barriers}=buildHome(b.key,4,era)
+  assert.ok(!homeBlocked(barriers,p.x,p.z,[],p))
+  assert.ok(!receiverInView(p,barriers.receivers))
  }
 })
