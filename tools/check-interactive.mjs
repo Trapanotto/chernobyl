@@ -1,0 +1,37 @@
+import assert from 'node:assert/strict'
+import {createRequire} from 'node:module'
+const {chromium}=createRequire(import.meta.url)('playwright')
+const browser=await chromium.launch({channel:process.argv.includes('--edge')?'msedge':undefined})
+try{
+ for(const [width,height,edition] of [[390,780,'Block-04-Kompakt'],[1100,720,'Block-04']]){
+  const mobile=width===390
+  const p=await browser.newPage({viewport:{width,height},isMobile:mobile,hasTouch:mobile,offline:true})
+  const errors=[]
+  p.on('pageerror',e=>errors.push(e.message))
+  await p.goto(new URL('../dist/'+edition+'.html?lab#plantisch',import.meta.url).href)
+  await p.waitForFunction(()=>window.lab&&lab.times.length>=6&&!document.querySelector('#loading').getClientRects().length)
+  const press=selector=>mobile?p.tap(selector):p.click(selector)
+  p.setDefaultTimeout(6000)
+  for(const [slug,label] of [
+   ['hotelfernseher','Fernseher einschalten'],['lichtbruecke','Warmweiß → Blau'],
+   ['leuchtkasten','Leuchtkasten → Brustkorb'],['trainingsuhr','Trainingsuhr starten'],
+   ['plantisch','Plantisch · Raumplan lesen']
+  ]){
+   if(mobile)await press('#openChapters')
+   else await p.keyboard.press('0')
+   await press('[data-era="interactive"]')
+   assert.equal(await p.locator('[data-chapter]').count(),5)
+   if(process.env.CAPTURE&&slug==='hotelfernseher')await p.screenshot({path:'/tmp/interactive-'+width+'.png'})
+   if(mobile)await press('[data-chapter="'+slug+'"]')
+   else{
+    await p.fill('#chapterSearch',slug)
+    await p.press('#chapterSearch','Enter')
+   }
+   await p.waitForFunction(id=>location.hash==='#'+id&&!document.querySelector('#chapters').open,slug)
+   await p.waitForFunction(text=>!document.querySelector('#use').hidden&&document.querySelector('#use span').textContent===text,label)
+  }
+  assert.deepEqual(errors,[])
+  console.log(edition,'5 interactive stations OK')
+  await p.close()
+ }
+}finally{await browser.close()}

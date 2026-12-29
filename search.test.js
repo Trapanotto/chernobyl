@@ -10,6 +10,8 @@ import {houses} from './src/prypjat.js'
 
 test('Station search preserves room numbers and matches all words regardless of order',()=>{
  assert.deepEqual(searchChapters('  '),chapters)
+ assert.deepEqual(searchChapters('interaktiv').map(c=>c.slug),['plantisch','hotelfernseher','lichtbruecke','leuchtkasten','trainingsuhr'])
+ assert.deepEqual(searchChapters('interaktiv roentgen').map(c=>c.slug),['leuchtkasten'])
  assert.deepEqual(searchChapters('012/6').map(c=>c.id),['barboter-1986'])
  for(const query of ['2019 Möbelhaus',' MOEBELHAUS   2019 ','MOBELHAUS 2019','2019 Konzertflügel']){
   assert.deepEqual(searchChapters(query).map(c=>c.id),['moebelhaus-2019'])

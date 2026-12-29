@@ -2,6 +2,14 @@ import {isDirectoryView} from './arrivals.js'
 import {searchIndex,searchKeys} from './search.js'
 // Curated starting points across the plant, Prypjat and the three eras, plus
 // one-time discovery hints so visitors find comparisons, sources and interactions.
+export const interactiveStops=[
+ ['plantisch','Plantisch · Leitwarte 4','Mit E die Raumskizze öffnen und eines von sechs Pulten und Instrumenten erkunden.'],
+ ['hotelfernseher','Fernseher · Hotel Polissja','In Zimmer 414 mit E einschalten und mit 4 zwischen drei Testbildern wechseln.'],
+ ['lichtbruecke','Lichtbrücke · Kulturpalast Energetik','Vom Mittelgang aus mit E Warmweiß, Blau und Sololicht auf der Bühne vergleichen.'],
+ ['leuchtkasten','Leuchtkasten · Krankenhaus 126','Mit E die Röntgenbilder von Brustkorb und Hand einzeln beleuchten.'],
+ ['trainingsuhr','Trainingsuhr · Schwimmbad Lasurnyj','Mit E starten, stoppen und zurücksetzen. Mit 4 Zwischenzeiten festhalten.']
+].map(([slug,title,summary])=>({id:slug,slug,title,summary,group:'Interaktive Orte',eraLabel:'25. April 1986',era:0,day:true}))
+
 export const chapters=[
  {
   id:'galerie',group:'Kraftwerk Block 4',title:'Reaktorhalle vor dem Unfall',eraLabel:'25. April 1986',
@@ -327,14 +335,15 @@ export const chapters=[
   id:'moebelhaus-2019',group:'33 Jahre später',title:'Möbelhaus „Mebli“ & Konzertflügel',eraLabel:'2019',
   summary:'Gealterte Wohnzimmer-Inseln, Klaviere und der geöffnete Konzertflügel im Ausstellungsraum.',
   slug:'moebelhaus-2019',era:2,day:true
- }
+ },
+ ...interactiveStops
 ]
 
-export const searchChapters=searchIndex(chapters,c=>[c.title,c.summary,c.eraLabel,c.id,c.slug].join(' '))
-const groups=['Kraftwerk Block 4','Prypjat & Unfallfolgen','33 Jahre später']
+export const searchChapters=searchIndex(chapters,c=>[c.title,c.summary,c.eraLabel,c.id,c.slug,c.group].join(' '))
+const groups=['Kraftwerk Block 4','Prypjat & Unfallfolgen','33 Jahre später','Interaktive Orte']
 
 export function chapterMenu(dialog,onSelect,onTour){
- const filters=[['all','Alle'],['0','25. Apr 1986'],['1','26.–27. Apr'],['2','2019']]
+ const filters=[['all','Alle'],['0','25. Apr 1986'],['1','26.–27. Apr'],['2','2019'],['interactive','Interaktiv']]
  const show=(activeId='')=>{
   let query='',eraFilter='all'
   dialog.innerHTML=`<div class="title"><b>TSCHERNOBYL &nbsp; / &nbsp; STATIONEN &amp; ZEITSTÄNDE (${chapters.length})</b><button id="closeChapters" aria-label="Schließen">×</button></div>
@@ -349,7 +358,7 @@ export function chapterMenu(dialog,onSelect,onTour){
    </footer>`
   const body=dialog.querySelector('.chapterBody')
   const render=()=>{
-   const matches=searchChapters(query).filter(c=>eraFilter==='all'||String(c.era)===eraFilter)
+   const matches=searchChapters(query).filter(c=>eraFilter==='interactive'?interactiveStops.includes(c):eraFilter==='all'||String(c.era)===eraFilter)
    const sections=groups.map(group=>{
     const items=matches.filter(c=>c.group===group)
     if(!items.length)return ''
