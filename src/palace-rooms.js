@@ -369,7 +369,7 @@ function theatre({b,B,C,L,S,late,obstacles,lamps},c,Y){
          if(tilt<.38)B(x,.149,v,.442,.048,.416,tilt<.19?dryOak:chair,rot(tilt*3,.41,k*.248))
          continue
        }
-       b.group(x,0,v,rot(H),()=>theatreSeat(b,.534,chair,{late,wood,up:late,row:j===0||j===19?i+1:0,end:j===(k>0?0:19)}))
+       b.group(x,0,v,rot(H),()=>theatreSeat(b,.534,chair,{late,wood,up:late,flatSeam:true,row:j===0||j===19?i+1:0,end:j===(k>0?0:19)}))
      }
    }
  }

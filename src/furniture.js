@@ -30,7 +30,7 @@ export function canteenTable(b,w,d,top,late=false,height=.742){
  for(const i of [-1,1])b.link([i*(w/2-.11),height-.055,-(d/2-.09)],[i*(w/2-.11),height-.055,d/2-.09],.026,m)
 }
 /** One place of a theatre row: tip-up cushion, padded back on a plywood shell. */
-export function theatreSeat(b,width,color,{late=false,wood=beech,up=false,end=false,row=0}={}){
+export function theatreSeat(b,width,color,{late=false,wood=beech,up=false,end=false,row=0,flatSeam=false}={}){
  if(!up)b.seat(0,0,-.02)
  const w=width-.055,pad=(...a)=>b.shape('pad',...a)
  if(up)pad(0,.6,.075,w,.42,.1,color,rot(0,.16))
@@ -44,7 +44,7 @@ export function theatreSeat(b,width,color,{late=false,wood=beech,up=false,end=fa
    for(let i=0;i<digits.length;i++)b.sign((i-(digits.length-1)/2)*.042,.169,.047,.047,.057,64+Number(digits[i]),undefined,.22)
   }
   // Piping along the upper edge of the upholstery.
-  b.link([-w/2+.04,.283,-.035],[w/2-.04,.283,-.035],.013,tint(color,.6))
+  b.link([-w/2+.04,.283,-.035],[w/2-.04,.283,-.035],.013,tint(color,.6),flatSeam?.012:0)
  })
  for(const k of end?[-1,1]:[-1]){
   b.box(k*width/2,.3,.03,.026,.56,.07,cast,rot(0,.05));b.box(k*width/2,.012,.02,.06,.024,.32,cast)
