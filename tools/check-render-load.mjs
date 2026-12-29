@@ -1,10 +1,14 @@
-// Count submitted WebGL work across all passes. These are not GPU timings.
+// Static mode counts submitted WebGL work. --pan samples game frame intervals
+// without wrapping draw calls. Neither measurement is a GPU timer.
 import assert from 'node:assert/strict'
 import {createRequire} from 'node:module'
 import {pathToFileURL} from 'node:url'
 const {chromium}=createRequire(import.meta.url)('playwright')
 const inputs=process.argv.slice(2).filter(arg=>!arg.startsWith('--'))
 const scene=process.argv.find(arg=>arg.startsWith('--scene='))?.slice(8)||'saal-8-mitte'
+const pan=process.argv.includes('--pan')
+const samples=Number(process.argv.find(arg=>arg.startsWith('--frames='))?.slice(9)??(pan?300:25))
+assert.ok(Number.isInteger(samples)&&samples>=10&&samples<=10000,'Expected 10–10000 frames')
 const browser=await chromium.launch({channel:process.argv.includes('--edge')?'msedge':undefined})
 try{
  for(const file of inputs.length?inputs:['dist/Block-04-Kompakt.html']){
@@ -13,7 +17,7 @@ try{
    const page=await browser.newPage({viewport:{width,height},isMobile:mobile,hasTouch:mobile,offline:true})
    const errors=[]
    page.on('pageerror',e=>errors.push(e.message))
-   await page.addInitScript(()=>{
+   if(!pan)await page.addInitScript(()=>{
     const proto=WebGL2RenderingContext.prototype
     let calls=0,triangles=0
     for(const name of ['drawArrays','drawElements','drawArraysInstanced','drawElementsInstanced']){
@@ -31,24 +35,41 @@ try{
     }
    })
    const url=pathToFileURL(file)
-   url.search='lab&compact'
+   url.search=process.argv.includes('--compact')?'lab&compact':'lab'
    url.hash=scene
    await page.goto(url.href)
    await page.waitForFunction(()=>window.lab&&lab.times.length>=5&&!document.querySelector('#loading').getClientRects().length,null,{timeout:60000})
-   const stats=await page.evaluate(async()=>{
+   const stats=await page.evaluate(async({pan,samples})=>{
+    const {profile}=await import('block04/device.js')
     Object.assign(lab.look,{bodycam:false,grain:0,scale:1,tier:2})
+    const canvas=document.querySelector('#view')
+    const metadata=()=>({profile,size:[canvas.width,canvas.height]})
+    if(pan){
+     const player=lab.player(),start=player.yaw
+     for(let i=0;i<15;i++)await new Promise(requestAnimationFrame)
+     const offset=lab.times.length-1
+     for(let i=1;i<=samples;i++){
+      player.yaw=start+Math.sin(2*Math.PI*i/samples)*Math.PI/4
+      await new Promise(requestAnimationFrame)
+     }
+     const times=lab.times.slice(offset)
+     const gaps=times.slice(1).map((time,i)=>time-times[i]).sort((a,b)=>a-b)
+     const percentile=q=>Number(gaps[Math.ceil(q*gaps.length)-1].toFixed(2))
+     return {...metadata(),samples:gaps.length,medianMs:percentile(.5),p95Ms:percentile(.95),
+      over33Pct:Number((100*gaps.filter(dt=>dt>33).length/gaps.length).toFixed(1))}
+    }
     const frames=[]
-    for(let i=0;i<40;i++){
+    for(let i=0;i<15+samples;i++){
      await new Promise(requestAnimationFrame)
      const frame=window.readFrame()
      if(i>=15&&frame.calls)frames.push(frame)
     }
     const median=key=>frames.map(f=>f[key]).sort((a,b)=>a-b)[Math.floor(frames.length/2)]
-    const canvas=document.querySelector('#view')
-    return {size:[canvas.width,canvas.height],samples:frames.length,calls:median('calls'),triangles:median('triangles')}
-   })
+    return {...metadata(),samples:frames.length,calls:median('calls'),triangles:median('triangles')}
+   },{pan,samples})
    assert.deepEqual(errors,[])
-   assert.ok(stats.samples>=10&&stats.triangles>0)
+   if(pan)assert.ok(stats.samples===samples&&stats.medianMs>0&&stats.p95Ms>=stats.medianMs)
+   else assert.ok(stats.samples>=10&&stats.triangles>0)
    console.log(file,scene,width,JSON.stringify(stats))
    await page.close()
   }
