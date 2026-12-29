@@ -1,6 +1,6 @@
 import {indexSurfaces,proximity} from './near-textures.js'
 import {createDoorUpload} from './door-buffers.js'
-import {partition,visible,tileSize,sortOut} from './visibility.js'
+import {partition,visible,tileSize,instanceBands} from './visibility.js'
 import * as hall from './survey.js'
 import {radiance,panorama} from './sky.js'
 import {closestFloor} from './levels.js'
@@ -160,15 +160,6 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  }
  // Far away, rounded shapes swap to plainer ones of the same outline.
  const plainer={hoop:'loop',gravel0:'scree0',gravel1:'scree1',gravel2:'scree2',pillow:'box',tube:'pipe',globe:'ball',curtain:'drape',ring:'band',pipe:'stick',drum:'tube',crag0:'bit0',crag1:'bit1',crag2:'bit2',crag3:'bit3',bit0:'grit0',bit1:'grit1',bit2:'grit2',bit3:'grit3'}
- /** Split instances by size, so that the small ones can be left out in the distance. */
- function bySize(arr){
-  const length=(a,i)=>a[i]*a[i]+a[i+1]*a[i+1]+a[i+2]*a[i+2]
-  return sortOut(arr,(a,i)=>{const s=Math.max(length(a,i),length(a,i+4),length(a,i+8));return s<.0144?0:s<.16?1:2}).map(([k,list])=>[list,[42,105,Infinity][k]])
- }
- /** Keep the instances whose surface has its own shader apart from the rest. */
- function byShader(arr){
-  return sortOut(arr,(a,i)=>groupOf(a[i+3]))
- }
  /** A mesh in world coordinates that belongs to one batch only. */
  function baked(points,paint){
   const buffer=gl.createBuffer(),own=gl.createBuffer(),vao=gl.createVertexArray(),box={min:[1e9,1e9,1e9],max:[-1e9,-1e9,-1e9]}
@@ -184,7 +175,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  function upload(batch,tile=0,sized=false){
    const parts=[]
    for(const [name,points] of Object.entries(batch.baked??{})){parts.push(baked(points,batch.sets[name]));delete batch.sets[name];delete batch.baked[name]}
-   for(const [name,all] of Object.entries(batch.sets))for(const [kind,some] of byShader(new Float32Array(all)))for(const [arr,reach] of sized?bySize(some):[[some,Infinity]]){
+   for(const [name,all] of Object.entries(batch.sets))for(const [kind,arr,reach] of instanceBands(all instanceof Float32Array?all:new Float32Array(all),sized)){
      // Interior rubble is batched without distance bands. Reuse the same
      // instances with lighter fragments on the two economy settings.
      const fragments=!sized&&/^(bit[0-3]|gravel[0-2])$/.test(name)

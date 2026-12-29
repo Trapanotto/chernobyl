@@ -4,7 +4,7 @@ import {existsSync,readFileSync,readdirSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {groups,groupOf,only} from './src/surface-groups.js'
 import {materialFor} from './src/shaders.js'
-import {sortOut,squares,partition,tileSize} from './src/visibility.js'
+import {instanceBands,sortOut,squares,partition,tileSize} from './src/visibility.js'
 import {compact} from './src/compact.js'
 import {block} from './tools/preload.mjs'
 
@@ -34,6 +34,21 @@ test('sorting instances loses none and keeps their order',()=>{
  for(const [,l] of lists)for(let i=20;i<l.length;i+=20)assert.ok(l[i+16]>l[i-4])
  assert.equal(squares(data,48),partition(data,48).groups.length)
  assert.equal(sortOut(data,()=>2)[0][1],data)
+})
+
+test('A single scatter preserves shader and distance order, including the highest material',()=>{
+ const data=new Float32Array(20*groups.length*6)
+ for(let i=0;i<data.length/20;i++){
+   data[20*i+3]=groups[i%groups.length]
+   data[20*i+16]=i
+   const band=Math.floor(i/groups.length)%3
+   data[20*i+4*band]=[.05,.2,1][band]
+ }
+ const shaders=sortOut(data,(a,i)=>groupOf(a[i+3]))
+ assert.deepEqual(instanceBands(data,false),shaders.map(([k,list])=>[k,list,Infinity]))
+ const expected=shaders.flatMap(([k,list])=>sortOut(list,(a,i)=>Math.floor(a[i+16]/groups.length)%3)
+   .map(([band,part])=>[k,part,[42,105,Infinity][band]]))
+ assert.deepEqual(instanceBands(data,true),expected)
 })
 
 test('Compact offline edition embeds the complete mobile texture set and smaller HDR sky',()=>{

@@ -1,3 +1,17 @@
+import {groupOf} from './surface-groups.js'
+
+const reaches=[42,105,Infinity]
+function squared(a,i){return a[i]*a[i]+a[i+1]*a[i+1]+a[i+2]*a[i+2]}
+function materialBand(a,i){
+ const size=Math.max(squared(a,i),squared(a,i+4),squared(a,i+8))
+ return groupOf(a[i+3])*3+(size<.0144?0:size<.16?1:2)
+}
+// One stable scatter in shader-major order avoids copying an intermediate
+// array per shader before dividing outdoor batches into distance bands.
+export function instanceBands(data,sized){
+ if(!sized)return sortOut(data,(a,i)=>groupOf(a[i+3])).map(([kind,list])=>[kind,list,Infinity])
+ return sortOut(data,materialBand).map(([key,list])=>[Math.floor(key/3),list,reaches[key%3]])
+}
 /** How many squares of this size hold something. */
 export function squares(data,side,stopAt=Infinity){
  const ids=new Set();let last=NaN
@@ -53,7 +67,9 @@ export function partition(data,side){
  const out=new Float32Array(data.length)
  let i=0
  for(const g of slots){
-   for(let j=0;j<20;j++)out[g.write++]=data[i++]
+   let h=g.write
+   for(const end=h+20;h<end;)out[h++]=data[i++]
+   g.write=h
  }
  return {data:out,groups:[...groups.values()]}
 }
