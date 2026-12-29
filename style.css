@@ -606,3 +606,12 @@ p.touch{display:none}
  #archive .stripViewer p{font-size:12px;margin:8px 0}
  #archive .stripViewer figure svg{height:clamp(165px,36vh,300px)}
 }
+
+#compare #browsePhotos{padding:4px 9px;font-size:12px;color:#a3ddcc}
+#gallery{margin:auto;background:#10191b;color:#f1d5a2;border:1px solid #52615e;border-radius:8px;padding:12px;text-align:center}
+#gallery::backdrop{background:#020809ed}
+#gallery[open]{display:grid;gap:10px;justify-items:center}
+#gallery img{touch-action:pan-y pinch-zoom;user-select:none;width:min(78vw,640px);height:min(65dvh,100dvh - 120px);object-fit:contain}
+#gallery div{display:flex;gap:10px}
+#compare #gallery button{min-width:44px;min-height:44px}
+#gallery button:disabled{opacity:.4}

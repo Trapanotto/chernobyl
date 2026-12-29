@@ -126,7 +126,7 @@ export function createComparison(dialog,shoot,go){
   <button id="pairPlay" title="Automatischer Zeitvergleich">Abspielen</button>
  </div>
  <div class="film">
-   <div class="captionRow"><div><b id="motif"></b><div id="hint"></div></div>
+   <div class="captionRow"><div><b id="motif"></b> <button id="browsePhotos" hidden>Fotos ansehen</button><div id="hint"></div></div>
     <div class="photoButtons">
      <button id="exportPair" title="Vergleich als JPEG herunterladen">Bild speichern ↓</button>
      <button id="exportAlbum" title="Alle gespeicherten Motive als JPEG herunterladen" hidden>Album ↓</button>
@@ -137,6 +137,13 @@ export function createComparison(dialog,shoot,go){
    <div id="contactSheet"></div>
    <div class="photoFoot"><span id="photoStatus" role="status"></span><span>Modellansichten · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap-Mitwirkende</a></span></div>
  </div>
+ <dialog id="gallery" aria-labelledby="photoTitle">
+   <strong id="photoTitle" aria-live="polite"></strong>
+   <img id="savedPhoto" alt="">
+   <div><button id="prevPhoto" aria-label="Vorheriges Foto">←</button>
+   <button id="closeGallery">Zum Vergleich</button>
+   <button id="nextPhoto" aria-label="Nächstes Foto">→</button></div>
+ </dialog>
  <div id="develop"><div>Vergleich wird vorbereitet …<button id="cancelPair">Abbrechen</button></div></div>`
  const $=selector=>dialog.querySelector(selector)
  const left=$('#earlyView'),right=$('#lateView'),slider=$('#curtain'),label=$('#caption'),log=$('#photoStatus')
@@ -218,6 +225,7 @@ export function createComparison(dialog,shoot,go){
    pending=null
    busy=false
    dialog.classList.remove('busy')
+   gallery.close()
    dialog.close()
  }
  $('#cancelPair').onclick=close
@@ -228,7 +236,7 @@ export function createComparison(dialog,shoot,go){
  }
  function refresh(){
    next=nextStop(current,saved)
-   $('#exportAlbum').hidden=!saved.size
+   $('#browsePhotos').hidden=$('#exportAlbum').hidden=!saved.size
    $('#motif').textContent='FOTOTOUR   ·   '+saved.size+' / '+stops.length+(current?'   ·   '+current.name:'')
    $('#hint').textContent=current?.hint||'Wähle einen Ort unten. Mit X hältst du deinen eigenen Blickwinkel fest.'
    $('#saveMotif').hidden=!current
@@ -247,6 +255,47 @@ export function createComparison(dialog,shoot,go){
      btn.onclick=()=>travel(item)
      return btn
    }))
+ }
+ const gallery=$('#gallery')
+ let photos=[],photoIndex=0
+ function showPhoto(step){
+   photoIndex=(photoIndex+step+photos.length)%photos.length
+   const item=photos[photoIndex]
+   $('#savedPhoto').src=saved.get(item.slug)
+   $('#savedPhoto').alt=item.name
+   $('#photoTitle').textContent=(photoIndex+1)+' / '+photos.length+'  ·  '+item.name
+ }
+ $('#browsePhotos').onclick=()=>{
+   photos=stops.filter(item=>saved.has(item.slug))
+   if(busy||!photos.length)return
+   photoIndex=Math.max(0,photos.indexOf(current))
+   $('#prevPhoto').disabled=$('#nextPhoto').disabled=photos.length===1
+   showPhoto(0)
+   gallery.showModal()
+ }
+ $('#prevPhoto').onclick=()=>showPhoto(-1)
+ $('#nextPhoto').onclick=()=>showPhoto(1)
+ $('#closeGallery').onclick=()=>gallery.close()
+ const preview=$('#savedPhoto')
+ let start=null
+ preview.draggable=false
+ preview.onpointerdown=e=>{
+   if(!e.isPrimary||e.button!==0)return
+   preview.setPointerCapture(e.pointerId)
+   start={x:e.clientX,y:e.clientY,id:e.pointerId}
+ }
+ preview.onpointercancel=()=>{start=null}
+ preview.onpointerup=e=>{
+   if(start?.id!==e.pointerId)return
+   const dx=e.clientX-start.x,dy=e.clientY-start.y
+   start=null
+   if(Math.abs(dx)>Math.max(40,Math.abs(dy)*1.5))showPhoto(dx<0?1:-1)
+ }
+ gallery.onkeydown=e=>{
+   if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+     e.preventDefault()
+     showPhoto(e.key==='ArrowLeft'?-1:1)
+   }
  }
  function compose(width,download){
    const picture=document.createElement('canvas')
