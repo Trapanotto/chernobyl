@@ -81,6 +81,22 @@ export function meshes(){
    }
  }
  }
+ // Extrude the armrest side profile across its width. The long flat
+ // faces need no subdivisions. The upper ends have a shallow bevel.
+ const profile=[[-.5,-.44],[-.36,-.5],[.22,-.5],[.5,-.43],[.5,.43],[.22,.5],[-.36,.5],[-.5,.44]]
+ shapes.armrest=[]
+ for(const side of [-1,1]){
+   const cap=profile.map(([y,z])=>vertex([side*.5,y,z],[side,0,0],[0,0,-side],.5-side*z,.5+y))
+   if(side<0)cap.reverse()
+   for(let i=2;i<cap.length;i++)shapes.armrest.push(...cap[0],...cap[i-1],...cap[i])
+ }
+ profile.forEach(([y,z],i)=>{
+   const [v,w]=profile[(i+1)%profile.length]
+   const normal=norm([0,w-z,y-v])
+   const point=(x,a,b,t)=>vertex([x,a,b],normal,[1,0,0],x+.5,t)
+   const extent=Math.hypot(v-y,w-z)
+   shapes.armrest.push(...quad(point(-.5,y,z,0),point(.5,y,z,0),point(.5,v,w,extent),point(-.5,v,w,extent)))
+ })
  // Small woody sprays have two-sided leaves with individual inclinations.
  // Flat spills with a lobed outline, unit size.
  for(let k=0;k<3;k++){const n=40,at=i=>{const a=i/n*Math.PI*2,r=.5*(.68+.17*Math.sin(a*2+k*2.1)+.11*Math.sin(a*3+k*4.3)+.07*Math.sin(a*7+k)+.035*Math.sin(a*13+k*3));return [r*Math.cos(a),0,r*Math.sin(a)]};shapes['spill'+k]=[];for(let i=0;i<n;i++)for(const p of [[0,0,0],at(i+1),at(i)])shapes['spill'+k].push(...vertex(p,[0,1,0],[1,0,0],p[0]+.5,p[2]+.5))}

@@ -42,7 +42,7 @@ export function theatreSeat(b,width,color,{late=false,wood=beech,up=false,end=fa
  })
  for(const k of end?[-1,1]:[-1]){
   b.box(k*width/2,.3,.03,.026,.56,.07,cast,rot(0,.05));b.box(k*width/2,.012,.02,.06,.024,.32,cast)
-  pad(k*width/2,.632,-.02,.05,.034,.42,late?tint(wood,.8):wood)
+  b.shape('armrest',k*width/2,.632,-.02,.05,.034,.42,late?tint(wood,.8):wood)
  }
 }
 /** Operator's swivel chair on a five-star foot. */
