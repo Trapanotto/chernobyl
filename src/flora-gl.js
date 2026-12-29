@@ -148,15 +148,21 @@ export function createFlora(gl,program,quality){
   const cells=new Map(),src=grove.data
   for(let i=0;i<src.length;i+=INSTANCE){
    needed[src[i+11]+(Math.fround(src[i+5])>.5?N:0)]=1
-   const id=Math.floor(src[i]/CELL)+','+Math.floor(src[i+2]/CELL)
-   let c=cells.get(id);if(!c)cells.set(id,c={list:[],min:[1e9,1e9,1e9],max:[-1e9,-1e9,-1e9]})
+   const x=Math.floor(src[i]/CELL),z=Math.floor(src[i+2]/CELL),id=x*65536+z
+   let c=cells.get(id)
+   if(!c){
+    // Keep the 8 × 8 neighbourhood ordering without stringifying each tree.
+    const order=(Math.floor(z/8)+99)*1e6+(Math.floor(x/8)+99)*1e3+((z&7)<<3|x&7)
+    c={order,list:[],min:[1e9,1e9,1e9],max:[-1e9,-1e9,-1e9]}
+    cells.set(id,c)
+   }
    const {reach}=boxes[src[i+11]],s=src[i+3]*reach
    for(let k=0;k<3;k++){c.min[k]=Math.min(c.min[k],src[i+k]-(k===1?1:s));c.max[k]=Math.max(c.max[k],src[i+k]+s)}
    c.list.push(i)
   }
   if(needed.some((used,i)=>used&&!baked[i]))bake(needed)
   // Neighbouring cells are stored together. Distant runs become one draw call.
-  const sorted=[...cells.entries()].map(([id,c])=>{const [x,z]=id.split(',').map(Number);return {c,k:(Math.floor(z/8)+99)*1e6+(Math.floor(x/8)+99)*1e3+((z&7)<<3|x&7)}}).sort((a,b)=>a.k-b.k).map(q=>q.c)
+  const sorted=[...cells.values()].sort((a,b)=>a.order-b.order)
   const data=new Float32Array(src.length);let head=0
   for(const c of sorted){
    c.start=head/INSTANCE;for(const i of c.list){for(let k=0;k<INSTANCE;k++)data[head+k]=src[i+k];head+=INSTANCE}
@@ -169,7 +175,10 @@ export function createFlora(gl,program,quality){
  const lists=Array.from({length:N*2+1},()=>({a:new Float32Array(S*64),n:0}))
  function push(list,d,i,fade){
   if(list.n+S>list.a.length){const b=new Float32Array(list.a.length*2);b.set(list.a);list.a=b}
-  list.a.set(d.subarray(i,i+INSTANCE),list.n);list.a[list.n+INSTANCE]=fade;list.n+=S
+  // Avoid creating a temporary typed-array view for each visible tree.
+  const dst=list.a,at=list.n
+  for(let k=0;k<INSTANCE;k++)dst[at+k]=d[i+k]
+  dst[at+INSTANCE]=fade;list.n+=S
  }
  const stats={near:0,mid:0,far:0,calls:0}
  /** Sort visible trees into mesh lists and collect whole cells of distant ones. */
