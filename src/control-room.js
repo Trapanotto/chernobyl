@@ -132,7 +132,8 @@ export function controlRoom(b,era,block){
 
  // --- Desks --------------------------------------------------------------------
  /** One desk segment. The operator sits at -z and looks towards +z. */
- function segment(w,side,kind){
+ function segment(w,desk,kind){
+  const side=desk+kind-1
   B(0,.38,.12,w,.76,.62,panel);B(0,.05,.12,w-.02,.1,.56,plinth);for(const f of [-1,1]){B(f*w*.24,.4,-.196,w*.45,.6,.014,frame);B(f*w*.24,.4,-.205,w*.42,.56,.008,panel);B(f*.05,.6,-.215,.014,.08,.02,steel)}
   for(let k=0;k<6;k++)B(0,.2+k*.03,.437,w*.6,.012,.005,pit)
   B(0,.775,-.02,w,.04,.98,deskTop);B(0,.775,-.515,w,.05,.02,wood)
@@ -164,10 +165,44 @@ export function controlRoom(b,era,block){
     for(let j=0;j<6;j++)B(.04,.020,.052-j*.018,.032+(j%3)*.016,.001,.003,blue,rot(.045))
    })
    L([.3,.8,-.4],[.42,.8,-.31],.009,blue)
-   C(-.33,.84,-.36,.036,.085,face,undefined,'mug')
-   C(-.33,.872,-.36,.032,.004,s(0x4a2c16,3,.1,0,1),undefined,'pipe')
+   // Each shift station has its own cup. The middle one lies on the writing ledge in April.
+   const cup=[face,ivory,blue][desk],tipped=era===1&&desk===1
+   G(-.33+desk*.036,tipped?.831:.838,-.36,rot(.42*desk,tipped?H:0),()=>{
+    C(0,0,0,.036,.085,cup,undefined,'mug')
+    for(const y of [-.024,.024])B(.043,y,0,.027,.008,.009,cup)
+    B(.055,0,0,.008,.05,.009,cup)
+    if(!tipped)C(0,.032,0,.032,.004,s(0x4a2c16,3,.1,0,1),undefined,'pipe')
+   })
   }
   if(kind===0){
+   if(desk===1){
+    // Cloth-bound shift journal, ruled pages and a red ribbon in the gutter.
+    G(0,.795,-.375,rot(.025),()=>{
+     B(0,.005,0,.38,.01,.235,green)
+     for(const f of [-1,1]){
+      B(.092*f,.018,0,.179,.016,.221,paper)
+      for(let i=0;i<9;i++){
+       B(f*.092,.027,.08-i*.02,.16,.001,.0014,grey)
+       if(i<6)B(f*.092,.028,.088-i*.02,.067+.018*((i+f+2)%4),.001,.003,blue,rot(.033*f))
+      }
+     }
+     B(0,.027,-.022,.006,.002,.222,red)
+     B(.232,.005,0,.009,.01,.181,black,rot(.16))
+    })
+    return
+   }
+   if(desk===2){
+    // Stacked technical folders with staggered tabs.
+    for(let j=0;j<3;j++)G(.08-j*.03,.796+j*.025,-.373,rot(.05-j*.055),()=>{
+     const cover=[wood,blue,red][j]
+     B(0,.012,0,.325,.022,.207,paper)
+     B(0,.024,0,.333,.002,.212,cover)
+     B(.16,.012,0,.013,.025,.213,cover)
+     B(.089,.026,.031,.088,.001,.052,ivory)
+     B(-.17,.015,.066-j*.065,.04,.002,.044,cover)
+    })
+    return
+   }
    for(const f of [-1,1])G(f*.17,.796,-.372,rot(.08*f),()=>{
     B(0,.005,0,.275,.01,.195,f<0?paper:face)
     for(let j=0;j<6;j++)B(.01,.011,.062-j*.023,.223,.001,.0014,grey)
@@ -175,7 +210,7 @@ export function controlRoom(b,era,block){
     let v=0
     for(let j=0;j<16;j++){
      const q=.036*sin(j*1.4+side)+.018*cos(j*4+f)
-     L([.098-j*.013,.013,v],[.085-j*.013,.013,q],.0024,f<0?red:blue)
+     M('sheet',.0915-j*.013,.013,(v+q)/2,.0024,Math.hypot(.013,q-v)+.0006,.001,f<0?red:blue,rot(Math.atan2(-.013,q-v),-H))
      v=q
     }
    })
@@ -184,7 +219,7 @@ export function controlRoom(b,era,block){
  const RD=3.35,dx=11.4
  for(const [k,mid] of [-.98,0,.98].entries())for(let j=-1;j<=1;j++){
   const t=mid+j*.272,x=dx+RD*cos(t),z=cz+RD*sin(t)*1.12
-  G(x,0,z,rot(Math.atan2(cos(t),sin(t))),()=>segment(.93,j+k,j+1));block(x,z,.95,.95)
+  G(x,0,z,rot(Math.atan2(cos(t),sin(t))),()=>segment(.93,k,j+1));block(x,z,.95,.95)
  }
  // Chairs, turned at different angles. Those in 2019 are gone but for one.
  function chair(){for(let i=0;i<5;i++){const a=i*TAU/5;L([0,.12,0],[.29*sin(a),.06,.29*cos(a)],.035,steel);C(.29*sin(a),.03,.29*cos(a),.03,.04,cord,rot(0,0,H))}
@@ -212,8 +247,6 @@ export function controlRoom(b,era,block){
    const ang=-1.1+i*.28,px=cx+(R-1.05)*cos(ang),pz=cz+(R-1.05)*sin(ang)
    B(px,.014+i*.0008,pz,.24,.003,.85+crRng()*.65,paper,rot(crRng()*PI))
   }
-  // Overturned tea mug on the shift supervisor desk.
-  C(dx+RD+.05,.82,cz-.2,.035,.085,face,rot(.5,H))
  }else if(era===2){
   // Radiation trefoil warning plaques & portable inspection tripod floodlamp.
   S(dx+RD-.222,.405,cz+.05,.37,.37,2,rot(-H))
