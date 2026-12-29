@@ -547,6 +547,37 @@ function pool({B,S,b,C,late,obstacles},c){
    for(let k of [-1,1])for(let j=0;j<72;j++)C(x-7.697+.215*j,.73,z+1.19*k,.058,.205,j%6<3?red:white,rot(0,0,H),'pipe')
  }
 }
+// A tabletop film inspection station. Both spindles stay inside the bench.
+function filmBench(B,C,late){
+ const base=late?oxide:dark,metal=late?dusty:steel
+ B(0,.985,0,1.62,.098,.68,base)
+ B(0,1.039,0,1.58,.012,.65,metal)
+ B(0,1.056,.14,.385,.022,.243,black)
+ B(0,1.07,.14,.335,.007,.195,late?dusty:lamp)
+ for(const k of [-1,1]){
+   const x=k*.51
+   C(x,1.061,0,.091,.032,base)
+   C(x,1.116,0,.019,.11,metal)
+   C(k*.224,1.083,.123,.029,.076,base)
+   C(k*.224,1.125,.123,.036,.01,metal)
+   if(late&&k>0)continue
+   for(const y of [1.081,1.128])C(x,y,0,.211,.009,metal)
+   C(x,1.104,0,.15,.038,black)
+   for(let i=0;i<6;i++){
+     const a=i*PI/3+k*.31
+     C(x+.123*cos(a),1.133,.123*sin(a),.048,.003,black)
+   }
+   C(x,1.14,0,.057,.016,base)
+   C(x,1.152,0,.022,.015,late?oxide:bronze)
+ }
+ if(late)return
+ B(0,1.104,.15,1.02,.035,.003,black)
+ for(let i=-11;i<=11;i++){
+   B(i*.019,1.104,.152,.016,.022,.001,walnut)
+   for(const y of [1.09,1.118])B(i*.019,y,.152,.004,.003,.001,white)
+ }
+ for(let i=0;i<4;i++)B(.038*i-.057,1.055,.286,.027,.02,.034,i===3?red:white)
+}
 // Illustrative twin projection station. Keep the centre aisle and both doors clear.
 function projectionRoom({b,B,C,late,obstacles},c,Y){
  const metal=late?oxide:steel,wood=late?dusty:walnut
@@ -570,7 +601,9 @@ function projectionRoom({b,B,C,late,obstacles},c,Y){
    for(const u of [-1.49,1.49])B(u,.44,0,.13,.88,.72,metal)
    B(0,.9,0,3.22,.072,.86,wood)
    B(0,.28,0,2.94,.045,.71,wood)
+   if(side<0)filmBench(B,C,late)
    for(let n=-2;n<=2;n++){
+    if(side<0&&Math.abs(n)<2)continue
     const u=n*.54
     for(let i=0;i<(late?1:2+(n+2)%3);i++){
      const y=.968+i*.071
