@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {existsSync} from 'node:fs'
 import {species,models,grow,kinds,STRIDE,INSTANCE} from './src/flora.js'
 import {floraFiles} from './src/flora-gl.js'
+import {Raster} from './src/woodland.js'
 import {shoreField,soilFiles} from './src/ground.js'
 import {tiers,ladder,createGovernor} from './src/quality.js'
 import {buildCity,houses,inside} from './src/prypjat.js'
@@ -27,6 +28,25 @@ test('Every plant model is finite, reaches its stated height and grows the same 
 })
 test('All scanned and baked plant textures are present',()=>{
  for(const [,,name] of [...floraFiles,...soilFiles])assert.ok(existsSync('assets/'+name+'.jpg'),name)
+})
+test('Long and short shoreline polygons agree at clipped edges, holes and row centres',()=>{
+ const outline=[-3,2.5,7,2.5,7,8.5,5,8.5,5,5.5,3,5.5,3,8.5,-3,8.5]
+ const dense=[]
+ for(let i=0;i<outline.length;i+=2){
+   const j=(i+2)%outline.length
+   dense.push(outline[i],outline[i+1],(outline[i]+outline[j])/2,(outline[i+1]+outline[j+1])/2)
+ }
+ const draw=p=>{const r=new Raster(0,0,8,9,1);r.polygon(p,4);return r.data}
+ const data=draw(dense)
+ assert.deepEqual(data,draw(outline))
+ assert.equal(data[2*8],4)
+ assert.equal(data[5*8+4],0)
+ assert.equal(data[8*8],0)
+ const hole=[1,3,2,3,2,5,1,5],frame=[0,0,9,9]
+ const field=shoreField([dense,hole],9,frame)
+ assert.deepEqual(field,shoreField([outline,hole],9,frame))
+ assert.equal(field[3*9+1],-.5)
+ assert.equal(field[3*9+2],.5)
 })
 test('The shore distance is positive over water, negative on land and exact in metres',()=>{
  const f=shoreField([[20,20,80,20,80,80,20,80]],100,[0,0,100,100]),at=(x,z)=>f[z*100+x]

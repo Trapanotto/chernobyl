@@ -9,6 +9,20 @@ export function drift(x,z,seed=0){
  const i=floor(x),j=floor(z),u=x-i,v=z-j,s=u*u*(3-2*u),t=v*v*(3-2*v)
  return (h(i,j)*(1-s)+h(i+1,j)*s)*(1-t)+(h(i,j+1)*(1-s)+h(i+1,j+1)*s)*t
 }
+// Visit only rows crossed by an edge. Keep the centre comparison explicit
+// so horizontal edges and vertices on a scan line obey the same parity rule.
+export function rowCuts(rows,p,top,step,offset=0){
+ for(let i=0,j=p.length-2;i<p.length;j=i,i+=2){
+   const a=p[i+1],b=p[j+1]
+   if(a===b)continue
+   const start=Math.max(offset,floor((Math.min(a,b)-top)/step))
+   const end=Math.min(offset+rows.length-1,floor((Math.max(a,b)-top)/step))
+   for(let row=start;row<=end;row++){
+     const z=top+(row+.5)*step
+     if((a>z)!==(b>z))(rows[row-offset]??=[]).push((p[j]-p[i])*(z-a)/(b-a)+p[i])
+   }
+ }
+}
 /** Occupancy raster. Bits: 1 building or water, 2 road, 4 paving, 8 woods. */
 export class Raster {
  constructor(l,t,r,b,cell){
@@ -24,10 +38,21 @@ export class Raster {
   let low=Infinity,high=-Infinity
   for(let i=1;i<p.length;i+=2){low=Math.min(low,p[i]);high=Math.max(high,p[i])}
   const from=Math.max(0,floor((low-this.t)/this.cell)),to=Math.min(this.h-1,floor((high-this.t)/this.cell))
+  if(from>to)return
+  const rows=p.length>=32?new Array(to-from+1):null
+  if(rows)rowCuts(rows,p,this.t,this.cell,from)
+  const pair=[]
   for(let row=from;row<=to;row++){
-   const z=this.t+(row+.5)*this.cell,cuts=[]
-   for(let i=0,j=p.length-2;i<p.length;j=i,i+=2)if((p[i+1]>z)!==(p[j+1]>z))cuts.push((p[j]-p[i])*(z-p[i+1])/(p[j+1]-p[i+1])+p[i])
-   cuts.sort((a,b)=>a-b)
+   const cuts=rows?rows[row-from]:pair
+   if(!cuts)continue
+   if(!rows){
+    const z=this.t+(row+.5)*this.cell
+    cuts.length=0
+    for(let i=0,j=p.length-2;i<p.length;j=i,i+=2)if((p[i+1]>z)!==(p[j+1]>z))cuts.push((p[j]-p[i])*(z-p[i+1])/(p[j+1]-p[i+1])+p[i])
+   }
+   if(cuts.length===2){
+    if(cuts[0]>cuts[1]){const x=cuts[0];cuts[0]=cuts[1];cuts[1]=x}
+   }else if(cuts.length>2)cuts.sort((a,b)=>a-b)
    for(let k=0;k+1<cuts.length;k+=2){
     const a=Math.max(0,Math.ceil((cuts[k]-this.l)/this.cell-.5)),e=Math.min(this.w-1,floor((cuts[k+1]-this.l)/this.cell-.5))
     for(let i=a;i<=e;i++)this.data[row*this.w+i]|=bit

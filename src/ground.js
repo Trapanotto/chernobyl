@@ -1,5 +1,6 @@
 // GPU side of the terrain: maps of tree cover and shoreline, the top-down probe
 // around the viewer and the instanced grass that grows on it.
+import {rowCuts} from './woodland.js'
 import {textureSize} from './device.js'
 import {ortho,view,product} from './math.js'
 import {visible} from './visibility.js'
@@ -14,13 +15,15 @@ export function shoreField(polygons,size,frame,reach=46){
  for(const p of polygons)for(let i=0,j=p.length-2;i<p.length;j=i,i+=2){
   const x=p[j],z=p[j+1],u=p[i]-x,v=p[i+1]-z,q=u*u+v*v||1,[a,b]=span(x,p[i],l,dx),[c,d]=span(z,p[i+1],t,dz)
   for(let n=c;n<=d;n++)for(let m=a;m<=b;m++){
-   const X=l+(m+.5)*dx-x,Z=t+(n+.5)*dz-z,k=Math.max(0,Math.min(1,(X*u+Z*v)/q)),r=Math.hypot(X-k*u,Z-k*v)
-   if(r<data[n*size+m])data[n*size+m]=r
+   const X=l+(m+.5)*dx-x,Z=t+(n+.5)*dz-z,k=Math.max(0,Math.min(1,(X*u+Z*v)/q)),rx=X-k*u,rz=Z-k*v
+   const r2=rx*rx+rz*rz,index=n*size+m,previous=data[index]
+   if(r2<previous*previous)data[index]=Math.sqrt(r2)
   }
  }
+ const rows=new Array(size)
+ for(const p of polygons)rowCuts(rows,p,t,dz)
  for(let n=0;n<size;n++){
-  const Z=t+(n+.5)*dz,cuts=[]
-  for(const p of polygons)for(let i=0,j=p.length-2;i<p.length;j=i,i+=2)if((p[i+1]>Z)!==(p[j+1]>Z))cuts.push((p[j]-p[i])*(Z-p[i+1])/(p[j+1]-p[i+1])+p[i])
+  const cuts=rows[n]??[]
   cuts.sort((a,b)=>a-b)
   for(let m=0,k=0;m<size;m++){const X=l+(m+.5)*dx;while(k<cuts.length&&cuts[k]<X)k++;if(!(k&1))data[n*size+m]*=-1}
  }
