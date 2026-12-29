@@ -653,3 +653,24 @@ p.touch{display:none}
 #chapters .routeVisited{color:#99e1c9;font-style:normal;margin-left:6px}
 #chapters [data-resume],#chapters .routeDone{display:flex;align-items:center;justify-content:center;width:100%;min-height:44px;margin:0 0 10px;border-radius:5px;background:#a4e0cd;color:#102423;font-size:14px;font-weight:600}
 #chapters [data-resume]:hover{background:#ffda99}
+
+#pair .epoch{position:absolute;inset:0;overflow:hidden}
+#pair.magnified{touch-action:none;cursor:grab;outline:none}
+#pair.magnified:active{cursor:grabbing}
+#pair.magnified .epoch{width:50%}
+#pair.magnified .late{left:50%}
+#pair.magnified canvas{clip-path:none;transform:translate(var(--panX),var(--panY)) var(--enlarge)}
+#pair.magnified #seam{display:none}
+#pair.magnified .year{visibility:visible!important}
+@media(orientation:portrait){
+ #pair.magnified .epoch{width:100%;height:50%}
+ #pair.magnified .late{left:0;top:50%}
+ #pair.magnified .right{top:52%;left:var(--margin);right:auto}
+ #pair.magnified .left{top:2%}
+}
+@media(max-width:420px){
+ #compare #pairPresets{font-size:12px;gap:3px}
+ #compare #pairPresets button{padding:6px 5px}
+}
+#pair.magnified .late:after{content:"";position:absolute;inset:0;border-left:1px solid #f2be75;pointer-events:none}
+@media(orientation:portrait){#pair.magnified .late:after{border-left:0;border-top:1px solid #f2be75}}

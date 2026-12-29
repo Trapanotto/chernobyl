@@ -115,7 +115,8 @@ export function createComparison(dialog,shoot,go){
   }catch{}
  }
  dialog.innerHTML=`<div id="pair">
-   <canvas id="lateView"></canvas><canvas id="earlyView"></canvas>
+   <div class="epoch late"><canvas id="lateView"></canvas></div>
+   <div class="epoch early"><canvas id="earlyView"></canvas></div>
    <div id="seam"><span>‹  ›</span></div>
    <input type="range" id="curtain" min="0" max="100" value="50" aria-label="Anteil des Bildes von 1986">
    <div class="year left">25. APR 1986</div><div class="year right">2019</div>
@@ -123,6 +124,7 @@ export function createComparison(dialog,shoot,go){
  <div class="plate"><div><b>ZEITVERGLEICH &nbsp; / &nbsp; 33 JAHRE</b><strong id="caption"></strong></div><div class="pairActions"><button id="pairFocus" aria-controls="pairPresets" aria-expanded="false">Freie Sicht</button><button id="leavePair" aria-label="Zeitvergleich schließen">Zurück <kbd>Esc</kbd></button></div></div>
  <div id="pairPresets" role="group" aria-label="Zeitansicht" hidden>
   <button data-split="100">1986</button><button data-split="50">Geteilt</button><button data-split="0">2019</button>
+  <button id="pairZoom" aria-pressed="false" title="Gleichen Ausschnitt in beiden Jahren vergrößern">Lupe</button>
   <button id="pairPlay" title="Automatischer Zeitvergleich">Abspielen</button>
  </div>
  <div class="film">
@@ -173,6 +175,56 @@ export function createComparison(dialog,shoot,go){
  }
  const presets=$('#pairPresets'),focusButton=$('#pairFocus')
  const choices=presets.querySelectorAll('[data-split]'),play=$('#pairPlay')
+ const loupe=$('#pairZoom')
+ let drag=null,offsetX=0,offsetY=0
+ function pan(x,y){
+   // Keep the captured aspect ratio when the phone rotates after shooting.
+   const box=left.parentElement
+   if(!box.clientWidth||!box.clientHeight)return
+   const scale=2*Math.max(pair.clientWidth/left.width,pair.clientHeight/left.height)
+   const sx=scale*left.width/box.clientWidth,sy=scale*left.height/box.clientHeight
+   pair.style.setProperty('--enlarge', 'scale('+sx+','+sy+')')
+   const maxX=(sx-1)/2,maxY=(sy-1)/2
+   offsetX=Math.max(-maxX,Math.min(maxX,x))
+   offsetY=Math.max(-maxY,Math.min(maxY,y))
+   pair.style.setProperty('--panX',offsetX*100+'%')
+   pair.style.setProperty('--panY',offsetY*100+'%')
+ }
+ function magnify(enabled){
+   drag=null
+   pair.classList.toggle('magnified',enabled)
+   slider.hidden=enabled
+   loupe.setAttribute('aria-pressed',String(enabled))
+   if(enabled){
+     pause()
+     pan(0,0)
+     pair.tabIndex=0
+     pair.setAttribute('aria-label','Beide Ausschnitte mit Pfeiltasten oder durch Ziehen verschieben')
+     pair.focus({preventScroll:true})
+   }else{
+     pair.removeAttribute('tabindex')
+     pair.removeAttribute('aria-label')
+   }
+ }
+ new ResizeObserver(()=>{if(slider.hidden)pan(0,0)}).observe(pair)
+ loupe.onclick=()=>magnify(!slider.hidden)
+ pair.onpointerdown=e=>{
+   if(!slider.hidden||!e.isPrimary||e.button!==0)return
+   pair.setPointerCapture(e.pointerId)
+   drag={x:e.clientX,y:e.clientY,id:e.pointerId}
+ }
+ pair.onpointermove=e=>{
+   if(drag?.id!==e.pointerId)return
+   const box=left.parentElement
+   pan(offsetX+(e.clientX-drag.x)/box.clientWidth,offsetY+(e.clientY-drag.y)/box.clientHeight)
+   drag.x=e.clientX;drag.y=e.clientY
+ }
+ pair.onlostpointercapture=()=>{drag=null}
+ pair.onkeydown=e=>{
+   if(!slider.hidden||!e.key.startsWith('Arrow'))return
+   e.preventDefault()
+   pan(offsetX+(e.key==='ArrowLeft'?1:e.key==='ArrowRight'?-1:0)*.05,offsetY+(e.key==='ArrowUp'?1:e.key==='ArrowDown'?-1:0)*.05)
+ }
  let sweep=null,phase=0,direction=1
  function pause(){
    if(sweep!==null)cancelAnimationFrame(sweep)
@@ -196,6 +248,7 @@ export function createComparison(dialog,shoot,go){
    sweep=requestAnimationFrame(time=>animate(now,time))
  }
  play.onclick=()=>{
+   magnify(false)
    if(sweep!==null)return pause()
    phase=Math.acos(1-Number(slider.value)/50)*6000/Math.PI
    if(phase===6000)direction=-1
@@ -205,6 +258,7 @@ export function createComparison(dialog,shoot,go){
  }
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&sweep!==null)pause()})
  function setFocusMode(enabled){
+   magnify(false)
    pause()
    presets.hidden=!enabled
    $('.film').hidden=enabled
@@ -214,6 +268,7 @@ export function createComparison(dialog,shoot,go){
  }
  focusButton.onclick=()=>setFocusMode(presets.hidden)
  for(const button of choices)button.onclick=()=>{
+   magnify(false)
    pause()
    slider.value=button.dataset.split
    slide()
