@@ -371,7 +371,18 @@ export function hospitalPlan(add,f){
 }
 
 // Frame the table and the film viewer from the corridor side.
-export const lightboxView=c=>({x:c.r-1.06,z:c.z,yaw:PI/2,pitch:.132})
+// Two independently backlit panels, with four settings on the shared action button.
+export const filmSettings=['Aus','Brustkorb','Hand','Beide']
+export const nextFilm=[3,2,0,1]
+export function atLightbox(p,box){
+ if(!box||p.floor)return false
+ const x=box[0]-p.x,z=box[2]-p.z
+ return x>.05&&x<2.2&&Math.abs(z)<1.15&&x*sin(p.yaw)-z*cos(p.yaw)>.8*Math.hypot(x,z)
+}
+export function lightboxView(c,aspect=1){
+ const distance=Math.min(1.65,.84*Math.max(1,.68/aspect))
+ return {x:c.r-.22-distance,z:c.z,yaw:PI/2,pitch:Math.atan2(.112,distance)}
+}
 export const xrayView=c=>({x:c.x-1.4,z:c.b-.82,yaw:1.02,pitch:-.155})
 
 export const triageView=c=>({x:c.r-1.85,z:c.z+.85,yaw:0,pitch:-.09})

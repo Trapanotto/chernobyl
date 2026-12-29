@@ -546,6 +546,7 @@ export function hospitalRoom(spec,c,k){
   })
   addObs(obstacles,sx+.3,sz,.84,1.42)
   // Negatoscope (X-ray lightbox) on the solid end wall.
+  if(!late)lamps.lightbox=[c.r-.22,1.68,c.z,3]
   b.group(c.r-.15,0,c.z,rot(-H),()=>{
    B(0,1.68,0,1.04,.58,.1,steel)
    B(0,1.68,.06,.94,.48,.02,late?s(0x5d615e,3,.3,.1,.3):lit(0xd6eef4,1.6))
@@ -556,6 +557,7 @@ export function hospitalRoom(spec,c,k){
     B(.344+k*.048,1.365,.069,.051,.039,.02,dark)
     B(.344+k*.048,1.365,.082,.036,.024,.012,late?rust:cream)
    }
+   B(0,1.68,.074,.012,.48,.014,steel)
    if(!late)films(spec)
   })
   return true

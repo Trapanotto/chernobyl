@@ -12,7 +12,7 @@ import {touchControls} from './touch.js'
 import {seatAt,inPark} from './park.js'
 import {palace,toPalace,stageView,rigView,nextStageCue,stageCues,auditoriumView} from './energetik.js'
 import {hotel,fromHotel,receptionView,hotelTVView} from './polissya.js'
-import {inHospitalYard,lightboxView,xrayView,procedureView,triageView} from './hospital.js'
+import {inHospitalYard,lightboxView,atLightbox,filmSettings,nextFilm,xrayView,procedureView,triageView} from './hospital.js'
 import {inCafeArea} from './cafe.js'
 import {inCinemaArea} from './cinema.js'
 import {inFireArea} from './firehouse.js'
@@ -391,6 +391,7 @@ async function start(){
    if(player.fly)return ''
    if(atPassage())return gate.goal?'closeGate':'openGate'
    if(indoors()){
+     if(atLightbox(player,lights?.lightbox))return 'filmLight'
      const set=receiverInView(player,barriers.receivers)
      if(set)return era===2?'deadTV':tv===set?'tvOff':'tvOn'
      if(home().id===palace.id&&player.floor===0&&player.x< -4.1&&player.z>29.46)return 'program'
@@ -583,7 +584,7 @@ async function start(){
     if(c?.k==='pool'&&slug.startsWith('fensterfront'))Object.assign(player,{x:c.l+1.57,z:c.z+3.45,yaw:1.313,pitch:-.084})
     if(view==='empfang')Object.assign(player,triageView(c))
     if(view==='behandlung')Object.assign(player,procedureView(c))
-    if(view==='leuchtkasten')Object.assign(player,lightboxView(c))
+    if(view==='leuchtkasten')Object.assign(player,lightboxView(c,innerWidth/innerHeight))
     if(view==='roentgen')Object.assign(player,xrayView(c))
     if(room[2]==='cinema'&&room[3])Object.assign(player,auditoriumView(c,room[3],room[4]))
     if(view==='lichtbruecke')Object.assign(player,rigView(c))
@@ -835,6 +836,12 @@ async function start(){
      const d=gate.here?gate.to:gate.from
      if(gate.goal&&local(d,player.x,player.z)[1]<.35)return note('Einen Schritt zurücktreten')
      gate.goal=1-gate.goal;sound.door([player.x,1.36,player.z],!gate.goal);return
+   }
+   if(action==='filmLight'){
+     const box=lights.lightbox
+     box[3]=nextFilm[box[3]]
+     sound.play('relay',.24,box.slice(0,3))
+     return
    }
    if(action==='stageLight'){
      const [,code]=nextStageCue(player,lights.stage,era)
@@ -1110,7 +1117,8 @@ async function start(){
     delete use.dataset.cue
     use.removeAttribute('aria-label')
   }
-  const label=action==='house'?nearbyHouse(player).title+' · Tür öffnen':action?actions[action]:target[i]?'Tür schließen':indoors()||player.plan!=null?'Tür öffnen':i===2?'Goldener Korridor':i===0?(player.z<22?'Zum Treppenhaus':'Zur Reaktorhalle'):'Tür öffnen'
+  use.classList.toggle('filmLight',action==='filmLight')
+  const label=action==='filmLight'?'Leuchtkasten → '+filmSettings[nextFilm[lights.lightbox[3]]]:action==='house'?nearbyHouse(player).title+' · Tür öffnen':action?actions[action]:target[i]?'Tür schließen':indoors()||player.plan!=null?'Tür öffnen':i===2?'Goldener Korridor':i===0?(player.z<22?'Zum Treppenhaus':'Zur Reaktorhalle'):'Tür öffnen'
   if(useLabel.textContent!==label)useLabel.textContent=label
  }
  const roomsInView=createRoomVisibility()
