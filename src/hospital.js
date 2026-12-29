@@ -134,7 +134,8 @@ const asphalt=s(0x575654,6,.72,.06,.16),pavers=s(0xa2a49f,21,.68,.05,.3)
 const cream=s(0xdcd8c6,3,.52,.08,.3),red=s(0xb52b22,3,.46,.08,.35)
 const rust=s(0x844d2e,22,.74,.32,.4),wood=s(0x6d4a2e,27,.52,.1,.5)
 
-export function hospitalExterior(b,late=false){
+// Exterior-only cores and raised plinths must never cover a walkable floor.
+export function hospitalExterior(b,late=false,inside=null){
  const B=b.box.bind(b),C=b.cyl.bind(b),S=b.sign.bind(b),R=rng(1261986)
  const wall=panelWall(late),mint=spandrel(late),metal=frameMat(late)
  const H5=5*hospital.h+.6,H1=4.15
@@ -144,16 +145,16 @@ export function hospitalExterior(b,late=false){
  b.group(hospital.x,0,hospital.z,rot(hospital.a),()=>{
   const vMid=(vL+vR)/2,vW=vR-vL
   // Core dark volume behind windows so broken/empty frames read as deep interiors.
-  B(0,H5/2-.2,vMid,len-.45,H5-.5,vW-.55,dark)
+  if(inside!==hospital.id)B(0,H5/2-.2,vMid,len-.45,H5-.5,vW-.55,dark)
   // Roof slab, parapet and plinth.
   B(0,H5-.12,vMid,len+.18,.26,vW+.18,concrete)
   B(0,H5+.24,vMid,len+.16,.48,vW+.16,wall)
-  B(0,.34,vMid,len+.14,.7,vW+.14,plinth)
+  if(inside!==hospital.id)B(0,.34,vMid,len+.14,.7,vW+.14,plinth)
   // NW stair projection (u: 46.25..51.55, v: -8.4..-5.9).
   const jW=len/2-hospital.jogStart,jU=hospital.jogStart+jW/2,jD=vL-hospital.jogLeft,jV=(vL+hospital.jogLeft)/2
-  B(jU,H5/2,jV,jW,H5,jD,wall)
+  if(inside!==hospital.id)B(jU,H5/2,jV,jW,H5,jD,wall)
   B(jU,H5+.24,jV,jW+.14,.48,jD+.14,concrete)
-  B(jU,.34,jV,jW+.1,.7,jD+.1,plinth)
+  if(inside!==hospital.id)B(jU,.34,jV,jW+.1,.7,jD+.1,plinth)
   // Gable walls (north and south).
   for(const k of [-1,1]){
    B(k*(len/2-.15),H5/2,vMid,.3,H5,vW,wall)
@@ -221,9 +222,9 @@ export function hospitalExterior(b,late=false){
  // 2) Single-storey reception / emergency pavilion (783440881)
  b.group(reception.x,0,reception.z,rot(reception.a),()=>{
   const rw=reception.w,rd=reception.d
-  B(0,H1/2,0,rw,H1,rd,wall)
+  if(inside!==reception.id)B(0,H1/2,0,rw,H1,rd,wall)
   B(0,H1+.16,0,rw+.16,.34,rd+.16,concrete)
-  B(0,.28,0,rw+.12,.58,rd+.12,plinth)
+  if(inside!==reception.id)B(0,.28,0,rw+.12,.58,rd+.12,plinth)
   // West facade facing the ambulance driveway (v = +rd/2).
   B(0,1.05,rd/2+.02,rw,1.1,.08,mint)
   for(let i=0;i<10;i++){
@@ -371,3 +372,5 @@ export function hospitalPlan(add,f){
 
 // Frame the table and the film viewer from the corridor side.
 export const xrayView=c=>({x:c.x-1.4,z:c.b-.82,yaw:1.02,pitch:-.155})
+
+export const procedureView=c=>({x:c.x-.5,z:c.z+1.87,yaw:.97,pitch:-.102})

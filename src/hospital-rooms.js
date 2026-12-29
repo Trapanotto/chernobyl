@@ -59,7 +59,11 @@ function ivStand(b,x,z,late,era){
  C(x,.92,z,.016,1.78,m)
  B(x,1.79,z,.32,.022,.022,m)
  if(!late)for(const k of era===1?[-.13,.13]:[.13]){
+  C(x+k,1.763,z,.006,.053,steel)
+  C(x+k,1.741,z,.044,.013,steel)
   C(x+k,1.67,z,.042,.15,glass)
+  C(x+k,1.584,z,.017,.031,enamel)
+  C(x+k,1.566,z,.019,.012,dark)
   C(x+k,1.63,z,.036,.07,era===1?s(0xd9e6ea,3,.14,.1,.2):s(0xcad4d6,3,.2,.05,.2))
  }
 }
@@ -196,6 +200,55 @@ function films({B,L}){
  }
 }
 
+function operatingTable({b,B,C,late}){
+ const trim=late?rust:steel,paint=late?rust:s(0xdce4db,3,.36,.16,.4)
+ C(0,.05,0,.44,.1,dark)
+ C(0,.207,0,.289,.262,paint)
+ C(0,.495,0,.164,.349,trim)
+ C(0,.328,0,.307,.041,trim)
+ B(0,.635,0,1.44,.077,.47,dark)
+ for(const k of [-1,1]){
+  B(0,.712,k*.359,1.98,.032,.026,trim)
+  for(const j of [-1,1]){
+   C(j*.51,.715,k*.347,.046,.062,trim,rot(0,H))
+   C(j*.51,.715,k*.382,.022,.021,dark,rot(0,H))
+  }
+  B(.124,.089,k*.387,.157,.035,.141,trim,rot(0,0,.21))
+ }
+ const pad=s(0x3a6e6a,28,.65,.04,.5)
+ for(const [x,w] of [[-.754,.514],[0,.966],[.754,.514]]){
+  B(x,.719,0,w,.08,.673,paint)
+  if(!late)b.shape('pad',x,.806,0,w-.006,.096,.643,pad)
+ }
+ B(-.72,.724,.389,.085,.05,.24,trim)
+ B(-.72,.761,.503,.48,.05,.2,trim)
+ B(-1.127,.743,0,.285,.066,.421,trim)
+ if(!late){
+  b.shape('pad',-1.127,.82,0,.265,.096,.414,pad)
+  b.shape('pad',-.72,.81,.503,.476,.052,.194,pad)
+ }
+}
+function operatingLight({B,C,late}){
+ const paint=late?rust:s(0xe2e2d1,3,.33,.19,.4)
+ const trim=late?rust:steel,off=s(0x6d6a60,3,.4,.1,.4)
+ C(0,-.33,0,.045,.766,trim)
+ C(0,-.596,0,.129,.188,paint)
+ C(0,-.688,0,.479,.093,paint)
+ C(0,-.751,0,.579,.102,paint)
+ C(0,-.8,0,.596,.033,trim)
+ for(let i=0;i<6;i++){
+  const a=i*PI/3,x=.359*cos(a),z=.359*sin(a)
+  C(x,-.825,z,.148,.033,dark)
+  C(x,-.845,z,.131,.021,trim)
+  if(!late||i%3)C(x,-.861,z,.113,.019,late?off:lit(0xf8fbff,2.4))
+  const t=a+PI/6
+  B(.51*cos(t),-.819,.51*sin(t),.081,.011,.029,dark,rot(-t))
+ }
+ C(0,-.833,0,.157,.048,dark)
+ C(0,-.86,0,.132,.021,late?off:lit(0xf8fbff,2.6))
+ C(0,-.96,0,.021,.207,trim)
+ C(0,-1.064,0,.043,.021,paint)
+}
 export function hospitalRoom(spec,c,k){
  const {b,B,C,S,R,m,f,era,late,obstacles,lamps}=spec
  const isMain=m.b.id===hospital.id,isRec=m.b.id===reception.id
@@ -375,28 +428,10 @@ export function hospitalRoom(spec,c,k){
 
  // 4) Operating / Procedure room (surgery)
  if(k==='surgery'){
-  // Central surgical table (kept offset slightly off (c.x,c.z) so spawn at room centre is free!).
   const tx=c.x+2.1,tz=c.z
-  b.group(tx,0,tz,rot(),()=>{
-   C(0,.34,0,.28,.64,steel)
-   C(0,.04,0,.44,.08,dark)
-   B(0,.72,0,2.05,.12,.68,late?rust:enamel)
-   if(!late)B(0,.81,0,1.98,.08,.62,s(0x3a6e6a,28,.65,.04,.5))
-   // Arm rest & head support.
-   B(-.72,.78,.48,.48,.05,.2,steel)
-   B(-1.08,.76,0,.28,.08,.4,steel)
-  })
-  addObs(obstacles,tx,tz,2.2,.86)
-  // Iconic Soviet multi-lamp shadowless ceiling light (Бестеневая лампа).
-  b.group(tx,3.26,tz,rot(late?.18:0,late?.12:0),()=>{
-   C(0,-.35,0,.04,.7,steel)
-   C(0,-.74,0,.58,.14,enamel)
-   for(let i=0;i<6;i++){
-    const a=i*PI/3
-    C(.34*cos(a),-.82,.34*sin(a),.11,.04,late?s(0x6d6a60,3,.4,.1,.4):lit(0xf8fbff,2.4))
-   }
-   C(0,-.82,0,.13,.04,late?dark:lit(0xf8fbff,2.6))
-  })
+  b.group(tx,0,tz,rot(),()=>operatingTable(spec))
+  addObs(obstacles,tx-.12,tz+.11,2.32,.994)
+  b.group(tx,3.26,tz,rot(late?.18:0,late?.12:0),()=>operatingLight(spec))
   if(!late)lamps.push([tx,2.2,tz])
   // Instrument trolley & anesthesia gas cylinders along east wall.
   const ix=c.x-2.4,iz=c.b-.85

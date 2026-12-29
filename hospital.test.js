@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {hospital,reception,xrayView,hospitalBlock,hospitalViews,hospitalExterior,ambulances,inHospitalYard} from './src/hospital.js'
+import {hospital,reception,procedureView,xrayView,hospitalBlock,hospitalViews,hospitalExterior,ambulances,inHospitalYard} from './src/hospital.js'
 import {named,study,roomAt,featured} from './src/town-plans.js'
 import {homeSpawn,homeBlocked,buildHome,crossFlight} from './src/homes.js'
 import {cityBlocked,nearbyHouse,places} from './src/prypjat.js'
@@ -98,6 +98,11 @@ test('All floors, special rooms, numbered wards and obstacles are valid across a
    for(const a of Object.values(batch.sets))assert.ok(a.every(Number.isFinite))
    for(const c of m.rooms){
     const p=homeSpawn(mainB,f,c)
+    if(c.k==='surgery'){
+     const view={...p,...procedureView(c)}
+     assert.equal(roomAt(m,view),c)
+     assert.ok(!homeBlocked(barriers,view.x,view.z,[],view))
+    }
     if(c.k==='xray'){
      const view={...p,...xrayView(c)}
      assert.equal(roomAt(m,view),c)
@@ -136,6 +141,17 @@ test('Hospital exterior geometry is finite and deterministic',()=>{
   for(const [name,values] of Object.entries(a.sets)){
    assert.deepEqual(values,b.sets[name])
    assert.ok(values.every(Number.isFinite))
+  }
+ }
+})
+
+test('Hospital ground floors remain above exterior plinths in both buildings',()=>{
+ for(const building of [mainB,recB])for(const era of [0,1,2]){
+  const data=buildHome(building.key,0,era).batch.sets.box
+  for(let i=0;i<data.length;i+=20){
+   const [w,,a,,,h,,,b,,d,,x,y,z]=data.slice(i,i+15)
+   if(Math.abs(x)>1||Math.abs(z)>2||Math.abs(w)<30||Math.abs(d)<4||Math.abs(a)+Math.abs(b)>.01)continue
+   assert.ok(y-h/2>=1||y+h/2<.001,'Exterior intersects ground floor of '+building.id)
   }
  }
 })
