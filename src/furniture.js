@@ -30,13 +30,19 @@ export function canteenTable(b,w,d,top,late=false,height=.742){
  for(const i of [-1,1])b.link([i*(w/2-.11),height-.055,-(d/2-.09)],[i*(w/2-.11),height-.055,d/2-.09],.026,m)
 }
 /** One place of a theatre row: tip-up cushion, padded back on a plywood shell. */
-export function theatreSeat(b,width,color,{late=false,wood=beech,up=false,end=false}={}){
+export function theatreSeat(b,width,color,{late=false,wood=beech,up=false,end=false,row=0}={}){
  if(!up)b.seat(0,0,-.02)
  const w=width-.055,pad=(...a)=>b.shape('pad',...a)
  if(up)pad(0,.6,.075,w,.42,.1,color,rot(0,.16))
  else{pad(0,.452,-.045,w,.105,.445,color,rot(0,-.07));b.box(0,.395,-.03,w-.05,.016,.38,wood,rot(0,-.07))}
  b.group(0,.73,.215,rot(0,.17),()=>{
-  pad(0,.02,-.03,w,.53,.085,color);pad(0,.01,.024,w+.012,.6,.022,late?wood:s(0xb98a55,27,.34,.02,.9))
+  pad(0,.02,-.03,w,.53,.085,color);b.shape('theatreBack',0,.01,.024,.022,.6,w+.012,late?wood:s(0xb98a55,27,.34,.02,.9),rot(-PI/2))
+  if(row&&!late){
+   const digits=String(row)
+   b.box(0,.169,.039,.153,.077,.007,beech)
+   b.box(0,.169,.044,.143,.067,.004,cast)
+   for(let i=0;i<digits.length;i++)b.sign((i-(digits.length-1)/2)*.042,.169,.047,.047,.057,64+Number(digits[i]),undefined,.22)
+  }
   // Piping along the upper edge of the upholstery.
   b.link([-w/2+.04,.283,-.035],[w/2-.04,.283,-.035],.013,tint(color,.6))
  })

@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {axis,stageView,projectionView,projectionAction,musicianView,rigView,nextStageCue,auditoriumPosition,auditoriumView,aisles,frontDoor,outsideViews,palace,pitch,toPalace,toSquare,parked} from './src/energetik.js'
 import {homes} from './src/arrivals.js'
-import {Batch} from './src/geometry.js'
+import {Batch,meshes} from './src/geometry.js'
 import {palaceExterior} from './src/palace-exterior.js'
 import {named,study,roomAt} from './src/town-plans.js'
 import {cityBlocked,cityGround,nearbyHouse} from './src/prypjat.js'
@@ -205,5 +205,13 @@ test('Musician cameras retain a clear return point in the central aisle',()=>{
    assert.ok(p.seated.x<barriers.lamps.stage[0]&&p.seated.y>2)
    assert.deepEqual({x:p.x,z:p.z,yaw:p.seated.oldYaw,pitch:p.seated.oldPitch},base)
   }
+ }
+})
+
+test('The 800 wooden backs and 840 armrests use the lightweight theatre profiles',()=>{
+ const shapes=meshes(),{batch}=buildHome(b.key,0,0)
+ for(const [key,count,limit] of [['theatreBack',800,36],['armrest',840,28]]){
+  assert.equal(batch.sets[key].length/20,count)
+  assert.ok(shapes[key].length>0&&shapes[key].length/33<=limit)
  }
 })
