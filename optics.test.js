@@ -14,6 +14,13 @@ test('Optics keep only finite settings within the range of the controls',()=>{
  assert.equal(defaults.bodycam,true)
  for(const [name,,min,max] of controls)assert.ok(defaults[name]>=min&&defaults[name]<=max)
 })
+test('Saved sharpness is independent of render scale, camera mode and detail tier',()=>{
+ const old={tier:3,bodycam:false,scale:.75}
+ assert.equal(getSettings(old).sharpness,1)
+ for(const [value,expected] of [[-1,0],[0,0],[1.3,1.3],[2,1.5],[NaN,1]]){
+   assert.deepEqual(getSettings({...old,sharpness:value}),{...defaults,...old,sharpness:expected})
+ }
+})
 test('No bob, lean or yaw drift at zero step movement in either camera mode',()=>{
  for(const mode of [true,false]){
   const p=spawn()

@@ -1,9 +1,10 @@
 import {weatherNames} from './atmosphere.js'
 import {online,profile} from './device.js'
 // Defaults are specific to this scene. All relative strengths are linear.
-export const defaults=Object.freeze({bodycam:true,lens:.29,motion:.28,grain:.14,ev:0,sun:1,shafts:.87,bounce:1,glow:.73,blur:.5,scale:1,tier:-1})
+export const defaults=Object.freeze({bodycam:true,lens:.29,motion:.28,grain:.14,ev:0,sun:1,shafts:.87,bounce:1,glow:.73,blur:.5,scale:1,sharpness:1,tier:-1})
 export const controls=[
  ['scale','Renderauflösung',.6,1.25,.05],
+ ['sharpness','Bildschärfe',0,1.5,.05],
  ['ev','Belichtung',-1.5,1.5,.05],
  ['lens','Weitwinkel und Verzeichnung',0,1,.01],
  ['motion','Schrittbewegung',0,1,.01],
@@ -36,8 +37,9 @@ export function setupOptics(node){
   '<div class="modes" role="group" aria-label="Detailgrad">'+['Auto','Niedrig','Mittel','Hoch','Sparen'].map((n,i)=>'<button data-tier="'+(i-1)+'">'+n+'</button>').join('')+'</div>'+
   (online?'<small id="textureInfo">Texturen · '+({compact:'Kompakt',hd:'HD',auto:'Automatisch'})[profile]+' · Wechsel startet die Ansicht neu</small><div class="modes" role="group" aria-label="Texturen">'+
     [['auto','Auto'],['compact','Kompakt'],['hd','HD']].map(([value,name])=>'<button data-textures="'+value+'">'+name+'</button>').join('')+'</div>':'')+
+  '<small>Aktuelle Auflösung · <span id="renderSize"></span></small>'+
   controls.map(([k,label,min,max,step])=>'<label for="opt-'+k+'">'+label+'<output></output><input type="range" id="opt-'+k+'" min="'+min+'" max="'+max+'" step="'+step+'"></label>').join('')+
-  '<small>Automatisch passt Pflanzen, Spiegelungen und Auflösung an die Bildrate an. Sparen reduziert die Auflösung und deaktiviert Spiegelungen und Bewegungsunschärfe. Objektiv und Korn aktivieren die Bodycam.</small><div class="actions"><button id="resetLook">Zurücksetzen</button><button id="backToView">Weitergehen</button></div>'
+  '<small>Bildschärfe betont Kanten, ohne die Auflösung zu ändern. 100 % entspricht der Geräteanpassung. Automatisch passt Pflanzen, Spiegelungen und Auflösung an die Bildrate an. Sparen reduziert die Auflösung und deaktiviert Spiegelungen und Bewegungsunschärfe. Objektiv und Korn aktivieren die Bodycam.</small><div class="actions"><button id="resetLook">Zurücksetzen</button><button id="backToView">Weitergehen</button></div>'
  if(online){
    const url=new URL(location.href)
    const selected=url.searchParams.has('compact')?'compact':url.searchParams.has('hd')?'hd':'auto'
@@ -76,5 +78,12 @@ export function setupOptics(node){
  node.querySelector('#eyeMode').onclick=()=>setCamera(false)
  node.querySelector('#resetLook').onclick=()=>{Object.assign(look,initial);sync();save()}
  sync()
- return {look,toggleCamera:()=>setCamera(!look.bodycam)}
+ const size=node.querySelector('#renderSize')
+ let width,height
+ function showSize(canvas){
+   if(width===canvas.width&&height===canvas.height)return
+   width=canvas.width;height=canvas.height
+   size.textContent=width+' × '+height+' px'
+ }
+ return {look,showSize,toggleCamera:()=>setCamera(!look.bodycam)}
 }

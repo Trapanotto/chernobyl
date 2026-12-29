@@ -74,7 +74,7 @@ async function start(){
  let storage
  try{if(!new URLSearchParams(location.search).has('lab'))storage=localStorage}catch{}
  const book=createJournal(storage,interactiveStops)
- const panel=$('#optics'),{look,toggleCamera}=setupOptics(panel)
+ const panel=$('#optics'),{look,showSize,toggleCamera}=setupOptics(panel)
  const quickStart=handheld||look.tier===3
  loading.classList.toggle('quick',quickStart)
  // Weights follow the measured share of each step in the start time.
@@ -1400,6 +1400,7 @@ async function start(){
   renderer.limit(cell?roomsInView(levels[player.plan],cell.idx,open):null)
   lights?.timer?.read(performance.now())
   renderer.render(eye,dir,era,torch,elapsed,lab?.step||dt,look.bodycam,roll,openAir(),day,zone(),lights,rainfall,zoom,sky)
+  if(!panel.hidden)showSize(canvas)
   requestAnimationFrame(tick)
  }
  progress.set('world',1);progress.say('Licht und Schatten');await progress.breathe()

@@ -1020,7 +1020,8 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
   show.sampler('source',graded.tex)
   gl.uniform1i(show.l.bodycam,+bodycam);gl.uniform1f(show.l.noiseLevel,look.grain)
   gl.uniform2f(show.l.pixel,1/w,1/h)
-  gl.uniform1f(show.l.sharpness,handheld?Math.min(.94,.38*devicePixelRatio*innerWidth/w):.26)
+  const sharp=(handheld?Math.min(.94,.38*devicePixelRatio*innerWidth/w):.26)*look.sharpness
+  gl.uniform2f(show.l.sharpness,Math.min(.26,sharp),Math.max(0,sharp-.26))
   gl.uniform1f(show.l.time,time)
   full()
   ;[targets.next,targets.previous]=[targets.previous,targets.next]

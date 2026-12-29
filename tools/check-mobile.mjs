@@ -26,6 +26,21 @@ try{
    })
    assert.deepEqual(clipped,[],width+' × '+height)
  }
+ await page.tap('#openLight')
+ await page.waitForFunction(()=>{
+   const canvas=document.querySelector('#view')
+   return document.querySelector('#renderSize').textContent===canvas.width+' × '+canvas.height+' px'
+ })
+ const sharpness=page.locator('#opt-sharpness')
+ assert.equal(await sharpness.inputValue(),'1')
+ await sharpness.press('End')
+ assert.equal(await page.evaluate(()=>lab.look.sharpness),1.5)
+ await sharpness.press('Home')
+ assert.equal(await page.evaluate(()=>lab.look.sharpness),0)
+ assert.equal(await page.evaluate(()=>lab.look.scale),1)
+ await page.tap('#resetLook')
+ assert.equal(await sharpness.inputValue(),'1')
+ await page.tap('#closeLight')
  await page.tap('#touchSound')
  assert.equal(await pressed('#touchSound'),'false')
  assert.equal(await page.evaluate(()=>lab.sound.muted),true)
