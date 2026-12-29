@@ -5,6 +5,7 @@ import {gunzipSync} from 'node:zlib'
 import {groups,groupOf,only} from './src/surface-groups.js'
 import {createProgress} from './src/assets.js'
 import {materialFor} from './src/shaders.js'
+import {Batch,surface} from './src/geometry.js'
 import {instanceBands,sortOut,squares,partition,tileSize} from './src/visibility.js'
 import {panorama,radiance,rgbeRows} from './src/sky.js'
 import {compact} from './src/compact.js'
@@ -278,4 +279,21 @@ test('native offline decoding preserves file type and bytes without URL requests
    return {width:8,height:8}
  }
  assert.equal((await picture('test.jpg',8)).width,8)
+})
+
+test('Reserved city batches grow without losing transforms or uploading spare capacity',()=>{
+ const plain=new Batch(),packed=new Batch({box:1,pipe:10})
+ const paint=surface(0x667788,3,.37,.18)
+ for(const b of [plain,packed]){
+   for(let i=0;i<1030;i++)b.box(i*.17,.25,-i*.3,1.2,2.4,.2,paint)
+   b.shape('pipe',1,2,3,4,5,6,paint)
+   b.shape('globe',1,2,3,4,5,6,paint)
+   b.finishInstances()
+ }
+ assert.deepEqual(Object.keys(packed.sets),Object.keys(plain.sets))
+ for(const key of ['box','pipe']){
+   assert.deepEqual(packed.sets[key],new Float32Array(plain.sets[key]))
+   assert.deepEqual(instanceBands(packed.sets[key],true),instanceBands(plain.sets[key],true))
+ }
+ assert.deepEqual(packed.sets.globe,plain.sets.globe)
 })

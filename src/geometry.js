@@ -243,9 +243,34 @@ if(includeFurnishings)Object.assign(shapes,furnishings())
 peopleMeshes(shapes)
 return shapes
 }
+// Keep dense city details in the same precision as the GPU instance attributes.
+class InstanceList {
+ constructor(capacity){this.data=new Float32Array(capacity*20);this.used=0}
+ push(a,b,c,d,e,f,g,h,i,j,k,l,m,n,o,p,q,r,s,t){
+   let array=this.data,offset=this.used
+   if(offset===array.length){
+     // Grow by a quarter, keeping complete records of 20 floats.
+     const extra=Math.max(1024,Math.ceil(offset/20/4))
+     this.data=new Float32Array(offset+extra*20)
+     this.data.set(array);array=this.data
+   }
+   array[offset++]=a;array[offset++]=b;array[offset++]=c;array[offset++]=d
+   array[offset++]=e;array[offset++]=f;array[offset++]=g;array[offset++]=h
+   array[offset++]=i;array[offset++]=j;array[offset++]=k;array[offset++]=l
+   array[offset++]=m;array[offset++]=n;array[offset++]=o;array[offset++]=p
+   array[offset++]=q;array[offset++]=r;array[offset++]=s;array[offset++]=t
+   this.used=offset
+ }
+}
 // Store an affine transform and material per instance. Local frames nest for machinery and doors.
 export class Batch {
- constructor(){this.sets={};this.flora=new Grove();this.origin=[0,0,0];this.axes=identity}
+ constructor(capacity=null){this.capacity=capacity;this.sets={};this.flora=new Grove();this.origin=[0,0,0];this.axes=identity}
+ // Seal after the last shape. Unused capacity is never drawn or uploaded.
+ finishInstances(){
+   for(const [key,list] of Object.entries(this.sets)){
+     if(list instanceof InstanceList)this.sets[key]=list.data.subarray(0,list.used)
+   }
+ }
  group(x,y,z,r,build){
    const o=this.origin,a=this.axes
    this.origin=add(o,transform(a,[x,y,z]));this.axes=r.map(v=>transform(a,v))
@@ -275,7 +300,7 @@ export class Batch {
      z=o[2]+(a[0][2]*x+a[1][2]*y+a[2][2]*z);x=X;y=Y
      r=r===identity?a:[transform(a,r[0]),transform(a,r[1]),transform(a,r[2])]
    }
-   const list=this.sets[mesh]??=[],a=r[0],b=r[1],c=r[2]
+   const list=this.sets[mesh]??=this.capacity?.[mesh]?new InstanceList(this.capacity[mesh]):[],a=r[0],b=r[1],c=r[2]
    list.push(a[0]*w,a[1]*w,a[2]*w,m[4],b[0]*h,b[1]*h,b[2]*h,m[5],c[0]*d,c[1]*d,c[2]*d,m[6],x,y,z,m[7],m[0],m[1],m[2],m[3])
  }
  /** Plant a tree or shrub. Kinds and models are listed in flora.js. */

@@ -493,7 +493,11 @@ export function* cityInParts(era,withInhabitants=false){
    }
  }
 
- b.small=new Batch();b.small.flora=b.flora
+ // Reserve the busiest meshes using rounded counts from each era.
+ // These are allocation hints only. New details can grow past them.
+ b.small=new Batch(late?{box:300000,pipe:70000,tube:41000,sheet:15000}:
+   {box:345000,pipe:145000,globe:51000,pillow:49000,tube:37000,curtain:19000})
+ b.small.flora=b.flora
  for(const bld of houses){
    if(++building%24===0)yield
    if(bld.id===hotel.id||bld.id===palace.id||bld.id===hospital.id||bld.id===reception.id||bld.id===cafe.id||bld.id===riverPort.id||bld.id===cinema.id||bld.id===musicSchool.id||bld.id===firehouse.id||bld.id===school.id||bld.id===busStation.id||bld.id===postOffice.id||bld.id===departmentStore.id||bld.id===jupiter.id||bld.id===council.id||bld.id===avanhard.id||bld.id===yaniv.id)continue
@@ -754,6 +758,7 @@ export function* cityInParts(era,withInhabitants=false){
   }
  }
  if(!late){b.convoy=new Batch();furnishEvacuation(b.convoy,evacuation())}
+ b.small.finishInstances()
  if(withInhabitants&&!late){
    yield .7
    yield* planInhabitants()
