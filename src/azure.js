@@ -490,13 +490,24 @@ export function bathhouse(spec,c,Y,base){
      for(const q of [-1,1])B(u-.354*k,.465,v+q*.226,.21,.036,.036,metal)
      C(u-.453*k,.465,v,.019,.502,metal,rot(0,H))
    }
-   if(!late){
-     B(0,level-.02,0,25,.04,12.5,water)
-     for(let i=-2;i<=1;i++)for(let j=0;j<100;j++){
-       const float=j<8||j>=92?blue:j%8<4?white:blue
-       C(-12.375+j*.25,level+.012,i*2.5+1.25,.054,.241,float,rot(0,0,H),'pipe')
+   if(!late)B(0,level-.02,0,25,.04,12.5,water)
+   const along=rot(0,0,H),lineY=level+.012
+   for(let i=-2;i<=1;i++){
+     const v=(i+.5)*pool.lane
+     for(const k of [-1,1]){
+       B(k*(half-.009),lineY,v,.018,.124,.104,metal)
+       C(k*(half-.038),lineY,v,.032,.047,metal,along)
+       if(!late)C(k*(half-.124),lineY,v,.021,.088,iron,along)
      }
-   }else{
+     if(late)continue
+     C(0,lineY,v,.007,2*half,rubber,along,'stick')
+     // Leave a quarter metre for the tension fittings at each end.
+     for(let j=1;j<99;j++){
+       const float=j<8||j>=92?blue:j%8<4?white:blue
+       C(-half+(j+.5)*.25,lineY,v,.054,.225,float,along,'stick')
+     }
+   }
+   if(late){
      for(let j=0;j<3320;j++){
        const u=rand()*24.91-12.455,v=rand()*12.31-6.155,size=.037+rand()**3*.204
        b.shape('stone'+j%3,u,level-depth(u)+.016,v,size,.014+.31*size,size*.69,j%8===0?ceramic:j%5?stone:rust,rot(rand()*PI))

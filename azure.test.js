@@ -34,6 +34,15 @@ test('Modelled pools, starting blocks and deck are consistent across the three e
    const {batch,barriers}=buildHome(house.key,0,era)
    const water=instances(batch,'box',32)
    assert.deepEqual(water.map(t=>[t[0],t[10]]).sort((a,b)=>b[0]-a[0]),era===2?[]:[[25,12.5],[7.5,4.5]])
+   const cables=instances(batch,'stick',2).filter(t=>Math.abs(t[4])===2*pool.half)
+   const floats=[3,9].flatMap(kind=>instances(batch,'stick',kind)).filter(t=>t[10]===.108)
+   assert.equal(cables.length,era===2?0:4)
+   assert.equal(floats.length,98*cables.length)
+   for(const cable of cables){
+    const line=floats.filter(t=>t[14]===cable[14]&&t[13]===cable[13]).sort((a,b)=>a[12]-b[12])
+    assert.equal(line.length,98)
+    for(const [i,t] of line.entries())assert.ok(Math.abs(t[12]-c.x+pool.half-(i+1.5)*.25)<1e-6)
+   }
    assert.ok(instances(batch,'pane',33).length>10)
    assert.deepEqual(barriers.lamps.basin,[c.x,pool.water,c.z,1])
    const p=homeSpawn(house,0,c),blocked=(x,z)=>homeBlocked(barriers,x,z,[],p)
