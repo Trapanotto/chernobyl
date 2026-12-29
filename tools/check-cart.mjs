@@ -11,10 +11,12 @@ try{
   await p.waitForFunction(()=>window.lab&&lab.times.length>=5&&!document.querySelector('#loading').getClientRects().length)
   p.setDefaultTimeout(12000)
   for(const [i,suffix] of ['', '-1986', '-2019'].entries()){
-   for(const id of ['instrumentenwagen','behandlung','dienstzimmer']){
+   for(const id of ['instrumentenwagen','behandlung','dienstzimmer','dienstzimmer-2','dienstzimmer-3','dienstzimmer-4']){
     if(mobile)await p.tap('#openNotes')
     else await p.keyboard.press('q')
     const press=selector=>mobile?p.tap(selector):p.click(selector)
+    const floor=Number(id.split('-')[1]||1)
+    if(id.startsWith('dienstzimmer'))await p.selectOption('.station-wahl select',String(floor))
     await press('[data-date="'+i+'"]')
     assert.ok(await p.locator('#archive').evaluate(d=>d.scrollWidth<=d.clientWidth))
     await press('[data-visit="'+id+'"]')
@@ -23,13 +25,14 @@ try{
     await p.evaluate(()=>{lab.times.length=0})
     await p.waitForFunction(()=>lab.times.length>=4)
     if(process.env.CAPTURE&&i!==1)await p.screenshot({path:'/tmp/'+id+'-'+mobile+i+'.png'})
-    if(id==='dienstzimmer'){
+    if(id.startsWith('dienstzimmer')){
+     assert.equal(await p.evaluate(()=>lab.player().floor),floor)
      if(i===2)assert.ok(await p.isHidden('#use'))
      else{
-      await p.waitForFunction(()=>document.querySelector('#use span').textContent.includes('Zimmer 106'))
+      await p.waitForFunction(n=>document.querySelector('#use span').textContent.includes('Zimmer '+n),floor*100+6)
       if(mobile)await p.tap('#use')
       else await p.keyboard.press('e')
-      await p.waitForFunction(hash=>location.hash===hash&&lab.player().floor===1,'#station-106'+suffix)
+      await p.waitForFunction(([hash,f])=>location.hash===hash&&lab.player().floor===f,['#station-'+(floor*100+6)+suffix,floor])
      }
     }
     if(mobile)await p.tap('[data-do="menu"]')

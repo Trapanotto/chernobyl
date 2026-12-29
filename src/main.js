@@ -275,7 +275,7 @@ async function start(){
      const at=player,task=uiTask
      try{
        const book=await import('./fieldbook.js')
-       showRecord??=book.fieldbook(archive,openRecord,()=>era)
+       showRecord??=book.fieldbook(archive,openRecord,()=>era,()=>indoors()&&home().id===776890387?player.floor:0)
        recordAt=book.recordAt
      }catch{if(task===uiTask)note('Quellen konnten nicht geladen werden.');return}
      if(at!==player||task!==uiTask)return
@@ -610,7 +610,7 @@ async function start(){
     if(c?.k==='pool'&&slug.startsWith('fensterfront'))Object.assign(player,{x:c.l+1.57,z:c.z+3.45,yaw:1.313,pitch:-.084})
     if(view==='empfang')Object.assign(player,triageView(c))
     if(view==='instrumentenwagen')Object.assign(player,cartView(c,innerWidth/innerHeight))
-    if(view==='dienstzimmer')Object.assign(player,dutyView(c,innerWidth/innerHeight))
+    if(room[2]==='duty'&&room[0]===6)Object.assign(player,dutyView(c,innerWidth/innerHeight))
     if(view==='behandlung')Object.assign(player,procedureView(c))
     if(view==='leuchtkasten')Object.assign(player,lightboxView(c,innerWidth/innerHeight))
     if(view==='roentgen')Object.assign(player,xrayView(c))

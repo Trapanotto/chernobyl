@@ -2,7 +2,7 @@ import {wheel,cabin,track,canopy,cars} from './park.js'
 // The section is plotted at the same horizontal and vertical scale as the mesh.
 import {palace,pitch,aisles} from './energetik.js'
 import {hotel} from './polissya.js'
-import {hospital,reception} from './hospital.js'
+import {hospital,reception,dutySlug} from './hospital.js'
 import {cinema,musicSchool} from './cinema.js'
 import {firehouse} from './firehouse.js'
 import {school} from './school.js'
@@ -569,6 +569,7 @@ function roomDirectory(config,floor){
  let n=floor*100
  return `<section class="hotelDirectory ${prefix}wahl" aria-label="${title}">
   <div><b>${title}</b><select aria-label="Etage im ${place}">${Array.from({length:floors},(_,i)=>`<option value="${i+1}" ${floor===i+1?'selected':''}>${i+1}. Etage</option>`).join('')}</select></div>
+  ${prefix==='station-'?`<button class="dutyVisit" data-visit="${dutySlug(floor)}">Dienstzimmer · ${floor}. OG</button>`:''}
   ${sides.map(([label,count])=>`<div class="hotelSide"><span>${label}</span>${Array.from({length:count},()=>{
    n++
    return `<button data-visit="${prefix}${n}" aria-label="Zimmer ${n}">${n}</button>`
@@ -706,20 +707,20 @@ const pairedViews={
  4:riverPair,5:riverPair,
  7:{label:'Eingriffsraum',stops:[['behandlung','Eingriffsraum','OP-Tisch'],['instrumentenwagen','Eingriffsraum','Instrumenten&shy;wagen']]}
 }
-export function fieldbook(root,go,currentDate=()=>0){
+export function fieldbook(root,go,currentDate=()=>0,wardFloor=()=>0){
  const floors={5:4,7:1}
  let selectedDesk='pult-mitte'
  let row=10
  const show=(index=0,date=currentDate(),table=false,log=null)=>{
    if(log?.film)return inspectFilm(root)
    if(log?.strips)return inspectStrips(root,log.strips,date)
+   if(index===7&&!root.open&&wardFloor())floors[7]=wardFloor()
    const file=files[index]
    const picker=index===9?controlPlan(file.places):index===0?lanePlan():directories[index]?roomDirectory(directories[index],floors[index]):index===3?theatreDirectory(row):''
    const pairs=pairedViews[index]?[pairedViews[index]]:[]
-   if(index===7)pairs.push({label:'Stationsdienst',stops:[['dienstzimmer','1. OG','Dienstzimmer'],['station','1. OG','Krankenzimmer']]})
    if(index===3)pairs.push({label:'Vorführraum',stops:[['filmtisch','Vorführraum','Filmtisch'],['projektor','Vorführraum','Projektor']]})
    if(index===5)pairs.push({label:'Zimmer 414',stops:[['hotelfernseher','Zimmer 414','Fernseher'],['reisewecker','Zimmer 414','Reisewecker']]})
-   const links=file.places.filter(([id])=>!pairs.some(pair=>pair.stops.some(([slug])=>id===slug))&&!(index===9&&Object.hasOwn(controlIcons,id)))
+   const links=file.places.filter(([id])=>id!=='dienstzimmer'&&!pairs.some(pair=>pair.stops.some(([slug])=>id===slug))&&!(index===9&&Object.hasOwn(controlIcons,id)))
    const area=(index===8||index===9)?'KRAFTWERK':'PRYPJAT'
    root.innerHTML=log?coachSheet(log):table?tableSheet(file.places,date):`<div class="title"><b>${area} &nbsp; / &nbsp; QUELLEN</b><button aria-label="Schließen" id="closeNotes">×</button></div>
     <nav>${files.map((f,i)=>`<button data-file="${i}" aria-pressed="${i===index}">${f.tab}</button>`).join('')}</nav>
@@ -768,7 +769,12 @@ export function fieldbook(root,go,currentDate=()=>0){
     const select=directory.querySelector('select')
     select.onchange=()=>{
      const floor=floors[index]=Number(select.value)
-     directory.querySelectorAll('[data-visit]').forEach((button,i)=>{
+     const desk=directory.querySelector('.dutyVisit')
+     if(desk){
+      desk.dataset.visit=dutySlug(floor)
+      desk.textContent='Dienstzimmer · '+floor+'. OG'
+     }
+     directory.querySelectorAll('.hotelSide [data-visit]').forEach((button,i)=>{
       const n=floor*100+i+1
       button.textContent=n
       button.dataset.visit=directories[index].prefix+n

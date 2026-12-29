@@ -402,5 +402,6 @@ export function atDutyDesk(p,c){
  const dx=c.x+2.4-p.x,dz=c.b-.89-p.z,d=Math.hypot(dx,dz)
  return dz>.35&&d<2.28&&dx*sin(p.yaw)-dz*cos(p.yaw)>.87*d
 }
+export const dutySlug=floor=>floor===1?'dienstzimmer':'dienstzimmer-'+floor
 export const dutyView=(c,aspect=1)=>({x:c.x+2.4,z:c.b-(aspect<1?2.68:2.12),yaw:PI,pitch:aspect<1?-.41:-.57})
 export const procedureView=c=>({x:c.x-.5,z:c.z+1.87,yaw:.97,pitch:-.102})
