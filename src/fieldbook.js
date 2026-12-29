@@ -553,18 +553,24 @@ function roomDirectory(config,floor){
   }).join('')}</div>`).join('')}
  </section>`
 }
-export function fieldbook(root,go){
+function visitDate(date){
+ return `<div class="visitDate" role="group" aria-label="Zeitstand für die Standortwahl">
+  ${['25.04.1986','26.04.1986','2019'].map((label,i)=>`<button data-date="${i}" aria-pressed="${date===i}">${label}</button>`).join('')}
+ </div>`
+}
+export function fieldbook(root,go,currentDate=()=>0){
  const floors={5:4,7:1}
  let row=10
- const show=(index=0)=>{
+ const show=(index=0,date=currentDate())=>{
    const file=files[index]
+   const picker=index===9?controlPlan(file.places):index===0?lanePlan():directories[index]?roomDirectory(directories[index],floors[index]):index===3?theatreDirectory(row):''
    const links=index===9?file.places.filter(([id])=>!Object.hasOwn(controlIcons,id)):file.places
    const area=(index===8||index===9)?'KRAFTWERK':'PRYPJAT'
    root.innerHTML=`<div class="title"><b>${area} &nbsp; / &nbsp; QUELLEN</b><button aria-label="Schließen" id="closeNotes">×</button></div>
     <nav>${files.map((f,i)=>`<button data-file="${i}" aria-pressed="${i===index}">${f.tab}</button>`).join('')}</nav>
     <article>
       <h2>${file.title}</h2>
-      ${index===9?controlPlan(file.places):index===0?lanePlan():directories[index]?roomDirectory(directories[index],floors[index]):index===3?theatreDirectory(row):''}
+      ${picker?visitDate(date)+picker:''}
       ${drawingFor(index)}
       <div class="provenance">
        <div><b>ÖFFENTLICHE QUELLEN</b>${file.known}</div>
@@ -593,9 +599,14 @@ export function fieldbook(root,go){
      })
     }
    }
+   const dates=root.querySelectorAll('[data-date]')
+   for(const button of dates)button.onclick=()=>{
+    date=Number(button.dataset.date)
+    for(const option of dates)option.setAttribute('aria-pressed',String(option===button))
+   }
    root.querySelector('#closeNotes').onclick=()=>root.close()
-   for(const button of root.querySelectorAll('[data-file]'))button.onclick=()=>{show(+button.dataset.file);root.querySelector('[aria-pressed=true]').focus()}
-   for(const button of root.querySelectorAll('[data-visit]'))button.onclick=()=>{root.close();go(button.dataset.visit)}
+   for(const button of root.querySelectorAll('[data-file]'))button.onclick=()=>{show(+button.dataset.file,date);root.querySelector('nav [aria-pressed=true]').focus()}
+   for(const button of root.querySelectorAll('[data-visit]'))button.onclick=()=>{root.close();go(button.dataset.visit,button.closest('article')?date:undefined)}
  }
  return show
 }

@@ -503,6 +503,10 @@ p.touch{display:none}
  #compare #caption{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 }
 #compare #pairPlay{min-width:7em}
+#archive .visitDate{display:flex;gap:4px;margin:0 0 12px}
+#archive .visitDate button{flex:1;justify-content:center;min-height:42px;padding:4px 1px;border-radius:4px;font-size:clamp(12px,3.4vw,15px);color:#cfe6e2;background:#203539;border:1px solid #486165;cursor:pointer;pointer-events:auto}
+#archive .visitDate button[aria-pressed=true]{background:#ffc778;color:#152224;border-color:#ffc778;font-weight:600}
+#archive .visitDate button:is(:focus-visible,:hover){outline:2px solid #9cdbd4}
 #archive .controlPlan{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:14px}
 #archive .controlPlan button{display:flex;flex-direction:column;align-items:center;justify-content:center;background:#193338;border:1px solid #456562;border-radius:5px;color:#ffe0a4;padding:8px 2px;gap:4px;font-size:clamp(12px,3.4vw,15px);cursor:pointer;pointer-events:auto}
 #archive .controlPlan button:is(:hover,:focus-visible){background:#395854;border-color:#ffd28e}

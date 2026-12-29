@@ -249,8 +249,8 @@ async function start(){
  const dialog=$('#compare'),archive=$('#archive'),chaptersDialog=$('#chapters')
  const hints=createHints(text=>note(text))
  let showRecord,recordAt,showHomes,uiTask=0
- function openRecord(id){
-   const {slug,at}=recordDestination(id,era)
+ function openRecord(id,date=era){
+   const {slug,at}=recordDestination(id,date)
    arrival(slug,at)
    try{history.replaceState(null,'','#'+slug)}catch{}
  }
@@ -275,7 +275,7 @@ async function start(){
      const at=player,task=uiTask
      try{
        const book=await import('./fieldbook.js')
-       showRecord??=book.fieldbook(archive,openRecord)
+       showRecord??=book.fieldbook(archive,openRecord,()=>era)
        recordAt=book.recordAt
      }catch{if(task===uiTask)note('Quellen konnten nicht geladen werden.');return}
      if(at!==player||task!==uiTask)return

@@ -20,9 +20,11 @@ try{
    root.hash=entry
    await page.goto(root.href)
    await page.waitForFunction(()=>window.lab&&lab.times.length>=5&&!document.querySelector('#loading').getClientRects().length)
-   await page.keyboard.press('2')
    await page.keyboard.press('e')
    const archive=page.locator('#archive[open]')
+   const date=archive.locator('[data-date="1"]')
+   await date.tap()
+   assert.equal(await date.getAttribute('aria-pressed'),'true')
    if(option)await archive.locator('select').selectOption(String(option))
    const target=archive.locator('[data-visit="'+slug+'"]')
    await target.tap()
