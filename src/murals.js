@@ -138,7 +138,52 @@ function rug(id){
  for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const q=knot(i,j),n=1+row[j]*.7+(R()-.5)*.16,a=(j*NX+i)*4;for(let k=0;k<3;k++)px.data[a+k]=q[k]*n;px.data[a+3]=255}
  g.putImageData(px,0,0);return c
 }
-/** Layer 0 holds the mural in two rows and two painted slogans, layer 1 the window, layer 2 three rugs, layer 3 charts and posters. */
+// Original river print, fitted into the unused strip below the café windows.
+function riverPrint(g){
+ const {poly,oval,curve}=pen(g),R=rng(414)
+ const pine='#183e40',mist='#fbe0ad',light='#fff3c1',coral='#de5935'
+ g.save()
+ g.translate(12,812)
+ g.beginPath();g.rect(0,0,400,200);g.clip()
+ const sky=g.createLinearGradient(0,0,0,104)
+ sky.addColorStop(0,'#669b9d');sky.addColorStop(.65,'#f3bb80');sky.addColorStop(1,'#f69158')
+ g.fillStyle=sky;g.fillRect(0,0,400,110)
+ oval(light,263,75,30)
+ poly(mist,0,45,108,32,204,42,84,40,0,54)
+ poly(mist,280,26,400,12,400,23,340,22)
+ for(const [x,y,w] of [[174,47,10],[204,37,7],[221,52,5]])curve(pine,1.6,x-w,y-3,x-3,y-4,x,y+1,x+2,y-4,x+w,y-5)
+ for(let i=0;i<50;i++){
+   const x=i*9,y=99-14*cos(x*.015)-R()*7
+   oval('#546863',x,y,16,11)
+ }
+ g.fillStyle='#398389';g.fillRect(0,106,400,94)
+ for(let i=0;i<110;i++){
+   const x=R()*400,y=107+R()*93
+   g.fillStyle=Math.abs(x-263)<R()*48?light:i%2?'#7da69b':'#276774'
+   g.fillRect(x,y,4+R()*34,1+R()*2)
+ }
+ // A streamlined passenger boat, with a warm stripe and broken wake.
+ poly(mist,0,151,154,135,224,136,132,145)
+ poly(pine,105,119,241,119,213,135,117,135)
+ poly(light,107,118,126,114,142,100,192,100,213,114,245,116,223,128,114,128)
+ poly(coral,111,123,232,120,223,125,114,126)
+ poly(pine,136,113,145,103,190,103,203,113)
+ for(let i=0;i<5;i++)poly(light,145+i*11,102,148+i*11,102,148+i*11,114,145+i*11,114)
+ poly(coral,155,100,149,91,166,91,170,100)
+ poly(pine,0,129,59,148,129,157,193,200,0,200)
+ poly(pine,400,142,301,176,242,200,400,200)
+ for(const [x,y,h] of [[12,152,134],[51,151,117],[85,162,83],[377,162,101],[349,171,78],[321,181,53]]){
+   poly(pine,x-3,y,x,y-h,x+4,y)
+   for(let j=0;j<5;j++){
+     const t=y-h+j*h*.13,w=h*(.07+j*.026)
+     poly(pine,x,t,x+w,t+h*.27,x+2,t+h*.23,x-w,t+h*.3)
+   }
+ }
+ g.restore()
+}
+export const riverArt=()=>art(1,14/1024,814/1024,396/1024,196/1024)
+
+/** Layer 0 holds the mural in two rows and two painted slogans, layer 1 the window and river print, layer 2 three rugs, layer 3 charts and posters. */
 export function artwork(size){
  return [0,1,2,3].map(layer=>{
    const canvas=document.createElement('canvas');canvas.width=canvas.height=size
@@ -149,6 +194,7 @@ export function artwork(size){
      g.save();g.scale(k,k);g.beginPath();g.rect(0,row*400,1024,400);g.clip();g.translate(-1024*row,row*400)
      ;(layer?glass:mural)(g);g.restore()
    }
+   if(layer===1){g.scale(k,k);riverPrint(g)}
    if(!layer){
      g.setTransform(k,0,0,k,0,0);g.textAlign='center';g.textBaseline='middle';g.font='bold 74px "Rockwell","Roboto Slab","Georgia",serif'
      for(const [i,line] of ['САМЫЕ  СИЛЬНЫЕ','САМЫЕ  ЛОВКИЕ'].entries()){g.fillStyle='#6b3127';g.fillRect(0,820+i*100,1024,90);g.fillStyle='#ece7da';g.fillText(line,512,868+i*100,980)}

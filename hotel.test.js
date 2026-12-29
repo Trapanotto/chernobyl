@@ -1,3 +1,4 @@
+import {riverArt} from './src/murals.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {homes,openingArea} from './src/arrivals.js'
@@ -128,5 +129,22 @@ test('The receiver in room 414 is within reach from its own viewpoint in all era
   const {barriers}=buildHome(b.key,4,era)
   assert.ok(!homeBlocked(barriers,p.x,p.z,[],p))
   assert.equal(receiverInView(p,barriers.receivers)?.room.guest,14)
+ }
+})
+
+test('Room 414 has one framed river print in 1986 and an empty wall in 2019',()=>{
+ const c=study(b,4).rooms.find(c=>c.guest===14)
+ const [u,v,w,h,,,,layer]=riverArt()
+ assert.ok(v>800/1024&&v+h<1&&u>0&&u+w<1)
+ for(const era of [0,1,2]){
+   const data=buildHome(b.key,4,era).batch.sets.sheet||[]
+   let found=0
+   for(let i=0;i<data.length;i+=20){
+     if(data[i+3]!==53||data[i+15]!==layer||data[i+16]!==u||data[i+17]!==v)continue
+     assert.ok(data[i+12]<c.r&&data[i+12]>c.r-.2)
+     assert.ok(data[i+14]>c.t+1&&data[i+14]<c.b-1)
+     found++
+   }
+   assert.equal(found,era===2?0:1)
  }
 })

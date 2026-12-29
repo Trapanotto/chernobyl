@@ -1,7 +1,7 @@
 // Furniture is illustrative. The room numbers are model identifiers.
 import {surface as s,lit} from './geometry.js'
 import {rng,rot,PI,sin,cos} from './math.js'
-import {woven} from './murals.js'
+import {woven,riverArt} from './murals.js'
 import {decorate} from './wall-decor.js'
 import {diningChair,bedding,housePlant} from './furniture.js'
 const H=PI/2
@@ -118,6 +118,17 @@ function guest(spec,c){
    at(x-1.328,v,1.01,2.14)
  }
  const id=100*f+c.guest
+ if(id===414)b.group(c.r,1.79,v,rot(-H),()=>{
+   if(late){
+     B(0,0,.102,1.48,.83,.005,s(0xa29c84,3,.93))
+     C(0,.35,.117,.012,.035,rust,rot(0,H))
+     return
+   }
+   B(0,0,.124,1.48,.83,.053,walnut)
+   B(0,0,.152,1.411,.761,.008,gold)
+   B(0,0,.157,1.39,.74,.006,linen)
+   b.shape('sheet',0,0,.162,1.27,.63,.001,riverArt())
+ })
  if(!late){
    if(id%3!==1)luggage(spec,twin?x-1.328:x,v-.44,id)
    if(twin||id%3===1)towels(spec,x,v-.55)
