@@ -125,6 +125,7 @@ export function meshes(){
  shapes.stick=round(5);shapes.band=round(12,.85)
  // Panel buttons are flush with their backing plate, so the rear cap is hidden.
  shapes.panelButton=round(8,-1,'front')
+ shapes.ceilingLamp=round(20,-1,'front')
  shapes.box=cube()
  shapes.sheet=shapes.box.slice(2*66,3*66)
  shapes.trunk=round(12,-1,false);shapes.twig=round(6,-1,false)

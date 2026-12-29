@@ -60,6 +60,9 @@ test('Energetik. Shared high halls and reachable galleries on three distinct sto
      for(const c of m.rooms){
        const p=homeSpawn(b,f,c)
        if(c.k==='cinema'){
+         const lights=data.batch.sets.ceilingLamp
+         assert.equal(lights.length/20,9*9*2)
+         for(let i=0;i<lights.length;i+=20)assert.ok(lights[i+5]<0,'Lamp cap must face the audience')
          const strips=data.batch.sets.tornVelvet??[]
          assert.equal(strips.length/20,n===2?35:0)
          for(let i=0;i<strips.length;i+=20){

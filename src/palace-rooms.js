@@ -327,8 +327,10 @@ function theatre({b,B,C,L,S,late,obstacles,lamps},c,Y){
    B(x,Y-.482,z,.341,.964,c.d-.199,wood)
    for(let j=-4;j<=4;j++){
      const v=z+j*2.794
-     C(x,Y-1.11,v,.253,.224,metal)
-     C(x,Y-1.241,v,.218,.064,late?marble:lamp)
+     // The beam supports the bracket. Both circular faces point down.
+     B(x,Y-.981,v,.212,.044,.212,metal)
+     C(x,Y-1.11,v,.253,.224,metal,rot(0,PI),'ceilingLamp')
+     C(x,Y-1.241,v,.218,.064,late?marble:lamp,rot(0,PI),'ceilingLamp')
      if(!late&&j%2===0)lamps.push([x,Y-1.41,v])
    }
  }
