@@ -9,6 +9,7 @@ const H=PI/2
 
 const steel=s(0xa2a9a7,2,.32,.72,.4),dark=s(0x252829,2,.55,.25,.45)
 const rust=s(0x834e30,22,.78,.32,.4),enamel=s(0xe2e4dc,31,.28,.08,.35)
+const wornMint=s(0x788f82,31,.76,.09,.3),wornTop=s(0x908879,3,.83,.03,.32)
 const cream=s(0xe4dfd0,3,.56,.06,.4),mint=s(0x8db2ab,31,.34,.08,.3)
 const wood=s(0x6d472e,27,.48,.1,.5),oak=s(0xa67044,27,.42,.12,.45)
 const red=s(0xb13326,3,.42,.08,.3),blue=s(0x366480,3,.45,.08,.35)
@@ -81,13 +82,18 @@ function dosimeter(b,x,y,z){
 // Bench along local x axis.
 // Local +Z faces the aisle. Keep the bedside furniture clear of radiators.
 function bedside({B,C,L,late},id,close){
- const frame=late?rust:enamel
+ const frame=late?wornMint:enamel
  B(0,.36,0,.48,.62,.44,frame)
- B(0,.69,0,.52,.04,.48,late?wood:cream)
- for(const x of [-.2,.2])for(const z of [-.18,.18])B(x,.037,z,.032,.074,.032,frame)
+ B(0,.69,0,.52,.04,.48,late?wornTop:cream)
+ for(const x of [-.2,.2])for(const z of [-.18,.18])B(x,.037,z,.032,.074,.032,late?rust:frame)
+ if(late&&close){
+  B(0,.064,.221,.478,.024,.006,rust)
+  B(-.186,.686,.241,.148,.017,.004,rust)
+  B(-.23,.121,.221,.017,.096,.005,rust)
+ }
  for(const [y,h] of [[.268,.39],[.567,.163]]){
   const missing=late&&y>.5&&id%2
-  B(0,y,.227,.438,h,.018,missing?dark:late?rust:mint)
+  B(0,y,.227,.438,h,.018,missing?dark:late?wornMint:mint)
   if(!missing)B(0,y+.041,.251,.116,.018,.032,late?rust:steel)
  }
  if(late)return
@@ -116,16 +122,25 @@ function bedside({B,C,L,late},id,close){
 }
 // Illustrative wired call switch on the first bedside cabinet in room 06.
 function callSwitch({B,C,L,late}){
- B(.118,.72,.129,.082,.018,.143,late?rust:dark)
+ B(.118,.719,.129,.082,.018,.143,dark)
+ const lead=[[.118,.724,.064],[.156,.716,.043],[.213,.716,.018]]
  if(late){
-  for(const z of [.093,.161])C(.118,.73,z,.008,.003,rust)
+  // Missing cover exposes the switch seat, terminals and a torn cord.
+  B(.118,.73,.129,.072,.004,.133,rust)
+  C(.118,.735,.146,.026,.007,steel,undefined,'band')
+  C(.118,.733,.146,.022,.003,dark)
+  for(const x of [.101,.135])C(x,.736,.091,.007,.008,cream)
+  L(lead[2],[.231,.715,.008],.005,rust)
+  L(lead[2],[.235,.715,.024],.005,cream)
+  for(let i=1;i<lead.length;i++)L(lead[i-1],lead[i],.01,dark)
   return
  }
- B(.118,.737,.126,.074,.025,.125,cream)
- C(.118,.751,.146,.029,.008,steel)
- C(.118,.76,.146,.022,.013,red)
- for(const z of [.083,.092,.101])B(.118,.75,z,.036,.002,.003,dark)
- const cord=[[.118,.733,.067],[.156,.719,.043],[.213,.717,.018],[.264,.716,-.034],[.282,.684,-.09],[.29,.574,-.19],[.304,.536,-.27],[.33,.596,-.31],[.33,.78,-.31]]
+ B(.118,.738,.129,.074,.025,.132,cream)
+ C(.118,.753,.146,.029,.008,steel,undefined,'tube')
+ C(.118,.761,.146,.022,.013,red,undefined,'tube')
+ for(const x of [.092,.144])C(x,.751,.181,.004,.003,steel)
+ for(const z of [.083,.092,.101])B(.118,.751,z,.036,.002,.003,dark)
+ const cord=[...lead,[.264,.716,-.034],[.282,.684,-.09],[.29,.574,-.19],[.304,.536,-.27],[.33,.596,-.31],[.33,.78,-.31]]
  for(let i=1;i<cord.length;i++)L(cord[i-1],cord[i],.009,dark)
  B(.33,.81,-.31,.033,.073,.055,cream)
 }
