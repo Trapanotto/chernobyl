@@ -78,7 +78,9 @@ async function start(){
  const quickStart=handheld||look.tier===3
  loading.classList.toggle('quick',quickStart)
  // Weights follow the measured share of each step in the start time.
+ const downloaded=loading.finishModules?.()??0
  const progress=createProgress((share,label)=>{
+  share=downloaded+(1-downloaded)*share
   const percent=Math.floor(share*100)
   loading.style.setProperty('--done',share);loading.setAttribute('aria-valuenow',percent)
   $('#percent').textContent=percent+' %';$('#step').textContent=label

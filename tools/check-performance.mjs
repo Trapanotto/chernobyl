@@ -186,7 +186,16 @@ try{
        }
      }
      performance.setResourceTimingBufferSize(500)
+     window.progressSamples=[]
      new MutationObserver(()=>{
+       const bar=document.getElementById('loading')
+       if(!window.first&&bar){
+         const value=Number(bar.getAttribute('aria-valuenow'))
+         const text=document.getElementById('percent')?.textContent
+         if(text&&progressSamples.at(-1)?.value!==value){
+           progressSamples.push({value,text,stage:document.getElementById('step')?.textContent})
+         }
+       }
        if(!window.first&&document.querySelector('#hud:not([hidden])')){
          window.first=Math.round(performance.now())
          const canvas=document.querySelector('#view')
@@ -242,6 +251,14 @@ try{
        packs:files.filter(f=>f.name.endsWith('.bin')).length,
        singles:files.filter(f=>f.name.includes('/mobile/')&&f.name.endsWith('.webp')).length}
    })
+   const samples=await page.evaluate(()=>window.progressSamples)
+   assert.equal(samples.at(-1)?.value,100)
+   for(const [i,{value,text}] of samples.entries()){
+     assert.equal(text,value+' %')
+     if(i)assert.ok(value>samples[i-1].value,'Progress moved backwards')
+   }
+   // A cold start under explicit network throttling must show module progress.
+   if(slow)assert.ok(samples.some(({stage,value})=>stage?.startsWith('Programm · ')&&value>0&&value<=20))
    console.log(mode,info)
    if(slow)console.log('Simulated '+(laptop?'laptop':'mobile')+' (4x CPU slowdown, 1.6 Mbps, 70 ms)',{
      scene:new URL(page.url()).hash,firstHudMs:info.first,sampledJsPeakMiB:Math.round(peakBytes/1048576),

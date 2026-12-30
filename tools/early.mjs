@@ -3,6 +3,32 @@
 import {handheld,materialSize} from '../src/device.js'
 import {order} from '../src/workshop.js'
 
+// The renderer starts only after every static module has arrived. Give
+// that phase one fifth of the bar and count each completed URL once.
+const loading=document.getElementById('loading')
+if(loading&&globalThis.PerformanceObserver){
+ const pending=new Set(Array.from(document.querySelectorAll('link[rel=modulepreload]'),link=>link.href))
+ const total=pending.size,weight=.2
+ const observer=new PerformanceObserver(list=>{
+   const before=pending.size
+   for(const entry of list.getEntries())if(entry.responseEnd>0&&entry.decodedBodySize>0)pending.delete(entry.name)
+   if(before===pending.size||!loading.finishModules)return
+   const count=total-pending.size,share=weight*count/total,percent=Math.floor(share*100)
+   loading.style.setProperty('--done',share)
+   loading.setAttribute('aria-valuenow',percent)
+   document.getElementById('percent').textContent=percent+' %'
+   document.getElementById('step').textContent='Programm · '+count+' von '+total+' Modulen'
+ })
+ try{
+   observer.observe({type:'resource',buffered:true})
+   loading.finishModules=()=>{
+     observer.disconnect()
+     delete loading.finishModules
+     return weight
+   }
+ }catch{} // Browsers without buffered resource timing start at the renderer.
+}
+
 if(handheld&&materialSize===512&&globalThis.Worker){
  const base=new URL(APP_DIR,document.baseURI)
  // Reuse the modulepreloads before asking a worker to fetch the same code.
