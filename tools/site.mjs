@@ -90,7 +90,15 @@ if(initial.size>10||Object.values(manifest).reduce((n,p)=>n+p.size,0)>5*1024*102
 // The worker dependencies are already in the entry module's preload graph.
 const dependencies=name=>meta.outputs[root+'/'+dir+'/'+name+'.js'].imports
  .filter(part=>initial.has(part.path)).map(part=>'./'+part.path.slice(root.length+1))
+// The generated worker entry points contain only imports and a small
+// message handler. Share the preloaded modules, skip a network round trip.
+const entry=name=>{
+ const source=read(root+'/'+dir+'/'+name+'.js')
+ if(source.length>2048||!source.includes('../shared/'))throw Error('Check worker entry: '+name)
+ return JSON.stringify(source)
+}
 const early=execFileSync(bundle,['tools/early.mjs','--bundle','--format=esm','--target=es2022','--minify',
+ '--define:MESH_ENTRY='+entry('forge'),'--define:PLANT_ENTRY='+entry('plants-worker'),'--define:ART_ENTRY='+entry('decals-worker'),
  '--define:BLOCK_VIEWS='+JSON.stringify(blockViews),'--define:PLANT_FILES='+JSON.stringify(dependencies('plants-worker')),
  '--define:HALL_VIEWS='+JSON.stringify(hallViews),'--define:APP_DIR='+JSON.stringify(dir+'/'),'--define:MESH_FILES='+JSON.stringify(dependencies('forge')),
  '--define:ART_FILES='+JSON.stringify(dependencies('decals-worker'))])

@@ -74,3 +74,15 @@ test('Inline startup resolves worker modules inside the versioned app directory'
  assert.deepEqual(workers.map(w=>w.url),['forge.js','decals-worker.js'].map(name=>base+name))
  assert.deepEqual(workers[1].config,{size:512,scale:.5})
 })
+
+test('Early geometry can reuse a generated worker entry URL',async t=>{
+ const previous=globalThis.Worker
+ t.after(()=>{if(previous)globalThis.Worker=previous;else delete globalThis.Worker})
+ let entry
+ globalThis.Worker=class{
+   constructor(url){entry=url;queueMicrotask(()=>this.onmessage({data:[1]}))}
+   terminate(){}
+ }
+ assert.deepEqual(await order('shapes',null,undefined,'blob:mesh'),[1])
+ assert.equal(entry,'blob:mesh')
+})

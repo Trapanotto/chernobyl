@@ -1,6 +1,6 @@
 // Offline pages carry self-contained plant and decal workers. Meshes use the main thread there.
 /** Resolve to null when the browser blocks a worker or it stops responding. */
-export function order(name,options,base=import.meta.url){
+export function order(name,options,base=import.meta.url,entry=null){
  const plants=name==='plants',decals=name==='decals'
  const embedded=plants?globalThis.embeddedPlantsWorker:decals?globalThis.embeddedDecalsWorker:null
  if(!globalThis.Worker||globalThis.embeddedTextures&&!embedded)return Promise.resolve(null)
@@ -12,7 +12,7 @@ export function order(name,options,base=import.meta.url){
    done(data)
   }
   try{
-   const url=globalThis.embeddedTextures?embedded:new URL(decals?'./decals-worker.js':plants?'./plants-worker.js':'./forge.js',base)
+   const url=globalThis.embeddedTextures?embedded:entry??new URL(decals?'./decals-worker.js':plants?'./plants-worker.js':'./forge.js',base)
    worker=new Worker(url,{type:'module',name})
    // A worker whose module never arrives should not hold the loading
    // screen for the entire computation timeout. Slow CPUs still get time.
