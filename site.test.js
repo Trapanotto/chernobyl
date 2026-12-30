@@ -37,6 +37,17 @@ test('Bodycam and eye view have different mounting heights and unit view vectors
 })
 for(const era of [0,1,2]){
  const {batch,barriers,plots}=buildSite(era)
+ if(era===1)test('Compact plant batches preserve the uploaded transforms and draw order',()=>{
+   const packed=buildSite(era,true).batch
+   for(const [expected,actual,mesh] of [[batch,packed,'box'],[batch.inner,packed.inner,'pipe'],[batch.small,packed.small,'tube'],[batch.wreck,packed.wreck,'bit0']]){
+     assert.ok(actual.sets[mesh] instanceof Float32Array)
+     assert.deepEqual(Object.keys(actual.sets),Object.keys(expected.sets))
+     for(const [key,data] of Object.entries(expected.sets)){
+       assert.deepEqual(Float32Array.from(actual.sets[key]),Float32Array.from(data),key)
+     }
+   }
+   assert.deepEqual(packed.flora.data,batch.flora.data)
+ })
  if(era===1)test('Rubble triangles reuse matching corners and follow the impact slope',()=>{
    const field=batch.wreck.baked.ruinHeap
    assert.ok(field.length>0)

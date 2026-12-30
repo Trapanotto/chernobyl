@@ -59,8 +59,8 @@ export function buildMachines(era){
  do{step=work.next()}while(!step.done)
  return step.value
 }
-export function* machinesInParts(era){
- const b=new Batch(),B=b.box.bind(b),C=b.cyl.bind(b),L=b.link.bind(b),G=b.group.bind(b),S=b.sign.bind(b),W=b.wire.bind(b)
+export function* machinesInParts(era,packed=false){
+ const b=new Batch(packed?{box:63488,pipe:27648,nut:13312,tube:12288,pillow:3072}:null),B=b.box.bind(b),C=b.cyl.bind(b),L=b.link.bind(b),G=b.group.bind(b),S=b.sign.bind(b),W=b.wire.bind(b)
  const M=(mesh,x,y,z,w,h,d,m,r)=>b.shape(mesh,x,y,z,w,h,d,m,r)
  const fit=fitter(b,era,rng(61022))
  const late=era===2,rnd=rng(50065),range=(a,c)=>a+(c-a)*rnd(),blocks=[]

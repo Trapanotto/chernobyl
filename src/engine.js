@@ -1052,9 +1052,9 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  const towns=new Map()
  let kept=false
  function* assemble({batch,barriers,plots},city){
-     const inner=batch.inner?yield* uploadParts(batch.inner,30,true):[];// The aisles are 750 m long: tools and trays end after a few dozen metres, round parts become plain earlier.
+     const inner=batch.inner?yield* uploadParts(batch.inner,30,true,profile==='compact'):[];// The aisles are 750 m long: tools and trays end after a few dozen metres, round parts become plain earlier.
      for(const p of inner){p.inner=true;if(p.reach<50)p.reach=26;else if(p.reach<1e3)p.reach=72;p.soon=true}
-     const wreck=batch.wreck?yield* uploadParts(batch.wreck,16,true):[]
+     const wreck=batch.wreck?yield* uploadParts(batch.wreck,16,true,true):[]
      // Bars and gravel are too fine for shadow maps and for reflections in the water.
      for(const p of wreck)p.loose=p.reach<1e3||/^(rebar|bit|gravel|bent)/.test(p.name)
      // Street furniture: many small parts, drawn only near the viewer.
@@ -1067,7 +1067,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
      // Out of doors small and round parts of the main batch step down with the distance as well.
      // Compact city scenes have no near-texture index. After sorting into
      // material bands the original instance buffers can stage tile uploads.
-     const reuse=city!=null&&profile==='compact'
+     const reuse=profile==='compact'&&(city!=null||!!batch.inner)
      const open=yield* uploadParts(batch,city!=null?320:72,!!batch.land,reuse)
      if(batch.land)for(const p of open){if(p.reach<50)p.reach=140;else if(p.reach<1e3)p.reach=340}
      yield

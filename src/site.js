@@ -45,15 +45,16 @@ export const sitePlots=[
 
 // The same immutable canal outlines serve all dates and share one shore map.
 const outlines=waters.map(([x,z,w,d])=>[x-w/2,z-d/2,x+w/2,z-d/2,x+w/2,z+d/2,x-w/2,z+d/2])
-export function buildSite(era){
- const work=siteInParts(era)
+export function buildSite(era,packed=false){
+ const work=siteInParts(era,packed)
  for(;;){
   const step=work.next()
   if(step.done)return step.value
  }
 }
-export function* siteInParts(era){
- const b=new Batch(),B=b.box.bind(b),C=b.cyl.bind(b),S=b.sign.bind(b),L=b.link.bind(b),G=b.group.bind(b),W=b.wire.bind(b)
+export function* siteInParts(era,packed=false){
+ // Reserve only the dense sets. The allocator grows if more shapes are added.
+ const b=new Batch(packed?{box:45056,patch:15360,pipe:8192,tube:4608}:null),B=b.box.bind(b),C=b.cyl.bind(b),S=b.sign.bind(b),L=b.link.bind(b),G=b.group.bind(b),W=b.wire.bind(b)
  const rnd=rng(860425),range=(a,b)=>a+(b-a)*rnd(),late=era===2
  // Measured across all three eras. Flora can still grow if the layout changes.
  b.flora.reserve(late?60416:39936)
@@ -393,12 +394,12 @@ export function* siteInParts(era){
   B((west+n*6+east)/2,roof,mid,east-west-n*6,.56,back-front,ribbed)
  }else B(center,roof,mid,len,.56,back-front,ribbed)
  yield
- const hall=yield* machinesInParts(era)
+ const hall=yield* machinesInParts(era,packed)
  for(const o of hall.blocks)obstacle(...o)
  for(let x=west+13;x<east;x+=24){
     const z=back+11
     const unit=sets.findIndex(q=>Math.abs(q-x)<12.1)
-    b.small??=Object.assign(new Batch(),{flora:b.flora})
+    b.small??=Object.assign(new Batch(packed?{box:26624,pipe:21504,tube:10240,hoop:4864,nut:2560}:null),{flora:b.flora})
     b.group(x,0,z,rot(),()=>b.small.group(x,0,z,rot(),()=>transformer(b,b.small,late,unit<0?0:unit+1,Math.round(x))))
     if(x+24<east)obstacle(x+12,z-3.4,.4,13.4);obstacle(x+8.3,z+3.6,1.2,.8)
     obstacle(x,z,14.4,10)
@@ -845,8 +846,9 @@ export function* siteInParts(era){
  yield* dressWorks(b,{era,shells,plots,obstacle,obstacles})
  yield
  yield* plantSite(b,late,waters,era)
- if(ruined){b.wreck=new Batch();yield* buildRuin(b.wreck,obstacle)}
+ if(ruined){b.wreck=new Batch(packed?{bit0:6144,bit1:6144,bit2:6144,bit3:6144,pipe:2048}:null);yield* buildRuin(b.wreck,obstacle)}
  b.inner=hall.batch
+ if(packed)for(const part of [b,b.inner,b.small,b.wreck])part?.finishInstances()
  return {batch:b,barriers:{blocked},plots}
 }
 
