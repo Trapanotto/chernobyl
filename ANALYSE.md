@@ -1,5 +1,32 @@
 # Rundgang durch Block 4 und Prypjat
 
+## Phase 5 · Start und Bildaufbau auf schwächeren Geräten
+
+Die kompakte Webfassung lädt eine Vorschau und beginnt bei bekannten Außenansichten früh mit dem Aufbau der Szene. Der Browser bekommt zwischen den Arbeitsschritten Gelegenheit, Eingaben zu verarbeiten. Das Spiel verteilt die hochauflösenden Texturen anschließend auf mehrere Bilder. Auf dem Kraftwerksgelände und in Prypjat haben die Blätter beim Nachladen Vorrang vor den Oberflächendetails. Bei der Sichtprüfung kann die Engine benachbarte Baumgruppen gemeinsam ausschließen.
+
+### Vergleich mit Version 1.12.0
+
+Die Zeiten in Sekunden zählen vom Seitenaufruf bis zur sichtbaren Bedienoberfläche oder bis zum Abschluss der Texturverfeinerung. Beide Spalten beginnen beim Seitenaufruf. Je zwei Kaltstarts pro Fassung und Szene mit wechselnder Reihenfolge ergeben die folgenden Spannen. Der Vergleich nutzt den Spielcode aus `93b32a2` und `d315059`. Die kleine Stichprobe zeigt Unterschiede in diesen Läufen, erlaubt aber keine Vorhersage für ein bestimmtes Gerät.
+
+| Profil und Szene | Detailgrad | Spielbar 1.12 | Spielbar 1.13 | Alle Details 1.12 | Alle Details 1.13 |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Telefon · Schichttasse | Auto | 4,22–4,31 | 4,18 | 24,07–24,08 | 24,12–24,13 |
+| Telefon · Schutzhülle | Auto | 6,18–6,19 | 4,60–4,67 | 25,53–25,54 | 24,42–24,43 |
+| Laptop · Leitwarte | Auto | 16,37–16,38 | 4,24–4,42 | 24,04–24,07 | 24,19–24,28 |
+| Laptop · Zentralplatz 2019 | Auto | 16,70–16,77 | 5,82–5,84 | 24,30–24,75 | 25,35–25,41 |
+| Telefon · Schutzhülle | Niedrig | 6,07–6,20 | 4,60–4,85 | 25,44–25,59 | 24,46–24,49 |
+| Laptop · Schutzhülle | Niedrig | 17,95–17,96 | 4,59–4,61 | 25,54–25,57 | 24,52 |
+| Telefon · Zentralplatz 2019 | Sparen | 6,95–6,96 | 5,81–6,46 | 24,64–24,97 | 25,44–25,82 |
+| Laptop · Leitwarte | Sparen | 16,34 | 4,13–4,16 | 24,00–24,02 | 24,20–24,21 |
+
+Die Schichttasse war mit beiden Fassungen ähnlich schnell spielbar. Mit Auto blieb die Renderauflösung nach dem Nachladen in beiden Telefonansichten bei 596 × 1290 Pixeln. In der Leitwarte blieb sie auf dem Laptop bei 1088 × 612, während die ältere Automatik auf 704 × 396 zurückschaltete. Unter Last reduziert Auto weiterhin die Auflösung. Auf dem Zentralplatz erreichte ein Durchgang mit 1.13 bei Abschluss des Nachladens 896 × 503.
+
+Die frühere Bedienbarkeit kostet auf dem simulierten Laptop rund 75 kB zusätzliche Unterressourcen beim Kaltstart. Die vollständigen Texturen waren auf dem Zentralplatz später verfügbar. Auch beim erneuten Öffnen der Leitwarte im selben Tab brauchten alle Details länger (2,21–2,56 statt 1,44–1,77 Sekunden), obwohl die Bedienoberfläche früher erschien (1,12–1,13 statt 1,22–1,51 Sekunden).
+
+Bei der Schutzhülle auf Niedrig sank die längste vom Browser gemeldete Aufgabe im Hauptthread bis zum Abschluss der Details im Telefonprofil von 1746–1804 auf 118–132 ms. Die Renderauflösung blieb bei 662 × 1433. Beim Zentralplatz auf Sparen schwankte die Auslastung des Testrechners während der Messung. Die wiederholten Aufrufe mit warmem Cache zeigten dort keinen eindeutigen Vorteil.
+
+**Messaufbau** · Edge mit Playwright, lokale Web-Builds, 1,6 Mbit/s, 70 ms Latenz und vierfache CPU-Drosselung. Bei 60 Hz führt der Test jeden zweiten Bildwechsel aus, entsprechend etwa 30 Hz. Das Telefonprofil meldet 390 × 844 CSS-Pixel mit Pixeldichte 3 und 2 GB, das Laptopprofil 1280 × 720 mit Pixeldichte 1 und 4 GB. Beide melden vier logische Kerne. Die GPU bleibt die des Testrechners. Die Speicherangaben steuern die Profilwahl und setzen kein Speicherlimit. Eine Anleitung zu `tools/compare-startup.mjs` steht in der [README](README.md).
+
 ## Phase 4 · Atmosphäre
 
 `src/atmosphere.js` berechnet Wind, Wolkenversatz, Regen, Bodennebel, Nässe und Tageslicht anhand der Simulationszeit. Bäume, Gras, Wasser, Regen und die räumlichen Geräusche nutzen denselben Windwert. Der Nebel nimmt mit der Höhe ab. Die Lichtautomatik verändert die Intensität und Farbe bei festem Sonnenwinkel. Sie wechselt keine historischen Ereignisse. Die Himmelsreflexionen werden in abgestuften Intervallen aktualisiert.

@@ -744,6 +744,9 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  function mipmap(t){gl.bindTexture(D,t.tex);gl.generateMipmap(D)}
  function full(){gl.drawArrays(gl.TRIANGLES,0,3)}
  function render(eye,front,era,torch,time,dt,bodycam=false,roll=0,site=false,day=false,zone=0,lights=null,rainfall=0,zoom=1,sky=null){
+  // A queued frame can run before webglcontextlost opens the retry dialog.
+  // Linking a deferred shader then reports a failed link with a null log.
+  if(gl.isContextLost())return
   const {wind=.24,mist=0,wet=rainfall,light:solar=+day,drift=0}=sky||{}
   const sun=site||zone===3?solar:+day
   day=sun>.5

@@ -27,9 +27,33 @@ try{
  await page.waitForSelector('#failure')
  assert.match(await page.textContent('#failure-reason'),/WebGL2/)
  await retry()
- await page.evaluate(()=>{document.querySelector('#view').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext()})
+ // Force loss just before a queued game frame. The browser dispatches
+ // webglcontextlost later, so the retry dialog is still closed in this tick.
+ await page.evaluate(()=>{
+   const gl=document.querySelector('#view').getContext('webgl2')
+   const loss=gl.getExtension('WEBGL_lose_context')
+   const frame=window.requestAnimationFrame
+   window.requestAnimationFrame=callback=>{
+     if(callback.name!=='tick')return frame.call(window,callback)
+     window.requestAnimationFrame=frame
+     return frame.call(window,t=>{
+       window.lostFrameCalls=[]
+       const watched=['getProgramParameter','drawArrays','drawElements','drawElementsInstanced']
+       for(const name of watched){
+         const original=gl[name]
+         gl[name]=function(...args){
+           window.lostFrameCalls.push(name)
+           return original.apply(this,args)
+         }
+       }
+       loss.loseContext()
+       try{callback(t)}finally{for(const name of watched)delete gl[name]}
+     })
+   }
+ })
  await page.waitForSelector('#failure')
  assert.match(await page.textContent('#failure-reason'),/Grafikkarte/)
+ assert.deepEqual(await page.evaluate(()=>window.lostFrameCalls),[])
  await page.keyboard.press('Escape')
  await page.keyboard.press('f')
  assert.equal(await page.evaluate(()=>!!lab.player().fly),false)
