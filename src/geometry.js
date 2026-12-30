@@ -352,3 +352,27 @@ export function indexRubble(points){
  }
  return {vertices:points.subarray(0,used*11),indices:used<=65535?new Uint16Array(indices):indices}
 }
+
+// The worker and the synchronous fallback share the same mesh format.
+// Keep small primitives in their original layout. Only transfer the used
+// vertex range, even though indexRubble compacts a larger buffer in place.
+export function packShapes(group){
+ const known=new Map(),transfer=[]
+ const list=Object.entries(group).map(([name,points])=>{
+  if(!known.has(points)){
+   let vertices=new Float32Array(points),indices=null
+   if(vertices.length>=192*11&&vertices.length<=65535*11){
+    const packed=indexRubble(vertices)
+    if(packed.vertices.byteLength+packed.indices.byteLength<vertices.byteLength){
+      vertices=packed.vertices.slice()
+      indices=packed.indices
+      transfer.push(indices.buffer)
+    }else vertices.set(points)
+   }
+   known.set(points,{vertices,indices})
+   transfer.push(vertices.buffer)
+  }
+  return [name,known.get(points)]
+ })
+ return {list,transfer}
+}

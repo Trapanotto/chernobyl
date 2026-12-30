@@ -5,7 +5,7 @@ import {partition,visible,createFrustum,tileSize,instanceBands,createReachFilter
 import * as hall from './survey.js'
 import {skyForUpload,panorama} from './sky.js'
 import {closestFloor} from './levels.js'
-import {meshes,furnishings} from './geometry.js'
+import {meshes,furnishings,packShapes} from './geometry.js'
 import {materials,atlas,deferredColors} from './textures.js'
 import {artwork,artLayers} from './paintings.js'
 import {PI,view,perspective,ortho,product,mul,add,norm,cross,sub} from './math.js'
@@ -179,29 +179,38 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
    const grown=await plants;if(grown)adoptModels(grown)
    await growModels(share=>{progress.set('models',share*.75);return progress.breathe()})
  }
- const formed=await shapes??Object.entries(meshes(!hallStart)).map(([name,points])=>[name,new Float32Array(points)])
+ const formed=await shapes??packShapes(meshes(!hallStart)).list
  const flora=createFlora(gl,program,quality)
  const terrain=createGround(gl,program,quality,flora)
  Object.assign(programs,flora.programs,terrain.prepareGrass())
  progress.set('models',.85);await progress.breathe()
  // Upload only the shapes used by a scene. A fast jump can request the
  // deferred group before the background worker has had time to return.
- const geo=Object.create(null),sourcesByName=new Map(formed)
+ const geo=Object.create(null),sourcesByName=new Map(formed),uploaded=new WeakMap()
  let complete=!hallStart
  function supply(list){
   if(complete||!list)return
-  for(const [name,points] of list)sourcesByName.set(name,points instanceof Float32Array?points:new Float32Array(points))
+  for(const [name,shape] of list)sourcesByName.set(name,shape)
   complete=true
  }
  function geometry(name){
   if(!name||geo[name])return geo[name]
-  if(!complete&&!sourcesByName.has(name))supply(Object.entries(furnishings()))
-  const points=sourcesByName.get(name)
-  if(!points)return
-  const buffer=gl.createBuffer()
-  gl.bindBuffer(BUF,buffer);gl.bufferData(BUF,points,gl.STATIC_DRAW)
+  if(!complete&&!sourcesByName.has(name))supply(packShapes(furnishings()).list)
+  const shape=sourcesByName.get(name)
+  if(!shape)return
   sourcesByName.delete(name)
-  return geo[name]={buffer,count:points.length/11}
+  if(uploaded.has(shape))return geo[name]=uploaded.get(shape)
+  const {vertices,indices}=shape,buffer=gl.createBuffer(),shared=indices?gl.createBuffer():null
+  gl.bindBuffer(BUF,buffer);gl.bufferData(BUF,vertices,gl.STATIC_DRAW)
+  if(shared){
+   gl.bindVertexArray(null)
+   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,shared)
+   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices,gl.STATIC_DRAW)
+   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,null)
+  }
+  const mesh={buffer,shared,count:indices?.length??vertices.length/11,from:shared?0:-1}
+  uploaded.set(shape,mesh)
+  return geo[name]=mesh
  }
  // Far away, rounded shapes swap to plainer ones of the same outline.
  const plainer={hoop:'loop',gravel0:'scree0',gravel1:'scree1',gravel2:'scree2',pillow:'box',tube:'pipe',globe:'ball',curtain:'drape',ring:'band',pipe:'stick',drum:'tube',crag0:'bit0',crag1:'bit1',crag2:'bit2',crag3:'bit3',bit0:'grit0',bit1:'grit1',bit2:'grit2',bit3:'grit3'}
@@ -245,7 +254,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
      // Interior rubble is batched without distance bands. Reuse the same
      // instances with lighter fragments on the two economy settings.
      const fragments=!sized&&/^(bit[0-3]|gravel[0-2])$/.test(name)
-     const buf=gl.createBuffer(),{buffer,count}=geometry(sized&&reach<50&&name==='globe'?'ball':name)
+     const buf=gl.createBuffer(),{buffer,count,shared,from}=geometry(sized&&reach<50&&name==='globe'?'ball':name)
      const low=(fragments||sized&&!(reach===Infinity&&(name==='globe'||name==='ring')))&&geometry(plainer[name])
      // A few dozen swept shells may cost more vertices than thousands of boxes.
      const detailed=tile>48&&count>=288&&count*arr.length/20>92000
@@ -256,7 +265,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
      const {data,groups}=grouped?partition(arr,cell,consume?all:null):{data:arr,groups:[{start:0,size:arr.length/20}]}
      gl.bindBuffer(BUF,buf);gl.bufferData(BUF,data,gl.STATIC_DRAW)
      for(const g of groups){
-       parts.push({name,fragments,fine:sized&&reach<1e3,reach:/^(rebar|gravel)/.test(name)?Math.min(reach,65):reach,low:low?{vao:null,buffer:low.buffer,count:low.count}:null,glass:name==='pane'?true:kind,buf:g.start===0?buf:null,vao:null,buffer,instanceBuffer:buf,offset:g.start*4,count,instances:g.size,box:grouped?g:null})
+       parts.push({name,fragments,fine:sized&&reach<1e3,reach:/^(rebar|gravel)/.test(name)?Math.min(reach,65):reach,low:low?{vao:null,...low}:null,glass:name==='pane'?true:kind,buf:g.start===0?buf:null,vao:null,buffer,shared,from,instanceBuffer:buf,offset:g.start*4,count,instances:g.size,box:grouped?g:null})
      }
      yield
    }
@@ -276,8 +285,9 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
    let t=troupe.get(name)
    if(!t||t.space<size){
     if(t){gl.deleteBuffer(t.buf);gl.deleteVertexArray(t.vao)}
-    t={space:Math.max(23*16,size*2),buf:gl.createBuffer(),vao:gl.createVertexArray(),count:lod?lod[1]:geo[mesh].count,from:lod?lod[0]*2:-1,glass:groupOf(data[3])};troupe.set(name,t)
+    t={space:Math.max(23*16,size*2),buf:gl.createBuffer(),vao:gl.createVertexArray(),count:lod?lod[1]:geo[mesh].count,from:lod?lod[0]*2:geo[mesh].from,glass:groupOf(data[3])};troupe.set(name,t)
     gl.bindVertexArray(t.vao);gl.bindBuffer(BUF,actor?flesh:geo[mesh].buffer)
+    if(!actor&&geo[mesh].shared)gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,geo[mesh].shared)
     if(actor){const at=actor.first*24;gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,joinery);for(const [j,n,type,unit,o] of [[0,3,gl.SHORT,false,0],[1,3,gl.BYTE,true,8],[3,2,gl.UNSIGNED_SHORT,false,12],[10,4,gl.UNSIGNED_BYTE,false,16],[11,4,gl.UNSIGNED_BYTE,true,20]]){gl.enableVertexAttribArray(j);gl.vertexAttribPointer(j,n,type,unit,24,at+o)}}
     else for(let j=0;j<4;j++){gl.enableVertexAttribArray(j);gl.vertexAttribPointer(j,j===3?2:3,gl.FLOAT,false,44,j*12)}
     gl.bindBuffer(BUF,t.buf);gl.bufferData(BUF,t.space*4,gl.DYNAMIC_DRAW)
@@ -374,6 +384,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  function bindInstances(part,mesh){
    mesh.vao=gl.createVertexArray()
    gl.bindVertexArray(mesh.vao)
+   if(mesh.shared)gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,mesh.shared)
    gl.bindBuffer(BUF,mesh.buffer)
    for(let j=0;j<4;j++){
      gl.enableVertexAttribArray(j)
@@ -390,13 +401,13 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
   const {list,plain,kinds}=visibleParts(parts,vp,coarse)
   if(glass!==false&&!kinds.has(glass))return
   for(let i=0;i<list.length;i++){
-   const part=list[i],{instances,glass:pane,from}=part
+   const part=list[i],{instances,glass:pane}=part
    if(glass===false?pane===true:pane!==glass)continue
    if(bulk&&list[i].fine)continue
    const mesh=plain[i]?part.low:part
    if(mesh.vao)gl.bindVertexArray(mesh.vao)
    else bindInstances(part,mesh)
-   const count=mesh.count
+   const {count,from}=mesh
    if(from>=0)gl.drawElementsInstanced(gl.TRIANGLES,count,part.indexType??gl.UNSIGNED_SHORT,from,instances);else gl.drawArraysInstanced(gl.TRIANGLES,0,count,instances)
   }
   gl.bindVertexArray(null)
