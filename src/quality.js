@@ -25,14 +25,23 @@ export function createGovernor(start=5,steps=ladder){
  // A steady 30 Hz phone should not keep losing resolution until it hits the floor.
  const mobile=steps===pocket,slow=mobile?35:21.5,fast=mobile?23:17.6
  const recovery=mobile?3:2
- let retry=true,settling=false
+ let retry=true,settling=false,afterUpload=false
  let level=Math.max(0,Math.min(steps.length-1,start)),ceiling=steps.length-1,frames=[],rest=0,good=0
  return {
   get level(){return level},
   // During startup, texture uploads can exhaust the usual recovery attempt.
   // Recheck below-target phones once, using only frames after the last upload.
   detailReady(){
-   if(!mobile||level>=recovery)return
+   // A warm laptop start can finish the uploads midway through the first
+   // 50-frame window. Judge its 30 Hz cadence on fully loaded frames.
+   // Keep the emergency response, recovery ceiling and retry count intact.
+   if(!mobile){
+    if(level<=recovery&&frames.length>=16&&Math.abs(median(frames)-1000/30)<.5){
+     frames=[];afterUpload=true
+    }
+    return
+   }
+   if(level>=recovery)return
    frames=[];rest=.5;good=0;settling=true
   },
   /** dt: seconds between frames. Returns true when the level changed. */
@@ -44,7 +53,7 @@ export function createGovernor(start=5,steps=ladder){
    // A 50-frame window can take several seconds on a struggling GPU.
    // Ignore isolated stalls, but react early even during a sustained turn.
    if(level>0&&frames.length===16&&median(frames)>45){
-    settling=false;ceiling=level-1;level=Math.max(0,level-2)
+    afterUpload=false;settling=false;ceiling=level-1;level=Math.max(0,level-2)
     frames=[];rest=1;good=0;return true
    }
    if(frames.length<50)return false
@@ -52,9 +61,15 @@ export function createGovernor(start=5,steps=ladder){
    if(turning&&time<32){frames.shift();return false}
    // At low laptop settings, distinguish a regular 30 Hz cadence from
    // erratic rendering with a similar median. Allow two missed refreshes.
-   const locked=!mobile&&level<=recovery&&frames.filter(ms=>Math.abs(ms-1000/30)<.5).length>=48
+   const onTime=!mobile&&level<=recovery?frames.filter(ms=>Math.abs(ms-1000/30)<.5).length:0
+   const locked=onTime>=48
+   // Final GPU uploads can spill into the next few frames. Confirm a
+   // borderline result once before saving a lower resolution for later visits.
+   const confirm=afterUpload&&!locked&&onTime>=44
+   afterUpload=false
    const smooth=settling&&!turning&&time<=34.5&&frames.filter(ms=>ms>35).length<=2
    frames=[]
+   if(confirm){good=0;return false}
    if(time>slow&&!locked&&level>0){
     settling=false;ceiling=level-1;level-=time>60&&level>1?2:1;rest=1;good=0;return true
    }

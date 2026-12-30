@@ -200,6 +200,41 @@ test('Laptop Auto keeps low detail sharp at a steady 30 Hz but reacts to missed 
  assert.equal(g.level,0)
 })
 
+test('Finishing laptop uploads separates startup stalls from the steady 30 Hz sample',()=>{
+ const g=createGovernor(2)
+ for(let i=0;i<34;i++)g.sample(i%8===0?.066:1/30)
+ g.detailReady()
+ for(let i=0;i<150;i++)g.sample(1/30)
+ assert.equal(g.level,2)
+ for(let i=0;i<16;i++)g.sample(.06)
+ assert.equal(g.level,0)
+ // A slow GPU must still trigger the 16-frame emergency response.
+ const struggling=createGovernor(2)
+ for(let i=0;i<15;i++)struggling.sample(.06)
+ struggling.detailReady()
+ struggling.sample(.06)
+ assert.equal(struggling.level,0)
+ const slow=createGovernor(2)
+ slow.detailReady()
+ for(let i=0;i<50;i++)slow.sample(i%5===0?.05:1/30)
+ assert.equal(slow.level,1)
+})
+
+test('Only the first borderline 30 Hz window after uploads needs confirmation',()=>{
+ for(const misses of [3,6,7,12]){
+  const g=createGovernor(2)
+  for(let i=0;i<30;i++)g.sample(1/30)
+  g.detailReady()
+  const measure=()=>{for(let i=0;i<50;i++)g.sample(i<misses?.05:1/30)}
+  measure()
+  if(misses<=6){
+   assert.equal(g.level,2)
+   measure()
+  }
+  assert.ok(g.level<2)
+ }
+})
+
 test('Remembered emergency resolution recovers gradually on a capped laptop',()=>{
  const g=createGovernor(0)
  for(let i=0;i<199;i++)g.sample(1/30)
