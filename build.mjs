@@ -22,16 +22,43 @@ const plantWorker=workerModule('plants-worker.js')
 const decalsWorker=workerModule('decals-worker.js')
 const imports={}
 for(const name of readdirSync('src').sort().filter(name=>name.endsWith('.js'))){
-  if(name.endsWith('-worker.js')||name==='forge.js')continue
+  if(name.endsWith('-worker.js'))continue
   const js=name==='city-data.js'?compactCity(city):text('src/'+name)
   imports['block04/'+name]=js.replace(/(from\s+|import\()(['"])\.\//g,'$1$2block04/')
 }
 const template=text('index.html').replace(/\s*<!-- modules -->[\s\S]*?<!-- \/modules -->/,'')
   .replace('<link rel="stylesheet" href="style.css">',()=>'<style>'+text('style.css')+'</style>')
+// Link the offline mesh worker from the same blobs as the game. Emit its
+// dependencies first so that the worker needs no document import map.
+const linked=new Set()
+function linkMesh(name,parents=[]){
+ if(linked.has(name))return
+ if(parents.includes(name))throw Error('Circular mesh import: '+name)
+ for(const [,dependency] of imports[name].matchAll(/from\s+['"](block04\/[\w-]+\.js)['"]/g)){
+   linkMesh(dependency,[...parents,name])
+ }
+ linked.add(name)
+}
+linkMesh('block04/forge.js')
+// File pages cannot always start blob workers. Let the data-URL worker
+// own the module blobs it imports. They expire when the worker terminates.
+function meshLoader(){
+ self.onmessage=({data})=>load(data).catch(()=>self.postMessage(null))
+ async function load(data){
+  const imports={}
+  for(const [name,source] of data){
+    const js=source.replace(/(from\s+)(['"])(block04\/[\w-]+\.js)\2/g,(_,prefix,q,key)=>prefix+q+imports[key]+q)
+    imports[name]=URL.createObjectURL(new Blob([js],{type:'text/javascript'}))
+  }
+  await import(imports['block04/forge.js'])
+ }
+}
 // Keep the URLs short even for modules imported by many other modules.
 // The page owns the blobs until unload, including for later dynamic imports.
 const importMap=`<script>{
  const imports=${JSON.stringify(imports).replaceAll('<','\\u003c')}
+ globalThis.embeddedMeshSources=${JSON.stringify([...linked])}.map(name=>[name,imports[name]])
+ globalThis.embeddedMeshWorker=${JSON.stringify(moduleURL('('+meshLoader.toString()+')()'))}
  for(const name in imports)imports[name]=URL.createObjectURL(new Blob([imports[name]],{type:'text/javascript'}))
  const map=document.createElement('script')
  map.type="importmap"

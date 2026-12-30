@@ -1,6 +1,6 @@
 // People of April 1986: who somebody is, what they wear and how they hold themselves. Their bodies come from cast.js.
 // All faces and clothes are invented, nobody real is shown. Units are metres, a figure looks towards +z.
-import {surface as s,tint} from './geometry.js'
+import {surface as s,tint} from './batch.js'
 import {PI,TAU,sin,cos,norm,clamp,rng} from './math.js'
 import {patcher} from './street-meshes.js'
 import {cast,stance,rowOf,BONES} from './cast.js'

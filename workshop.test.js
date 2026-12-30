@@ -86,3 +86,27 @@ test('Early geometry can reuse a generated worker entry URL',async t=>{
  assert.deepEqual(await order('shapes',null,undefined,'blob:mesh'),[1])
  assert.equal(entry,'blob:mesh')
 })
+
+test('Offline geometry workers receive the shared sources, including late furniture',async t=>{
+ const keys=['Worker','embeddedTextures','embeddedMeshWorker','embeddedMeshSources']
+ const previous=keys.map(key=>[key,globalThis[key]])
+ t.after(()=>{for(const [key,value] of previous)if(value===undefined)delete globalThis[key];else globalThis[key]=value})
+ globalThis.embeddedTextures={}
+ globalThis.embeddedMeshWorker='data:text/javascript,'
+ globalThis.embeddedMeshSources=[['block04/forge.js','self.postMessage([])']]
+ let worker
+ globalThis.Worker=class{
+  constructor(url,opts){worker=this;this.url=url;this.name=opts.name}
+  postMessage(sources){this.sources=sources}
+  terminate(){this.stopped=true}
+ }
+ for(const name of ['interior','shapes','furnishings']){
+   const result=order(name)
+   assert.equal(worker.url,globalThis.embeddedMeshWorker)
+   assert.equal(worker.name,name)
+   assert.equal(worker.sources,globalThis.embeddedMeshSources)
+   worker.onmessage({data:[]})
+   assert.deepEqual(await result,[])
+   assert.ok(worker.stopped)
+ }
+})

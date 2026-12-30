@@ -2,7 +2,7 @@ import {turbineRuin} from './ruin.js'
 // Interior of the turbine hall at +12 m. Forms and layout follow the plant's own
 // photographs: the Unit 1 hall in operation (TG-2) and the 2018 panorama.
 import {pipeline,fitter} from './fittings.js'
-import {Batch,surface as s,tint,lit} from './geometry.js'
+import {Batch,surface as s,tint,lit} from './batch.js'
 import {PI,TAU,rng,sin,cos,rot,sub,add,mul,cross,norm} from './math.js'
 import {west,east,front,back,deck} from './survey.js'
 export const sets=Array.from({length:8},(_,i)=>west+58+i*(east-west-116)/7)

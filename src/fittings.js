@@ -2,7 +2,7 @@
 // flanges and valves, cable trays, switchgear, pumps, tanks, fans, and the small things
 // that hang on or stand against the walls. Types follow Soviet plant practice of the
 // 1970s and 80s; their places inside the individual rooms are invented.
-import {surface as s,lit,tint} from './geometry.js'
+import {surface as s,lit,tint} from './batch.js'
 import {PI,rng,rot,sin,cos,add,sub,mul,norm,cross} from './math.js'
 const H=PI/2,TAU=PI*2,facing=rot(0,H),along=rot(0,0,H)
 

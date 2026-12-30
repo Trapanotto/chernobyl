@@ -1,8 +1,8 @@
-// Offline pages carry self-contained plant and decal workers. Meshes use the main thread there.
+// Offline pages supply their own worker URLs. A blocked worker uses the same fallback as online.
 /** Resolve to null when the browser blocks a worker or it stops responding. */
 export function order(name,options,base=import.meta.url,entry=null){
  const plants=name==='plants',decals=name==='decals'
- const embedded=plants?globalThis.embeddedPlantsWorker:decals?globalThis.embeddedDecalsWorker:null
+ const embedded=plants?globalThis.embeddedPlantsWorker:decals?globalThis.embeddedDecalsWorker:globalThis.embeddedMeshWorker
  if(!globalThis.Worker||globalThis.embeddedTextures&&!embedded)return Promise.resolve(null)
  return new Promise(done=>{
   let worker,timer
@@ -25,6 +25,7 @@ export function order(name,options,base=import.meta.url,entry=null){
    worker.onerror=e=>{e.preventDefault?.();finish(null)}
    worker.onmessageerror=()=>finish(null)
    if(decals)worker.postMessage(options)
+   else if(embedded&&!plants)worker.postMessage(globalThis.embeddedMeshSources)
   }catch{finish(null)}
  })
 }

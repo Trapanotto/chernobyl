@@ -1,7 +1,7 @@
 // Unit 4 after the explosion. Layout and forms follow aerial photographs from 1986:
 // the stepped white west wing, the bare concrete wall above the crater, open storeys
 // to the north and a slope of rubble down to the yard. Dimensions are estimates.
-import {surface as s,lit} from './geometry.js'
+import {surface as s,lit} from './batch.js'
 import {PI,TAU,rng,sin,cos,rot,sub,add,mul,cross,norm} from './math.js'
 
 const mix=(a,b,t)=>a+(b-a)*t,clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v))
