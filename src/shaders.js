@@ -1,7 +1,7 @@
 import {handheld} from './device.js'
 import {terrain,groundMaterial} from './terrain.js'
 import {imageLight,surfaces,pack} from './light.js'
-import {only} from './surface-groups.js'
+import {only,prune} from './surface-groups.js'
 export const quad=`#version 300 es
 out vec2 uv;
 void main(){
@@ -99,7 +99,12 @@ void main(){
  }
 }`
 // Fix the area at compile time. The compiler then drops all other areas.
-export const materialFor=(site,zone,glass=false,group=0)=>(glass?material.replace(surfaces,'out vec4 result;vec4 surface,motion;').replace('float kind=mat.x;','const float kind=33.;'):only(pack(material),group))
+const variants=new Map()
+function variant(group){
+ if(!variants.has(group))variants.set(group,prune(only(pack(material),group)))
+ return variants.get(group)
+}
+export const materialFor=(site,zone,glass=false,group=0)=>(glass?prune(only(material.replace(surfaces,'out vec4 result;vec4 surface,motion;'),33)):variant(group))
  .replace('uniform int era,zone;','uniform int era;const int zone='+zone+';')
  .replace('uniform bool torch,bodycam,site,day;','uniform bool torch,bodycam,day;const bool site='+!!site+';')
 export const common=`

@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {existsSync,readFileSync,readdirSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
-import {groups,groupOf,only} from './src/surface-groups.js'
+import {groups,groupOf,only,prune} from './src/surface-groups.js'
 import {createProgress} from './src/assets.js'
 import {materialFor} from './src/shaders.js'
 import {Batch,surface} from './src/geometry.js'
@@ -57,7 +57,7 @@ test('shader comparisons agree with every integer material in each range',()=>{
  const comparisons={'==':(x,n)=>x===n,'!=':(x,n)=>x!==n,'<':(x,n)=>x<n,'>':(x,n)=>x>n,'<=':(x,n)=>x<=n,'>=':(x,n)=>x>=n}
  for(const group of groups){
    const members=Array.from({length:257},(_,i)=>i-200).filter(k=>groupOf(k)===group)
-   if(members.length===1)continue
+
    for(const [op,compare] of Object.entries(comparisons)){
      for(const n of [-201,-200,-199.5,-1,0,11,11.5,12,19,25,26,31,32,36,37,47,48,50,51,54,55,56]){
        const expr='kind'+op+n,values=members.map(k=>compare(k,n))
@@ -368,5 +368,20 @@ test('Compact hall buffers preserve GPU values and barriers in all three eras',a
      assert.deepEqual(Float32Array.from(packed.batch.sets[key]),Float32Array.from(values),key)
    }
    assert.deepEqual([...packed.barriers],[...normal.barriers])
+ }
+})
+
+test('Material variants skip only unreachable bodies while preserving nested else and macros',()=>{
+ const source='if(false){a();if(x){b();}/* } */}else if(x){if(false){c();}else{d();}}'
+ assert.equal(prune(source),'if(false){}else if(x){if(false){}else{d();}}')
+ for(const keep of ['if(false||x){live();}','if(false){\n#define N 3\n}','if(false){']){
+   assert.equal(prune(keep),keep)
+ }
+ assert.equal(only('kind==33.||kind==32.',33),'true||false')
+ for(const group of [...groups,33]){
+   const shader=materialFor(false,0,group===33,group)
+   assert.ok(shader.length<85000)
+   assert.ok(shader.includes('const int zone=0;'))
+   assert.ok(materialFor(true,2,group===33,group).includes('const int zone=2;'))
  }
 })

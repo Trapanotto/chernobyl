@@ -12,7 +12,12 @@ export function groupOf(kind){
 const holds={'<':(a,b)=>a<b,'>':(a,b)=>a>b,'<=':(a,b)=>a<=b,'>=':(a,b)=>a>=b}
 /** Settle every comparison that has one answer within the group, so the compiler drops the other surfaces. */
 export function only(source,group){
- if(elaborate.includes(group))return source.replace('float kind=mat.x;','const float kind='+group+'.;')
+ // Glass has its own pass, separate from material group 32.
+ if(group===33||elaborate.includes(group)){
+  return source.replace('float kind=mat.x;','const float kind='+group+'.;')
+   .replace(/\bkind(==|!=|<=|>=|<|>)(-?[\d.]+)/g,(_,sign,value)=>String(
+     sign==='=='?group===+value:sign==='!='?group!==+value:holds[sign](group,+value)))
+ }
  const [,from,to]=bounds.find(([name])=>name===group)
  return source.replace(/\bkind(==|!=|<=|>=|<|>)(-?[\d.]+)/g,(text,sign,value)=>{
   const n=+value
@@ -26,4 +31,25 @@ export function only(source,group){
   const test=holds[sign],first=test(from,n)
   return first===test(to,n)?String(first):text
  })
+}
+
+// An empty body keeps every else attached to the same if. Only prune
+// literal false conditions, leaving compound expressions to the driver.
+export function prune(source){
+ const text=source.replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g,' ')
+ const dead=/\bif\(false\)\{/g,braces=/[{}]/g
+ let start=0,out=''
+ while(dead.exec(text)){
+  braces.lastIndex=dead.lastIndex
+  let depth=1,token
+  while(depth&&(token=braces.exec(text)))depth+=token[0]==='{'?1:-1
+  if(depth)return source
+  const end=braces.lastIndex
+  if(!text.slice(dead.lastIndex,end).includes('#')){
+   out+=text.slice(start,dead.lastIndex)
+   start=end-1
+  }
+  dead.lastIndex=end
+ }
+ return out+text.slice(start)
 }
