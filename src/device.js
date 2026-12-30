@@ -10,8 +10,10 @@ export function textureProfile({online,mobile,compact,hd,connection,memory,econo
  return 'auto'
 }
 export const online=!globalThis.embeddedTextures&&/^https?:$/.test(globalThis.location?.protocol)
-let economy=false
-try{economy=JSON.parse(localStorage.getItem('block04.optics.v1'))?.tier===3}catch{}
+let savedTier
+try{savedTier=JSON.parse(localStorage.getItem('block04.optics.v1'))?.tier}catch{}
+export const integrated=asked.get('igpu')==='1'||savedTier===4
+const economy=!integrated&&savedTier===3
 export const profile=textureProfile({online,mobile:handheld,compact:asked.has('compact')||
  globalThis.document?.documentElement?.dataset?.textures==='compact',hd:asked.has('hd'),
  connection:globalThis.navigator?.connection,memory:globalThis.navigator?.deviceMemory,economy})

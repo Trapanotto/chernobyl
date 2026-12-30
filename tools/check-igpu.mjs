@@ -11,6 +11,13 @@ try{
  await page.addInitScript(()=>{
   Object.defineProperty(navigator,'hardwareConcurrency',{value:8})
   Object.defineProperty(navigator,'deviceMemory',{value:8})
+  const observer=new MutationObserver(()=>{
+   if(document.querySelector('#hud')?.hidden===false&&window.lab?.times.length){
+    window.playable=performance.now()
+    observer.disconnect()
+   }
+  })
+  observer.observe(document,{subtree:true,attributes:true,attributeFilter:['hidden']})
   let calls=0,triangles=0
   const proto=WebGL2RenderingContext.prototype
   for(const name of ['drawArrays','drawElements','drawArraysInstanced','drawElementsInstanced']){
@@ -27,6 +34,17 @@ try{
  url.search='lab&igpu=1';url.hash='zentrum-2019'
  await page.goto(url.href)
  await page.waitForSelector('#view[data-detail=ready]',{timeout:90000})
+ if(url.protocol.startsWith('http')){
+  const start=await page.evaluate(()=>{
+   const packs=performance.getEntriesByType('resource').filter(r=>r.name.includes('/assets/')&&r.startTime<window.playable)
+   return {playable:window.playable,files:packs.map(r=>new URL(r.name).pathname.split('/').pop()),bytes:packs.reduce((sum,r)=>sum+r.decodedBodySize,0)}
+  })
+  console.log(start)
+  assert.ok(start.playable>0)
+  assert.equal(start.files.length,1)
+  assert.match(start.files[0],/^start-.*[.]bin$/)
+  assert.ok(start.bytes>0&&start.bytes<=128*1024)
+ }
  const loads=[]
  for(const tier of [4,0,1,4]){
   if(loads.length)await page.evaluate(t=>document.querySelector('[data-tier="'+t+'"]').click(),tier)

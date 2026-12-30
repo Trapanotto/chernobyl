@@ -95,3 +95,20 @@ test('Clearance includes long washing lines beyond the query cell on both axes',
  assert.equal(axes.size,2)
  assert.equal(near(-3000,-3000,1.6),false)
 })
+
+test('Integrated graphics can build the pavement after the playable city',async()=>{
+ const {cityInParts}=await import('./src/prypjat.js')
+ const finish=work=>{
+  for(;;){
+   const step=work.next()
+   if(step.done)return step.value
+  }
+ }
+ const {batch}=finish(cityInParts(2,false,true,true))
+ const original=batch.small.sets.box.length
+ assert.equal(batch.pavement.next().done,false)
+ const details=finish(batch.pavement)
+ assert.ok(details.sets.box.length>0)
+ assert.ok(details.sets.gravel0.length>0)
+ assert.equal(batch.small.sets.box.length,original)
+})

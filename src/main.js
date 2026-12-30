@@ -77,7 +77,7 @@ async function start(){
  try{if(!new URLSearchParams(location.search).has('lab'))storage=localStorage}catch{}
  const book=createJournal(storage,interactiveStops)
  const panel=$('#optics'),{look,showSize,toggleCamera}=setupOptics(panel)
- const quickStart=handheld||look.tier===3
+ const quickStart=handheld||look.tier===3||look.tier===4
  loading.classList.toggle('quick',quickStart)
  // Weights follow the measured share of each step in the start time.
  const downloaded=loading.finishModules?.()??0
@@ -129,7 +129,7 @@ async function start(){
   if(zone!==2)return
   progress.say('Prypjat entsteht');await progress.breathe()
   const era=arrivalEra(slug),work=earlyScene?.slug===slug&&earlyScene.era===era?earlyScene.work:
-    cityInParts(era,slug!=='evakuierung',handheld||profile==='compact')
+    cityInParts(era,slug!=='evakuierung',handheld||profile==='compact'||look.tier===4,look.tier===4)
   prepared={slug,era,world:await runStages(work)}
   progress.set('world',.8)
  })

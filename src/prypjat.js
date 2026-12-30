@@ -393,6 +393,15 @@ const pavingAt=outlineLookup(paving.map(bounds),1)
 export function citySurface(x,z){
  return onRoad(x,z,0)||pavingAt(x,z).some(a=>inside(a,x,z))||inPark(x,z)?'paving':'soil'
 }
+// Decorative kerbs and litter use a private random stream. They add no
+// collision surfaces, so a quick start can build them after the first frame.
+function* streetSurface(era,target){
+ const late=era===2,n=target??new Batch({box:48000,pipe:4000,tube:2500})
+ const mid=[hotel.x+cos(hotel.a)*34+sin(hotel.a)*128.88,hotel.z-sin(hotel.a)*34+cos(hotel.a)*128.88]
+ yield* layPavement(n,{paving,fields:[[[[-1,-1],[1,-1],[1,1],[-1,1]].flatMap(([i,j])=>[mid[0]+cos(hotel.a)*i*38+sin(hotel.a)*j*67,mid[1]-sin(hotel.a)*i*38+cos(hotel.a)*j*67]),.022,.72,(x,z,r)=>[[0,0],[r,r],[-r,r],[r,-r],[-r,-r]].every(([i,j])=>!cityBlocked(null,x+i,z+j,era))&&!inPark(x,z)]],paved:(x,z)=>pavingAt(x,z).some(a=>x>a.l&&x<a.r&&z>a.t&&z<a.b&&inside(a,x,z)),free:(x,z,r)=>!cityBlocked(null,x,z,era)&&!inPark(x,z)&&!life.near(x,z,r)&&!onRoad(x,z,r)},late)
+ if(!target)n.finishInstances()
+ return n
+}
 /** Build the town in one go. */
 export function buildCity(era){return finishPlan(cityInParts(era))}
 function* buildConvoy(){
@@ -401,7 +410,7 @@ function* buildConvoy(){
  return batch
 }
 /** The same in steps, so that the page can breathe in between. */
-export function* cityInParts(era,withInhabitants=false,deferConvoy=false){
+export function* cityInParts(era,withInhabitants=false,deferConvoy=false,deferPavement=false){
  // Write the dense city meshes at GPU precision from the first instance.
  // Both eras fit these initial capacities. Extra records grow automatically.
  const b=new Batch({box:71000,patch:40000,pipe:13000,pad:3000,tube:2000,sheet:1400,litter:4300})
@@ -631,8 +640,8 @@ export function* cityInParts(era,withInhabitants=false,deferConvoy=false){
  yield* dressTown(b.small,{houses,housesAt,roads,segments,inside,blocked:(x,z)=>cityBlocked(null,x,z,era),paved:(x,z)=>pavingAt(x,z).some(a=>x>a.l-1&&x<a.r+1&&z>a.t-1&&z<a.b+1&&inside(a,x,z))||inPark(x,z),glass:[9198635,357266685,84141486,84141808,209878496,84141949,4122139],fronts,special:[hotel.id,palace.id,hospital.id,reception.id,cafe.id,riverPort.id,cinema.id,musicSchool.id,firehouse.id,school.id,busStation.id,postOffice.id,departmentStore.id,jupiter.id,council.id,avanhard.id,yaniv.id,769145670,769145671,776372948,776615158]},late)
  square(b,late)
  yield 0.48
- const mid=[hotel.x+cos(hotel.a)*34+sin(hotel.a)*128.88,hotel.z-sin(hotel.a)*34+cos(hotel.a)*128.88]
- yield* layPavement(b.small,{paving,fields:[[[[-1,-1],[1,-1],[1,1],[-1,1]].flatMap(([i,j])=>[mid[0]+cos(hotel.a)*i*38+sin(hotel.a)*j*67,mid[1]-sin(hotel.a)*i*38+cos(hotel.a)*j*67]),.022,.72,(x,z,r)=>[[0,0],[r,r],[-r,r],[r,-r],[-r,-r]].every(([i,j])=>!cityBlocked(null,x+i,z+j,era))&&!inPark(x,z)]],paved:(x,z)=>pavingAt(x,z).some(a=>x>a.l&&x<a.r&&z>a.t&&z<a.b&&inside(a,x,z)),free:(x,z,r)=>!cityBlocked(null,x,z,era)&&!inPark(x,z)&&!life.near(x,z,r)&&!onRoad(x,z,r)},late)
+ if(deferPavement)b.pavement=streetSurface(era)
+ else yield* streetSurface(era,b.small)
  yield
  b.group(713.11,0,548.55,rot(-.981),()=>{
    B(0,-.06,20,72,.226,41,asphalt)

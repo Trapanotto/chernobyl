@@ -61,7 +61,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  // Geometry takes several frames. Once the preview has arrived, use
  // the idle connection for colour bytes only. Decoding and GPU uploads still
  // wait for the first interactive frame and share the normal upload budget.
- if(preview&&!navigator.connection?.saveData){
+ if(preview&&look.tier!==4&&!navigator.connection?.saveData){
    const ready=previewDownloaded()?Promise.resolve():expect(mapFile(0,0))
    ready.then(async()=>{
      if(gl.isContextLost())return
@@ -133,7 +133,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  for(const name of ['depth','air','adapt','present'])programs[name]=program(name==='depth'?shader.vertex:shader.quad,shader[name])
  programs.rain=program(shader.rainVertex,shader.rainFrag)
  programs.specks=program(shader.speckVertex,shader.speckFrag)
- for(const name of ['occlusion','calm','compose','temporal','shrink','widen','grade'])programs[name]=program(shader.quad,post[name])
+ for(const name of ['compose','temporal','shrink','widen','grade'])programs[name]=program(shader.quad,post[name])
  const steps=handheld?pocket:ladder,key=handheld?'block04.pocket.v2':'block04.level.v1'
  let remembered;try{remembered=JSON.parse(localStorage.getItem(key))}catch{}
  const constrained=navigator.deviceMemory<=4||navigator.hardwareConcurrency<=4
@@ -141,6 +141,10 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  function adopt(first){
   const [tier,scale]=look.tier<0?steps[governor.level]:[look.tier,look.tier===3 ? .72 : 1],{impostor}=quality
   Object.assign(quality,tiers[tier],{scale})
+  if(quality.occlusion&&!programs.occlusion){
+   programs.occlusion=program(shader.quad,post.occlusion)
+   programs.calm=program(shader.quad,post.calm)
+  }
   // Compile optional passes only for tiers with matching render targets.
   // use() settles any new programs when the player changes quality later.
   if(quality.mirror&&!programs.pool)programs.pool=program(shader.poolVertex,shader.poolFrag)
@@ -337,6 +341,37 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
    // Publish only complete geometry, preserving the surface index key.
    city.parts.unshift(...parts)
    city.pendingConvoy=null
+ }
+ // Generate surface details in bounded slices after input is live. Retain
+ // the same scene array for the texture index and publish complete spans.
+ function* streetParts(batch){
+   const parts=yield* uploadParts(batch,96,true,true,{street:true})
+   for(const p of parts){p.reach=Math.min(p.reach,p.name.startsWith('bed')?110:p.name.startsWith('car')?420:260);p.loose=p.reach<50}
+   return parts
+ }
+ function* buildPavement(work){
+   const batch=yield* work
+   yield
+   return yield* streetParts(batch)
+ }
+ async function finishPavement(){
+   for(const city of towns.values()){
+    if(!city.pavement)continue
+    const work=buildPavement(city.pavement)
+    while(!gl.isContextLost()){
+     await new Promise(requestAnimationFrame)
+     if(gl.isContextLost())return
+     const end=performance.now()+3
+     let step
+     do{step=work.next()}while(!step.done&&performance.now()<end)
+     if(!step.done)continue
+     city.parts.push(...step.value)
+     found.delete(city.parts)
+     city.pavement=null
+     if(scene===city.parts){samples=0;bake=true}
+     break
+    }
+   }
  }
  function warmConvoy(){
    const city=towns.get(false)
@@ -568,6 +603,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  // decodes and publish both complete mip chains atomically.
  async function refine(){
    warmConvoy()
+   const pavement=finishPavement()
    // An immediate trip outside can build synchronously. adoptModels keeps
    // that library if the background worker finishes after the trip.
    if(!complete)order('furnishings').then(supply)
@@ -660,6 +696,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
    }
    await attempt(surfaces)
    if(preview&&!outside)await attempt(nature)
+   await pavement
    releasePacks()
    if(look.tier<0)governor.detailReady()
    canvas.dataset.detail=failed?'reduced':'ready'
@@ -1186,8 +1223,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
      // Street furniture: many small parts, drawn only near the viewer.
      // The surface index never reads street furniture. Once sorted into
      // bands its original storage can be reused after each bufferData.
-     const small=batch.small?yield* uploadParts(batch.small,96,true,true,{street:true}):[]
-     for(const p of small){p.reach=Math.min(p.reach,p.name.startsWith('bed')?110:p.name.startsWith('car')?420:260);p.loose=p.reach<50}
+     const small=batch.small?yield* streetParts(batch.small):[]
      const rooms=[];for(const [room,sets] of batch.rooms??[])for(const p of upload({sets})){p.room=room;rooms.push(p)}
      const column=batch.convoy?yield* uploadConvoy(batch.convoy):[]
      // Out of doors small and round parts of the main batch step down with the distance as well.
@@ -1198,6 +1234,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
      if(batch.land)for(const p of open){if(p.reach<50)p.reach=140;else if(p.reach<1e3)p.reach=340}
      yield
      const item={parts:[...column,...rooms,...open,...small,...wreck,...inner],flora:flora.upload(batch.flora),barriers,plots}
+     if(batch.pavement)item.pavement=batch.pavement
      if(batch.buildConvoy)item.pendingConvoy=prepareConvoy(item,batch.buildConvoy)
      if(profile==='auto')areas.set(item.parts,indexSurfaces(batch))
      yield

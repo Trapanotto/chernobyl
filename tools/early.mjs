@@ -1,6 +1,6 @@
 // Bundled inline on the public page. Let the mobile renderer use
 // idle CPU while the larger city and renderer modules are downloading.
-import {handheld,materialSize} from '../src/device.js'
+import {handheld,materialSize,integrated,profile} from '../src/device.js'
 import {order} from '../src/workshop.js'
 
 // The renderer starts only after every static module has arrived. Give
@@ -64,11 +64,11 @@ const loadModule=path=>import(path)
 async function launch(){
  const slug=location.hash.slice(1)
  const city=Object.hasOwn(CITY_VIEWS,slug)
- if(materialSize===512&&(city||Object.hasOwn(YARD_VIEWS,slug))){
+ if((materialSize===512||integrated)&&(city||Object.hasOwn(YARD_VIEWS,slug))){
    const era=(city?CITY_VIEWS:YARD_VIEWS)[slug]
    globalThis.offerScene=(build,town)=>{
      if(city!==town)return
-     const work=city?build(era,slug!=='evakuierung',true):build(era,true)
+     const work=city?build(era,slug!=='evakuierung',true,integrated):build(era,true)
      globalThis.scenePreview={slug,era,work}
    }
    try{await loadModule(CITY_MODULE)}
@@ -76,7 +76,7 @@ async function launch(){
  }
  // The small preview is only needed by the renderer. On outdoor links
  // transfer it beside main.js, giving scene generation a head start.
- if(handheld&&materialSize===512)document.getElementById('previewLink').rel='preload'
+ if(handheld&&materialSize===512||integrated&&profile!=='hd')document.getElementById('previewLink').rel='preload'
  const main=loadModule(mainPath)
  const job=globalThis.scenePreview
  if(job){
