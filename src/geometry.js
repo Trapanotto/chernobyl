@@ -327,3 +327,28 @@ export class Batch {
    for(let i=1;i<=n;i++){const t=i/n,b=add(p,mul(sub(q,p),t));b[1]-=4*t*(1-t)*sag;this.link(a,b,w,m);a=b}
  }
 }
+
+// Reuse identical vertices within a local patch. A hash collision just emits
+// a new vertex. Compare the raw words to preserve even signed zero.
+export function indexRubble(points){
+ const words=new Uint32Array(points.buffer,points.byteOffset,points.length)
+ const recent=new Uint32Array(8192)
+ const indices=new Uint32Array(points.length/11)
+ let used=0
+ for(let i=0,j=0;i<words.length;i+=11,j++){
+   let hash=Math.imul(words[i],73856093)^Math.imul(words[i+1],19349663)^Math.imul(words[i+2],83492791)
+   hash=(hash^hash>>>16)&8191
+   const index=recent[hash]-1
+   if(index>=0){
+     const start=index*11
+     let k=0
+     while(k<11&&words[start+k]===words[i+k])k++
+     if(k===11){indices[j]=index;continue}
+   }
+   const offset=used*11
+   if(offset!==i)for(let k=0;k<11;k++)words[offset+k]=words[i+k]
+   indices[j]=used
+   recent[hash]=++used
+ }
+ return {vertices:points.subarray(0,used*11),indices:used<=65535?new Uint16Array(indices):indices}
+}

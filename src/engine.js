@@ -1,3 +1,4 @@
+import {indexRubble} from './geometry.js'
 import {indexSurfaces,proximity} from './near-textures.js'
 import {createDoorUpload} from './door-buffers.js'
 import {partition,visible,createFrustum,tileSize,instanceBands,createReachFilter} from './visibility.js'
@@ -206,15 +207,27 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  const plainer={hoop:'loop',gravel0:'scree0',gravel1:'scree1',gravel2:'scree2',pillow:'box',tube:'pipe',globe:'ball',curtain:'drape',ring:'band',pipe:'stick',drum:'tube',crag0:'bit0',crag1:'bit1',crag2:'bit2',crag3:'bit3',bit0:'grit0',bit1:'grit1',bit2:'grit2',bit3:'grit3'}
  /** A mesh in world coordinates that belongs to one batch only. */
  function baked(points,paint){
+  // Compact wreck meshes are consumed by this upload. The remaining
+  // high-precision arrays retain their original bounds and triangle layout.
+  const count=points.length/11
+  let elements=null,indexType
+  const indexed=points instanceof Float32Array?indexRubble(points):null
+  if(indexed)points=indexed.vertices
   const buffer=gl.createBuffer(),own=gl.createBuffer(),vao=gl.createVertexArray(),box={min:[1e9,1e9,1e9],max:[-1e9,-1e9,-1e9]}
   for(let i=0;i<points.length;i+=11)for(let k=0;k<3;k++){box.min[k]=Math.min(box.min[k],points[i+k]);box.max[k]=Math.max(box.max[k],points[i+k])}
   gl.bindVertexArray(vao)
+  if(indexed){
+    elements=gl.createBuffer()
+    indexType=indexed.indices instanceof Uint16Array?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,elements)
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indexed.indices,gl.STATIC_DRAW)
+  }
   gl.bindBuffer(BUF,buffer);gl.bufferData(BUF,points instanceof Float32Array?points:new Float32Array(points),gl.STATIC_DRAW)
   for(let j=0;j<4;j++){gl.enableVertexAttribArray(j);gl.vertexAttribPointer(j,j===3?2:3,gl.FLOAT,false,44,j*12)}
   gl.bindBuffer(BUF,own);gl.bufferData(BUF,new Float32Array(paint),gl.STATIC_DRAW)
   for(let j=4;j<9;j++){gl.enableVertexAttribArray(j);gl.vertexAttribPointer(j,4,gl.FLOAT,false,80,(j-4)*16);gl.vertexAttribDivisor(j,1)}
   gl.bindVertexArray(null)
-  return {reach:Infinity,low:null,glass:groupOf(paint[3]),buf:own,mesh:buffer,vao,count:points.length/11,instances:1,box}
+  return {reach:Infinity,low:null,glass:groupOf(paint[3]),buf:own,mesh:buffer,vao,count,instances:1,box,elements,indexType,from:elements?0:-1}
  }
  // Later scene changes are synchronous. The initial city can yield between
  // material bands while the loading screen still owns the display.
@@ -250,7 +263,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
    return parts
  }
  function release(parts){
-   for(const p of parts){if(p.buf)gl.deleteBuffer(p.buf);if(p.mesh)gl.deleteBuffer(p.mesh);if(p.vao)gl.deleteVertexArray(p.vao);if(p.low?.vao)gl.deleteVertexArray(p.low.vao)}
+   for(const p of parts){if(p.buf)gl.deleteBuffer(p.buf);if(p.mesh)gl.deleteBuffer(p.mesh);if(p.elements)gl.deleteBuffer(p.elements);if(p.vao)gl.deleteVertexArray(p.vao);if(p.low?.vao)gl.deleteVertexArray(p.low.vao)}
  }
  // Bodies that move every frame: people, vehicles, birds. One growing buffer per mesh, refilled each frame.
  const troupe=new Map(),empty_=[];let company=empty_,shades=new Float32Array(96),shadeCount=0
@@ -384,7 +397,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
    if(mesh.vao)gl.bindVertexArray(mesh.vao)
    else bindInstances(part,mesh)
    const count=mesh.count
-   if(from>=0)gl.drawElementsInstanced(gl.TRIANGLES,count,gl.UNSIGNED_SHORT,from,instances);else gl.drawArraysInstanced(gl.TRIANGLES,0,count,instances)
+   if(from>=0)gl.drawElementsInstanced(gl.TRIANGLES,count,part.indexType??gl.UNSIGNED_SHORT,from,instances);else gl.drawArraysInstanced(gl.TRIANGLES,0,count,instances)
   }
   gl.bindVertexArray(null)
  }

@@ -1,3 +1,4 @@
+import {indexRubble} from './src/geometry.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {transfer,crossings} from './src/levels.js'
@@ -47,7 +48,15 @@ for(const era of [0,1,2]){
      }
    }
    for(const [key,vertices] of Object.entries(batch.wreck.baked)){
-     assert.deepEqual(packed.wreck.baked[key],Float32Array.from(vertices),key)
+     const points=Float32Array.from(vertices)
+     assert.deepEqual(packed.wreck.baked[key],points,key)
+     const indexed=indexRubble(packed.wreck.baked[key])
+     assert.ok(indexed.vertices.byteLength+indexed.indices.byteLength<points.byteLength)
+     assert.equal(indexed.indices.length*11,points.length)
+     for(let i=0;i<indexed.indices.length;i++){
+       const offset=indexed.indices[i]*11
+       for(let j=0;j<11;j++)assert.equal(indexed.vertices[offset+j],points[i*11+j])
+     }
    }
    assert.deepEqual(packed.flora.data,batch.flora.data)
  })
