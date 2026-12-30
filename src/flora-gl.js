@@ -53,10 +53,11 @@ export function plantRuns(cells){
  for(let i=0;i<cells.length;i++){
   const cell=cells[i],key=Math.floor(cell.order/1000)
   if(!run||run.key!==key){
-   run={key,start:i,end:i+1,min:cell.min.slice(),max:cell.max.slice()}
+   run={key,start:i,end:i+1,span:{start:cell.start,size:cell.size},min:cell.min.slice(),max:cell.max.slice()}
    runs.push(run)
   }else{
    run.end=i+1
+   run.span.size+=cell.size
    for(let j=0;j<3;j++){
     run.min[j]=Math.min(run.min[j],cell.min[j])
     run.max[j]=Math.max(run.max[j],cell.max[j])
@@ -64,6 +65,34 @@ export function plantRuns(cells){
   }
  }
  return runs
+}
+// A fully visible neighbourhood beyond the last mesh transition occupies
+// one contiguous range in the instance buffer. Never bridge a clipped cell
+// here: the draw loop still applies its original gap threshold.
+export function selectPlantCells(g,inFrame,eye,limit,range){
+ const near=[],far=[]
+ for(const run of g.runs){
+  const dx=Math.max(run.min[0]-eye[0],0,eye[0]-run.max[0])
+  const dz=Math.max(run.min[2]-eye[2],0,eye[2]-run.max[2])
+  if(range&&(dx>range||dz>range))continue
+  if(!inFrame(run))continue
+  const distant=dx>limit||dz>limit
+  if(!range&&distant&&inFrame.contains(run)){
+   far.push(run.span)
+   continue
+  }
+  for(let index=run.start;index<run.end;index++){
+   const c=g.cells[index]
+   if(!inFrame(c))continue
+   if(!range&&distant){far.push(c);continue}
+   const x=Math.max(c.min[0]-eye[0],0,eye[0]-c.max[0])
+   const z=Math.max(c.min[2]-eye[2],0,eye[2]-c.max[2])
+   if(range&&(x>range||z>range||Math.hypot(x,z)>range))continue
+   if(x>limit||z>limit||Math.hypot(x,z)>limit)far.push(c)
+   else near.push(c)
+  }
+ }
+ return {near,far}
 }
 export function createFlora(gl,program,quality){
  const {TEXTURE_2D:D,TEXTURE_2D_ARRAY:A,ARRAY_BUFFER:BUF,FRAMEBUFFER:FB}=gl
@@ -220,17 +249,9 @@ export function createFlora(gl,program,quality){
  /** Sort visible trees into mesh lists and collect whole cells of distant ones. */
  function select(g,vp,eye,zoom,range,inFrame){
   for(const l of lists)l.n=0
-  const far=[],q=quality,n0=q.near*zoom,n1=q.mid*zoom,limit=n1*1.75
-  for(const run of g.runs)if(inFrame(run))for(let index=run.start;index<run.end;index++){
-   const c=g.cells[index]
-   // Shadow passes have a short radius. Most cells miss even its bounding
-   // square. For the main view only nearby cells need an exact distance.
-   const dx=Math.max(c.min[0]-eye[0],0,eye[0]-c.max[0])
-   if(range&&dx>range)continue
-   const dz=Math.max(c.min[2]-eye[2],0,eye[2]-c.max[2])
-   if(range&&(dz>range||Math.hypot(dx,dz)>range))continue
-   if(!inFrame(c))continue
-   if(dx>limit||dz>limit||Math.hypot(dx,dz)>limit){far.push(c);continue}
+  const q=quality,n0=q.near*zoom,n1=q.mid*zoom
+  const {near,far}=selectPlantCells(g,inFrame,eye,n1*1.75,range)
+  for(const c of near){
    for(let i=c.start*INSTANCE,e=i+c.size*INSTANCE;i<e;i+=INSTANCE){
     const d=g.data,k=d[i+11],s=d[i+3],size=.55+.45*s*species[k].height/12
     const X=d[i]-eye[0],Y=d[i+1]+boxes[k].y*s-eye[1],Z=d[i+2]-eye[2],r=boxes[k].reach*s*.62
@@ -255,7 +276,7 @@ export function createFlora(gl,program,quality){
  function draw(g,{vp,eye,setup,zoom=1,depth=false,range=null,sun=null,distantOnly=false,extra}){
   if(!g)return
   const inFrame=prepareView(vp)
-  const far=distantOnly?g.cells.filter(inFrame):select(g,vp,eye,zoom,range,inFrame)
+  const far=distantOnly?selectPlantCells(g,inFrame,eye,-1,null).far:select(g,vp,eye,zoom,range,inFrame)
   gl.disable(gl.CULL_FACE)
   if(!distantOnly){
    const {l,unit}=setup(depth?'floraDepth':'flora');bindTextures(l,['leafDetail','leaves','barks','barkNormals'],[tex.detail,tex.leaves,tex.barks,tex.barkNormals],unit)

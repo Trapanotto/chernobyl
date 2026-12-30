@@ -1,9 +1,9 @@
-import {visible} from './src/visibility.js'
+import {visible,createFrustum} from './src/visibility.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {existsSync} from 'node:fs'
 import {species,models,grow,kinds,STRIDE,INSTANCE} from './src/flora.js'
-import {floraFiles,groupPlants,plantRuns,createFlora} from './src/flora-gl.js'
+import {floraFiles,groupPlants,plantRuns,selectPlantCells,createFlora} from './src/flora-gl.js'
 import {Raster} from './src/woodland.js'
 import {createGround,shoreField,soilFiles} from './src/ground.js'
 import {tiers,ladder,createGovernor} from './src/quality.js'
@@ -253,4 +253,30 @@ test('Neighbourhood culling preserves plant cell visibility and order across vie
   const kept=runs.filter(r=>visible(r,vp)).flatMap(r=>cells.slice(r.start,r.end)).filter(c=>visible(c,vp))
   assert.deepEqual(kept,direct)
  }
+})
+
+test('Packed tree spans preserve distant, near and shadow instance order',()=>{
+ const grove=new Batch().flora
+ for(let x=-25;x<25;x++)for(let z=-20;z<20;z++)for(let k=0;k<1+(x&3);k++)
+  grove.add('shrub',x*96+k,0,z*96,2,{seed:7})
+ const {cells}=groupPlants(grove,species.map(()=>({reach:4})))
+ const g={cells,runs:plantRuns(cells)},prepare=createFrustum()
+ const expand=list=>list.flatMap(c=>Array.from({length:c.size},(_,i)=>c.start+i))
+ let merged=false
+ for(let j=0;j<24;j++){
+  const vp=new Float64Array(16),eye=[j*47-480,4,-270]
+  vp[0]=Math.cos(j);vp[8]=Math.sin(j);vp[15]=1240
+  for(const [limit,range] of [[-1,null],[200,null],[120,150],[230,40]]){
+   const near=[],far=[]
+   for(const c of cells){
+    const dist=Math.hypot(...[0,2].map(i=>Math.max(c.min[i]-eye[i],0,eye[i]-c.max[i])))
+    if((!range||dist<=range)&&visible(c,vp))(dist>limit?far:near).push(c)
+   }
+   const selected=selectPlantCells(g,prepare(vp),eye,limit,range)
+   assert.deepEqual(selected.near,near)
+   assert.deepEqual(expand(selected.far),expand(far))
+   if(selected.far.length<far.length)merged=true
+  }
+ }
+ assert.ok(merged)
 })

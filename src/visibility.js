@@ -152,6 +152,15 @@ export function createFrustum(){
   }
   return true
  }
+ // The opposite corner gives the minimum signed distance. If it passes
+ // every plane, every box nested inside also passes the visibility test.
+ test.contains=({min,max})=>{
+  for(let i=0;i<30;i+=5){
+   const a=p[i],b=p[i+1],c=p[i+2]
+   if(a*(a<0?max:min)[0]+b*(b<0?max:min)[1]+c*(c<0?max:min)[2]+p[i+3]+p[i+4]<0)return false
+  }
+  return true
+ }
  return vp=>{
   let i=0
   for(let axis=0;axis<3;axis++)for(let s=-1;s<=1;s+=2){
