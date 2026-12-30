@@ -6,7 +6,7 @@ import {groups,groupOf,only,prune} from './src/surface-groups.js'
 import {createProgress} from './src/assets.js'
 import {materialFor} from './src/shaders.js'
 import {Batch,surface} from './src/geometry.js'
-import {instanceBands,sortOut,squares,partition,tileSize} from './src/visibility.js'
+import {instanceBands,sortOut,squares,partition,tileSize,gravelPatches,gravelDetail} from './src/visibility.js'
 import {panorama,radiance,rgbeRows} from './src/sky.js'
 import {compact} from './src/compact.js'
 import {block} from './tools/preload.mjs'
@@ -395,5 +395,53 @@ test('Material variants skip only unreachable bodies while preserving nested els
    assert.ok(shader.length<85000)
    assert.ok(shader.includes('const int zone=0;'))
    assert.ok(materialFor(true,2,group===33,group).includes('const int zone=2;'))
+ }
+})
+
+test('Street gravel patches keep every instance inside its parent GPU span',()=>{
+ const data=new Float32Array(240*20)
+ for(let i=0;i<240;i++){
+  const offset=i*20
+  data[offset]=data[offset+5]=data[offset+10]=.125
+  data[offset+12]=(i%3-1)*36+((i*7)%32)
+  data[offset+14]=(i*13)%32
+  data[offset+19]=i
+ }
+ const packed=partition(data,36)
+ const before=packed.data.slice()
+ gravelPatches(packed.data,packed.groups)
+ for(const g of packed.groups){
+  assert.ok(g.patches.length>1)
+  let cursor=g.start
+  const ids=new Set()
+  for(const patch of g.patches){
+   assert.equal(patch.start,cursor)
+   for(let k=0;k<patch.size;k++,cursor+=20){
+    const id=packed.data[cursor+19]
+    ids.add(id)
+    assert.deepEqual(packed.data.slice(cursor,cursor+20),data.slice(id*20,id*20+20))
+    for(let axis=0;axis<3;axis++){
+     const position=packed.data[cursor+12+axis]
+     assert.ok(patch.min[axis]<=position&&patch.max[axis]>=position)
+    }
+   }
+  }
+  assert.equal(cursor,g.start+g.size*20)
+  assert.equal(ids.size,g.size)
+  for(let i=g.start;i<cursor;i+=20)assert.ok(ids.has(before[i+19]))
+ }
+})
+
+test('Pavement detail follows the nearest patch edge on both economy tiers',()=>{
+ const patch={min:[-9,0,-9],max:[0,1,0]}
+ for(const fine of [.5,.35])for(const loose of [false,true]){
+  const detail=(x,y,z)=>gravelDetail(patch,[x,y,z],fine,loose)
+  const near=(loose?15:38)*fine
+  assert.equal(detail(-3,.5,-3),2)
+  assert.equal(detail(near,1,0),2)
+  assert.equal(detail(near+.01,1,0),1)
+  assert.equal(detail(40*fine,1,0),1)
+  assert.equal(detail(40*fine,1,1),0)
+  assert.equal(detail(0,2+40*fine,0),0)
  }
 })

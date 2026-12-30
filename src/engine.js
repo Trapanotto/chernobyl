@@ -1,7 +1,7 @@
 import {indexRubble} from './geometry.js'
 import {indexSurfaces,proximity} from './near-textures.js'
 import {createDoorUpload} from './door-buffers.js'
-import {partition,visible,createFrustum,tileSize,instanceBands,createReachFilter} from './visibility.js'
+import {partition,gravelPatches,gravelDetail,visible,createFrustum,tileSize,instanceBands,createReachFilter} from './visibility.js'
 import * as hall from './survey.js'
 import {skyForUpload,panorama} from './sky.js'
 import {closestFloor} from './levels.js'
@@ -250,7 +250,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
    }
  }
  function upload(batch){return finish(uploadParts(batch))}
- function* uploadParts(batch,tile=0,sized=false,consume=false){
+ function* uploadParts(batch,tile=0,sized=false,consume=false,{street=false}={}){
    const parts=[]
    for(const [name,points] of Object.entries(batch.baked??{})){parts.push(baked(points,batch.sets[name]));delete batch.sets[name];delete batch.baked[name]}
    for(const [name,all] of Object.entries(batch.sets))for(const [kind,arr,reach] of instanceBands(all,sized)){
@@ -266,16 +266,28 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
      let cell=detailed||name==='litter'?36:tile
      if((sized||detailed)&&grouped)cell=tileSize(arr,cell,count,reach<50?3500:9000)
      const {data,groups}=grouped?partition(arr,cell,consume?all:null):{data:arr,groups:[{start:0,size:arr.length/20}]}
+     const grit=street&&reach<1e3&&/^gravel[0-2]$/.test(name)
+     if(grit)gravelPatches(data,groups)
      gl.bindBuffer(BUF,buf);gl.bufferData(BUF,data,gl.STATIC_DRAW)
      for(const g of groups){
-       parts.push({name,fragments,fine:sized&&reach<1e3,reach:/^(rebar|gravel)/.test(name)?Math.min(reach,65):reach,low:low?{vao:null,...low}:null,glass:name==='pane'?true:kind,buf:g.start===0?buf:null,vao:null,buffer,shared,from,instanceBuffer:buf,offset:g.start*4,count,instances:g.size,box:grouped?g:null})
+       parts.push({name,fragments,street,grit,fine:sized&&reach<1e3,reach:/^(rebar|gravel)/.test(name)?Math.min(reach,65):reach,low:low?{vao:null,...low}:null,glass:name==='pane'?true:kind,buf:g.start===0?buf:null,vao:null,buffer,shared,from,instanceBuffer:buf,offset:g.start*4,count,instances:g.size,box:grouped?g:null})
      }
      yield
    }
    return parts
  }
  function release(parts){
-   for(const p of parts){if(p.buf)gl.deleteBuffer(p.buf);if(p.mesh)gl.deleteBuffer(p.mesh);if(p.elements)gl.deleteBuffer(p.elements);if(p.vao)gl.deleteVertexArray(p.vao);if(p.low?.vao)gl.deleteVertexArray(p.low.vao)}
+   for(const p of parts){
+    if(p.grit&&p.box.patches)for(const patch of p.box.patches){
+     if(patch.draw?.vao)gl.deleteVertexArray(patch.draw.vao)
+     if(patch.draw?.low.vao)gl.deleteVertexArray(patch.draw.low.vao)
+    }
+    if(p.buf)gl.deleteBuffer(p.buf)
+    if(p.mesh)gl.deleteBuffer(p.mesh)
+    if(p.elements)gl.deleteBuffer(p.elements)
+    if(p.vao)gl.deleteVertexArray(p.vao)
+    if(p.low?.vao)gl.deleteVertexArray(p.low.vao)
+   }
  }
  // Bodies that move every frame: people, vehicles, birds. One growing buffer per mesh, refilled each frame.
  const troupe=new Map(),empty_=[];let company=empty_,shades=new Float32Array(96),shadeCount=0
@@ -362,6 +374,22 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
    if(inner&&!inHall)continue
    // Nothing outside can be seen through the frosted panes of the closed hall.
    if(shut&&coarse!==true&&!inner&&box&&(box.max[2]<hall.front-1||box.min[2]>hall.back+1)&&Math.min(Math.abs(box.min[2]-near[2]),Math.abs(box.max[2]-near[2]))>9)continue
+   // Centimetre-sized pavement chips: keep the original near meshes,
+   // but avoid drawing a whole street when only its nearest corner matters.
+   if(part.grit&&fine<=.5&&!coarse){
+    if(inFrame&&!inFrame(box))continue
+    for(const patch of box.patches??[box]){
+     const detail=gravelDetail(patch,near,fine,loose)
+     if(!detail||inFrame&&patch!==box&&!inFrame(patch))continue
+     // Each child shares the parent's instance buffer. Only create its
+     // vertex bindings on first use and never reuse a parent's VAO.
+     if(patch!==box&&!patch.draw)patch.draw={
+       ...part,buf:null,vao:null,low:{...low,vao:null},offset:patch.start*4,instances:patch.size
+     }
+     list.push(patch.draw??part);plain.push(detail===1);kinds.add(part.glass)
+    }
+    continue
+   }
    let simple=part.fragments&&fine<=.5
    if(box&&(reach<1e3||low&&!part.fragments)){
     const {min,max}=box,x=Math.max(min[0]-near[0],0,near[0]-max[0]),y=Math.max(min[1]-near[1],0,near[1]-max[1]),z=Math.max(min[2]-near[2],0,near[2]-max[2]),away=Math.sqrt(x*x+y*y+z*z)
@@ -406,7 +434,9 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
   for(let i=0;i<list.length;i++){
    const part=list[i],{instances,glass:pane}=part
    if(glass===false?pane===true:pane!==glass)continue
-   if(bulk&&list[i].fine)continue
+   // Keep building depth for early rejection. On low tiers drawing street
+   // furniture twice costs more than the few pixels it can hide.
+   if(bulk&&(part.fine||!coarse&&part.street&&quality.rubble<=.5))continue
    const mesh=plain[i]?part.low:part
    if(mesh.vao)gl.bindVertexArray(mesh.vao)
    else bindInstances(part,mesh)
@@ -1105,7 +1135,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
      // Street furniture: many small parts, drawn only near the viewer.
      // The surface index never reads street furniture. Once sorted into
      // bands its original storage can be reused after each bufferData.
-     const small=batch.small?yield* uploadParts(batch.small,96,true,true):[]
+     const small=batch.small?yield* uploadParts(batch.small,96,true,true,{street:true}):[]
      for(const p of small){p.reach=Math.min(p.reach,p.name.startsWith('bed')?110:p.name.startsWith('car')?420:260);p.loose=p.reach<50}
      const rooms=[];for(const [room,sets] of batch.rooms??[])for(const p of upload({sets})){p.room=room;rooms.push(p)}
      const column=batch.convoy?yield* uploadConvoy(batch.convoy):[]

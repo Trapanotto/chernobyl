@@ -170,3 +170,29 @@ export function createFrustum(){
   return test
  }
 }
+
+// Subdivide dense pavement within its original upload. Full-detail passes
+// still draw the entire parent span. Child offsets are in floats, like start.
+export function gravelPatches(data,groups){
+ for(const g of groups){
+  if(g.size<16)continue
+  const block=data.subarray(g.start,g.start+g.size*20)
+  const patches=partition(block,9)
+  if(patches.groups.length===1)continue
+  if(patches.data!==block)block.set(patches.data)
+  for(const patch of patches.groups)patch.start+=g.start
+  g.patches=patches.groups
+ }
+}
+
+// Only for small pavement chips on the two economy tiers. Use the nearest
+// edge, including height, so a patch touching the camera always stays sharp.
+// 2 = full mesh, 1 = sparse mesh, 0 = outside the pavement detail radius.
+export function gravelDetail({min,max},eye,fine,loose){
+ const x=Math.max(min[0]-eye[0],0,eye[0]-max[0])
+ const y=Math.max(min[1]-eye[1],0,eye[1]-max[1])
+ const z=Math.max(min[2]-eye[2],0,eye[2]-max[2])
+ const distance=x*x+y*y+z*z
+ if(distance>(40*fine)**2)return 0
+ return distance>((loose?15:38)*fine)**2?1:2
+}

@@ -25,7 +25,7 @@ export function createGovernor(start=5,steps=ladder){
  // A steady 30 Hz phone should not keep losing resolution until it hits the floor.
  const mobile=steps===pocket,slow=mobile?35:21.5,fast=mobile?23:17.6
  const recovery=mobile?3:2
- let retry=true,settling=false,afterUpload=false
+ let unevenWindows=0,retry=true,settling=false,afterUpload=false
  let level=Math.max(0,Math.min(steps.length-1,start)),ceiling=steps.length-1,frames=[],rest=0,good=0
  return {
   get level(){return level},
@@ -42,7 +42,7 @@ export function createGovernor(start=5,steps=ladder){
     return
    }
    if(level>=recovery)return
-   frames=[];rest=.5;good=0;settling=true
+   frames=[];rest=.5;good=0;settling=true;unevenWindows=0
   },
   /** dt: seconds between frames. Returns true when the level changed. */
   sample(dt,turning=false){
@@ -53,7 +53,7 @@ export function createGovernor(start=5,steps=ladder){
    // A 50-frame window can take several seconds on a struggling GPU.
    // Ignore isolated stalls, but react early even during a sustained turn.
    if(level>0&&frames.length===16&&median(frames)>45){
-    afterUpload=false;settling=false;ceiling=level-1;level=Math.max(0,level-2)
+    unevenWindows=0;afterUpload=false;settling=false;ceiling=level-1;level=Math.max(0,level-2)
     frames=[];rest=1;good=0;return true
    }
    if(frames.length<50)return false
@@ -68,9 +68,14 @@ export function createGovernor(start=5,steps=ladder){
    const confirm=afterUpload&&!locked&&onTime>=44
    afterUpload=false
    const smooth=settling&&!turning&&time<=34.5&&frames.filter(ms=>ms>35).length<=2
+   // A phone can miss many refreshes while its median stays at 30 Hz.
+   // Require two consecutive windows before sacrificing sharpness.
+   const uneven=mobile&&time>=30&&time<=slow&&frames.filter(ms=>ms>45).length>=7
+   unevenWindows=uneven?unevenWindows+1:0
    frames=[]
    if(confirm){good=0;return false}
-   if(time>slow&&!locked&&level>0){
+   if((time>slow||unevenWindows>=2)&&!locked&&level>0){
+    unevenWindows=0
     settling=false;ceiling=level-1;level-=time>60&&level>1?2:1;rest=1;good=0;return true
    }
    if(smooth){
@@ -79,7 +84,7 @@ export function createGovernor(start=5,steps=ladder){
     return true
    }
    // Recover from loading stalls without repeatedly probing a slow GPU.
-   const stablePhone=mobile&&level<3&&time<=34.5
+   const stablePhone=mobile&&!uneven&&level<3&&time<=34.5
    good=time<fast||stablePhone||locked&&level<recovery&&!turning?good+1:0
    if(retry&&(mobile||locked)&&level<recovery&&level===ceiling&&good>=4){
     ceiling=recovery;retry=false

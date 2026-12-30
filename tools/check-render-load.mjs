@@ -9,14 +9,28 @@ const scene=process.argv.find(arg=>arg.startsWith('--scene='))?.slice(8)||'saal-
 const tier=Number(process.argv.find(arg=>arg.startsWith('--tier='))?.slice(7)??2)
 assert.ok([0,1,2,3].includes(tier),'Expected --tier=0, 1, 2 or 3')
 const pan=process.argv.includes('--pan')
+const slow=process.argv.includes('--slow')
+const sizes=slow?[[1280,720],[390,844]]:[[960,560],[390,780]]
 const samples=Number(process.argv.find(arg=>arg.startsWith('--frames='))?.slice(9)??(pan?300:25))
 assert.ok(Number.isInteger(samples)&&samples>=10&&samples<=10000,'Expected 10–10000 frames')
 const browser=await chromium.launch({channel:process.argv.includes('--edge')?'msedge':undefined})
 try{
  for(const file of inputs.length?inputs:['dist/Block-04-Kompakt.html']){
-  for(const [width,height] of [[960,560],[390,780]]){
+  for(const [width,height] of sizes){
    const mobile=width<height
-   const page=await browser.newPage({viewport:{width,height},isMobile:mobile,hasTouch:mobile,offline:true})
+   const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:slow&&mobile?3:1,isMobile:mobile,hasTouch:mobile,offline:true})
+   if(slow){
+    const session=await page.context().newCDPSession(page)
+    await session.send('Emulation.setCPUThrottlingRate',{rate:4})
+    await page.addInitScript(({mobile,tier})=>{
+     localStorage.setItem('block04.optics.v1',JSON.stringify({tier}))
+     Object.defineProperty(navigator,'deviceMemory',{value:mobile?2:4})
+     Object.defineProperty(navigator,'hardwareConcurrency',{value:4})
+     // Skip alternate refreshes on the 60 Hz test host.
+     const frame=requestAnimationFrame.bind(window)
+     window.requestAnimationFrame=fn=>frame(()=>frame(fn))
+    },{mobile,tier})
+   }
    const errors=[]
    page.on('pageerror',e=>errors.push(e.message))
    if(!pan)await page.addInitScript(()=>{
@@ -41,6 +55,10 @@ try{
    url.hash=scene
    await page.goto(url.href)
    await page.waitForFunction(()=>window.lab&&lab.times.length>=5&&!document.querySelector('#loading').getClientRects().length,null,{timeout:60000})
+   if(slow){
+    await page.waitForSelector('#view[data-detail=ready]',{timeout:60000})
+    await page.waitForTimeout(600)
+   }
    const stats=await page.evaluate(async({pan,samples,tier})=>{
     const {profile}=await import('block04/device.js')
     Object.assign(lab.look,{bodycam:false,grain:0,scale:1,tier})
@@ -58,6 +76,7 @@ try{
      const gaps=times.slice(1).map((time,i)=>time-times[i]).sort((a,b)=>a-b)
      const percentile=q=>Number(gaps[Math.ceil(q*gaps.length)-1].toFixed(2))
      return {...metadata(),samples:gaps.length,medianMs:percentile(.5),p95Ms:percentile(.95),
+      over40Pct:Number((100*gaps.filter(dt=>dt>40).length/gaps.length).toFixed(1)),
       over33Pct:Number((100*gaps.filter(dt=>dt>33).length/gaps.length).toFixed(1))}
     }
     const frames=[]

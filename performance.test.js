@@ -312,3 +312,16 @@ test('An interrupted pack retries at most once and HTTP errors never wait for re
    assert.equal(waiting,status?0:1)
  }
 })
+
+test('Mobile Auto confirms recurring missed refreshes at 30 Hz before reducing resolution',()=>{
+ const g=createGovernor(3,pocket)
+ const window=period=>{for(let i=0;i<50;i++)g.sample(i%period===0?.05:1/30,true)}
+ window(5)
+ window(25)
+ window(5)
+ assert.equal(g.level,3)
+ window(5)
+ assert.equal(g.level,2)
+ for(let i=0;i<300;i++)g.sample(1/30)
+ assert.equal(g.level,3)
+})
