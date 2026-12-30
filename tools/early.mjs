@@ -5,9 +5,11 @@ import {order} from '../src/workshop.js'
 
 // The renderer starts only after every static module has arrived. Give
 // that phase one fifth of the bar and count each completed URL once.
+const mainPath='./'+APP_DIR+'main.js'
 const loading=document.getElementById('loading')
 if(loading&&globalThis.PerformanceObserver){
  const pending=new Set(Array.from(document.querySelectorAll('link[rel=modulepreload]'),link=>link.href))
+ pending.add(new URL(mainPath,document.baseURI).href)
  const total=pending.size,weight=.2
  const observer=new PerformanceObserver(list=>{
    const before=pending.size
@@ -56,24 +58,25 @@ if(handheld&&materialSize===512&&globalThis.Worker){
  }
 }
 
-// On touch devices the main preload is held back. A city link can use
-// that bandwidth for the city module first, then build while main arrives.
+// On compact profiles, download the city module first for street views.
+// The second half of the transfer overlaps with the first geometry passes.
 const loadModule=path=>import(path)
 async function launch(){
  const slug=location.hash.slice(1)
- if(handheld&&materialSize===512&&Object.hasOwn(CITY_VIEWS,slug)){
+ if(materialSize===512&&Object.hasOwn(CITY_VIEWS,slug)){
    const era=CITY_VIEWS[slug]
    globalThis.offerCity=build=>{
-     globalThis.cityPreview={slug,era,work:build(era,slug!=='evakuierung',true)}
+     globalThis.cityPreview={slug,era,work:build(era,slug!=='evakuierung',handheld)}
    }
    try{await loadModule(CITY_MODULE)}
    finally{delete globalThis.offerCity}
  }
- const main=loadModule('./'+APP_DIR+'main.js')
+ const main=loadModule(mainPath)
  const job=globalThis.cityPreview
  if(job){
    let pending=true
    main.then(()=>pending=false,()=>pending=false)
+   await new Promise(resolve=>setTimeout(resolve,0))
    while(pending&&globalThis.cityPreview===job&&location.hash.slice(1)===slug){
      const until=performance.now()+18
      do{

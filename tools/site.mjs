@@ -91,7 +91,9 @@ writeFileSync(root+'/'+path,preview)
 const start={[path]:{size:end,files}}
 const cityModule=[...initial].find(path=>meta.outputs[path].inputs[stage+'/prypjat.js'])
 if(!cityModule?.startsWith(root+'/shared/'))throw Error('Expected a shared city module')
-const links=[...initial].map(path=>'<link rel="modulepreload" '+(path.endsWith('/main.js')?'media="(hover:hover), (pointer:fine)" ':'')+'href="'+path.slice(root.length+1)+'">').join('\n  ')
+// The small launch script schedules main.js after selecting the route.
+const links=[...initial].filter(path=>!path.endsWith('/main.js'))
+ .map(path=>'<link rel="modulepreload" href="'+path.slice(root.length+1)+'">').join('\n  ')
 if(initial.size>10||Object.values(manifest).reduce((n,p)=>n+p.size,0)>5*1024*1024)throw Error('Public startup budget exceeded')
 // The worker dependencies are already in the entry module's preload graph.
 const dependencies=name=>meta.outputs[root+'/'+dir+'/'+name+'.js'].imports
