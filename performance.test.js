@@ -148,6 +148,28 @@ test('A phone capped at 30 Hz can leave emergency resolution after loading, with
  assert.equal(g.level,0)
 })
 
+test('Completed detail uploads let Auto recover only on a steady phone',()=>{
+ const g=createGovernor(3,pocket)
+ const run=(ms,n)=>{for(let i=0;i<n;i++)g.sample(ms/1000)}
+ run(60,100);run(1000/30,1000);run(60,100)
+ assert.equal(g.level,0)
+ g.detailReady()
+ run(1000/30,45)
+ assert.equal(g.level,0)
+ run(1000/30,170)
+ assert.equal(g.level,3)
+ run(60,100);run(1000/30,1000)
+ assert.equal(g.level,0)
+ const weak=createGovernor(1,pocket)
+ weak.detailReady()
+ for(let i=0;i<260;i++)weak.sample(.05)
+ assert.equal(weak.level,0)
+ const laptop=createGovernor(1)
+ laptop.detailReady()
+ for(let i=0;i<100;i++)laptop.sample(1/30)
+ assert.equal(laptop.level,1)
+})
+
 test('Mobile uploads share a frame budget and oversized layers cannot stall the queue',async()=>{
  const frames=[],done=[]
  const reserve=uploadBudget(4,fn=>frames.push(fn))

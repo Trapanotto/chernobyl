@@ -209,7 +209,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
   const buffer=gl.createBuffer(),own=gl.createBuffer(),vao=gl.createVertexArray(),box={min:[1e9,1e9,1e9],max:[-1e9,-1e9,-1e9]}
   for(let i=0;i<points.length;i+=11)for(let k=0;k<3;k++){box.min[k]=Math.min(box.min[k],points[i+k]);box.max[k]=Math.max(box.max[k],points[i+k])}
   gl.bindVertexArray(vao)
-  gl.bindBuffer(BUF,buffer);gl.bufferData(BUF,new Float32Array(points),gl.STATIC_DRAW)
+  gl.bindBuffer(BUF,buffer);gl.bufferData(BUF,points instanceof Float32Array?points:new Float32Array(points),gl.STATIC_DRAW)
   for(let j=0;j<4;j++){gl.enableVertexAttribArray(j);gl.vertexAttribPointer(j,j===3?2:3,gl.FLOAT,false,44,j*12)}
   gl.bindBuffer(BUF,own);gl.bufferData(BUF,new Float32Array(paint),gl.STATIC_DRAW)
   for(let j=4;j<9;j++){gl.enableVertexAttribArray(j);gl.vertexAttribPointer(j,4,gl.FLOAT,false,80,(j-4)*16);gl.vertexAttribDivisor(j,1)}
@@ -543,6 +543,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
    await attempt(surfaces)
    if(preview&&!outside)await attempt(nature)
    releasePacks()
+   if(look.tier<0)governor.detailReady()
    canvas.dataset.detail=failed?'reduced':'ready'
  }
 

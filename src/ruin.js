@@ -7,13 +7,37 @@ import {PI,TAU,rng,sin,cos,rot,sub,add,mul,cross,norm} from './math.js'
 const mix=(a,b,t)=>a+(b-a)*t,clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v))
 const step=(a,b,v)=>{const t=clamp((v-a)/(b-a));return t*t*(3-2*t)}
 const cell=(i,j)=>{const h=Math.sin(i*127.1+j*311.7)*43758.5453;return h-Math.floor(h)}
-function noise(x,y){
- const i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j,a=u*u*(3-2*u),b=v*v*(3-2*v)
- return mix(mix(cell(i,j),cell(i+1,j),a),mix(cell(i,j+1),cell(i+1,j+1),a),b)
+// The same lattice is sampled repeatedly for the slope and each loose fragment.
+// Keep its dense centre local to construction so it can be freed afterwards.
+function terrainNoise(cached=false){
+ const grid=cached?new Float64Array(256*256).fill(NaN):null
+ function lattice(i,j){
+  if(!grid||i< -128||i>=128||j< -160||j>=96)return cell(i,j)
+  const index=(j+160)*256+i+128,value=grid[index]
+  if(value===value)return value
+  return grid[index]=cell(i,j)
+ }
+ function noise(x,y){
+  const i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j,a=u*u*(3-2*u),b=v*v*(3-2*v)
+  return mix(mix(lattice(i,j),lattice(i+1,j),a),mix(lattice(i,j+1),lattice(i+1,j+1),a),b)
+ }
+ const rough=(x,y)=>noise(x,y)*.55+noise(x*2.3+7,y*2.3)*.28+noise(x*5.1,y*5.1+3)*.17-.5
+ /** Angular noise: straight facets with sudden steps, as concrete breaks. */
+ const jag=(x,y)=>{const a=x+.6*noise(x*1.7,y),b=y+.6*noise(y*1.7,x+9);return .62*(lattice(Math.floor(a),Math.floor(b))-.5)+.5*(Math.abs(((x*1.31+y*.77)%1+1)%1-.5)-.25)+.42*rough(x*2.7,y*2.7)}
+ /** Height of the rubble surface. */
+ function heap(x,z){
+  let h=z>17?36.4:z>7?mix(30,36.4,step(7,17,z)):z>-13?30:30*Math.pow(clamp((z+59)/46),1.55)
+  h-=19*step(1.25,.45,Math.hypot((x-crater[0])/11,(z-crater[2])/9.5))
+  h-=.8*Math.max(-10-x-Math.max(0,-36-z)*.5,x-27-Math.max(0,-36-z)*.06,0)
+  const a=clamp(h/4)
+  if(h<.6)h=mix(-.5,h,step(-1.2,.6,h))
+  return h+a*(4.6*rough(x*.11+3,z*.11)+1.5*rough(x*.42,z*.42+9))+clamp(h+.6)*(1.1*jag(x*.9,z*.9)+.35*rough(x*2.1,z*2.1))
+ }
+
+ return {rough,noise,heap}
 }
-const rough=(x,y)=>noise(x,y)*.55+noise(x*2.3+7,y*2.3)*.28+noise(x*5.1,y*5.1+3)*.17-.5
-/** Angular noise: straight facets with sudden steps, as concrete breaks. */
-const jag=(x,y)=>{const a=x+.6*noise(x*1.7,y),b=y+.6*noise(y*1.7,x+9);return .62*(cell(Math.floor(a),Math.floor(b))-.5)+.5*(Math.abs(((x*1.31+y*.77)%1+1)%1-.5)-.25)+.42*rough(x*2.7,y*2.7)}
+const {rough,noise,heap}=terrainNoise()
+export {heap}
 export const crater=[8,30,-2]
 
 /**
@@ -196,17 +220,25 @@ export function ruinMeshes(shapes){
  }
 }
 
-/** Height of the rubble surface. */
-export function heap(x,z){
- let h=z>17?36.4:z>7?mix(30,36.4,step(7,17,z)):z>-13?30:30*Math.pow(clamp((z+59)/46),1.55)
- h-=19*step(1.25,.45,Math.hypot((x-crater[0])/11,(z-crater[2])/9.5))
- h-=.8*Math.max(-10-x-Math.max(0,-36-z)*.5,x-27-Math.max(0,-36-z)*.06,0)
- const a=clamp(h/4)
- if(h<.6)h=mix(-.5,h,step(-1.2,.6,h))
- return h+a*(4.6*rough(x*.11+3,z*.11)+1.5*rough(x*.42,z*.42+9))+clamp(h+.6)*(1.1*jag(x*.9,z*.9)+.35*rough(x*2.1,z*2.1))
+// One 44-byte vertex per call, in the same layout as the WebGL buffer.
+// Capacities match the current wreck. Extra triangles can grow each mesh.
+class RuinVertices {
+ constructor(count){this.data=new Float32Array(count*11);this.used=0}
+ push(x,y,z,nx,ny,nz,tx,ty,tz,u,v){
+   let a=this.data,i=this.used
+   if(i===a.length){
+     this.data=new Float32Array(i+Math.ceil(i/44)*11)
+     this.data.set(a);a=this.data
+   }
+   a[i++]=x;a[i++]=y;a[i++]=z
+   a[i++]=nx;a[i++]=ny;a[i++]=nz
+   a[i++]=tx;a[i++]=ty;a[i++]=tz
+   a[i++]=u;a[i++]=v;this.used=i
+ }
 }
 
-export function* buildRuin(b,obstacle){
+export function* buildRuin(b,obstacle,packed=false){
+ const {heap}=terrainNoise(true)
  const chip=rng(4861),rnd=rng(260486),range=(a,c)=>a+(c-a)*rnd(),pick=a=>a[Math.floor(rnd()*a.length)]
  const M=b.shape.bind(b),L=b.link.bind(b),W=b.wire.bind(b)
  // Kind 49 is baked in metres, kind 50 is loose rubble. The last value is the ambient light that reaches it.
@@ -214,8 +246,8 @@ export function* buildRuin(b,obstacle){
  const debris=(c,open=1,metal=0,r=.9)=>[...s(c,50,r,metal).slice(0,7),open]
  const greys=[0xa5a39c,0x93918b,0xb9b7b0,0x7f7d78,0x9d9a92,0xc9c6be],steel=debris(0x4b4742,1,.35,.62),rust=debris(0x4a3429,1,.25,.75),bar=debris(0x43332a,1,.3,.75),black=s(0x101112,2,.7,.1,1)
  b.baked={}
- const bake=(name,m)=>{const out=b.baked[name]=[];M(name,0,0,0,1,1,1,m);return out}
- const facade=bake('ruinFacade',white),shell=bake('ruinConcrete',raw),field=bake('ruinHeap',dustHeap)
+ const bake=(name,m,count)=>{const out=b.baked[name]=packed?new RuinVertices(count):[];M(name,0,0,0,1,1,1,m);return out}
+ const facade=bake('ruinFacade',white,100352),shell=bake('ruinConcrete',raw,221184),field=bake('ruinHeap',dustHeap,89088)
  function rebar(p,d,len){
   // Bars leave the fracture and sag.
   const y=norm(add(d,[range(-.35,.35),range(-.5,.25),range(-.35,.35)])),x=norm(cross(y,[rnd()-.5,.1,rnd()-.5]))
@@ -365,7 +397,8 @@ export function* buildRuin(b,obstacle){
   for(let i=0;i<nx;i++){
    if(!inside(x0+i*n+n/2,z0+j*n+n/2)||Math.max(y(i,j),y(i+1,j),y(i,j+1),y(i+1,j+1))<.02)continue
    const a=node(i,j,row),c=node(i,j+1,next),d=node(i+1,j+1,next),e=node(i+1,j,row)
-   field.push(...a,...c,...d,...a,...d,...e)
+   field.push(...a);field.push(...c);field.push(...d)
+   field.push(...a);field.push(...d);field.push(...e)
   }
   row=next;next=[]
  }
@@ -488,6 +521,7 @@ export function* buildRuin(b,obstacle){
   for(let x=-45;x<60;x+=.5)if(Math.max(heap(x,z-.75),heap(x,z),heap(x,z+.75))>.75){l=Math.min(l,x);r=Math.max(r,x)}
   if(l<r)obstacle((l+r)/2,z,r-l,1.5)
  }
+ if(packed)for(const [key,mesh] of Object.entries(b.baked))b.baked[key]=mesh.data.subarray(0,mesh.used)
 }
 
 /** Rubble in the shaft and on the floor of the reactor hall. The upper shield stands almost upright in it. */

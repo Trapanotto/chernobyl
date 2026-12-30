@@ -46,6 +46,9 @@ for(const era of [0,1,2]){
        assert.deepEqual(Float32Array.from(actual.sets[key]),Float32Array.from(data),key)
      }
    }
+   for(const [key,vertices] of Object.entries(batch.wreck.baked)){
+     assert.deepEqual(packed.wreck.baked[key],Float32Array.from(vertices),key)
+   }
    assert.deepEqual(packed.flora.data,batch.flora.data)
  })
  if(era===1)test('Rubble triangles reuse matching corners and follow the impact slope',()=>{

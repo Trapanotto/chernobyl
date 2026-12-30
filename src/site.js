@@ -846,7 +846,7 @@ export function* siteInParts(era,packed=false){
  yield* dressWorks(b,{era,shells,plots,obstacle,obstacles})
  yield
  yield* plantSite(b,late,waters,era)
- if(ruined){b.wreck=new Batch(packed?{bit0:6144,bit1:6144,bit2:6144,bit3:6144,pipe:2048}:null);yield* buildRuin(b.wreck,obstacle)}
+ if(ruined){b.wreck=new Batch(packed?{bit0:6144,bit1:6144,bit2:6144,bit3:6144,pipe:2048}:null);yield* buildRuin(b.wreck,obstacle,packed)}
  b.inner=hall.batch
  if(packed)for(const part of [b,b.inner,b.small,b.wreck])part?.finishInstances()
  return {batch:b,barriers:{blocked},plots}
