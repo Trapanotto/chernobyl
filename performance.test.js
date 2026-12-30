@@ -1,4 +1,4 @@
-import {createReachFilter} from './src/visibility.js'
+import {createReachFilter,createFrustum,visible} from './src/visibility.js'
 import test from 'node:test'
 import {createGovernor,pocket,renderScale} from './src/quality.js'
 import assert from 'node:assert/strict'
@@ -229,4 +229,19 @@ test('Outdoor tile selection keeps every reachable part across walks, jumps and 
  }
  const room=[unbounded]
  assert.equal(select(room,[0,0,0]),room)
+})
+
+test('Prepared planes match single-box culling across view changes and boundary contacts',()=>{
+ const prepare=createFrustum(),mirror=createFrustum()
+ const m=Float32Array.of(1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1)
+ const original=m.slice(),reflected=mirror(m)
+ for(const angle of [0,.4,1.8,3.2,5.7]){
+   m[0]=m[10]=Math.cos(angle);m[2]=Math.sin(angle);m[8]=-m[2]
+   const testBox=prepare(m)
+   for(const x of [-3,-2,-1,0,1,1+Number.EPSILON,2])for(let z=-4;z<=4;z++){
+     const box={min:[x,-.4,z],max:[x+1,.7,z+1]}
+     assert.equal(testBox(box),visible(box,m))
+     assert.equal(reflected(box),visible(box,original))
+   }
+ }
 })

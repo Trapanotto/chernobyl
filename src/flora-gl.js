@@ -1,7 +1,7 @@
 // GPU side of the vegetation. Detail is chosen per tree and frame. Trees change
 // between meshes and baked views through a dithered overlap, never by popping.
 import {models,species,STRIDE,INSTANCE} from './flora.js'
-import {visible} from './visibility.js'
+import {createFrustum} from './visibility.js'
 import * as shader from './nature-shaders.js'
 import {textureSize} from './device.js'
 export const floraFiles=[
@@ -194,7 +194,7 @@ export function createFlora(gl,program,quality){
  }
  const stats={near:0,mid:0,far:0,calls:0}
  /** Sort visible trees into mesh lists and collect whole cells of distant ones. */
- function select(g,vp,eye,zoom,range=null){
+ function select(g,vp,eye,zoom,range,inFrame){
   for(const l of lists)l.n=0
   const far=[],q=quality,n0=q.near*zoom,n1=q.mid*zoom,limit=n1*1.75
   for(const c of g.cells){
@@ -204,7 +204,7 @@ export function createFlora(gl,program,quality){
    if(range&&dx>range)continue
    const dz=Math.max(c.min[2]-eye[2],0,eye[2]-c.max[2])
    if(range&&(dz>range||Math.hypot(dx,dz)>range))continue
-   if(!visible(c,vp))continue
+   if(!inFrame(c))continue
    if(dx>limit||dz>limit||Math.hypot(dx,dz)>limit){far.push(c);continue}
    for(let i=c.start*INSTANCE,e=i+c.size*INSTANCE;i<e;i+=INSTANCE){
     const d=g.data,k=d[i+11],s=d[i+3],size=.55+.45*s*species[k].height/12
@@ -226,9 +226,11 @@ export function createFlora(gl,program,quality){
   return far
  }
  /** Draw trees. `setup` binds the common scene uniforms of a program. */
+ const prepareView=createFrustum()
  function draw(g,{vp,eye,setup,zoom=1,depth=false,range=null,sun=null,distantOnly=false,extra}){
   if(!g)return
-  const far=distantOnly?g.cells.filter(c=>visible(c,vp)):select(g,vp,eye,zoom,range)
+  const inFrame=prepareView(vp)
+  const far=distantOnly?g.cells.filter(inFrame):select(g,vp,eye,zoom,range,inFrame)
   gl.disable(gl.CULL_FACE)
   if(!distantOnly){
    const {l,unit}=setup(depth?'floraDepth':'flora');bindTextures(l,['leafDetail','leaves','barks','barkNormals'],[tex.detail,tex.leaves,tex.barks,tex.barkNormals],unit)

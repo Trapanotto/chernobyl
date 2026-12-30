@@ -1,6 +1,6 @@
 import {indexSurfaces,proximity} from './near-textures.js'
 import {createDoorUpload} from './door-buffers.js'
-import {partition,visible,tileSize,instanceBands,createReachFilter} from './visibility.js'
+import {partition,visible,createFrustum,tileSize,instanceBands,createReachFilter} from './visibility.js'
 import * as hall from './survey.js'
 import {skyForUpload,panorama} from './sky.js'
 import {closestFloor} from './levels.js'
@@ -321,11 +321,13 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  // Material passes alternate between scenery, doors and moving objects.
  // Keep separate scratch lists so drawing doors cannot evict the scene.
  const visibilityLists=Array.from({length:4},()=>({parts:null,vp:null,coarse:null,list:[],plain:[],kinds:new Set()}))
- const reachable=createReachFilter()
+ const reachable=createReachFilter(),prepareView=createFrustum()
  function sift(parts,vp,coarse,sifted){
   if(sifted.parts===parts&&sifted.vp===vp&&sifted.coarse===coarse)return
   sifted.parts=parts;sifted.vp=vp;sifted.coarse=coarse;const {list,plain,kinds}=sifted;list.length=plain.length=0;kinds.clear()
   const fine=quality.rubble??1,near=standing
+  // Unbounded dynamic draws have no view matrix. Small lists cost less directly.
+  const inFrame=vp&&parts.length>=32?prepareView(vp):null
   for(const part of parts===scene?reachable(parts,near):parts){
    const {box,inner,reach,low,loose,room,only,soon}=part
    if(only&&!convoy)continue
@@ -340,7 +342,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
     if(away>(loose&&fine<1?Math.min(reach,170)*fine:reach)*(coarse===2?.45:1))continue
     if(low&&!part.fragments&&away>(loose?15:soon?20:38)*fine*(coarse===2?.3:1))simple=true
    }
-   if(box&&!visible(box,vp))continue
+   if(box&&!(inFrame?inFrame(box):visible(box,vp)))continue
    list.push(part);plain.push(simple)
    if(coarse!==true)kinds.add(part.glass)
   }

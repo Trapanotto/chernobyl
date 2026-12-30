@@ -127,3 +127,25 @@ export function createReachFilter(){
   return list
  }
 }
+
+// Prepare all six clipping planes once for a synchronous pass over many boxes.
+// Keep the last two terms separate so boundary rounding matches visible().
+// The returned test uses this pass's coefficients until the next prepare call.
+export function createFrustum(){
+ const p=new Float64Array(30)
+ function test({min,max}){
+  for(let i=0;i<30;i+=5){
+   const a=p[i],b=p[i+1],c=p[i+2]
+   if(a*(a<0?min:max)[0]+b*(b<0?min:max)[1]+c*(c<0?min:max)[2]+p[i+3]+p[i+4]<0)return false
+  }
+  return true
+ }
+ return vp=>{
+  let i=0
+  for(let axis=0;axis<3;axis++)for(let s=-1;s<=1;s+=2){
+    p[i++]=vp[3]+s*vp[axis];p[i++]=vp[7]+s*vp[4+axis];p[i++]=vp[11]+s*vp[8+axis]
+    p[i++]=vp[15];p[i++]=s*vp[12+axis]
+  }
+  return test
+ }
+}
