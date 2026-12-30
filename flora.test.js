@@ -1,8 +1,9 @@
+import {visible} from './src/visibility.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {existsSync} from 'node:fs'
 import {species,models,grow,kinds,STRIDE,INSTANCE} from './src/flora.js'
-import {floraFiles,groupPlants,createFlora} from './src/flora-gl.js'
+import {floraFiles,groupPlants,plantRuns,createFlora} from './src/flora-gl.js'
 import {Raster} from './src/woodland.js'
 import {createGround,shoreField,soilFiles} from './src/ground.js'
 import {tiers,ladder,createGovernor} from './src/quality.js'
@@ -237,4 +238,19 @@ test('Foliage and bark leave each other’s preview levels intact until both lay
  assert.equal(built.length,4)
  assert.ok([...levels.values()].every(level=>level===0))
  assert.equal(closed,2*floraFiles.length)
+})
+
+test('Neighbourhood culling preserves plant cell visibility and order across views',()=>{
+ const grove=new Batch().flora
+ for(let i=-22;i<22;i++)for(let j=-19;j<19;j++)grove.add('shrub',i*96,Math.sin(i),j*96,2,{seed:7})
+ const {cells}=groupPlants(grove,species.map(()=>({reach:4})))
+ const runs=plantRuns(cells)
+ assert.ok(runs.length<cells.length/10)
+ for(let j=0;j<36;j++){
+  const vp=new Float64Array(16)
+  vp[0]=Math.cos(j);vp[8]=Math.sin(j);vp[5]=0;vp[10]=0;vp[15]=200
+  const direct=cells.filter(c=>visible(c,vp))
+  const kept=runs.filter(r=>visible(r,vp)).flatMap(r=>cells.slice(r.start,r.end)).filter(c=>visible(c,vp))
+  assert.deepEqual(kept,direct)
+ }
 })

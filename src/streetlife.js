@@ -44,11 +44,14 @@ export function* layout({houses,roads,free}){
  for(const {entry:e} of houses)for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const k=square(e.out.x+i*5,e.out.z+j*5);doors.has(k)||doors.set(k,[]);if(!doors.get(k).includes(e))doors.get(k).push(e)}
  function put(kind,x,z,a,clear=0,seed=R()){
    const [u,v]=box[kind]||[reach[kind],reach[kind]]
-   if(doors.has(square(x,z))&&doors.get(square(x,z)).some(e=>Math.hypot(e.out.x-x,e.out.z-z)<Math.max(u,v)+1.15))return false
+   const entries=doors.get(square(x,z))
+   if(entries)for(const e of entries)if(Math.hypot(e.out.x-x,e.out.z-z)<Math.max(u,v)+1.15)return false
    // Reject occupied cells before the fifteen footprint samples.
    if(near(x,z,Math.max(u,v)+.25))return false
    const c=cos(a),s=sin(a)
-   for(let i=-2;i<=2;i++)for(let j=-1;j<=1;j++){
+   // Check both ends before the interior, keeping the same 15 samples.
+   for(let h=0;h<5;h++)for(let j=-1;j<=1;j++){
+     const i=h===0?-2:h===1?2:h-3
      const p=i/2*(u+.35+clear),q=j*(v+.35+clear)
      if(!free(x+c*p+s*q,z-s*p+c*q))return false
    }

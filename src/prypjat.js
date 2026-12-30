@@ -97,10 +97,14 @@ export function cityGround(x,z){
 }
 // Fixed outlines are common to all dates. The pier overrides the water
 // polygon. Elsewhere, an undecided position still needs the movable objects.
+let lastTile=NaN,nearbyBarriers
 function fixedBarrier(x,z){
  if(x< -2260||x>2260||z< -2200||z>2220)return true
  if(onCafePierDeck(x,z))return false
- const here=bins.get(tile(x,z))
+ // The footprint of a parked object usually stays in the same square.
+ const key=tile(x,z)
+ if(key!==lastTile){lastTile=key;nearbyBarriers=bins.get(key)}
+ const here=nearbyBarriers
  if(here)for(const a of here)if(inside(a,x,z))return true
 }
 // Street objects and doorways need free ground on both dates. Their placement
@@ -298,7 +302,7 @@ function beginStreets(){
    indexBounds(approaches,[x,z],x-2.2,z-2.2,x+2.2,z+2.2,16)
  }
  function free(x,z){
-   if(Math.hypot(x-60,z+30)<=95||inPark(x,z)||reserved(x,z))return false
+   if((Math.abs(x-60)<=95&&Math.abs(z+30)<=95&&Math.hypot(x-60,z+30)<=95)||inPark(x,z)||reserved(x,z))return false
    const nearby=approaches.get(tile(x,z,16))
    if(nearby)for(const [u,v] of nearby)if(Math.hypot(u-x,v-z)<2.2)return false
    return true

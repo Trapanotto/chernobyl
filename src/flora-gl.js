@@ -45,6 +45,26 @@ export function groupPlants(grove,boxes){
  }
  return {data,needed,cells:sorted}
 }
+// The high digits of the sort key identify an 8 × 8 neighbourhood.
+// Bound whole runs, including crowns extending across their cell edges.
+export function plantRuns(cells){
+ const runs=[]
+ let run
+ for(let i=0;i<cells.length;i++){
+  const cell=cells[i],key=Math.floor(cell.order/1000)
+  if(!run||run.key!==key){
+   run={key,start:i,end:i+1,min:cell.min.slice(),max:cell.max.slice()}
+   runs.push(run)
+  }else{
+   run.end=i+1
+   for(let j=0;j<3;j++){
+    run.min[j]=Math.min(run.min[j],cell.min[j])
+    run.max[j]=Math.max(run.max[j],cell.max[j])
+   }
+  }
+ }
+ return runs
+}
 export function createFlora(gl,program,quality){
  const {TEXTURE_2D:D,TEXTURE_2D_ARRAY:A,ARRAY_BUFFER:BUF,FRAMEBUFFER:FB}=gl
  const programs={
@@ -185,7 +205,7 @@ export function createFlora(gl,program,quality){
   const {data,needed,cells}=groupPlants(grove,boxes)
   if(needed.some((used,i)=>used&&!baked[i]))bake(needed)
   const buf=gl.createBuffer();gl.bindBuffer(BUF,buf);gl.bufferData(BUF,data,gl.STATIC_DRAW)
-  return {data,buf,cells,count}
+  return {data,buf,cells,count,runs:plantRuns(cells)}
  }
  const release=g=>g&&gl.deleteBuffer(g.buf)
  const lists=Array.from({length:N*2+1},()=>({a:new Float32Array(S*64),n:0}))
@@ -201,7 +221,8 @@ export function createFlora(gl,program,quality){
  function select(g,vp,eye,zoom,range,inFrame){
   for(const l of lists)l.n=0
   const far=[],q=quality,n0=q.near*zoom,n1=q.mid*zoom,limit=n1*1.75
-  for(const c of g.cells){
+  for(const run of g.runs)if(inFrame(run))for(let index=run.start;index<run.end;index++){
+   const c=g.cells[index]
    // Shadow passes have a short radius. Most cells miss even its bounding
    // square. For the main view only nearby cells need an exact distance.
    const dx=Math.max(c.min[0]-eye[0],0,eye[0]-c.max[0])
