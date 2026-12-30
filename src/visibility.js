@@ -98,3 +98,32 @@ export function visible({min,max},vp){
  }
  return true
 }
+
+// Large outdoor scenes contain thousands of short-range tiles. Keep a
+// conservative list for a 32 m square around the viewer. The renderer still
+// tests exact distances and the frustum separately for each pass.
+export function createReachFilter(){
+ const cache=new WeakMap(),margin=16
+ return (parts,eye)=>{
+  if(parts.length<1024)return parts
+  const x=eye[0],z=eye[2]
+  let entry=cache.get(parts)
+  if(!entry){
+   entry={list:[]}
+   cache.set(parts,entry)
+  }
+  // Deferred convoy geometry is prepended to the same array after loading.
+  if(entry.count===parts.length&&Math.abs(entry.x-x)<=margin&&Math.abs(entry.z-z)<=margin)return entry.list
+  entry.x=x;entry.z=z;entry.count=parts.length
+  const list=entry.list
+  list.length=0
+  for(const part of parts){
+   if(part.box&&part.reach<1e3){
+    const {min,max}=part.box,r=part.reach+margin
+    if(min[0]-x>r||x-max[0]>r||min[2]-z>r||z-max[2]>r)continue
+   }
+   list.push(part)
+  }
+  return list
+ }
+}

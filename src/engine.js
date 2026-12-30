@@ -1,6 +1,6 @@
 import {indexSurfaces,proximity} from './near-textures.js'
 import {createDoorUpload} from './door-buffers.js'
-import {partition,visible,tileSize,instanceBands} from './visibility.js'
+import {partition,visible,tileSize,instanceBands,createReachFilter} from './visibility.js'
 import * as hall from './survey.js'
 import {skyForUpload,panorama} from './sky.js'
 import {closestFloor} from './levels.js'
@@ -131,7 +131,6 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  const programs={}
  for(const name of ['depth','air','adapt','present'])programs[name]=program(name==='depth'?shader.vertex:shader.quad,shader[name])
  programs.rain=program(shader.rainVertex,shader.rainFrag)
- programs.pool=program(shader.poolVertex,shader.poolFrag)
  programs.specks=program(shader.speckVertex,shader.speckFrag)
  for(const name of ['occlusion','calm','compose','temporal','shrink','widen','grade'])programs[name]=program(shader.quad,post[name])
  const steps=handheld?pocket:ladder,key=handheld?'block04.pocket.v2':'block04.level.v1'
@@ -143,6 +142,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
   Object.assign(quality,tiers[tier],{scale})
   // Compile optional passes only for tiers with matching render targets.
   // use() settles any new programs when the player changes quality later.
+  if(quality.mirror&&!programs.pool)programs.pool=program(shader.poolVertex,shader.poolFrag)
   if(quality.reflections&&!programs.reflections)programs.reflections=program(shader.quad,post.reflections)
   if(quality.blur&&!programs.blur){
    programs.tiles=program(shader.quad,post.tiles)
@@ -321,11 +321,12 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  // Material passes alternate between scenery, doors and moving objects.
  // Keep separate scratch lists so drawing doors cannot evict the scene.
  const visibilityLists=Array.from({length:4},()=>({parts:null,vp:null,coarse:null,list:[],plain:[],kinds:new Set()}))
+ const reachable=createReachFilter()
  function sift(parts,vp,coarse,sifted){
   if(sifted.parts===parts&&sifted.vp===vp&&sifted.coarse===coarse)return
   sifted.parts=parts;sifted.vp=vp;sifted.coarse=coarse;const {list,plain,kinds}=sifted;list.length=plain.length=0;kinds.clear()
   const fine=quality.rubble??1,near=standing
-  for(const part of parts){
+  for(const part of parts===scene?reachable(parts,near):parts){
    const {box,inner,reach,low,loose,room,only,soon}=part
    if(only&&!convoy)continue
    if(room!=null&&inView&&!inView.has(room))continue
@@ -730,7 +731,8 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
   const steady=proj.slice(),step=1+frameIndex++%16,jx=halton(step,2),jy=halton(step,3)
   if(!shot){proj[8]=jx*2/w;proj[9]=jy*2/h}
   const up=shot?FACES[shot.face][1]:[Math.sin(roll),Math.cos(roll),0]
-  const lakeView=site&&!enclosed&&ground.water&&eye[1]<60&&(()=>{const m=product(steady,view(eye,front,up)),far=eye[1]>12?420:700;return ground.water.some(c=>Math.hypot(Math.max(c.min[0]-eye[0],0,eye[0]-c.max[0]),Math.max(c.min[2]-eye[2],0,eye[2]-c.max[2]))<far&&visible(c,m))})(),mirrorsWater=lakeView&&quality.mirror>0&&eye[1]>ground.level&&(!!shot||lookOut(lakeView))
+  // Economy tiers sample the environment directly and never draw a water reflection.
+  const lakeView=quality.mirror>0&&site&&!enclosed&&ground.water&&eye[1]<60&&(()=>{const m=product(steady,view(eye,front,up)),far=eye[1]>12?420:700;return ground.water.some(c=>Math.hypot(Math.max(c.min[0]-eye[0],0,eye[0]-c.max[0]),Math.max(c.min[2]-eye[2],0,eye[2]-c.max[2]))<far&&visible(c,m))})(),mirrorsWater=lakeView&&eye[1]>ground.level&&(!!shot||lookOut(lakeView))
   const mirrorY=(site&&ground?.water?ground.level:null)??lights?.basin?.[1]??(site||zone?0:closestFloor(eye[1]-1.57).y)
   const x=norm(cross(front,up)),y=cross(x,front)
   const roomSun=zone===3?lights.sun:yardSun
@@ -952,7 +954,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
     }})
    }
    if(site&&!i&&!enclosed)terrain.grass({vp:mat,eye,setup,late:era===2,zoom})
-   if(!i&&lakeView&&quality.mirror>0&&!shot)askWater(mat)
+   if(!i&&lakeView&&!shot)askWater(mat)
    // Open sky stays empty in the mirror. The water adds it with its own ripples.
    bind(i?mirror:frame);unpack(i?rawMirror:raw,i&&site?[0,0,0,0]:[.031,.046,.062,1])
    // Glass, rain and dust only add colour. They leave the surface data alone.
@@ -1108,7 +1110,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  // next area ready.
  const cold=[[false,0],[true,0],[true,2],[false,1],[false,3]].flatMap(a=>whole.map(kind=>[...a,kind])).sort((a,b)=>(areaOf(b[0],b[1])===areaOf(...opening))-(areaOf(a[0],a[1])===areaOf(...opening))),proof=gl.createQuery()
  // Houses hide the water most of the time. Its reflection is drawn only while some of it can be seen.
- const lookout=gl.createQuery();let asking=false,inSight=true,watched=false
+ let lookout,asking=false,inSight=true,watched=false
  function lookOut(on){
   if(!on||scene!==watched){watched=on&&scene;inSight=true}
   if(asking&&gl.getQueryParameter(lookout,gl.QUERY_RESULT_AVAILABLE)){asking=false;inSight=!!gl.getQueryParameter(lookout,gl.QUERY_RESULT)}
@@ -1117,6 +1119,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  /** Ask the graphics card, with the finished depth of this frame. */
  function askWater(mat){
   if(asking)return
+  lookout??=gl.createQuery()
   const {l}=use('pool');gl.uniformMatrix4fv(l.vp,false,mat);gl.uniform1f(l.y,ground.level+.03)
   gl.colorMask(false,false,false,false);gl.depthMask(false);gl.disable(gl.CULL_FACE);gl.bindVertexArray(null)
   gl.beginQuery(gl.ANY_SAMPLES_PASSED_CONSERVATIVE,lookout)

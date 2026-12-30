@@ -63,6 +63,7 @@ try{
        window.optionalPasses=[]
        gl.shaderSource=function(shader,text){
          const pass=text.match(/uniform (?:float (shutter)|bool (spread)|int (steps));/)
+         if(text.includes('uniform vec4 area;uniform float y;'))window.optionalPasses.push('pool')
          if(pass)window.optionalPasses.push(pass[1]||pass[2]||pass[3])
          return source.apply(this,arguments)
        }
@@ -351,7 +352,7 @@ try{
      }
      assert.deepEqual(await page.evaluate(()=>window.optionalPasses),[])
      await check(0,['steps'])
-     const all=['shutter','spread','steps']
+     const all=['pool','shutter','spread','steps']
      await check(2,all)
      await check(3,all)
      await check(1,all)

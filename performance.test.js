@@ -1,3 +1,4 @@
+import {createReachFilter} from './src/visibility.js'
 import test from 'node:test'
 import {createGovernor,pocket,renderScale} from './src/quality.js'
 import assert from 'node:assert/strict'
@@ -185,4 +186,25 @@ test('Remembered emergency resolution recovers gradually on a capped laptop',()=
  assert.equal(g.level,1)
  for(let i=0;i<600;i++)g.sample(1/30)
  assert.equal(g.level,2)
+})
+
+test('Outdoor tile selection keeps every reachable part across walks, jumps and convoy loads',()=>{
+ const select=createReachFilter(),tile=(x,z,reach)=>({box:{min:[x,-1,z],max:[x+8,10,z+8]},reach})
+ const edge=tile(58,0,42),permanent=tile(900,0,Infinity),unbounded={box:null,reach:1}
+ const scene=[edge,permanent,unbounded]
+ for(let x=-800;x<=800;x+=32)for(let z=-500;z<=500;z+=32)scene.push(tile(x,z,105))
+ const first=select(scene,[0,1,0])
+ assert.ok(first.length<scene.length)
+ assert.ok(first.includes(edge))
+ assert.equal(select(scene,[16,1,-16]),first)
+ const bus=tile(-8,-8,520)
+ scene.unshift(bus)
+ assert.equal(select(scene,[0,1,0])[0],bus)
+ for(const [x,z] of [[-16,16],[-17,16],[-32,32],[712,-350],[728,-366],[741,-371],[0,0]]){
+   const candidates=select(scene,[x,2,z])
+   const inRange=({box,reach})=>!box||Math.hypot(Math.max(0,box.min[0]-x,x-box.max[0]),Math.max(0,box.min[2]-z,z-box.max[2]))<=reach
+   assert.deepEqual(candidates.filter(inRange),scene.filter(inRange))
+ }
+ const room=[unbounded]
+ assert.equal(select(room,[0,0,0]),room)
 })
