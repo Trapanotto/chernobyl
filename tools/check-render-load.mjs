@@ -7,7 +7,7 @@ const {chromium}=createRequire(import.meta.url)('playwright')
 const inputs=process.argv.slice(2).filter(arg=>!arg.startsWith('--'))
 const scene=process.argv.find(arg=>arg.startsWith('--scene='))?.slice(8)||'saal-8-mitte'
 const tier=Number(process.argv.find(arg=>arg.startsWith('--tier='))?.slice(7)??2)
-assert.ok([0,1,2,3].includes(tier),'Expected --tier=0, 1, 2 or 3')
+assert.ok([0,1,2,3,4].includes(tier),'Expected --tier=0, 1, 2, 3 or 4')
 const pan=process.argv.includes('--pan')
 const slow=process.argv.includes('--slow')
 const sizes=slow?[[1280,720],[390,844]]:[[960,560],[390,780]]

@@ -103,7 +103,7 @@ void main(){
 export const compose=head+read+`
 layout(location=0) out vec4 result;layout(location=1) out vec4 velocity;
 uniform sampler2D frame,bounceTex,nearTex,ssr,atmos;uniform mat4 lastVP;
-uniform bool hasSSR;
+uniform bool hasSSR,hasBounce;
 void main(){
  vec2 cell=uv*screen;ivec2 at=ivec2(cell);
  float depth=texelFetch(ztex,at,0).r,z=depthAt(depth);vec3 d=ray(uv),c=texelFetch(frame,at,0).rgb;
@@ -136,7 +136,7 @@ void main(){
      c=mix(c,(site||zone==3?day:era==2)?vec3(1.07,1.17,1.3):site&&era==1?vec3(.019,.021,.026):vec3(.063,.079,.098),smoothstep(.34,.85,clouds));
      if(site||zone==3?day:era==2)c+=vec3(2.32,2.28,2.21)*(1.-rainfall)*pow(sat(dot(d,sunDir())),56.);
    }
- }else if(abs(m.b)<1.5){
+ }else if(hasBounce&&abs(m.b)<1.5){
    // Half-resolution terms. Neighbours at another depth do not count.
    vec2 size=vec2(textureSize(nearTex,0)),g=uv*size-.5,f=fract(g);ivec2 q=ivec2(floor(g));
    vec4 b=vec4(0.),r=vec4(0.);float near=0.,all=0.;
@@ -162,7 +162,10 @@ void main(){
  // Smoke and haze are computed at quarter size. Prefer samples at a similar distance,
  // or bright seams of sky appear around everything in front of the smoke.
  vec4 fog=vec4(0.);float share9=0.;vec2 low=vec2(textureSize(atmos,0)),spot=uv*low-.5,base9=floor(spot+.5);
- for(int j=-1;j<2;j++)for(int i=-1;i<2;i++){
+ // On integrated graphics sample the four surrounding haze texels.
+ int start=hasBounce?-1:0;
+ if(!hasBounce)base9=floor(spot);
+ for(int j=start;j<2;j++)for(int i=start;i<2;i++){
    vec2 q=clamp(base9+vec2(i,j),vec2(0.),low-1.),e=q-spot;float zq=min(depthAt(textureLod(ztex,(q+.5)/low,0.).r),900.),zz=min(z,900.);
    float w=exp(-dot(e,e)*1.1)/(.004+abs(zq-zz)/zz);fog+=w*texelFetch(atmos,ivec2(q),0);share9+=w;
  }

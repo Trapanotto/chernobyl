@@ -174,6 +174,7 @@ p{font-size:13px;margin:11px 0 0}
 #optics{position:absolute;top:50%;right:3vw;transform:translateY(-50%);width:min(345px,94vw);max-height:91vh;overflow:auto;padding:16px 21px;background:#10191be8;backdrop-filter:blur(15px);border:1px solid #c3d3d031;box-shadow:0 16px 55px #0007;border-radius:8px;pointer-events:auto}
 #optics .modes{display:flex;gap:3px;margin:13px 0 18px;padding:3px;background:#080e1199;border-radius:5px}
 #optics .modes button{flex:1;justify-content:center;padding:7px 0;font-size:13px;border-radius:3px;color:#d0dcda}
+#optics [aria-label="Detailgrad"]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 #optics .modes button:hover{color:#ffc975}
 #optics .modes [aria-pressed=true]{background:#384140;color:#f6c677;box-shadow:0 1px 4px #0003}
 #optics label{display:block;margin-top:14px;font-size:13px}

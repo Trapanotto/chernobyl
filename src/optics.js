@@ -18,7 +18,7 @@ export const controls=[
 export function getSettings(values={}){
  const out={...defaults}
  if(typeof values?.bodycam==='boolean')out.bodycam=values.bodycam
- if([-1,0,1,2,3].includes(values?.tier))out.tier=values.tier
+ if([-1,0,1,2,3,4].includes(values?.tier))out.tier=values.tier
  for(const [k,,min,max] of controls)if(Number.isFinite(values?.[k]))out[k]=Math.max(min,Math.min(max,values[k]))
  return out
 }
@@ -29,17 +29,25 @@ export function setupOptics(node){
  let stored
  try{stored=JSON.parse(localStorage.getItem(key))}catch{}
  const look=getSettings({...initial,...stored})
+ const entry=new URL(location.href)
+ if(entry.searchParams.get('igpu')==='1')look.tier=4
+ function clearPreset(){
+  const url=new URL(location.href)
+  if(!url.searchParams.has('igpu'))return
+  url.searchParams.delete('igpu')
+  try{history.replaceState(history.state,'',url)}catch{}
+ }
  node.innerHTML='<div class="title"><b>KAMERA &amp; LICHT</b><button aria-label="Schließen" id="closeLight">×</button></div>'+
   '<div class="modes" role="group" aria-label="Kameramodus"><button id="lensMode">Dezente Bodycam</button><button id="eyeMode">Augenhöhe</button></div>'+
   '<div class="skyLine"><b>Außenwetter · Z</b><span id="skyState"></span></div>'+
   '<div class="modes climate" role="group" aria-label="Außenwetter (Z)">'+weatherNames.map((name,i)=>'<button data-weather aria-pressed="'+(i===0)+'">'+name+'</button>').join('')+'</div>'+
   '<button id="skyCycle" aria-pressed="false">Lichtwechsel · 6 Minuten</button>'+
-  '<div class="modes" role="group" aria-label="Detailgrad">'+['Auto','Niedrig','Mittel','Hoch','Sparen'].map((n,i)=>'<button data-tier="'+(i-1)+'">'+n+'</button>').join('')+'</div>'+
+  '<div class="modes" role="group" aria-label="Detailgrad">'+['Auto','Niedrig','Mittel','Hoch','Sparen','iGPU'].map((n,i)=>'<button data-tier="'+(i-1)+'">'+n+'</button>').join('')+'</div>'+
   (online?'<small id="textureInfo">Texturen · '+({compact:'Kompakt',hd:'HD',auto:'Automatisch'})[profile]+' · Wechsel startet die Ansicht neu</small><div class="modes" role="group" aria-label="Texturen">'+
     [['auto','Auto'],['compact','Kompakt'],['hd','HD']].map(([value,name])=>'<button data-textures="'+value+'">'+name+'</button>').join('')+'</div>':'')+
   '<small>Aktuelle Auflösung · <span id="renderSize"></span></small>'+
   controls.map(([k,label,min,max,step])=>'<label for="opt-'+k+'">'+label+'<output></output><input type="range" id="opt-'+k+'" min="'+min+'" max="'+max+'" step="'+step+'"></label>').join('')+
-  '<small>Bildschärfe betont Kanten, ohne die Auflösung zu ändern. 100 % entspricht der Geräteanpassung. Automatisch passt Pflanzen, Spiegelungen und Auflösung an die Bildrate an. Sparen reduziert die Auflösung und deaktiviert Spiegelungen und Bewegungsunschärfe. Objektiv und Korn aktivieren die Bodycam.</small><div class="actions"><button id="resetLook">Zurücksetzen</button><button id="backToView">Weitergehen</button></div>'
+  '<small>Bildschärfe betont Kanten, ohne die Auflösung zu ändern. 100 % entspricht der Geräteanpassung. Automatisch passt Pflanzen, Spiegelungen und Auflösung an die Bildrate an. iGPU entlastet integrierte Grafik bei gleicher Renderauflösung. Sparen reduziert die Auflösung und deaktiviert Spiegelungen und Bewegungsunschärfe. Objektiv und Korn aktivieren die Bodycam.</small><div class="actions"><button id="resetLook">Zurücksetzen</button><button id="backToView">Weitergehen</button></div>'
  if(online){
    const url=new URL(location.href)
    const selected=url.searchParams.has('compact')?'compact':url.searchParams.has('hd')?'hd':'auto'
@@ -72,11 +80,11 @@ export function setupOptics(node){
     sync();save()
   }
  }
- node.querySelectorAll('[data-tier]').forEach(b=>b.onclick=()=>{look.tier=Number(b.dataset.tier);sync();save()})
+ node.querySelectorAll('[data-tier]').forEach(b=>b.onclick=()=>{clearPreset();look.tier=Number(b.dataset.tier);sync();save()})
  function setCamera(enabled){look.bodycam=enabled;sync();save()}
  node.querySelector('#lensMode').onclick=()=>setCamera(true)
  node.querySelector('#eyeMode').onclick=()=>setCamera(false)
- node.querySelector('#resetLook').onclick=()=>{Object.assign(look,initial);sync();save()}
+ node.querySelector('#resetLook').onclick=()=>{clearPreset();Object.assign(look,initial);sync();save()}
  sync()
  const size=node.querySelector('#renderSize')
  let width,height

@@ -171,7 +171,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  }
  // Let constrained laptops use the same staggered compilation as phones.
  // The initial quality only affects scheduling. All groups remain available.
- const stagger=handheld||constrained&&(look.tier<=0||look.tier===3)
+ const stagger=handheld||look.tier===4||constrained&&(look.tier<=0||look.tier===3)
  // Start only the common material groups while geometry is built.
  // ready() adds any others found in the actual scene before the first draw.
  const initialKinds=hallStart?[0,12,26,55]:opening[1]===3?[0,12,26,32,19]:[0,12,26,32,19,36,37,55]
@@ -785,7 +785,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
    // Auto can switch tiers without changing resolution. Rebuild when the
    // required passes change too, so disabled passes own no GPU attachments.
    if(W===w&&H===h&&!!targets.mirror===!!quality.mirror&&
-      !!targets.blurred===quality.blur)return
+      !!targets.bounce===!!quality.occlusion&&!!targets.blurred===quality.blur)return
    for(const t of Object.values(targets).flat()){
     gl.deleteFramebuffer(t.fb)
     if(!t.borrowed)for(const x of [t.tex,t.depth,...t.extra])if(x)gl.deleteTexture(x)
@@ -794,11 +794,11 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
    const F=gl.RGBA16F,hw=w>>1,hh=h>>1
    // Once the indirect light has been filtered, its first attachment can
    // hold reflections, then bloom. Only the first pass writes both outputs.
-   const bounce=target(hw,hh,false,false,[F])
+   const bounce=quality.occlusion?target(hw,hh,false,false,[F]):null
    targets={
     next:target(w,h),previous:target(w,h),current:target(w,h,false,false,[F]),frame:target(w,h,true,true,[F,F]),
-    bounce,bounceCalm:target(hw,hh,false,false,[F]),
-    halo:[colourView(bounce),...[2,3,4,5,6].map(k=>target(Math.max(2,w>>k),Math.max(2,h>>k)))]
+    ...(bounce?{bounce,bounceCalm:target(hw,hh,false,false,[F])}:{}),
+    halo:[...(bounce?[colourView(bounce)]:[]),...[2,3,4,5,6].map(k=>target(Math.max(2,w>>k),Math.max(2,h>>k)))]
    }
    // The unpacking pass reads this depth, so it may not be attached at the same time.
    gl.bindFramebuffer(FB,targets.frame.fb);gl.framebufferTexture2D(FB,DEP,D,null,0)
@@ -1114,12 +1114,15 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
   }
   const {bounce,bounceCalm,current,tile,tileWide,blurred,halo}=targets
   // Composition consumes both images before the bloom pyramid is built.
-  const ssr=quality.reflections?halo[0]:null,atmos=halo[1]
+  // Without indirect light the bloom chain starts at quarter size.
+  const ssr=quality.reflections?halo[0]:null,atmos=halo[bounce?1:0]
   const scene3=(sampler)=>{sampler('ztex',frame.depth);sampler('surfaceTex',frame.extra[0]);sampler('motionTex',frame.extra[1])}
   let pass
-  bind(bounce);pass=setup('occlusion');scene3(pass.sampler);pass.sampler('frame',frame.tex)
-  gl.uniform2i(pass.l.effort,...quality.occlusion);full()
-  bind(bounceCalm);pass=setup('calm');pass.sampler('source',bounce.tex);pass.sampler('nearTex',bounce.extra[0]);full()
+  if(bounce){
+   bind(bounce);pass=setup('occlusion');scene3(pass.sampler);pass.sampler('frame',frame.tex)
+   gl.uniform2i(pass.l.effort,...quality.occlusion);full()
+   bind(bounceCalm);pass=setup('calm');pass.sampler('source',bounce.tex);pass.sampler('nearTex',bounce.extra[0]);full()
+  }
   if(ssr){
    bind(ssr);pass=setup('reflections');scene3(pass.sampler);pass.sampler('frame',frame.tex)
    gl.uniform1i(pass.l.steps,quality.reflections);full()
@@ -1131,7 +1134,8 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
   pass=use('adapt');pass.sampler('frame',frame.tex);pass.sampler('previous',exposure[1].tex)
   gl.uniform1f(pass.l.dt,first?10:dt);full();first=false
   bind(current);pass=setup('compose');scene3(pass.sampler)
-  pass.sampler('frame',frame.tex);pass.sampler('bounceTex',bounceCalm.tex);pass.sampler('nearTex',bounceCalm.extra[0]);pass.sampler('ssr',ssr?.tex??firstTarget.tex);pass.sampler('atmos',atmos.tex)
+  pass.sampler('frame',frame.tex);pass.sampler('bounceTex',bounceCalm?.tex??firstTarget.tex);pass.sampler('nearTex',bounceCalm?.extra[0]??firstTarget.tex);pass.sampler('ssr',ssr?.tex??firstTarget.tex);pass.sampler('atmos',atmos.tex)
+  gl.uniform1i(pass.l.hasBounce,+!!bounce)
   gl.uniform1i(pass.l.hasSSR,+!!ssr)
   gl.uniformMatrix4fv(pass.l.lastVP,false,lastVP||VP);full()
   bind(targets.next);pass=setup('temporal')
