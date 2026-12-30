@@ -27,6 +27,7 @@ async function capture(file,tier,scene){
     const result=draw.apply(this,arguments)
     if(frames<8&&mode===this.TRIANGLES&&count===3&&this.canvas.id==='view'&&!this.getParameter(this.DRAW_FRAMEBUFFER_BINDING)){
       frames++
+      if(location.hash==='#zentrum-2019'&&frames<8)fixed.player().yaw+=.14
       if(frames===1||frames===8)captures.push(this.canvas.toDataURL())
     }
     return result
@@ -50,7 +51,7 @@ async function capture(file,tier,scene){
 try{
  // Use the deserted square for exact comparisons. In 1986 the moving crowd
  // can change a few pixels even between two runs of the same build.
- for(const [tier,scene] of [[3,'schichttasse'],[0,'schichttasse'],[2,'schichttasse'],[3,'zentrum-2019'],[0,'schutzhuelle'],[3,'ruine'],[0,'unfallnacht']]){
+ for(const [tier,scene] of [[3,'schichttasse'],[0,'schichttasse'],[2,'schichttasse'],[3,'zentrum-2019'],[0,'zentrum-2019'],[0,'schutzhuelle'],[3,'ruine'],[0,'unfallnacht']]){
    const old=await capture(process.argv[index+1],tier,scene)
    const now=await capture('dist/Block-04-Kompakt.html',tier,scene)
    console.log(scene,tier,now.map((value,i)=>value===old[i]))

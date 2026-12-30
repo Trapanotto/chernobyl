@@ -1,7 +1,7 @@
 import {indexRubble} from './geometry.js'
 import {indexSurfaces,proximity} from './near-textures.js'
 import {createDoorUpload} from './door-buffers.js'
-import {partition,gravelPatches,gravelDetail,visible,createFrustum,tileSize,instanceBands,createReachFilter} from './visibility.js'
+import {partition,gravelPatches,gravelDetail,visible,createFrustum,tileSize,instanceBands,createReachFilter,stationaryRange} from './visibility.js'
 import * as hall from './survey.js'
 import {skyForUpload,panorama} from './sky.js'
 import {closestFloor} from './levels.js'
@@ -358,7 +358,11 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  // One view is drawn once per material. Which parts it shows is found out only the first time.
  // Material passes alternate between scenery, doors and moving objects.
  // Keep separate scratch lists so drawing doors cannot evict the scene.
- const visibilityLists=Array.from({length:4},()=>({parts:null,vp:null,coarse:null,list:[],plain:[],kinds:new Set()}))
+ const scratch=()=>({parts:null,vp:null,coarse:null,list:[],plain:[],kinds:new Set()})
+ const visibilityLists=Array.from({length:4},scratch)
+ const range=scratch()
+ let rangeState=stationaryRange()
+ const byMaterial=new Map()
  const reachable=createReachFilter(),prepareView=createFrustum()
  function sift(parts,vp,coarse,sifted){
   if(sifted.parts===parts&&sifted.vp===vp&&sifted.coarse===coarse)return
@@ -366,6 +370,23 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
   const fine=quality.rubble??1,near=standing
   // Unbounded dynamic draws have no view matrix. Small lists cost less directly.
   const inFrame=vp&&parts.length>=32?prepareView(vp):null
+  // A pan changes the clipping planes but not distance or mesh choice.
+  // Never reuse this list for shadows, reflections or room-limited views.
+  if(parts===scene&&inFrame&&!coarse&&!inHall&&!inView&&parts.length>=1024){
+   const state=rangeState(parts,near,fine,convoy)
+   if(state!=='moving'){
+    if(state==='build'){
+     range.parts=null
+     sift(parts,null,false,range)
+    }
+    for(let i=0;i<range.list.length;i++){
+     const part=range.list[i]
+     if(part.box&&!inFrame(part.box))continue
+     list.push(part);plain.push(range.plain[i]);kinds.add(part.glass)
+    }
+    return
+   }
+  }
   for(const part of parts===scene?reachable(parts,near):parts){
    const {box,inner,reach,low,loose,room,only,soon}=part
    if(only&&!convoy)continue
@@ -384,7 +405,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
      // Each child shares the parent's instance buffer. Only create its
      // vertex bindings on first use and never reuse a parent's VAO.
      if(patch!==box&&!patch.draw)patch.draw={
-       ...part,buf:null,vao:null,low:{...low,vao:null},offset:patch.start*4,instances:patch.size
+       ...part,box:patch,buf:null,vao:null,low:{...low,vao:null},offset:patch.start*4,instances:patch.size
      }
      list.push(patch.draw??part);plain.push(detail===1);kinds.add(part.glass)
     }
@@ -396,7 +417,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
     if(away>(loose&&fine<1?Math.min(reach,170)*fine:reach)*(coarse===2?.45:1))continue
     if(low&&!part.fragments&&away>(loose?15:soon?20:38)*fine*(coarse===2?.3:1))simple=true
    }
-   if(box&&!(inFrame?inFrame(box):visible(box,vp)))continue
+   if(box&&vp&&!(inFrame?inFrame(box):visible(box,vp)))continue
    list.push(part);plain.push(simple)
    if(coarse!==true)kinds.add(part.glass)
   }
@@ -407,7 +428,20 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  const occurs=kind=>kindsOf(scene).has(kind)||kindsOf(dynamic).has(kind)||kindsOf(company).has(kind)
  function visibleParts(parts,vp,coarse=false){
   const sifted=visibilityLists[parts===scene?0:parts===dynamic?1:parts===company?2:3]
+  const index=parts===scene&&coarse!==true&&
+    (sifted.parts!==parts||sifted.vp!==vp||sifted.coarse!==coarse)
   sift(parts,vp,coarse,sifted)
+  // Keep submission order inside each shader pass, including transparent
+  // panes. Depth passes still walk the original unsplit list.
+  if(index){
+   for(const bucket of byMaterial.values())bucket.length=0
+   for(let i=0;i<sifted.list.length;i++){
+    const key=sifted.list[i].glass
+    let bucket=byMaterial.get(key)
+    if(!bucket)byMaterial.set(key,bucket=[])
+    bucket.push(i)
+   }
+  }
   return sifted
  }
  // The city has thousands of tiles. Only configure a vertex array once
@@ -431,12 +465,25 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  function draw(parts,vp,glass=false,coarse=false,bulk=false){
   const {list,plain,kinds}=visibleParts(parts,vp,coarse)
   if(glass!==false&&!kinds.has(glass))return
-  for(let i=0;i<list.length;i++){
-   const part=list[i],{instances,glass:pane}=part
+  const bucket=parts===scene&&glass!==false&&coarse!==true?byMaterial.get(glass):null
+  const length=bucket?bucket.length:list.length
+  for(let j=0;j<length;j++){
+   const i=bucket?bucket[j]:j
+   const part=list[i],pane=part.glass
    if(glass===false?pane===true:pane!==glass)continue
    // Keep building depth for early rejection. On low tiers drawing street
    // furniture twice costs more than the few pixels it can hide.
    if(bulk&&(part.fine||!coarse&&part.street&&quality.rubble<=.5))continue
+   // uploadParts owns one instance buffer per mesh and material band.
+   // Merge adjacent visible spans only. A gap or LOD change ends the draw.
+   let instances=part.instances
+   if(part.instanceBuffer)while(j+1<length){
+    const k=bucket?bucket[j+1]:j+1,next=list[k]
+    if(next.instanceBuffer!==part.instanceBuffer||plain[k]!==plain[i]||
+       next.offset!==part.offset+instances*80)break
+    instances+=next.instances
+    j++
+   }
    const mesh=plain[i]?part.low:part
    if(mesh.vao)gl.bindVertexArray(mesh.vao)
    else bindInstances(part,mesh)
@@ -1171,6 +1218,8 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
    }else if(city==null){towns.delete(id);towns.set(id,item)}
    const rooms=[...towns.keys()].filter(k=>typeof k==='string')
    for(const old of rooms.slice(0,handheld||look.tier===3?-3:-8)){const o=towns.get(old);towns.delete(old);release(o.parts);flora.release(o.flora);terrain.release(o.ground)}
+   rangeState=stationaryRange()
+   range.parts=null;range.list.length=range.plain.length=0
    probes.forget();samples=0;fresh=true;scene=item.parts;grove=item.flora;ground=item.ground;terrain.reset();bake=true
    return item
  }

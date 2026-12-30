@@ -196,3 +196,18 @@ export function gravelDetail({min,max},eye,fine,loose){
  if(distance>(40*fine)**2)return 0
  return distance>((loose?15:38)*fine)**2?1:2
 }
+
+// Only cache range decisions at a stationary viewpoint. Movement goes straight
+// through the ordinary path, without building a second list on every step.
+export function stationaryRange(){
+ let source,count,x,y,z,detail,column,ready=false
+ return (parts,eye,fine,convoy)=>{
+  if(source!==parts||count!==parts.length||x!==eye[0]||y!==eye[1]||z!==eye[2]||detail!==fine||column!==convoy){
+   source=parts;count=parts.length;[x,y,z]=eye;detail=fine;column=convoy;ready=false
+   return 'moving'
+  }
+  if(ready)return 'reuse'
+  ready=true
+  return 'build'
+ }
+}

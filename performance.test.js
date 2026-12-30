@@ -1,4 +1,4 @@
-import {createReachFilter,createFrustum,visible} from './src/visibility.js'
+import {createReachFilter,stationaryRange,createFrustum,visible} from './src/visibility.js'
 import test from 'node:test'
 import {createGovernor,pocket,renderScale} from './src/quality.js'
 import assert from 'node:assert/strict'
@@ -324,4 +324,20 @@ test('Mobile Auto confirms recurring missed refreshes at 30 Hz before reducing r
  assert.equal(g.level,2)
  for(let i=0;i<300;i++)g.sample(1/30)
  assert.equal(g.level,3)
+})
+
+test('Pan cache needs an unchanged eye, detail level, scene and convoy',()=>{
+ const state=stationaryRange(),parts=[{}],eye=[1,2,3]
+ const check=(list,level,column)=>{
+  assert.equal(state(list,eye,level,column),'moving')
+  assert.equal(state(list,[...eye],level,column),'build')
+  assert.equal(state(list,eye,level,column),'reuse')
+ }
+ check(parts,.5,false)
+ for(let i=0;i<3;i++){eye[i]+=.001;check(parts,.5,false)}
+ check(parts,.35,false)
+ check(parts,.35,true)
+ parts.unshift({})
+ check(parts,.35,true)
+ check([...parts],.35,true)
 })

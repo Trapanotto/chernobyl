@@ -67,15 +67,23 @@ try{
     if(pan){
      const player=lab.player(),start=player.yaw
      for(let i=0;i<15;i++)await new Promise(requestAnimationFrame)
-     const offset=lab.times.length-1
+     const offset=lab.times.length-1,submit=[],render=lab.renderer.render
+     lab.renderer.render=(...args)=>{
+      const start=performance.now()
+      render(...args)
+      submit.push(performance.now()-start)
+     }
      for(let i=1;i<=samples;i++){
       player.yaw=start+Math.sin(2*Math.PI*i/samples)*Math.PI/4
       await new Promise(requestAnimationFrame)
      }
+     lab.renderer.render=render
+     submit.sort((a,b)=>a-b)
      const times=lab.times.slice(offset)
      const gaps=times.slice(1).map((time,i)=>time-times[i]).sort((a,b)=>a-b)
      const percentile=q=>Number(gaps[Math.ceil(q*gaps.length)-1].toFixed(2))
      return {...metadata(),samples:gaps.length,medianMs:percentile(.5),p95Ms:percentile(.95),
+      renderMedianMs:submit[submit.length>>1],renderP95Ms:submit[Math.ceil(.95*submit.length)-1],
       over40Pct:Number((100*gaps.filter(dt=>dt>40).length/gaps.length).toFixed(1)),
       over33Pct:Number((100*gaps.filter(dt=>dt>33).length/gaps.length).toFixed(1))}
     }
