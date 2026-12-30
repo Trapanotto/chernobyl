@@ -59,19 +59,28 @@ async function get(file,url=address(file)){
 }
 // A stale or incomplete web deployment can lack a packed copy. Retry the
 // original once, before resizing. Standalone files must never request siblings.
-export function packReader(manifest,request){
+export function packReader(manifest,request,reconnect){
  const entries=new Map(),pending=new Map()
  for(const [path,{size,files}] of Object.entries(manifest)){
    for(const [file,[offset,length]] of Object.entries(files)){
      entries.set('assets/mobile/'+file,{path,size,offset,length})
    }
  }
- function download({path,size}){
-   if(!pending.has(path))pending.set(path,request(path).then(async r=>{
-     if(!r.ok)return null
-     const blob=await r.blob()
-     return blob.size===size?blob:null
-   }).catch(()=>null))
+ async function fetchPack({path,size}){
+   const response=await request(path)
+   if(!response.ok)return null
+   const blob=await response.blob()
+   return blob.size===size?blob:null
+ }
+ function download(entry){
+   const {path}=entry
+   if(!pending.has(path))pending.set(path,fetchPack(entry).catch(async()=>{
+     // Keep a single promise for all slices, even across a network change.
+     const wait=reconnect?.()
+     if(!wait)return null
+     await wait
+     return fetchPack(entry).catch(()=>null)
+   }))
    return pending.get(path)
  }
  async function read(url){
@@ -91,7 +100,13 @@ export function packReader(manifest,request){
  return read
 }
 const manifest=globalThis.document?.getElementById?.('texturePacks')
-const packed=manifest&&packReader(JSON.parse(manifest.textContent),path=>fetch(path))
+// Only pause optional detail packs once the visitor can already move.
+// Startup failures and missing or malformed packs keep their normal fallback.
+function reconnectDetails(){
+ if(!preview||navigator.onLine!==false||document.getElementById('hud')?.hidden!==false)return
+ return new Promise(resolve=>window.addEventListener('online',resolve,{once:true}))
+}
+const packed=manifest&&packReader(JSON.parse(manifest.textContent),path=>fetch(path),reconnectDetails)
 // The compact web profile also covers memory-limited laptops and slow links.
 const start=profile==='compact'&&!embedded()&&globalThis.document?.getElementById?.('previewPack')
 const previewIndex=start&&JSON.parse(start.textContent)

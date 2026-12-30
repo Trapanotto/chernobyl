@@ -280,3 +280,35 @@ test('Prepared planes match single-box culling across view changes and boundary 
    }
  }
 })
+
+test('Interrupted optional texture packs share one retry after reconnection',async()=>{
+ let count=0,waiting=0,back
+ const online=new Promise(resolve=>{back=resolve})
+ const load=packReader({a:{size:4,files:{x:[0,2],y:[2,2]}}},async()=>{
+   if(++count===1)throw Error('disconnected')
+   return new Response('abcd')
+ },()=>{waiting++;return online})
+ const first=load('assets/mobile/x'),second=load('assets/mobile/y')
+ await Promise.resolve()
+ await Promise.resolve()
+ assert.equal(count,1)
+ assert.equal(waiting,1)
+ back()
+ assert.equal(await (await first).text(),'ab')
+ assert.equal(await (await second).text(),'cd')
+ assert.equal(count,2)
+})
+
+test('An interrupted pack retries at most once and HTTP errors never wait for reconnection',async()=>{
+ for(const status of [0,404,200]){
+   let count=0,waiting=0
+   const load=packReader({a:{size:4,files:{x:[0,2]}}},async()=>{
+     count++
+     if(!status)throw Error('disconnected')
+     return new Response('x',{status})
+   },()=>{waiting++;return Promise.resolve()})
+   assert.equal(await load('assets/mobile/x'),null)
+   assert.equal(count,status?1:2)
+   assert.equal(waiting,status?0:1)
+ }
+})
