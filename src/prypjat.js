@@ -811,7 +811,9 @@ export function* cityInParts(era,withInhabitants=false,deferConvoy=false){
  // The 25th and 27th share a city. Keep the factory independent of the
  // city batch so the GPU cache need not retain its source geometry.
  if(era===0&&deferConvoy)b.buildConvoy=buildConvoy
- else if(!late)b.convoy=finishPlan(buildConvoy())
+ // A direct evacuation start needs the whole convoy before the first
+ // frame. Keep its existing checkpoints available to the loading loop.
+ else if(!late)b.convoy=yield* buildConvoy()
  b.finishInstances()
  b.small.finishInstances()
  if(withInhabitants&&!late){

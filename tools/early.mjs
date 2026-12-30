@@ -66,7 +66,8 @@ async function launch(){
  if(materialSize===512&&Object.hasOwn(CITY_VIEWS,slug)){
    const era=CITY_VIEWS[slug]
    globalThis.offerCity=build=>{
-     globalThis.cityPreview={slug,era,work:build(era,slug!=='evakuierung',handheld)}
+     // Compact starts on 25 April can prepare the evacuation buses later.
+     globalThis.cityPreview={slug,era,work:build(era,slug!=='evakuierung',true)}
    }
    try{await loadModule(CITY_MODULE)}
    finally{delete globalThis.offerCity}
