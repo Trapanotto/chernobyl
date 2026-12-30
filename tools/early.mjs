@@ -55,3 +55,41 @@ if(handheld&&materialSize===512&&globalThis.Worker){
    early.decals=ready(ART_FILES).then(()=>start('decals',{scale,size:materialSize},ART_ENTRY),()=>null)
  }
 }
+
+// On touch devices the main preload is held back. A city link can use
+// that bandwidth for the city module first, then build while main arrives.
+const loadModule=path=>import(path)
+async function launch(){
+ const slug=location.hash.slice(1)
+ if(handheld&&materialSize===512&&Object.hasOwn(CITY_VIEWS,slug)){
+   const era=CITY_VIEWS[slug]
+   globalThis.offerCity=build=>{
+     globalThis.cityPreview={slug,era,work:build(era,slug!=='evakuierung',true)}
+   }
+   try{await loadModule(CITY_MODULE)}
+   finally{delete globalThis.offerCity}
+ }
+ const main=loadModule('./'+APP_DIR+'main.js')
+ const job=globalThis.cityPreview
+ if(job){
+   let pending=true
+   main.then(()=>pending=false,()=>pending=false)
+   while(pending&&globalThis.cityPreview===job&&location.hash.slice(1)===slug){
+     const until=performance.now()+18
+     do{
+       const step=job.work.next()
+       if(step.done){
+         job.work=(function*(){return step.value})()
+         return main
+       }
+     }while(performance.now()<until)
+     await new Promise(resolve=>setTimeout(resolve,0))
+   }
+ }
+ return main
+}
+launch().catch(()=>{
+ document.getElementById('failure-reason').textContent='Das Programm konnte nicht geladen werden. Bitte erneut versuchen.'
+ document.getElementById('retry').onclick=()=>location.reload()
+ document.getElementById('failure').showModal()
+})

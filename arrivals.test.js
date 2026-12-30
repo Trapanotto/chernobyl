@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {hallViews,blockViews} from './tools/start-views.mjs'
+import {hallViews,blockViews,cityViews} from './tools/start-views.mjs'
 import {arrivalView,homes,instrumentViews,isDirectoryView,blockView,cityView,openingArea} from './src/arrivals.js'
 import {files} from './src/fieldbook.js'
 import {chapters,arrivalEra,recordDestination} from './src/chapters.js'
@@ -60,5 +60,15 @@ test('Early mobile geometry matches every chapter, instrument and fieldbook dest
    const base=slug.replace(/-(1986|2019)$/,'')
    assert.equal(hallViews.includes(base),!outside&&zone===0,slug)
    assert.equal(blockViews.includes(base),zone===1,slug)
+ }
+})
+
+test('Prebuilt city views match the opening zone and era across dates',()=>{
+ assert.equal(cityViews.zentrum,0)
+ assert.equal(cityViews['zentrum-2019'],2)
+ assert.equal(cityViews['zentrum-1986'],undefined)
+ for(const [slug,era] of Object.entries(cityViews)){
+  assert.equal(era,arrivalEra(slug))
+  assert.equal(openingArea(slug)[1],2)
  }
 })

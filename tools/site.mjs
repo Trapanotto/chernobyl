@@ -1,4 +1,4 @@
-import {hallViews,blockViews} from './start-views.mjs'
+import {hallViews,blockViews,cityViews} from './start-views.mjs'
 import {icon} from "./icon.mjs"
 // Build the public page separately. The development server and both offline
 // editions keep their native ES modules and need no bundler.
@@ -13,7 +13,7 @@ import {compactCity} from './pack-city.mjs'
 import {materials,deferredColors} from '../src/textures.js'
 const root='_site',hash=bytes=>createHash('sha256').update(bytes).digest('hex').slice(0,16)
 const read=file=>readFileSync(file,'utf8')
-const rev=hash(readdirSync('src').sort().filter(s=>s.endsWith('.js')).map(s=>read('src/'+s)).join('\n')+read('tools/site.mjs')+read('tools/pack-city.mjs')+read('tools/early.mjs')+read('tools/start-views.mjs')+JSON.stringify([hallViews,blockViews]))
+const rev=hash(readdirSync('src').sort().filter(s=>s.endsWith('.js')).map(s=>read('src/'+s)).join('\n')+read('tools/site.mjs')+read('tools/pack-city.mjs')+read('tools/early.mjs')+read('tools/start-views.mjs')+JSON.stringify([hallViews,blockViews,cityViews]))
 const dir='app-'+rev
 mkdirSync(root+'/'+dir,{recursive:true})
 for(const name of ['assets','dist','README.md','SOURCES.md'])cpSync(name,root+'/'+name,{recursive:true})
@@ -30,6 +30,10 @@ const stage=root+'/bundle-input'
 mkdirSync(stage)
 try{
  cpSync('src',stage,{recursive:true})
+ // The city already lives in a shared chunk. Expose its generator only to
+ // the waiting startup script, without a second copy or an extra request.
+ const town=stage+'/prypjat.js'
+ writeFileSync(town,read(town)+'\nglobalThis.offerCity?.(cityInParts)\n')
  writeFileSync(stage+'/city-data.js',compactCity(city))
  // The JS minifier treats shader templates as opaque text. Remove only
  // whole comment lines and indentation, preserving GLSL token boundaries.
@@ -85,7 +89,9 @@ for(const file of expected){
 if(end!==preview.length||end>128*1024)throw Error('Invalid mobile start pack')
 writeFileSync(root+'/'+path,preview)
 const start={[path]:{size:end,files}}
-const links=[...initial].map(path=>'<link rel="modulepreload" href="'+path.slice(root.length+1)+'">').join('\n  ')
+const cityModule=[...initial].find(path=>meta.outputs[path].inputs[stage+'/prypjat.js'])
+if(!cityModule?.startsWith(root+'/shared/'))throw Error('Expected a shared city module')
+const links=[...initial].map(path=>'<link rel="modulepreload" '+(path.endsWith('/main.js')?'media="(hover:hover), (pointer:fine)" ':'')+'href="'+path.slice(root.length+1)+'">').join('\n  ')
 if(initial.size>10||Object.values(manifest).reduce((n,p)=>n+p.size,0)>5*1024*1024)throw Error('Public startup budget exceeded')
 // The worker dependencies are already in the entry module's preload graph.
 const dependencies=name=>meta.outputs[root+'/'+dir+'/'+name+'.js'].imports
@@ -98,6 +104,7 @@ const entry=name=>{
  return JSON.stringify(source)
 }
 const early=execFileSync(bundle,['tools/early.mjs','--bundle','--format=esm','--target=es2022','--minify',
+ '--define:CITY_MODULE='+JSON.stringify('./'+cityModule.slice(root.length+1)),'--define:CITY_VIEWS='+JSON.stringify(cityViews),
  '--define:MESH_ENTRY='+entry('forge'),'--define:PLANT_ENTRY='+entry('plants-worker'),'--define:ART_ENTRY='+entry('decals-worker'),
  '--define:BLOCK_VIEWS='+JSON.stringify(blockViews),'--define:PLANT_FILES='+JSON.stringify(dependencies('plants-worker')),
  '--define:HALL_VIEWS='+JSON.stringify(hallViews),'--define:APP_DIR='+JSON.stringify(dir+'/'),'--define:MESH_FILES='+JSON.stringify(dependencies('forge')),
@@ -108,7 +115,7 @@ const page=read('index.html').replace(/<!-- modules -->[\s\S]*?<!-- \/modules --
  '\n  <script id="previewPack" type="application/json">'+JSON.stringify(start)+'</script>'+
  '\n  <script id="texturePacks" type="application/json">'+JSON.stringify(manifest)+'</script>')
  .replace('href="style.css"','href="'+stylesheet+'"')
- .replace('src="src/main.js"','src="'+dir+'/main.js"')
+ .replace('<script type="module" src="src/main.js"></script>','')
  .replace("</head>",'<link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><script type="module" src="install.js"></script></head>')
 writeFileSync(root+'/index.html',page)
 for(const name of ['sw.js','install.js'])cpSync('tools/'+name,root+'/'+name)
