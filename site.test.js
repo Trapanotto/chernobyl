@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {transfer,crossings} from './src/levels.js'
 import {records} from './src/evidence.js'
-import {buildSite,sitePlots} from './src/site.js'
+import {buildSite,siteInParts,sitePlots} from './src/site.js'
 import {buildWorld} from './src/world.js'
 import {camera,spawn} from './src/walk.js'
 import {fromPlan,stops,ground,west,east} from './src/survey.js'
@@ -36,6 +36,20 @@ test('Bodycam and eye view have different mounting heights and unit view vectors
 })
 for(const era of [0,1,2]){
  const {batch,barriers,plots}=buildSite(era)
+ if(era===2)test('The staged site keeps the turbine hall, landscape and trees in draw order',()=>{
+   const work=siteInParts(era)
+   let step,pauses=0
+   while(!(step=work.next()).done){
+     assert.equal(step.value,undefined)
+     pauses++
+   }
+   assert.ok(pauses>1)
+   const staged=step.value.batch
+   for(const key of ['inner','small','wreck'])assert.deepEqual(staged[key]?.sets,batch[key]?.sets)
+   assert.deepEqual(staged.sets,batch.sets)
+   assert.deepEqual(staged.flora.data,batch.flora.data)
+   assert.deepEqual(step.value.plots,plots)
+ })
  const clear=(x,z)=>assert.ok(!barriers.blocked({x:-320,z:-421},x,z),'Blocked at '+x+', '+z)
  function path(points){
    let [u,v]=points[0]

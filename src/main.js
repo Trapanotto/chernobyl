@@ -42,7 +42,7 @@ import {createRenderer} from './engine.js'
 import {buildWorld,worldInParts,doorLeaves,doors} from './world.js'
 import {Soundscape,radiationLevel} from './audio.js'
 import {flightModes,takeOff,land,blocked,advance,spawn,camera,nearest,locationName,atDoor,height} from './walk.js'
-import {buildSite,sitePlots} from './site.js'
+import {buildSite,siteInParts,sitePlots} from './site.js'
 import {controlY,transfer} from './levels.js'
 import {stops} from './survey.js'
 import {clamp} from './math.js'
@@ -106,11 +106,12 @@ async function start(){
  await progress.breathe()
  const renderer=await createRenderer(canvas,progress,look,openingArea(location.hash.slice(1)),async()=>{
   const slug=location.hash.slice(1),[outside,zone]=openingArea(slug)
-  // Keep saved locations on the normal restoration path. For a known hall
-  // start, build the route while shaders and preview textures are in flight.
-  if(!outside&&zone===0&&!slug.startsWith('ort=')&&(slug||!book.auto||!book.last)){
+  // Keep saved locations on the normal restoration path. For a known plant
+  // start, build the scene while shaders and preview textures are in flight.
+  if(zone===0&&!slug.startsWith('ort=')&&(slug||!book.auto||!book.last)){
     const era=arrivalEra(slug)
-    prepared={slug,era,route:true,world:await runStages(worldInParts(era))}
+    const work=outside?siteInParts(era):worldInParts(era)
+    prepared={slug,era,name:(outside?'yard/':'route/')+era,world:await runStages(work)}
     progress.set('world',.8)
     return
   }
@@ -129,8 +130,8 @@ async function start(){
  if(failure.open)return
  progress.set('setup',1);progress.say('Gebäude und Gelände');await progress.breathe()
  if(prepared&&prepared.slug===location.hash.slice(1)){
-   const city=prepared.route?null:prepared.era===2
-   await runStages(renderer.prepareScene(prepared.world,city,'route/'+prepared.era))
+   const city=prepared.name?null:prepared.era===2
+   await runStages(renderer.prepareScene(prepared.world,city,prepared.name))
  }
  prepared=null
  const instruments=$('#instruments'),destination=$('#destination')

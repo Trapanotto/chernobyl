@@ -232,19 +232,22 @@ export function redForestPlume(x,z){
  return Math.min(1,(1-dz/halfWidth)*1.6)*Math.min(1,(-230-x)/45)
 }
 /** Woods around the power station. Pines to the west, mixed forest beyond the canals. */
-export function plantSite(b,late,waters,era=late?2:0){
+export function* plantSite(b,late,waters,era=late?2:0){
+ const broad=rowNoise(170,4),fine=rowNoise(47,6),pines=rowNoise(210,8)
  const R=rng(5519),wet=(x,z)=>waters.some(([u,v,w,d])=>Math.abs(x-u)<w/2+9&&Math.abs(z-v)<d/2+9)
+ let scanned=0
  for(let z=-2300;z<3300;){
+  if(++scanned%8===0)yield
   const row=Math.max(0,-420-z,z-745);let x=-2500
   while(x<4300){
    const away=Math.max(row,-330-x,x-2360),gap=9.5+Math.max(0,away)*.0125,u=x+R()*gap,v=z+(R()-.5)*gap*1.2;x+=gap*1.25
    if(away<14||wet(u,v))continue
-   const open=drift(u/170,v/170,4)*.7+drift(u/47,v/47,6)*.3,near=1-Math.min(1,away/90)
+   const open=broad(u,v)*.7+fine(u,v)*.3,near=1-Math.min(1,away/90)
    if(R()>(late?(open-.12)*2.7:(open-.26)*2.3)-near*.25)continue
    const h=9.5+R()*7+open*4-near*3,k=.88+.2*R(),west=u<-300?.34:0,tint=late?[k*.92,k*.82,k*.87]:[k,k,k]
    const p=era===1?redForestPlume(u,v):0
    const pTint=p>.08?[k*(1+.68*p),k*(1-.46*p),k*(1-.72*p)]:null
-   if(R()<.3+west+.35*drift(u/210,v/210,8))b.tree('pine',u,-.1,v,h*1.1,{seed:R()*97,...(pTint?{autumn:Math.max(.85,p),full:.85,tint:pTint}:{tint:[k*.95,k*.95,k*.92]})})
+   if(R()<.3+west+.35*pines(u,v))b.tree('pine',u,-.1,v,h*1.1,{seed:R()*97,...(pTint?{autumn:Math.max(.85,p),full:.85,tint:pTint}:{tint:[k*.95,k*.95,k*.92]})})
    else b.tree(R()<.8?'birch':'poplar',u,-.1,v,h,{seed:R()*97,autumn:pTint?Math.max(.85,p):late?.15+.75*R():0,full:pTint?.85:late?1:.2+.35*R(),tint:pTint||(late?tint:[tint[0]*.86,tint[1]*1.12,tint[2]*.8])})
    // Scrub closes the forest edge, where bare trunks would show the sky behind.
    if(near>.1&&R()<.75)b.tree('shrub',u+R()*6-3,-.1,v+R()*6-3,2+R()*2.6,{seed:R()*97,autumn:pTint?Math.max(.85,p):late?.4*R():0,tint:pTint||[k*.8,k*.82,k*.8]})

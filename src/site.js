@@ -46,8 +46,17 @@ export const sitePlots=[
 // The same immutable canal outlines serve all dates and share one shore map.
 const outlines=waters.map(([x,z,w,d])=>[x-w/2,z-d/2,x+w/2,z-d/2,x+w/2,z+d/2,x-w/2,z+d/2])
 export function buildSite(era){
+ const work=siteInParts(era)
+ for(;;){
+  const step=work.next()
+  if(step.done)return step.value
+ }
+}
+export function* siteInParts(era){
  const b=new Batch(),B=b.box.bind(b),C=b.cyl.bind(b),S=b.sign.bind(b),L=b.link.bind(b),G=b.group.bind(b),W=b.wire.bind(b)
  const rnd=rng(860425),range=(a,b)=>a+(b-a)*rnd(),late=era===2
+ // Measured across all three eras. Flora can still grow if the layout changes.
+ b.flora.reserve(late?60416:39936)
  const frosted=s(0xc9cbc4,3,.35,.02,2),lamp=lit(0xffc37b,11),neon=lit(0xc8e5f5,7),alarm=lit(0xff3410,20)
  const obstacles=[],plots=[]
  function obstacle(x,z,w,d){obstacles.push([x-w/2-.29,z-d/2-.29,x+w/2+.29,z+d/2+.29])}
@@ -113,6 +122,7 @@ export function buildSite(era){
    })
  }
  const shells=[]
+ yield
  // North façades, interrupted window bands and prefabricated panel seams.
  function shell(x,z,w,d,h,kind=0,plot=true){
    if(plot)footprint(x,z,w,d)
@@ -170,6 +180,7 @@ export function buildSite(era){
    B(x,y-1.87,z,w+.62,.75,.76,ivory)
    B(x,y-13,z,w-.59,.63,.76,grey)
  }
+ yield
  // Leading edge of the concrete block, roof plant, façade galleries and exterior downpipes.
  for(const f of [-1,1]){
   const x=51+f*80,gone=ruined&&f<0
@@ -214,6 +225,7 @@ export function buildSite(era){
    B(-31.99,6.53,i*10,.62,.11,4.25,neon)
    obstacle(-30.25,i*10,2.59,6.85)
  }
+ yield
  // The north vestibule is at the matching end of the ground-floor corridor.
  obstacle(northEntrance.x,northEntrance.z-.47,3.84,.98)
  B(northEntrance.x,2.16,northEntrance.z-.54,3.84,4.32,.34,dark)
@@ -313,6 +325,7 @@ export function buildSite(era){
  }
 
 
+ yield
  // Continuous turbine hall with eight generator groups. The end ramps provide access to the +12 m deck.
  const center=(west+east)/2,mid=(front+back)/2,len=east-west
  plots.push({x:center,z:mid,w:len,d:back-front,type:'machines'})
@@ -379,6 +392,7 @@ export function buildSite(era){
   }
   B((west+n*6+east)/2,roof,mid,east-west-n*6,.56,back-front,ribbed)
  }else B(center,roof,mid,len,.56,back-front,ribbed)
+ yield
  const hall=buildMachines(era)
  for(const o of hall.blocks)obstacle(...o)
  for(let x=west+13;x<east;x+=24){
@@ -389,6 +403,7 @@ export function buildSite(era){
     if(x+24<east)obstacle(x+12,z-3.4,.4,13.4);obstacle(x+8.3,z+3.6,1.2,.8)
     obstacle(x,z,14.4,10)
  }
+ yield
  // Western cladding, eaves and service annexes on the later enclosure.
  if(late){
    const {x,z,span,length,height}=dimensions.arch
@@ -411,6 +426,7 @@ export function buildSite(era){
    B(x,height+2,z,length,.15,.16,dark)
    obstacle(-120,5,5,84)
  }
+ yield
  // Administration, support buildings, pump houses, tanks and galleries.
  for(const a of annexes)if(a.id!==20)shell(a.x,a.z,a.w,a.d,a.h,a.id===16?2:0)
  // Technical roof & process superstructures on key GRS-121 NPP annexes (zero new ground obstacles).
@@ -497,6 +513,7 @@ export function buildSite(era){
  passage(43,-31,43,-108,false);passage(43,-108,444,-108,false)
  passage(417,-108,417,-31,false)
  passage(740,-104,740,-211,true)
+ yield
  // Forecourts, access pavement and the pedestrian entrance.
  for(const [x,z,w,d] of [[779,102,111,65],[123,-67,9.81,62],[55,-42,154,12],[-63,-5,71,89],
    [-164,78.5,81,18],[646,78.5,43,18],[637,109,16,50],[1522,5,69,210],[1707,-64,384,45],
@@ -556,6 +573,7 @@ export function buildSite(era){
     obstacle(x,z,8.29,8.29)
   }
  }
+ yield
  // Railway sidings, sleepers, overhead light masts and rolling stock.
  function railway(x,z,x2,z2){
    const n=Math.hypot(x2-x,z2-z)
@@ -648,6 +666,7 @@ export function buildSite(era){
    for(let y of [.7,1.39])B(x+2.5,y,164.7,5,.073,.081,dark)
    obstacle(x+2.5,164.7,5,.15)
  }
+ yield
  // High voltage switchyard south of the outlet canal.
  const china=s(late?0x6b4a38:0x7c4330,3,.18,.06,.3)
  for(let row=0;row<3;row++)for(let i=0;i<28;i++){
@@ -690,6 +709,7 @@ export function buildSite(era){
     if(i<27)W([x,14.8,zk],[x+34,14.8,zk],1.81,.062,black,6)
    }
  }
+ yield
  // Unfinished third construction phase. Schematic elevations rather than completed power blocks.
  const cranePaint=late?rust:yellow
  for(const [j,[x,z,w,d,h]] of unfinished.entries()){
@@ -725,6 +745,7 @@ export function buildSite(era){
  })
  obstacle(1582,-56,14,7)
  shell(...lastHall)
+ yield
  // Incomplete cooling towers, open at the top. Tapered annuli avoid closed cylinder caps.
  for(let i=0;i<2;i++){
    const x=2001+i*187,z=-44,h=i?59:15
@@ -789,6 +810,7 @@ export function buildSite(era){
    b.tree(kind,2188+r*sin(a),-.1,-44+r*cos(a),h,{seed:2188+k*19,autumn:.25+(k%4)*.18,full:.9})
   }
  }
+ yield
  // Peripheral woodland, birches along the canals and occasional clusters on the hardstand.
  function tree(x,z,h){
    const q=rnd(),p=era===1?redForestPlume(x,z):0
@@ -821,7 +843,8 @@ export function buildSite(era){
  }
  for(let i=0;i<120;i++)tree(range(1040,1490),range(-242,59),range(5,18))
  dressWorks(b,{era,shells,plots,obstacle,obstacles})
- plantSite(b,late,waters,era)
+ yield
+ yield* plantSite(b,late,waters,era)
  if(ruined){b.wreck=new Batch();buildRuin(b.wreck,obstacle)}
  b.inner=hall.batch
  return {batch:b,barriers:{blocked},plots}
