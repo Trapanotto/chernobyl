@@ -45,6 +45,15 @@ export function doorLeaves(open,epoch,include){
  return b
 }
 export function buildWorld(epoch){
+ const parts=worldInParts(epoch)
+ for(;;){
+  const step=parts.next()
+  if(step.done)return step.value
+ }
+}
+
+// Stop only between complete groups so their coordinate frames stay local.
+export function* worldInParts(epoch){
  const b=new Batch(),B=b.box.bind(b),C=b.cyl.bind(b),L=b.link.bind(b),S=b.sign.bind(b),G=b.group.bind(b),W=b.wire.bind(b)
  const rnd=rng(2804),rand=(a,d)=>a+rnd()*(d-a),pick=list=>list[Math.floor(rnd()*list.length)]
  const late=epoch===2,broken=epoch!==0
@@ -244,6 +253,7 @@ export function buildWorld(epoch){
    block(f*10.64,(f>0?-18:0)-10.25*f,2,7.6)
    block(f*10.64,(f>0?-18:0)+4.6*f,1.32,4.2)
  }
+ yield
  // Lower observation booths
  function booth(x,y,z,a){
    G(x,y,z,rot(a),()=>{
@@ -269,6 +279,7 @@ export function buildWorld(epoch){
  block(0,-57,8.4,1.5)
  cabinet(-7,-56.23,0,5);cabinet(7,-56.23,0,5);cabinet(-10.75,1.7,H,5)
  cabinet(6,20.7,PI,6);cabinet(-7.3,20.7,PI,5)
+ yield
  // Storage bays at the long end and a clear walking lane down the centre.
  for(const f of [-1,1]){
   for(let j=0;j<4;j++){
@@ -312,6 +323,7 @@ export function buildWorld(epoch){
   block(f*10.31,-45.4,1.17,14.32)
   girder(f*10.23,24.42,-18,80,.87,1.02,iron,H)
  }
+ yield
  // Roof blocks and 6 m deep steel trusses.
  const wreckRng=rng(260486)
  for(let j=0;j<20;j++){
@@ -358,6 +370,7 @@ export function buildWorld(epoch){
     }
    }
  }
+ yield
  // New Safe Confinement inner arch & lattice ribs visible overhead in 2019.
  if(late){
   const shellCol=s(0x889396,2,.48,.48,.34),ribCol=s(0x4b5559,2,.46,.62,.42)
@@ -394,6 +407,7 @@ export function buildWorld(epoch){
   })
  }
  crane(-18,25.62,orange)
+ yield
  // Ring of shielding plates and patterned field of removable channel covers
  G(0,0,1,rot(),()=>{
    C(0,.04,0,8.52,.087,black,undefined,'drum')
@@ -424,6 +438,7 @@ export function buildWorld(epoch){
     C(0,.118,0,7.52,.024,late?dark:black)
    }
  })
+ yield
  // Refuelling gantry, drums, maintenance decks, guard rails and service lines
  function machine(){
    for(const f of [-1,1]){
@@ -492,6 +507,7 @@ export function buildWorld(epoch){
  if(!broken){G(0,0,-5.4,rot(),machine);block(-5.5,-5.4,4.16,3.25)}
  else G(0,-1.7,-8.4,rot(-.06,0,.18),machine)
  if(broken)block(-5.49,-8.18,4.37,3.85)
+ yield
  // Visitor gallery and stairs. The east flight descends toward the north wall.
  B(0,6.23,14.78,23.8,.34,3.56,deck)
  for(let z of [13,16.56]){girder(0,6.03,z,23.9,.57,.3,navy);B(0,6.405,z+(z===13?.23:-.23),23,.012,.069,line)}
@@ -562,6 +578,7 @@ export function buildWorld(epoch){
     S(x,.041,z,.88,.61,8,up)
    }
  }
+ yield
  // The control-room group shares the corridor datum and its own collision plane.
  inWing=true
  G(0,controlY,shift,rot(),()=>{
@@ -681,7 +698,9 @@ export function buildWorld(epoch){
  for(const f of [-1,1])G(-20.8,0,31,rot(H),()=>{const [p,q]=f<0?[-7.4,-2.6]:[2.6,7.4];fit.dress(p,q,9,'p',[],()=>{},true)})
  })
  inWing=false
+ yield
  appendLevels(b,barriers,epoch)
+ yield
  if(late)for(let j=-12;j<=12;j++){
    B(j,36.45-Math.abs(j)*.095,-18,1.01,.24,80,iron,rot(0,0,-Math.sign(j)*.095))
    if(j%5===0)B(j,35.88-Math.abs(j)*.095,-18,.46,.43,80,metal)

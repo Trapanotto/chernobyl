@@ -39,7 +39,7 @@ import {live,heard,shining} from './crowd.js'
 import {setupOptics} from './optics.js'
 import {createMinimap} from './minimap.js'
 import {createRenderer} from './engine.js'
-import {buildWorld,doorLeaves,doors} from './world.js'
+import {buildWorld,worldInParts,doorLeaves,doors} from './world.js'
 import {Soundscape,radiationLevel} from './audio.js'
 import {flightModes,takeOff,land,blocked,advance,spawn,camera,nearest,locationName,atDoor,height} from './walk.js'
 import {buildSite,sitePlots} from './site.js'
@@ -105,7 +105,15 @@ async function start(){
  progress.say('Vegetation und Geometrie')
  await progress.breathe()
  const renderer=await createRenderer(canvas,progress,look,openingArea(location.hash.slice(1)),async()=>{
-  const zone=openingArea(location.hash.slice(1))[1]
+  const slug=location.hash.slice(1),[outside,zone]=openingArea(slug)
+  // Keep saved locations on the normal restoration path. For a known hall
+  // start, build the route while shaders and preview textures are in flight.
+  if(!outside&&zone===0&&!slug.startsWith('ort=')&&(slug||!book.auto||!book.last)){
+    const era=arrivalEra(slug)
+    prepared={slug,era,route:true,world:await runStages(worldInParts(era))}
+    progress.set('world',.8)
+    return
+  }
   if(zone===3){
     progress.say('Straßen und Innenhöfe')
     await runStages(prepareStreets())
@@ -114,14 +122,15 @@ async function start(){
   }
   if(zone!==2)return
   progress.say('Prypjat entsteht');await progress.breathe()
-  const slug=location.hash.slice(1),era=arrivalEra(slug),work=cityInParts(era,slug!=='evakuierung',handheld)
+  const era=arrivalEra(slug),work=cityInParts(era,slug!=='evakuierung',handheld)
   prepared={slug,era,world:await runStages(work)}
   progress.set('world',.8)
  })
  if(failure.open)return
  progress.set('setup',1);progress.say('Gebäude und Gelände');await progress.breathe()
  if(prepared&&prepared.slug===location.hash.slice(1)){
-   await runStages(renderer.prepareCity(prepared.world,prepared.era===2))
+   const city=prepared.route?null:prepared.era===2
+   await runStages(renderer.prepareScene(prepared.world,city,'route/'+prepared.era))
  }
  prepared=null
  const instruments=$('#instruments'),destination=$('#destination')

@@ -1078,11 +1078,11 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
      item.ground=terrain.survey(item.flora,batch.land)
      return item
  }
- function* prepareCity(world,late){
+ function* prepareScene(world,city,name){
    // Only publish complete items. A new hash during loading can still
    // select another scene without ever drawing a partial city.
-   const item=yield* assemble(world,late)
-   towns.set(late,item)
+   const item=yield* assemble(world,city)
+   towns.set(city??name,item)
  }
  // Recently visited rooms stay in memory, so walking back through a door is immediate.
  function world(build,city,name){
@@ -1175,5 +1175,5 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
    dynamic=uploadDoors(batch,moving,buildStill)
    if(settled)bake=true
  }
- return {refine,prepareCity,get cold(){return cold.length},crowd,evacuate,limit,capture,aside,passage,ready:(site,zone)=>finishPrograms(whole.filter(kind=>!kind||kind===56||occurs(kind)).map(kind=>areaShader(site,zone,kind)).filter(p=>pending.includes(p)),'area'),render,world,pace,quality,programs,stats:flora.stats,resetExposure(){first=true;fresh=true;samples=0},doors}
+ return {refine,prepareScene,get cold(){return cold.length},crowd,evacuate,limit,capture,aside,passage,ready:(site,zone)=>finishPrograms(whole.filter(kind=>!kind||kind===56||occurs(kind)).map(kind=>areaShader(site,zone,kind)).filter(p=>pending.includes(p)),'area'),render,world,pace,quality,programs,stats:flora.stats,resetExposure(){first=true;fresh=true;samples=0},doors}
 }

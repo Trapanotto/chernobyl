@@ -340,3 +340,20 @@ test('Native half-float sky uploads preserve every sample in both panorama sizes
    assert.equal(upload.pixels.findIndex((value,i)=>value!==original.pixels[i]),-1)
  }
 })
+
+test('Preparing the hall in slices preserves geometry and collisions across a second visit',async()=>{
+ const {buildWorld,worldInParts}=await import('./src/world.js')
+ const work=worldInParts(0)
+ assert.deepEqual(work.next(),{done:false,value:undefined})
+ // Building a different era must not disturb a paused visit.
+ buildWorld(2)
+ let step,pauses=1
+ while(!(step=work.next()).done){
+   assert.equal(step.value,undefined)
+   pauses++
+ }
+ assert.ok(pauses>1)
+ const expected=buildWorld(0)
+ assert.deepEqual(step.value.batch.sets,expected.batch.sets)
+ assert.deepEqual([...step.value.barriers],[...expected.barriers])
+})
