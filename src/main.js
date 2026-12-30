@@ -129,7 +129,7 @@ async function start(){
   if(zone!==2)return
   progress.say('Prypjat entsteht');await progress.breathe()
   const era=arrivalEra(slug),work=earlyScene?.slug===slug&&earlyScene.era===era?earlyScene.work:
-    cityInParts(era,slug!=='evakuierung',handheld||profile==='compact'||look.tier===4,look.tier===4)
+    cityInParts(era,slug!=='evakuierung',handheld||profile==='compact'||look.tier===4,look.tier===4||profile==='compact')
   prepared={slug,era,world:await runStages(work)}
   progress.set('world',.8)
  })

@@ -445,3 +445,18 @@ test('Pavement detail follows the nearest patch edge on both economy tiers',()=>
   assert.equal(detail(0,2+40*fine,0),0)
  }
 })
+
+test('Streaming HDR reuses a bounded strip and preserves the final partial row group',async()=>{
+ const {skyStrips,skyForUpload}=await import('./src/sky.js')
+ const bytes=readFileSync('assets/mobile/'+panorama)
+ const {pixels}=skyForUpload(bytes),{w,h,next}=skyStrips(bytes,23)
+ let buffer
+ for(let y=0;y<h;y+=23){
+  const strip=next()
+  assert.equal(strip.top,y)
+  assert.equal(strip.height,Math.min(23,h-y))
+  buffer??=strip.pixels.buffer
+  assert.equal(strip.pixels.buffer,buffer)
+  assert.deepEqual(strip.pixels,pixels.subarray(y*w*4,(y+strip.height)*w*4))
+ }
+})

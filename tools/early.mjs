@@ -68,7 +68,7 @@ async function launch(){
    const era=(city?CITY_VIEWS:YARD_VIEWS)[slug]
    globalThis.offerScene=(build,town)=>{
      if(city!==town)return
-     const work=city?build(era,slug!=='evakuierung',true,integrated):build(era,true)
+     const work=city?build(era,slug!=='evakuierung',true,integrated||profile==='compact'):build(era,true)
      globalThis.scenePreview={slug,era,work}
    }
    try{await loadModule(CITY_MODULE)}

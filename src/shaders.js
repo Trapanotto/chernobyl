@@ -208,10 +208,10 @@ in vec2 uv;
 flat in vec4 mat,col;
 uniform sampler2DArray albedo,details,roughness;
 uniform sampler2D signs,mirror;
-uniform bool reflected,mapsReady;in vec4 wasAt;flat in float moved;uniform int walkers;uniform vec4 walker[24];uniform vec4 doorway;uniform vec3 doorSize;
+uniform bool reflected;uniform float detailMix;in vec4 wasAt;flat in float moved;uniform int walkers;uniform vec4 walker[24];uniform vec4 doorway;uniform vec3 doorSize;
 vec2 sq2(vec2 a){return a*a;}
-vec4 microNormal(vec3 q){return mapsReady?texture(details,q):vec4(.5,.5,1.,1.);}
-vec4 microRough(vec3 q){return mapsReady?texture(roughness,q):vec4(.56);}
+vec4 microNormal(vec3 q){vec4 base=vec4(.5,.5,1.,1.);return detailMix>0.?mix(base,texture(details,q),detailMix):base;}
+vec4 microRough(vec3 q){return detailMix>0.?mix(vec4(.56),texture(roughness,q),detailMix):vec4(.56);}
 uniform float mirrorY;
 uniform bool planarMirror;
 uniform vec3 localLamp;

@@ -46,19 +46,30 @@ export function rgbeRows(bytes){
  return {w,h,read}
 }
 const scales=Float32Array.from({length:256},(_,e)=>2**(e-136))
-export function radiance(bytes,Format=Float32Array){
- const {w,h,read}=rgbeRows(bytes),pixels=new Format(w*h*4)
- for(let y=0;y<h;y++){
-   const row=read(y)
-   for(let x=0;x<w;x++){
-    const f=scales[row[3*w+x]],i=4*(y*w+x)
-    pixels[i]=Math.min(30000,row[x]*f)
-    pixels[i+1]=Math.min(30000,row[w+x]*f)
-    pixels[i+2]=Math.min(30000,row[2*w+x]*f)
-    pixels[i+3]=1
-   }
+// Read the panorama in order. The caller consumes each strip before the
+// next one reuses the buffer, including the shorter final strip.
+export function skyStrips(bytes,rows=24,Format=globalThis.Float16Array??Float32Array){
+ const {w,h,read}=rgbeRows(bytes),pixels=new Format(w*Math.min(rows,h)*4)
+ let y=0
+ function next(){
+  const top=y,end=Math.min(h,y+rows)
+  for(;y<end;y++){
+    const row=read(y)
+    for(let x=0;x<w;x++){
+     const f=scales[row[3*w+x]],i=4*((y-top)*w+x)
+     pixels[i]=Math.min(30000,row[x]*f)
+     pixels[i+1]=Math.min(30000,row[w+x]*f)
+     pixels[i+2]=Math.min(30000,row[2*w+x]*f)
+     pixels[i+3]=1
+    }
+  }
+  return {top,height:y-top,pixels:pixels.subarray(0,(y-top)*w*4)}
  }
- return {pixels,w,h}
+ return {w,h,next}
+}
+export function radiance(bytes,Format=Float32Array){
+ const {w,h,next}=skyStrips(bytes,Infinity,Format)
+ return {pixels:next().pixels,w,h}
 }
 
 // Decode directly at the precision of the RGBA16F sky texture. Asset tools

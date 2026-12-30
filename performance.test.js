@@ -341,3 +341,20 @@ test('Pan cache needs an unchanged eye, detail level, scene and convoy',()=>{
  check(parts,.35,true)
  check([...parts],.35,true)
 })
+
+test('Pressure leaves a frame for input without starving queued detail work',async()=>{
+ const frames=[],done=[]
+ let busy=true
+ const reserve=uploadBudget(4,fn=>frames.push(fn),()=>busy)
+ const tasks=[1,1,Infinity,2,2].map((bytes,i)=>reserve(bytes).then(()=>done.push(i)))
+ for(const count of [0,1,1,2,2,3]){
+  frames.shift()()
+  await Promise.resolve()
+  assert.equal(done.length,count)
+ }
+ busy=false
+ frames.shift()()
+ await Promise.all(tasks)
+ assert.deepEqual(done,[0,1,2,3,4])
+ assert.equal(frames.length,0)
+})

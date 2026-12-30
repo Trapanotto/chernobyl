@@ -28,16 +28,21 @@ export function* layPavement(n,{paving,free,paved,fields=[]},late){
     if(R()<(late?.5:.12))for(let q=0;q<(late?6:3);q++){const e=range(-.7,.7),g=range(.05,.3);B(X+cos(a)*e-sin(a)*out*g,.029,Z-sin(a)*e-cos(a)*out*g,range(.05,.1),.004,range(.03,.06),pick(leaves),rot(R()*TAU,range(-.15,.15)))}
    }
   }
-  litter(p,0,1,free)
+  yield* litter(p,0,1,free)
  }
  // Laid at their own height: [outline,height,shade,free].
- for(const [p,y,shade,open] of fields){yield;litter(p,y,shade,open)}
- function litter(p,oy,shade,free){
+ for(const [p,y,shade,open] of fields){yield;yield* litter(p,y,shade,open)}
+ function* litter(p,oy,shade,free){
   let l=1e9,r=-1e9,t=1e9,b=-1e9,A=0;for(let i=0;i<p.length;i+=2){l=Math.min(l,p[i]);r=Math.max(r,p[i]);t=Math.min(t,p[i+1]);b=Math.max(b,p[i+1]);const j=(i+2)%p.length;A+=p[i]*p[j+1]-p[j]*p[i+1]}
   if(centre((l+r)/2,(t+b)/2)>900)return
   const inP=(x,z)=>{let c=false;for(let i=0,j=p.length-2;i<p.length;j=i,i+=2)if(p[i+1]>z!==p[j+1]>z&&x<(p[j]-p[i])*(z-p[i+1])/(p[j+1]-p[i+1])+p[i])c=!c;return c}
   const many=Math.min(2600,Math.abs(A/2)/(late?4.5:7))*Math.abs((r-l)*(b-t))/Math.max(1,Math.abs(A/2))
-  n.group(0,oy,0,rot(0),()=>{for(let i=0;i<Math.min(9000,many);i++){
+  // Finish each local transform before yielding so the next frame can
+  // resume without retaining the transform stack or changing the RNG.
+  const count=Math.min(9000,many)
+  for(let start=0;start<count;start+=128){
+   if(start)yield
+   n.group(0,oy,0,rot(0),()=>{for(let i=start;i<Math.min(start+128,count);i++){
    const x=range(l,r),z=range(t,b);if(!inP(x,z)||!free(x,z,.5))continue
    const q=R(),gx=Math.round(x*2)/2,gz=Math.round(z*2)/2
    if(q<.2){
@@ -53,6 +58,7 @@ export function* layPavement(n,{paving,free,paved,fields=[]},late){
    }else if(q<.9)for(let k=0;k<(late?8:4);k++)B(x+range(-.7,.7),.026+k*.0006,z+range(-.7,.7),range(.04,.1),.004,range(.03,.065),pick(leaves),rot(R()*TAU,range(-.2,.2)))
    else if(q<.96||!late){const w=R();if(w<.5)for(let k=0;k<3;k++)n.cyl(x+range(-.3,.3),.03,z+range(-.3,.3),.004,range(.02,.05),pick(paper),rot(R()*TAU,TAU/4),'pipe');else B(x,.028,z,range(.05,.16),.004,range(.04,.12),pick(paper),rot(R()*TAU,range(-.15,.15)))}
    else for(let k=0;k<7;k++)B(x+range(-.25,.25),.027,z+range(-.25,.25),range(.02,.07),.004,range(.01,.05),glass,rot(R()*TAU,range(-.1,.1)))
-  }})
+   }})
+  }
  }
 }

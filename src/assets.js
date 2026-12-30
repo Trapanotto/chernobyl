@@ -178,11 +178,17 @@ export async function panoramaBytes(file){
 
 // Gate decoded mobile images by upload cost. A large image gets a frame to
 // itself, and smaller layers behind it cannot starve it by jumping the queue.
-export function uploadBudget(limit,frame=requestAnimationFrame){
+export function uploadBudget(limit,frame=requestAnimationFrame,pressure=()=>false){
  const pending=[]
+ let rested=false
  function flush(){
+   // Give the renderer one frame to catch up after a stall. Always grant
+   // the next slot even if every frame is slow.
+   const busy=pressure()
+   if(busy&&!rested){rested=true;frame(flush);return}
+   rested=false
    let used=0
-   while(pending.length&&(!used||used+pending[0].size<=limit)){
+   while(pending.length&&(!used||!busy&&used+pending[0].size<=limit)){
      const {size,resolve}=pending.shift()
      used+=size
      resolve()

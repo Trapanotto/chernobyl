@@ -3,7 +3,7 @@ import {indexSurfaces,proximity} from './near-textures.js'
 import {createDoorUpload} from './door-buffers.js'
 import {partition,gravelPatches,gravelDetail,visible,createFrustum,tileSize,instanceBands,createReachFilter,stationaryRange} from './visibility.js'
 import * as hall from './survey.js'
-import {skyForUpload,panorama} from './sky.js'
+import {skyForUpload,skyStrips,panorama} from './sky.js'
 import {closestFloor} from './levels.js'
 import {meshes,furnishings,packShapes} from './geometry.js'
 import {materials,atlas,deferredColors} from './textures.js'
@@ -359,9 +359,9 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
     if(!city.pavement)continue
     const work=buildPavement(city.pavement)
     while(!gl.isContextLost()){
-     await new Promise(requestAnimationFrame)
+     await nextDetail()
      if(gl.isContextLost())return
-     const end=performance.now()+3
+     const end=performance.now()+1.5
      let step
      do{step=work.next()}while(!step.done&&performance.now()<end)
      if(!step.done)continue
@@ -551,18 +551,25 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  const sharpen=proximity(async k=>{
    const image=await picture(k===materials.length?woodFile:mapFile(k,0),SIZE,true)
    try{
-     await new Promise(requestAnimationFrame)
+     await nextDetail()
      if(gl.isContextLost()||look.tier===3)return
      gl.activeTexture(gl.TEXTURE0);gl.bindTexture(A,loaded[0])
      gl.texSubImage3D(A,0,0,0,k,SIZE,SIZE,1,gl.RGBA,gl.UNSIGNED_BYTE,image)
+     await nextDetail()
+     if(gl.isContextLost())return
+     gl.activeTexture(gl.TEXTURE0);gl.bindTexture(A,loaded[0])
      gl.generateMipmap(A);samples=0
    }finally{image.close()}
  })
  canvas.dataset.textures=profile
- let mapsReady=false
+ let mapsReady=false,detailMix=0,slowFrame=false
  canvas.dataset.detail='loading'
  progress.set('models',1)
- const reserve=preview&&uploadBudget(4*1024*1024)
+ // Share a single queue between decoded images, geometry, mip chains and
+ // the sky. Exclusive work takes one slot even on a fast connection.
+ const paced=preview||handheld||constrained||look.tier===3||look.tier===4
+ const reserve=paced&&uploadBudget(2*1024*1024,requestAnimationFrame,()=>slowFrame)
+ const nextDetail=()=>reserve?reserve(Infinity):new Promise(requestAnimationFrame)
  async function detailPicture(file,size,channels=4){
    const image=await picture(file,size)
    if(reserve)await reserve(size*size*channels)
@@ -603,12 +610,12 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  // decodes and publish both complete mip chains atomically.
  async function refine(){
    warmConvoy()
-   const pavement=finishPavement()
+   let next=0,failed=false,stopMaps=false
+   const pavement=finishPavement().catch(error=>{failed=true;console.warn('Straßendetails nicht verfügbar',error)})
    // An immediate trip outside can build synchronously. adoptModels keeps
    // that library if the background worker finishes after the trip.
    if(!complete)order('furnishings').then(supply)
    if(!plants)(earlyPlants??order('plants')).then(list=>{if(list)adoptModels(list)})
-   let next=0,failed=false,stopMaps=false
    async function worker(){
      while(!stopMaps&&next<materials.length*2&&!gl.isContextLost()){
        const i=next++
@@ -616,7 +623,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
      }
    }
    async function colors(deferred){
-     // Four compact colour layers fit the shared 4 MiB frame budget.
+     // Limit decoded images awaiting a slot, especially on integrated GPUs.
      let index=0
      async function color(){
        while(index<=materials.length&&!gl.isContextLost()){
@@ -625,10 +632,10 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
          await layer(k,0,k===materials.length?woodFile:mapFile(k,0),true)
        }
      }
-     await Promise.all(Array.from({length:4},color))
+     await Promise.all(Array.from({length:paced?2:4},color))
      // Building a full colour pyramid can cost more than the last four
      // uploads together. Keep it out of their frame on mobile.
-     await new Promise(requestAnimationFrame)
+     await nextDetail()
      if(gl.isContextLost())return
      gl.activeTexture(gl.TEXTURE0);gl.bindTexture(A,loaded[0]);gl.generateMipmap(A)
    }
@@ -642,11 +649,11 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
      await preloadPack(leafFile)
      if(gl.isContextLost())return
      preloadPack(terrainFile)
-     await flora.load(file=>detailPicture(file,textureSize*2),0,2,true,leaves)
+     await flora.load(file=>detailPicture(file,textureSize*2),0,2,nextDetail,leaves)
    }
    async function vegetation(){
-     await terrain.load(file=>detailPicture(file,textureSize),0,true)
-     await flora.load(file=>detailPicture(file,textureSize),0,2,true,bark)
+     await terrain.load(file=>detailPicture(file,textureSize),0,nextDetail)
+     await flora.load(file=>detailPicture(file,textureSize),0,2,nextDetail,bark)
    }
    async function nature(){
      await attempt(foliage)
@@ -654,14 +661,13 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
      // actual texture uploads sequential and within their frame budget.
      await preloadPack(terrainFile)
      const [sky]=await Promise.all([panoramaBytes(panorama),vegetation()])
-     uploadSky(skyForUpload(sky))
+     await streamSky(sky)
      samples=0;fresh=true;probes.forget()
    }
    async function surfaces(){
-     // Three normal/roughness pairs fit in one mobile upload frame.
-     await Promise.all(Array.from({length:preview?6:3},worker))
+     await Promise.all(Array.from({length:3},worker))
      for(const tex of loaded.slice(1)){
-       await new Promise(requestAnimationFrame)
+       await nextDetail()
        if(gl.isContextLost())return
        gl.activeTexture(gl.TEXTURE0);gl.bindTexture(A,tex);gl.generateMipmap(A)
      }
@@ -706,7 +712,31 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  const signs=texture(D,gl.LINEAR_MIPMAP_LINEAR)
  try{gl.texImage2D(D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,sheet)}finally{sheet.close?.()}
  gl.generateMipmap(D)
- const horizon=texture(D,gl.LINEAR_MIPMAP_LINEAR)
+ let horizon=texture(D,gl.LINEAR_MIPMAP_LINEAR)
+ async function streamSky(bytes){
+   const {w,h,next}=skyStrips(bytes)
+   await nextDetail()
+   if(gl.isContextLost())return
+   gl.activeTexture(gl.TEXTURE0)
+   const fullSky=texture(D,gl.LINEAR_MIPMAP_LINEAR)
+   try{
+    gl.texParameteri(D,gl.TEXTURE_WRAP_S,gl.REPEAT)
+    gl.texStorage2D(D,1+Math.floor(Math.log2(Math.max(w,h))),gl.RGBA16F,w,h)
+    for(let y=0;y<h;){
+     await nextDetail()
+     if(gl.isContextLost())return
+     const {top,height,pixels}=next(),half=pixels.BYTES_PER_ELEMENT===2
+     gl.activeTexture(gl.TEXTURE0);gl.bindTexture(D,fullSky)
+     gl.texSubImage2D(D,0,0,top,w,height,gl.RGBA,half?gl.HALF_FLOAT:gl.FLOAT,
+       half?new Uint16Array(pixels.buffer,pixels.byteOffset,pixels.length):pixels)
+     y+=height
+    }
+    await nextDetail()
+    if(gl.isContextLost())return
+    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(D,fullSky);gl.generateMipmap(D)
+    gl.deleteTexture(horizon);horizon=fullSky
+   }finally{if(horizon!==fullSky)gl.deleteTexture(fullSky)}
+ }
  function uploadSky(skyData){
    gl.activeTexture(gl.TEXTURE0)
    gl.bindTexture(D,horizon)
@@ -806,6 +836,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
   const fbs=FACES.map((_,k)=>{const fb=gl.createFramebuffer();gl.bindFramebuffer(FB,fb);gl.framebufferTexture2D(FB,RGB,gl.TEXTURE_CUBE_MAP_POSITIVE_X+k,tex,0);return fb})
   return views[i]={tex,fbs}
  }
+ let idleFrames=0,lastDirection=null
  let samples=0,lastPose=[],lastEye=null,frameIndex=0,fresh=true,lastVP=null,grove=null,ground=terrain.survey(null,null)
  const halton=(i,b)=>{let f=1,r=0;while(i>0){f/=b;r+=f*(i%b);i=Math.floor(i/b)}return r-.5}
  let w=0,h=0,targets={},scene=[],dynamic=[],bake=true,first=true
@@ -868,10 +899,23 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
    if(l.airState)gl.uniform4f(l.airState,wind,mist,wet,sun)
    if(l.cloudShift)gl.uniform1f(l.cloudShift,drift)
   }
+  slowFrame=dt>.038
+  if(mapsReady&&!shot)detailMix=Math.min(1,detailMix+Math.min(dt,.05)*2)
   if(look.tier!==tierSet){tierSet=look.tier;adopt()}
   if(mapsReady&&!shot&&!gate&&look.tier!==3&&profile==='auto'&&!navigator.connection?.saveData)sharpen(areas.get(scene),eye,time)
   for(const cache of visibilityLists)cache.parts=null
-  standing=eye;resize();if(!shot&&!(frameIndex&1)&&(!stagger||frameIndex>=6))warmUp()
+  standing=eye;resize()
+  // Speculative shader draws for other locations can stall the GPU even
+  // after asynchronous linking. Only warm them while the view is idle.
+  if(!shot&&cold.length){
+   if(paced){
+    const still=lastEye&&lastDirection&&eye.every((v,i)=>Math.abs(v-lastEye[i])<.0001)&&
+      front.every((v,i)=>Math.abs(v-lastDirection[i])<.0001)
+    idleFrames=still&&!slowFrame&&canvas.dataset.detail!=='loading'?idleFrames+1:0
+    lastDirection=front
+    if(idleFrames>=24&&idleFrames%8===0)warmUp()
+   }else if(!(frameIndex&1)&&(!stagger||frameIndex>=6))warmUp()
+  }
   const {frame,mirror,raw,rawMirror,light,mirrorLight}=targets
   inHall=site&&!zone&&eye[2]>hall.front-2&&eye[2]<hall.back+2&&eye[0]>hall.west-90&&eye[0]<hall.east+90&&eye[1]<33
   // Between closed walls no plant and no lake can be seen.
@@ -975,7 +1019,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
    if(l.frameIndex)gl.uniform1f(l.frameIndex,frameIndex)
    if(l.timeStep)gl.uniform1f(l.timeStep,dt)
    setInt(l.hallView,+inHall);setInt(l.probing,0);setInt(l.planarMirror,+planar)
-   setInt(l.mapsReady,+mapsReady)
+   if(l.detailMix)gl.uniform1f(l.detailMix,detailMix)
    cut(l)
    setInt(l.zone,zone)
    if(l.roomSun)gl.uniform3fv(l.roomSun,roomSun)
