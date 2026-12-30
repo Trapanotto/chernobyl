@@ -180,7 +180,7 @@ test('The compact offline plant worker can build every model without the page im
  t.after(()=>{delete globalThis.self})
  await import(url)
  assert.equal(result.list.length,species.length)
- assert.deepEqual(result.transfer,result.list.flatMap(m=>[m.near.buffer,m.mid.buffer]))
+ assert.deepEqual(result.transfer,result.list.flatMap(m=>[m.near.buffer,m.mid.buffer,m.nearIndices.buffer,m.midIndices.buffer]))
 })
 
 test('Tile selection matches full counts and contiguous batches upload without a copy',()=>{

@@ -27,6 +27,15 @@ export const species=[
 species.push({name:'reed',height:2.7,seed:677,reeds:13})
 export const kinds={reed:[13],birch:[0,1,2],poplar:[3,4],pine:[5,6],maple:[7,8],young:[9,10],shrub:[11,12]}
 export const STRIDE=12
+// Two adjoining quads share the middle edge of each bent card.
+function strip(out,indices,at){
+ const n=out.length/STRIDE
+ at(0,0);at(1,0);at(0,.5);at(1,.5);at(0,1);at(1,1)
+ indices.push(n,n+1,n+3,n,n+3,n+2,n+2,n+3,n+5,n+2,n+5,n+4)
+}
+function meshIndices(points,indices){
+ return points.length/STRIDE<=65535?new Uint16Array(indices):new Uint32Array(indices)
+}
 /** Grow one species. Returns separate vertex lists for each level of detail. */
 export function grow(spec){
  if(spec.reeds)return reedBed(spec)
@@ -104,7 +113,7 @@ export function grow(spec){
    }
  }
  const vertex=(out,p,n,u,v,cell,rnd,sway,ao)=>out.push(p[0],p[1],p[2],n[0],n[1],n[2],u,v,cell,rnd,sway,ao)
- function tube(out,l,sides,step=1){
+ function tube(out,indices,l,sides,step=1){
    const p=l.points,rings=[]
    let along=0,ref=[.31,.2,.93]
    for(let i=0;;i=min(p.length-1,i+step)){
@@ -118,48 +127,51 @@ export function grow(spec){
      if(i===p.length-1)break
      along+=hypot(...sub(p[min(p.length-1,i+step)],p[i]))
    }
+   // Each ring keeps a separate closing vertex at the bark texture seam.
+   const base=out.length/STRIDE,width=sides+1
+   for(const q of rings)for(let k=0;k<=sides;k++){
+     const a=k/sides*TAU,m=add(mul(q.s,cos(a)),mul(q.n,sin(a)))
+     vertex(out,add(q.c,mul(m,q.rad)),m,k/sides,q.along,barkCell,l.phase%1,q.sway,.55+.45*q.ao)
+   }
    for(let i=1;i<rings.length;i++)for(let j=0;j<sides;j++){
-     const v=(k,e)=>{
-       const q=rings[i-1+e],a=k/sides*TAU,m=add(mul(q.s,cos(a)),mul(q.n,sin(a)))
-       vertex(out,add(q.c,mul(m,q.rad)),m,k/sides,q.along,barkCell,l.phase%1,q.sway,.55+.45*q.ao)
-     }
-     v(j,0);v(j,1);v(j+1,1);v(j,0);v(j+1,1);v(j+1,0)
+     const a=base+(i-1)*width+j,b=a+width
+     indices.push(a,b,b+1,a,b+1,a+1)
    }
  }
- function leafCard(out,c,grow=1){
+ function leafCard(out,indices,c,grow=1){
    const size=c.size*grow,d=c.d,side0=norm(cross(d,abs(d[1])>.96?[1,0,0]:[0,1,0])),n0=cross(side0,d)
    const w=add(mul(side0,cos(c.roll*.32)),mul(n0,sin(c.roll*.32))),n=cross(w,d)
    const centre=[0,min(c.p[1],H*.62)*.93,0],out0=norm(sub(c.p,centre)),face=(n[0]*out0[0]+n[1]*out0[1]+n[2]*out0[2])<0?mul(n,-1):n
    const normal=norm(add(add(mul(out0,.72),mul(face,.38)),[0,.16,0])),sag=.085*size*(1+max(0,spec.droop))
    const start=add(c.p,mul(d,-.05*size)),ao=shade(add(c.p,mul(d,size*.5)))
    const at=(u,v)=>vertex(out,add(add(start,mul(d,size*v)),add(mul(w,(u-.5)*size),[0,-sag*v*v*(spec.twig==='pine'?0:1),0])),normal,u,v,c.cell,c.rnd,c.sway+.24*v,ao)
-   for(const v of [0,.5]){at(0,v);at(1,v);at(1,v+.5);at(0,v);at(1,v+.5);at(0,v+.5)}
+   strip(out,indices,at)
  }
- const near=[],mid=[]
- for(const l of wood)tube(near,l,l.level===0?spec.stems?6:12:l.level===1?6:3)
- for(const l of wood)if(l.level<2&&(l.level===0||l.r0>.018)||l.level&&l.points.at(-1)[1]>H*.8)tube(mid,l,l.level===0?6:3,l.level===0?2:3)
+ const near=[],mid=[],nearIdx=[],midIdx=[]
+ for(const l of wood)tube(near,nearIdx,l,l.level===0?spec.stems?6:12:l.level===1?6:3)
+ for(const l of wood)if(l.level<2&&(l.level===0||l.r0>.018)||l.level&&l.points.at(-1)[1]>H*.8)tube(mid,midIdx,l,l.level===0?6:3,l.level===0?2:3)
  const nearWood=near.length/STRIDE,midWood=mid.length/STRIDE
- for(const c of cards)leafCard(near,c)
- for(const [i,c] of cards.entries())if(i%5<3)leafCard(mid,c,1.27)
+ for(const c of cards)leafCard(near,nearIdx,c)
+ for(const [i,c] of cards.entries())if(i%5<3)leafCard(mid,midIdx,c,1.27)
  let radius=0,top=0
  for(let i=0;i<near.length;i+=STRIDE){radius=max(radius,hypot(near[i],near[i+2]));top=max(top,near[i+1])}
  // Forks and leader shoots overshoot. Fit the finished plant to its stated height.
  const fit=H/top;for(const list of [near,mid])for(let i=0;i<list.length;i+=STRIDE)for(let k=0;k<3;k++)list[i+k]*=fit
  radius*=fit;top=H
- return {spec,near:new Float32Array(near),mid:new Float32Array(mid),nearWood,midWood,cards:cards.length,radius,top}
+ return {spec,nearIndices:meshIndices(near,nearIdx),midIndices:meshIndices(mid,midIdx),near:new Float32Array(near),mid:new Float32Array(mid),nearWood,midWood,cards:cards.length,radius,top}
 }
 // A stand of reed is made only of tall cards, crossed at different depths.
 function reedBed(spec){
- const R=rng(spec.seed),near=[],mid=[]
+ const R=rng(spec.seed),near=[],mid=[],nearIdx=[],midIdx=[]
  for(let i=0;i<spec.reeds;i++){
   const a=i*2.39996,d=.95*sqrt((i+.4)/spec.reeds),x=cos(a)*d,z=sin(a)*d,yaw=R()*PI,h=spec.height*(.58+.42*R()),w=h*.5,cell=24+(R()<.22?0:2),rnd=R(),lean=[(R()-.5)*.3,(R()-.5)*.3]
   for(const [list,skip] of [[near,0],[mid,i%2]]){
    if(skip)continue
    const at=(u,v)=>list.push(x+cos(yaw)*(u-.5)*w+lean[0]*v*v*h,v*h,z+sin(yaw)*(u-.5)*w+lean[1]*v*v*h,...norm([cos(a)*.7-sin(yaw)*.3,.7,sin(a)*.7+cos(yaw)*.3]),u,v,cell,rnd,.12+.5*v*v,.25+.75*v)
-   for(const v of [0,.5]){at(0,v);at(1,v);at(1,v+.5);at(0,v);at(1,v+.5);at(0,v+.5)}
+   strip(list,list===near?nearIdx:midIdx,at)
   }
  }
- return {spec,near:new Float32Array(near),mid:new Float32Array(mid),nearWood:0,midWood:0,cards:spec.reeds,radius:1.5,top:spec.height}
+ return {spec,nearIndices:meshIndices(near,nearIdx),midIndices:meshIndices(mid,midIdx),near:new Float32Array(near),mid:new Float32Array(mid),nearWood:0,midWood:0,cards:spec.reeds,radius:1.5,top:spec.height}
 }
 let library
 export const models=()=>library??=species.map(grow)

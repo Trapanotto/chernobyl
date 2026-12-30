@@ -42,7 +42,7 @@ function each({data},fn){for(let i=0;i<data.length;i+=INSTANCE)fn(data[i+11],dat
 test('Every plant model is finite, reaches its stated height and grows the same way twice',()=>{
  models().forEach((m,i)=>{
   for(const mesh of [m.near,m.mid]){
-   assert.equal(mesh.length%(3*STRIDE),0)
+   assert.equal(mesh.length%STRIDE,0)
    assert.ok(mesh.every(Number.isFinite),species[i].name)
   }
   assert.ok(m.mid.length<m.near.length*.75,species[i].name+' needs a lighter mesh for the middle distance')
@@ -198,4 +198,16 @@ test('Shore maps survive a date change until the last scene is released',()=>{
  assert.equal(uploads,4)
  for(const item of [next,higher,other])terrain.release(item)
  assert.equal(new Set(deleted).size,4)
+})
+
+test('Plant meshes retain complete triangles and share card edges at both distances',()=>{
+ for(const model of models())for(const key of ['near','mid']){
+   const n=model[key].length/STRIDE,indices=model[key+'Indices']
+   assert.equal(indices.length%3,0)
+   assert.ok(indices.every(i=>i<n))
+   assert.ok(n<indices.length)
+   const base=model[key+'Wood']
+   assert.deepEqual([...indices.slice(-12)].map(i=>i-(n-6)),[0,1,3,0,3,2,2,3,5,2,5,4])
+   assert.equal((n-base)%6,0)
+ }
 })

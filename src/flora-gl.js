@@ -92,12 +92,15 @@ export function createFlora(gl,program,quality){
   const trees=models()
   meshes=trees.map(m=>['near','mid'].map(k=>{
    const vao=gl.createVertexArray(),buf=gl.createBuffer()
-   gl.bindVertexArray(vao);gl.bindBuffer(BUF,buf);gl.bufferData(BUF,m[k],gl.STATIC_DRAW)
+   const indices=m[k+'Indices'],type=indices instanceof Uint16Array?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT
+   gl.bindVertexArray(vao);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer())
+   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices,gl.STATIC_DRAW)
+   gl.bindBuffer(BUF,buf);gl.bufferData(BUF,m[k],gl.STATIC_DRAW)
    for(const [i,n,o] of [[0,3,0],[1,3,3],[2,2,6],[3,4,8]]){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,STRIDE*4,o*4)}
    for(let i=4;i<8;i++){gl.enableVertexAttribArray(i);gl.vertexAttribDivisor(i,1)}
    gl.bindVertexArray(null)
-   const count=m[k].length/STRIDE;m[k]=null
-   return {vao,count}
+   const count=indices.length;m[k]=m[k+'Indices']=null
+   return {vao,count,type}
   }))
   boxes=trees.map((m,i)=>{
    widths[i]=m.radius
@@ -153,7 +156,7 @@ export function createFlora(gl,program,quality){
      const a=(half8*4+i)*Math.PI*2/tiles,e=row*.7,s=Math.sin(a),c=Math.cos(a),cs=Math.cos(e),sn=Math.sin(e),q=1/half,z=-.3/half
      const X=[c,0,-s],Z=[s*cs,sn,c*cs],Y=[-s*sn,cs,-c*sn]
      gl.uniformMatrix4fv(l.vp,false,[X[0]*q,Y[0]*q,Z[0]*z,0,X[1]*q,Y[1]*q,Z[1]*z,0,X[2]*q,Y[2]*q,Z[2]*z,0,-X[1]*y*q,-Y[1]*y*q,-Z[1]*y*z,1])
-     gl.viewport(i*size*over,row*size*over,size*over,size*over);gl.drawArrays(gl.TRIANGLES,0,model.count)
+     gl.viewport(i*size*over,row*size*over,size*over,size*over);gl.drawElements(gl.TRIANGLES,model.count,model.type,0)
     }
     for(const [j,t] of temp.entries()){
      gl.activeTexture(gl.TEXTURE15);gl.bindTexture(D,t);gl.generateMipmap(D)
@@ -237,9 +240,9 @@ export function createFlora(gl,program,quality){
    gl.uniform1f(l.gust,1);extra?.(l)
    for(let j=0;j<2;j++)for(let k=0;k<N;k++){
     const list=lists[j*N+k];if(!list.n)continue
-    const {vao,count}=meshes[k][j]
+    const {vao,count,type}=meshes[k][j]
     gl.bindVertexArray(vao);gl.bindBuffer(BUF,stream);point(list.at)
-    gl.uniform1f(l.height,species[k].height);gl.drawArraysInstanced(gl.TRIANGLES,0,count,list.n/S)
+    gl.uniform1f(l.height,species[k].height);gl.drawElementsInstanced(gl.TRIANGLES,count,type,0,list.n/S)
     if(!depth)stats[j?'mid':'near']+=list.n/S
    }
   }
