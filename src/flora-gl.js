@@ -61,13 +61,13 @@ export function createFlora(gl,program,quality){
   return t
  }
  const FINE=textureSize*2,tex={leaves:array(FINE,2),detail:array(FINE,2),barks:array(FINE/2,2),barkNormals:array(FINE/2,2)}
- async function load(picture,level=0,parallel=floraFiles.length,stagger=false){
+ async function load(picture,level=0,parallel=floraFiles.length,stagger=false,files=floraFiles){
   // Limit decoded foliage waiting for a mobile upload slot. Each full
   // leaf image alone occupies four MiB before it reaches the GPU.
   let next=0
   async function upload(){
-   while(next<floraFiles.length){
-    const [set,layer,file]=floraFiles[next++]
+   while(next<files.length){
+    const [set,layer,file]=files[next++]
     const img=await picture(file+'.jpg'),size=img.width
     try{
      gl.activeTexture(gl.TEXTURE0);gl.bindTexture(A,tex[set])
@@ -77,7 +77,8 @@ export function createFlora(gl,program,quality){
   }
   await Promise.all(Array.from({length:parallel},upload))
   // Switch the visible levels only after every layer has been uploaded.
-  for(const t of Object.values(tex)){
+  for(const name of new Set(files.map(([set])=>set))){
+   const t=tex[name]
    if(stagger){
     await new Promise(requestAnimationFrame)
     if(gl.isContextLost())return

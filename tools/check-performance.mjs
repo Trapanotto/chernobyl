@@ -91,6 +91,13 @@ try{
        return send.apply(this,args)
      }
      if(mode==='desktop'||mode==='laptopCity'){
+       // Count area programs before the HUD separately from background warm-up.
+       const source=gl.shaderSource
+       window.initialMaterials=0
+       gl.shaderSource=function(shader,text){
+         if(!window.first&&text.includes('void lit_main()')&&text.includes('const int zone='))window.initialMaterials++
+         return source.apply(this,arguments)
+       }
        Object.defineProperty(navigator,'deviceMemory',{value:4})
        Object.defineProperty(navigator,'hardwareConcurrency',{value:4})
      }
@@ -221,14 +228,14 @@ try{
    const info=await page.evaluate(()=>{
      const files=performance.getEntriesByType('resource')
      const base=files.find(f=>f.name.includes('/base-')),nature=files.find(f=>f.name.includes('/nature-'))
-     const finish=files.find(f=>f.name.includes('/finish-'))
+     const finish=files.find(f=>f.name.includes('/finish-')),foliage=files.find(f=>f.name.includes('/foliage-'))
      const details=files.find(f=>f.name.includes('/details-'))
      const canvas=document.querySelector('#view')
-     return {first,full,fade,initialPixels,detailPixels:[canvas.width,canvas.height],startEnd:files.find(f=>f.name.includes('/start-'))?.responseEnd,baseStart:base?.startTime,initialVaos:window.initialVaos,mipFrames:window.mipFrames,colorPasses:window.colorPasses,finishStart:finish?.startTime,finishEnd:finish?.responseEnd,crownCopies,materialArrays,decals:window.decals,detailsStart:details?.startTime,detailsEnd:details?.responseEnd,natureEnd:nature?.responseEnd,
+     return {initialMaterials:window.initialMaterials,first,full,fade,initialPixels,detailPixels:[canvas.width,canvas.height],startEnd:files.find(f=>f.name.includes('/start-'))?.responseEnd,baseStart:base?.startTime,initialVaos:window.initialVaos,mipFrames:window.mipFrames,colorPasses:window.colorPasses,finishStart:finish?.startTime,finishEnd:finish?.responseEnd,crownCopies,materialArrays,decals:window.decals,detailsStart:details?.startTime,detailsEnd:details?.responseEnd,natureEnd:nature?.responseEnd,foliageStart:foliage?.startTime,foliageEnd:foliage?.responseEnd,
        peakUpload:window.peakUpload,bitmapPixels:window.bitmapPixels,uniformReads:window.uniformReads,staticBytes:window.staticBytes,vertexStages:window.vertexStages,previewBytes:window.previewBytes,baseBytes:base?.encodedBodySize,baseEnd:base?.responseEnd,natureStart:nature?.startTime,profile:document.querySelector('#view').dataset.textures,requests:files.length,
        MiB:+(files.reduce((n,f)=>n+f.transferSize,0)/1048576).toFixed(2),
        extras:files.filter(f=>/fieldbook-|map-dialog-|photo-dialog-/.test(f.name)).length,
-       early:files.filter(f=>/\/(base-|finish-|nature-|details-|.*\.hdr)/.test(f.name)&&f.startTime<first-1).length,
+       early:files.filter(f=>/\/(base-|finish-|foliage-|nature-|details-|.*\.hdr)/.test(f.name)&&f.startTime<first-1).length,
        skyBytes:files.find(f=>f.name.endsWith('.hdr.d2.gz'))?.encodedBodySize,
        rawSky:files.some(f=>f.name.endsWith('.hdr')),
        startBytes:files.find(f=>f.name.includes('/start-'))?.encodedBodySize,
@@ -245,6 +252,10 @@ try{
    const quick=mobile||mode==='fallback'
    assert.equal(info.fade,mode==='missingStart' ? 0 : quick ? .12 : .4)
    if(mode==='desktop'||mode==='laptopCity'){
+     if(laptop&&mode==='desktop'){
+       // The control room can wait until after the first frame for outdoor materials.
+       assert.ok(info.initialMaterials>0&&info.initialMaterials<=6,info.initialMaterials+' startup materials')
+     }
      assert.equal(info.profile,'compact')
      assert.ok(info.startBytes>0&&info.startBytes<=128*1024)
      assert.ok(info.natureStart>=info.first-1&&info.detailsStart>=info.first-1)
@@ -255,7 +266,7 @@ try{
    }
    assert.ok(info.requests<80&&info.MiB<15)
    assert.equal(info.extras,0)
-   assert.equal(info.packs,info.profile==='compact'?5:4)
+   assert.equal(info.packs,info.profile==='compact'?6:5)
    if(mode==='fallback'){assert.ok(info.rawSky);assert.ok(info.singles>0);assert.equal(info.decals,'HTMLCanvasElement')}
    else assert.equal(info.singles,0)
    if(mode==='fast'){
@@ -288,14 +299,14 @@ try{
      const [common,remaining]=info.colorPasses
      assert.ok(common.time>=info.baseEnd&&common.time<remaining.time&&remaining.time>=info.finishEnd)
      assert.deepEqual(common.layers.concat(remaining.layers).sort((a,b)=>a-b),Array.from({length:18},(_,i)=>i))
-     assert.ok(info.baseEnd<=info.finishStart&&info.finishEnd<=info.detailsStart&&info.detailsEnd<=info.natureStart)
+     assert.ok(info.baseEnd<=info.finishStart&&info.finishEnd<=info.detailsStart&&info.detailsEnd<=info.foliageStart&&info.foliageEnd<=info.natureStart)
      assert.ok(info.startBytes>0&&info.startBytes<=128*1024)
    }
    if(mode==='outside'){
      // Only the two colour packs may overlap outdoor geometry preparation.
      assert.ok(info.startEnd<=info.baseStart&&info.baseStart<info.first)
      assert.ok(info.early>=1&&info.early<=2&&info.natureStart>=info.first-1)
-     assert.ok(info.baseEnd<=info.finishStart&&info.finishEnd<=info.natureStart&&info.natureEnd<=info.detailsStart)
+     assert.ok(info.baseEnd<=info.finishStart&&info.finishEnd<=info.foliageStart&&info.foliageEnd<=info.natureStart&&info.natureEnd<=info.detailsStart)
      // Avoid configuring every distant city tile before the first view.
      assert.ok(info.initialVaos>0&&info.initialVaos<2000)
      assert.ok(info.crownCopies>0&&info.crownCopies<=56)

@@ -169,10 +169,13 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
   if(!programs[name])(programs[name]=program(kind===56?shader.posed:shader.vertex,shader.materialFor(site,zone,false,kind))).area=true
   return programs[name]
  }
- // On phones start only the common material groups while geometry is built.
+ // Let constrained laptops use the same staggered compilation as phones.
+ // The initial quality only affects scheduling. All groups remain available.
+ const stagger=handheld||constrained&&(look.tier<=0||look.tier===3)
+ // Start only the common material groups while geometry is built.
  // ready() adds any others found in the actual scene before the first draw.
  const initialKinds=hallStart?[0,12,26,55]:opening[1]===3?[0,12,26,32,19]:[0,12,26,32,19,36,37,55]
- for(const kind of handheld?initialKinds:whole)areaShader(...opening,kind)
+ for(const kind of stagger?initialKinds:whole)areaShader(...opening,kind)
  // Exterior scenes and the view through town windows need vegetation on frame one.
  await progress.breathe();await meanwhile();await progress.breathe()
  if(plants){
@@ -517,11 +520,23 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
      gl.activeTexture(gl.TEXTURE0);gl.bindTexture(A,loaded[0]);gl.generateMipmap(A)
    }
    const terrainFile=soilFiles[0][2]+'.jpg',detailFile=mapFile(0,1)
+   // Keep colour and the cutout mask together. Their first full-resolution
+   // mip chains can be ready while bark and soil are still downloading.
+   const leaves=floraFiles.filter(([set])=>set==='leaves'||set==='detail')
+   const bark=floraFiles.filter(entry=>!leaves.includes(entry))
+   const leafFile=leaves[0][2]+'.jpg'
+   async function foliage(){
+     await preloadPack(leafFile)
+     if(gl.isContextLost())return
+     preloadPack(terrainFile)
+     await flora.load(file=>detailPicture(file,textureSize*2),0,2,true,leaves)
+   }
    async function vegetation(){
      await terrain.load(file=>detailPicture(file,textureSize),0,true)
-     await flora.load(file=>detailPicture(file,file.startsWith('flora_')?textureSize*2:textureSize),0,2,true)
+     await flora.load(file=>detailPicture(file,textureSize),0,2,true,bark)
    }
    async function nature(){
+     await attempt(foliage)
      // Start the sky as soon as the vegetation bytes arrive. Keep the
      // actual texture uploads sequential and within their frame budget.
      await preloadPack(terrainFile)
@@ -558,12 +573,12 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
      const remaining=preloadPack(woodFile)
      await attempt(()=>colors(false))
      await remaining
-     if(!gl.isContextLost())preloadPack(outside?terrainFile:detailFile)
+     if(!gl.isContextLost())preloadPack(outside?leafFile:detailFile)
      await attempt(()=>colors(true))
      if(outside)await attempt(nature)
      else{
        await preloadPack(detailFile)
-       if(!gl.isContextLost())preloadPack(terrainFile)
+       if(!gl.isContextLost())preloadPack(leafFile)
      }
    }
    await attempt(surfaces)
@@ -739,7 +754,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
   if(look.tier!==tierSet){tierSet=look.tier;adopt()}
   if(mapsReady&&!shot&&!gate&&look.tier!==3&&profile==='auto'&&!navigator.connection?.saveData)sharpen(areas.get(scene),eye,time)
   for(const cache of visibilityLists)cache.parts=null
-  standing=eye;resize();if(!shot&&!(frameIndex&1)&&(!handheld||frameIndex>=6))warmUp()
+  standing=eye;resize();if(!shot&&!(frameIndex&1)&&(!stagger||frameIndex>=6))warmUp()
   const {frame,mirror,raw,rawMirror,light,mirrorLight}=targets
   inHall=site&&!zone&&eye[2]>hall.front-2&&eye[2]<hall.back+2&&eye[0]>hall.west-90&&eye[0]<hall.east+90&&eye[1]<33
   // Between closed walls no plant and no lake can be seen.
@@ -1160,11 +1175,11 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
   if(testing&&!gl.getQueryParameter(proof,gl.QUERY_RESULT_AVAILABLE))return
   if(testing){if(gl.getQueryParameter(proof,gl.QUERY_RESULT))cold.splice(cold.indexOf(testing),1);else turnOf++;testing=null}
   if(!cold.length)return
-  // Desktop processors translate them side by side. Phones take one at a time.
+  // Limit concurrent compiles on smaller devices.
   // A few at a time, so that walking stays smooth meanwhile.
-  if(!handheld)for(const other of cold){if(pending.length>=crew)break;areaShader(...other)}
+  if(!stagger)for(const other of cold){if(pending.length>=crew)break;areaShader(...other)}
   const area=cold[turnOf%cold.length],prog=areaShader(...area)
-  if(pending.includes(prog)){if(parallel&&!gl.getProgramParameter(prog.program,parallel.COMPLETION_STATUS_KHR)){turnOf+=+!handheld;return}settle(prog)}
+  if(pending.includes(prog)){if(parallel&&!gl.getProgramParameter(prog.program,parallel.COMPLETION_STATUS_KHR)){turnOf+=+!stagger;return}settle(prog)}
   // One tiny box in the corner of the frame, painted over by the scene right after.
   const box=warm.parts??=upload({sets:{box:[1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,0, .5,.5,.5,0]}})
   gl.useProgram(prog.program);bind(targets.raw);gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE)

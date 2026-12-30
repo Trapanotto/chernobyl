@@ -55,12 +55,12 @@ const late=new Set(materials.flatMap(name=>[name+'_nor_gl.webp',name+'_Rough.web
 const colors=new Set([...materials,'herringbone_parquet'].map(name=>name+'_Diffuse.webp'))
 const webps=readdirSync('assets/mobile').filter(file=>file.endsWith('.webp')).sort()
 const extra=new Set([...deferredColors].map(name=>name+'_Diffuse.webp'))
-const group=file=>late.has(file)?'details':extra.has(file)?'finish':colors.has(file)?'base':'nature'
+const group=file=>file.startsWith('flora_')?'foliage':late.has(file)?'details':extra.has(file)?'finish':colors.has(file)?'base':'nature'
 const manifest={}
 for(const sky of ['assets/mobile/'+panorama,'assets/'+panorama]){
  writeFileSync(root+'/'+sky+'.d2.gz',gzipSync(deltaSky(readFileSync(sky)),{level:9}))
 }
-for(const name of ['base','finish','nature','details']){
+for(const name of ['base','finish','foliage','nature','details']){
  const chunks=[],files={}
  let offset=0
  for(const file of webps){

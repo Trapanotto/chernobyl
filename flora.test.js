@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {existsSync} from 'node:fs'
 import {species,models,grow,kinds,STRIDE,INSTANCE} from './src/flora.js'
-import {floraFiles,groupPlants} from './src/flora-gl.js'
+import {floraFiles,groupPlants,createFlora} from './src/flora-gl.js'
 import {Raster} from './src/woodland.js'
 import {createGround,shoreField,soilFiles} from './src/ground.js'
 import {tiers,ladder,createGovernor} from './src/quality.js'
@@ -210,4 +210,31 @@ test('Plant meshes retain complete triangles and share card edges at both distan
    assert.deepEqual([...indices.slice(-12)].map(i=>i-(n-6)),[0,1,3,0,3,2,2,3,5,2,5,4])
    assert.equal((n-base)%6,0)
  }
+})
+
+test('Foliage and bark leave each other’s preview levels intact until both layers arrive',async()=>{
+ const noop=()=>{},levels=new Map(),built=[]
+ let bound,closed=0
+ const gl={getExtension:noop,createVertexArray:noop,bindVertexArray:noop,createBuffer:noop,
+   enableVertexAttribArray:noop,vertexAttribDivisor:noop,texStorage3D:noop,activeTexture:noop,
+   createTexture:()=>({}),bindTexture:(target,texture)=>{bound=texture},
+   TEXTURE_BASE_LEVEL:1,texParameteri:(target,key,value)=>{if(key===1)levels.set(bound,value)},
+   texSubImage3D:noop,generateMipmap:()=>built.push(bound)}
+ const {tex,load}=createFlora(gl,noop,{})
+ const picture=async()=>({width:256,close:()=>closed++})
+ await load(picture,2)
+ assert.equal(levels.size,4)
+ built.length=0
+ const leaves=floraFiles.filter(([key])=>key==='leaves'||key==='detail')
+ const bark=floraFiles.filter(file=>!leaves.includes(file))
+ await load(picture,0,2,false,leaves)
+ assert.deepEqual(built,[tex.leaves,tex.detail])
+ assert.equal(levels.get(tex.barks),2)
+ assert.equal(levels.get(tex.barkNormals),2)
+ await assert.rejects(load(async()=>{throw Error('broken texture')},0,1,false,bark),/broken texture/)
+ assert.equal(levels.get(tex.barks),2)
+ await load(picture,0,2,false,bark)
+ assert.equal(built.length,4)
+ assert.ok([...levels.values()].every(level=>level===0))
+ assert.equal(closed,2*floraFiles.length)
 })
