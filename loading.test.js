@@ -357,3 +357,16 @@ test('Preparing the hall in slices preserves geometry and collisions across a se
  assert.deepEqual(step.value.batch.sets,expected.batch.sets)
  assert.deepEqual([...step.value.barriers],[...expected.barriers])
 })
+
+test('Compact hall buffers preserve GPU values and barriers in all three eras',async()=>{
+ const {buildWorld}=await import('./src/world.js')
+ for(const era of [0,1,2]){
+   const normal=buildWorld(era),packed=buildWorld(era,true)
+   assert.ok(packed.batch.sets.box instanceof Float32Array)
+   assert.deepEqual(Object.keys(packed.batch.sets),Object.keys(normal.batch.sets))
+   for(const [key,values] of Object.entries(normal.batch.sets)){
+     assert.deepEqual(Float32Array.from(packed.batch.sets[key]),Float32Array.from(values),key)
+   }
+   assert.deepEqual([...packed.barriers],[...normal.barriers])
+ }
+})

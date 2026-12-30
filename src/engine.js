@@ -1068,7 +1068,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
      // Out of doors small and round parts of the main batch step down with the distance as well.
      // Compact city scenes have no near-texture index. After sorting into
      // material bands the original instance buffers can stage tile uploads.
-     const reuse=profile==='compact'&&(city!=null||!!batch.inner)
+     const reuse=profile==='compact'&&(city!=null||!!batch.capacity)
      const open=yield* uploadParts(batch,city!=null?320:72,!!batch.land,reuse)
      if(batch.land)for(const p of open){if(p.reach<50)p.reach=140;else if(p.reach<1e3)p.reach=340}
      yield

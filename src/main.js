@@ -110,7 +110,7 @@ async function start(){
   // start, build the scene while shaders and preview textures are in flight.
   if(zone===0&&!slug.startsWith('ort=')&&(slug||!book.auto||!book.last)){
     const era=arrivalEra(slug)
-    const work=outside?siteInParts(era,profile==='compact'):worldInParts(era)
+    const work=outside?siteInParts(era,profile==='compact'):worldInParts(era,profile==='compact')
     prepared={slug,era,name:(outside?'yard/':'route/')+era,world:await runStages(work)}
     progress.set('world',.8)
     return
@@ -274,7 +274,7 @@ async function start(){
      const city=renderer.world(()=>buildCity(n),n===2)
      return {...city,barriers:buildHome(player.house,player.floor,n).barriers}
    }
-   return renderer.world(()=>indoors()?buildHome(player.house,player.floor,n):player.city?buildCity(n):player.site?buildSite(n,profile==='compact'):player.plan!=null?buildBlock(player.plan,n):buildWorld(n),player.city&&!indoors()?n===2:null,scene()+'/'+n)
+   return renderer.world(()=>indoors()?buildHome(player.house,player.floor,n):player.city?buildCity(n):player.site?buildSite(n,profile==='compact'):player.plan!=null?buildBlock(player.plan,n):buildWorld(n,profile==='compact'),player.city&&!indoors()?n===2:null,scene()+'/'+n)
  }
  const zone=()=>onTerrace()?2:indoors()?3:player.plan!=null?1:player.city?2:0
  const dialog=$('#compare'),archive=$('#archive'),chaptersDialog=$('#chapters')

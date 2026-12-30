@@ -44,8 +44,8 @@ export function doorLeaves(open,epoch,include){
  })
  return b
 }
-export function buildWorld(epoch){
- const parts=worldInParts(epoch)
+export function buildWorld(epoch,packed=false){
+ const parts=worldInParts(epoch,packed)
  for(;;){
   const step=parts.next()
   if(step.done)return step.value
@@ -53,8 +53,10 @@ export function buildWorld(epoch){
 }
 
 // Stop only between complete groups so their coordinate frames stay local.
-export function* worldInParts(epoch){
- const b=new Batch(),B=b.box.bind(b),C=b.cyl.bind(b),L=b.link.bind(b),S=b.sign.bind(b),G=b.group.bind(b),W=b.wire.bind(b)
+export function* worldInParts(epoch,packed=false){
+ // Reserve the large sets per date, including the denser intact control room.
+ const capacity=packed?{box:epoch===0?35840:epoch===1?27136:24576,pipe:epoch===0?9728:11776,sheet:4864,tube:2048,panelButton:1536}:null
+ const b=new Batch(capacity),B=b.box.bind(b),C=b.cyl.bind(b),L=b.link.bind(b),S=b.sign.bind(b),G=b.group.bind(b),W=b.wire.bind(b)
  const rnd=rng(2804),rand=(a,d)=>a+rnd()*(d-a),pick=list=>list[Math.floor(rnd()*list.length)]
  const late=epoch===2,broken=epoch!==0
  const teal=late?s(0x5d7367,7,.87,.06,.25):s(0x60918a,3,.61,.07,.27)
@@ -729,5 +731,6 @@ export function* worldInParts(epoch){
     B(x,controlY+.035,z+shift,rand(.11,.6),.03,rand(.14,.56),pick([rock,iron,paint]),rot(rnd()*6,.12,.08))
    }
  }
+ if(packed)b.finishInstances()
  return {batch:b,barriers}
 }
