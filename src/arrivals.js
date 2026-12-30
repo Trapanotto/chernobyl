@@ -128,7 +128,7 @@ export function cityView(view){
  if(view==='kolonnade')return postcard(-10,68,.187,.082)
  return Object.hasOwn(landmark,view)?places[landmark[view]]:null
 }
-const yard=new Set(['unfallnacht','ruine','schutzhuelle','roter-wald','kuehlturm','schaltanlage','maschinenhalle','maschinenhalle-1986'])
+export const yard=new Set(['unfallnacht','ruine','schutzhuelle','roter-wald','kuehlturm','schaltanlage','maschinenhalle','maschinenhalle-1986'])
 export function openingArea(slug){
  const view=arrivalView(slug)
  if(view==='dachterrasse')return [true,2]

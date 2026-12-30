@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {hallViews,blockViews,cityViews} from './tools/start-views.mjs'
+import {hallViews,blockViews,cityViews,yardViews} from './tools/start-views.mjs'
 import {arrivalView,homes,instrumentViews,isDirectoryView,blockView,cityView,openingArea} from './src/arrivals.js'
 import {files} from './src/fieldbook.js'
 import {chapters,arrivalEra,recordDestination} from './src/chapters.js'
@@ -70,5 +70,17 @@ test('Prebuilt city views match the opening zone and era across dates',()=>{
  for(const [slug,era] of Object.entries(cityViews)){
   assert.equal(era,arrivalEra(slug))
   assert.equal(openingArea(slug)[1],2)
+ }
+})
+
+test('Early yard starts use exact dated routes and exclude saved positions',()=>{
+ assert.equal(yardViews.schutzhuelle,2)
+ assert.equal(yardViews.unfallnacht,1)
+ assert.equal(yardViews.ruine,1)
+ assert.equal(yardViews[''],undefined)
+ for(const [slug,era] of Object.entries(yardViews)){
+  assert.equal(arrivalEra(slug),era)
+  assert.deepEqual(openingArea(slug),[true,0])
+  assert.ok(!Object.hasOwn(cityViews,slug))
  }
 })

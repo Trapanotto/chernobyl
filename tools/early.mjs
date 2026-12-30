@@ -58,27 +58,32 @@ if(handheld&&materialSize===512&&globalThis.Worker){
  }
 }
 
-// On compact profiles, download the city module first for street views.
+// On compact profiles, download the outdoor generators first for known views.
 // The second half of the transfer overlaps with the first geometry passes.
 const loadModule=path=>import(path)
 async function launch(){
  const slug=location.hash.slice(1)
- if(materialSize===512&&Object.hasOwn(CITY_VIEWS,slug)){
-   const era=CITY_VIEWS[slug]
-   globalThis.offerCity=build=>{
-     // Compact starts on 25 April can prepare the evacuation buses later.
-     globalThis.cityPreview={slug,era,work:build(era,slug!=='evakuierung',true)}
+ const city=Object.hasOwn(CITY_VIEWS,slug)
+ if(materialSize===512&&(city||Object.hasOwn(YARD_VIEWS,slug))){
+   const era=(city?CITY_VIEWS:YARD_VIEWS)[slug]
+   globalThis.offerScene=(build,town)=>{
+     if(city!==town)return
+     const work=city?build(era,slug!=='evakuierung',true):build(era,true)
+     globalThis.scenePreview={slug,era,work}
    }
    try{await loadModule(CITY_MODULE)}
-   finally{delete globalThis.offerCity}
+   finally{delete globalThis.offerScene}
  }
+ // The small preview is only needed by the renderer. On outdoor links
+ // transfer it beside main.js, giving scene generation a head start.
+ if(handheld&&materialSize===512)document.getElementById('previewLink').rel='preload'
  const main=loadModule(mainPath)
- const job=globalThis.cityPreview
+ const job=globalThis.scenePreview
  if(job){
    let pending=true
    main.then(()=>pending=false,()=>pending=false)
    await new Promise(resolve=>setTimeout(resolve,0))
-   while(pending&&globalThis.cityPreview===job&&location.hash.slice(1)===slug){
+   while(pending&&globalThis.scenePreview===job&&location.hash.slice(1)===slug){
      const until=performance.now()+18
      do{
        const step=job.work.next()

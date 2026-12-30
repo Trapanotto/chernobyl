@@ -66,8 +66,8 @@ canvas.addEventListener('webglcontextlost',()=>showFailure(Error('Die Verbindung
 const dates=[['25. APR 1986','Vor dem Unfall'],['26. APR 1986','Nach dem Unfall'],['2019','Neue Schutzhülle']]
 
 async function start(){
- let earlyCity=globalThis.cityPreview
- delete globalThis.cityPreview
+ let earlyScene=globalThis.scenePreview
+ delete globalThis.scenePreview
  if(handheld){
    document.documentElement.classList.add('handheld')
    $('#enter span').textContent='Erkunden'
@@ -114,7 +114,8 @@ async function start(){
   // start, build the scene while shaders and preview textures are in flight.
   if(zone===0&&!slug.startsWith('ort=')&&(slug||!book.auto||!book.last)){
     const era=arrivalEra(slug)
-    const work=outside?siteInParts(era,profile==='compact'):worldInParts(era,profile==='compact')
+    const work=earlyScene?.slug===slug&&earlyScene.era===era?earlyScene.work:
+      outside?siteInParts(era,profile==='compact'):worldInParts(era,profile==='compact')
     prepared={slug,era,name:(outside?'yard/':'route/')+era,world:await runStages(work)}
     progress.set('world',.8)
     return
@@ -127,12 +128,12 @@ async function start(){
   }
   if(zone!==2)return
   progress.say('Prypjat entsteht');await progress.breathe()
-  const era=arrivalEra(slug),work=earlyCity?.slug===slug&&earlyCity.era===era?earlyCity.work:
+  const era=arrivalEra(slug),work=earlyScene?.slug===slug&&earlyScene.era===era?earlyScene.work:
     cityInParts(era,slug!=='evakuierung',handheld||profile==='compact')
   prepared={slug,era,world:await runStages(work)}
   progress.set('world',.8)
  })
- earlyCity=null
+ earlyScene=null
  if(failure.open)return
  progress.set('setup',1);progress.say('Gebäude und Gelände');await progress.breathe()
  if(prepared&&prepared.slug===location.hash.slice(1)){
