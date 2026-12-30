@@ -41,10 +41,22 @@ export function tileSize(data,side,vertices,minimum){
 export function sortOut(data,choose){
  const n=data.length/20,at=new Uint8Array(n),sizes=[]
  for(let i=0;i<n;i++){const k=at[i]=choose(data,i*20);sizes[k]=(sizes[k]||0)+20}
- if(Object.keys(sizes).length<2)return n?[[at[0],data instanceof Float32Array?data:new Float32Array(data)]]:[]
- const lists=sizes.map(size=>new Float32Array(size)),heads=sizes.map(()=>0)
- for(let i=0,j=0;i<n;i++){const k=at[i],list=lists[k];let h=heads[k];for(const end=h+20;h<end;)list[h++]=data[j++];heads[k]=h}
- return Object.keys(lists).map(k=>[+k,lists[k]])
+ const keys=Object.keys(sizes)
+ if(keys.length<2)return n?[[at[0],data instanceof Float32Array?data:new Float32Array(data)]]:[]
+ // Scatter directly into one buffer so the copy loop only tracks offsets.
+ const out=new Float32Array(data.length),lists=[]
+ let start=0
+ for(const key of keys){
+   const end=start+sizes[key]
+   lists.push([+key,out.subarray(start,end)])
+   sizes[key]=start;start=end
+ }
+ for(let i=0,j=0;i<n;i++){
+   const k=at[i],end=sizes[k]+20
+   for(let h=sizes[k];h<end;)out[h++]=data[j++]
+   sizes[k]=end
+ }
+ return lists
 }
 // Pack nearby instances together without changing any vertex positions. A
 // group stays visible until its entire world-space box leaves one clip plane.

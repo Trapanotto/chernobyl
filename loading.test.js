@@ -70,7 +70,16 @@ test('shader comparisons agree with every integer material in each range',()=>{
 test('sorting instances loses none and keeps their order',()=>{
  const data=new Float32Array(20*60);for(let i=0;i<60;i++){data[i*20]=1;data[i*20+3]=i%3*20;data[i*20+12]=i*7;data[i*20+16]=i}
  const lists=sortOut(data,(a,i)=>groupOf(a[i+3]));assert.deepEqual(lists.map(l=>l[0]).sort((a,b)=>a-b),[0,12,32])
- assert.equal(lists.reduce((n,[,l])=>n+l.length,0),data.length)
+ const storage=lists[0][1].buffer
+ assert.notEqual(storage,data.buffer)
+ assert.equal(storage.byteLength,data.byteLength)
+ let offset=0
+ for(const [,list] of lists){
+   assert.equal(list.buffer,storage)
+   assert.equal(list.byteOffset,offset)
+   offset+=list.byteLength
+ }
+ assert.equal(offset,data.byteLength)
  for(const [,l] of lists)for(let i=20;i<l.length;i+=20)assert.ok(l[i+16]>l[i-4])
  assert.equal(squares(data,48),partition(data,48).groups.length)
  assert.equal(sortOut(data,()=>2)[0][1],data)
