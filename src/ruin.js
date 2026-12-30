@@ -206,7 +206,7 @@ export function heap(x,z){
  return h+a*(4.6*rough(x*.11+3,z*.11)+1.5*rough(x*.42,z*.42+9))+clamp(h+.6)*(1.1*jag(x*.9,z*.9)+.35*rough(x*2.1,z*2.1))
 }
 
-export function buildRuin(b,obstacle){
+export function* buildRuin(b,obstacle){
  const chip=rng(4861),rnd=rng(260486),range=(a,c)=>a+(c-a)*rnd(),pick=a=>a[Math.floor(rnd()*a.length)]
  const M=b.shape.bind(b),L=b.link.bind(b),W=b.wire.bind(b)
  // Kind 49 is baked in metres, kind 50 is loose rubble. The last value is the ambient light that reaches it.
@@ -268,6 +268,7 @@ export function buildRuin(b,obstacle){
  wall(facade,-11,-36,-29,-36,0,43,.5,{holes:strips(18,rows,1.5),top:u=>u<6?37:41,left:.8,bite:[[2,34,3.2],[1,19,2],[7,23,1.6]]})
  wall(facade,-29,-36,-29,18,0,43,.5,{holes:strips(54,rows,1.5),top:u=>u<20?40.5:42.6,bite:[[3,41,3]]})
  wall(facade,-29,18,-29,36,0,47,.5,{holes:strips(18,[34,39],1.6)})
+ yield
  // Set-back upper tier, then the bare concrete wall over the crater.
  wall(facade,-24,-21,-24,17,40,49,.45,{holes:strips(38,[4],1.5),top:u=>47.4+(u>12?0:-3.5)})
  wall(facade,-12,-21,-24,-21,40,49,.45,{top:u=>45+u*.2,left:1})
@@ -276,6 +277,7 @@ export function buildRuin(b,obstacle){
  wall(shell,-13.4,-14,-13.4,13,24,67,1.1,{top:u=>63+(u<2?3:0)-(u>24?6:0),holes:[[4,9.5,2,3.4],[12,9,2.4,4],[20,9.5,2,3.4]],chance:.5})
  for(const z of [-14,-7.2,-.4,6.4,13]){wall(shell,-12.8,z-.55,-12.8,z+.55,24,70,1.3,{top:()=>range(63,68),chance:.9});for(let k=0;k<3;k++)rebar([-12.8+range(-.4,.4),65,z+range(-.4,.4)],[0,1,0],range(1.6,3.2))}
  for(const y of [44,51,58])M('box',-12.7,y,-.5,.9,.7,27,debris(0x99948a,.8))
+ yield
  // Storeys of the wing, seen in section.
  for(const y of [6,12,18,24,30,35.6]){
   floor(-28.7,-35.7,-7,16,y,.42,(x,z)=>-11.5+(y<20?3:0)+2.6*noise(z*.2,y)-x)
@@ -286,6 +288,7 @@ export function buildRuin(b,obstacle){
  floor(-28.7,17.5,-9,35.7,45.6,.6,(x,z)=>-11-x)
  wall(shell,-11,18,-11,36,30,46,.5,{top:u=>45-u*.1,holes:[[6,7,2,2.4]]})
  M('box',-23,18,-9,8,35,49,black)
+ yield
  // Steel frames in the openings. The blast took most of the glass.
  const frame=s(0x4b5150,3,.6,.2,.4),glass=s(0x2c3a40,2,.08,.1,1)
  function windows(x0,z0,x1,z1,y0,holes,keep){
@@ -301,6 +304,7 @@ export function buildRuin(b,obstacle){
  windows(-29,18,-29,36,0,strips(18,[34,39],1.5),()=>true);windows(51,-36,29,-36,0,strips(22,[...rows,37,43],1.5),(u,y)=>u<15)
  windows(-29,36,51,36,31,strips(80,[4],1.5),u=>u<15||u>60)
 
+ yield
  // Side towards Unit 3. The cladding ends in a torn edge above the slope.
  wall(facade,51,-36,29,-36,0,49.6,.5,{holes:strips(22,[...rows,37,43],1.5),right:20.5,bite:[[21,37,5],[20,27,3.5],[15,46,2]]})
  for(const y of [6,12,18,24,30,36,42,49]){
@@ -308,6 +312,7 @@ export function buildRuin(b,obstacle){
   if(y<49)for(const z of [-33,-26,-18]){M('box',30.6,y-3,z,.7,6,.7,debris(pick(greys),.45));wall(shell,29,z-2,51,z-2,y-6,y,.35,{left:range(1,4),holes:[[9,0,1.4,2.3]]})}
  }
  M('box',44,24,-25,13,48,18,black)
+ yield
  // Remaining end of the high bay, scorched on the crater side.
  wall(facade,29.6,-12,29.6,12,34,71.5,.6,{top:u=>70.6-(u<5?5-u:0),bite:[[4,8,4.5],[17,3,4]],chance:.3})
  wall(facade,51,-12,29.6,-12,49,71.5,.5,{holes:[[6,15,4,.9],[13,15,4,.9]],right:21,bite:[[21,21,2.4]]})
@@ -315,6 +320,7 @@ export function buildRuin(b,obstacle){
  M('box',40.3,71.2,0,21.6,.5,24.6,s(0x3c3b38,49,.95,0));M('box',42,45,0,17,51,22,black)
  floor(28,-16,51,17,49.2,.5,(x,z)=>x-28.6)
 
+ yield
  // Deaerator strip beside the turbine hall: frames without a roof, buried in rubble.
  wall(facade,-29,36,51,36,31,49.6,.5,{holes:[...strips(80,[4],1.5)],top:u=>u<17?46:u<21?mix(46,38,(u-17)/4):u<56?37.6+2.6*noise(u*.3,2):u<60?mix(40,49.4,(u-56)/4):60,bite:[[27,6,2.8],[44,5,3.4]]})
  wall(shell,-11,16.6,30,16.6,24,46,.9,{top:u=>39+3.6*noise(u*.21,8)-(u>18&&u<24?5:0),chance:.6})
@@ -326,6 +332,7 @@ export function buildRuin(b,obstacle){
   for(let k=0;k<4;k++)rebar([x+range(-.25,.25),36.4+h,z+range(-.25,.25)],[0,1,0],range(.8,2))
   if(rnd()<.45)M('box',x+3,35.6+h,z,6.6,.8,.5,debris(pick(greys)),rot(range(-.1,.1),0,range(-.3,.12)))
  }
+ yield
  // Two ventilation shafts of cast concrete stand free.
  function shaft(x,z,w,d,y0,y1,div){
   const o={top:u=>y1-.5+.8*noise(u,x),size:.45,chance:.12},a=x-w/2,c=x+w/2,e=z-d/2,g=z+d/2
@@ -337,18 +344,30 @@ export function buildRuin(b,obstacle){
  for(const [x,z,y] of [[-3,-15,33],[5,-20,28],[14,-17,32],[25.5,-24,30]])wall(shell,x,z-9,x,z+7,4,40,.8,{top:u=>y-10+u*.62+2*noise(u*.4,x),chance:.6,holes:[[9,16,1.6,2.4]]})
  for(const [y,z] of [[12,-27],[18,-23],[24,-18.5],[30,-14]])floor(-10,z-6,29,z+5,y,.45,(x,w)=>w-z+2.5-4.5*noise(x*.16,y),.6,.5)
 
+ yield
  // Continuous rubble surface under the loose parts.
  const n=.55,x0=-36,z0=-64,nx=Math.round(72/n),nz=Math.round(100/n),ys=[]
  const inside=(x,z)=>z<-35.4?1:x>-13.5&&x<30.4
- for(let j=-1;j<=nz+1;j++)for(let i=-1;i<=nx+1;i++)ys.push(heap(x0+i*n,z0+j*n))
+ for(let j=-1;j<=nz+1;j++){
+  if(j%12===0)yield
+  for(let i=-1;i<=nx+1;i++)ys.push(heap(x0+i*n,z0+j*n))
+ }
  const y=(i,j)=>ys[(j+1)*(nx+3)+i+1]
- const node=(i,j)=>{
+ // Adjacent triangles share vertices. Only the current and next rows are needed.
+ let row=[],next=[]
+ const node=(i,j,cache)=>cache[i]??=vertex(i,j)
+ const vertex=(i,j)=>{
   const N=norm([y(i-1,j)-y(i+1,j),2*n,y(i,j-1)-y(i,j+1)]),bowl=(y(i-1,j)+y(i+1,j)+y(i,j-1)+y(i,j+1))/4-y(i,j)
   return [x0+i*n,y(i,j),z0+j*n,...N,...norm(cross(N,[0,0,1])),1,clamp(.8-bowl*1.3,.25,1)]
  }
- for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){
-  if(!inside(x0+i*n+n/2,z0+j*n+n/2)||Math.max(y(i,j),y(i+1,j),y(i,j+1),y(i+1,j+1))<.02)continue
-  const [a,c,d,e]=[node(i,j),node(i,j+1),node(i+1,j+1),node(i+1,j)];field.push(...a,...c,...d,...a,...d,...e)
+ for(let j=0;j<nz;j++){
+  if(j%12===0)yield
+  for(let i=0;i<nx;i++){
+   if(!inside(x0+i*n+n/2,z0+j*n+n/2)||Math.max(y(i,j),y(i+1,j),y(i,j+1),y(i+1,j+1))<.02)continue
+   const a=node(i,j,row),c=node(i,j+1,next),d=node(i+1,j+1,next),e=node(i+1,j,row)
+   field.push(...a,...c,...d,...a,...d,...e)
+  }
+  row=next;next=[]
  }
 
  /** Axes that lie on the slope with some disorder. */
@@ -360,26 +379,32 @@ export function buildRuin(b,obstacle){
   for(;;){
    const z=rnd()<.62?range(-60,-10):range(-10,35),x=z<-36?range(-22,33):range(-11,29)
    if(Math.hypot(x-crater[0],z-crater[2])<7&&rnd()<.7)continue
-   if(heap(x,z)>.1)return [x,z]
+   const height=heap(x,z)
+   if(height>.1)return [x,z,height]
   }
  }
  /** The foot of the slope, seen from close by. */
- const low=()=>{for(;;){const x=range(-24,34),z=range(-62,-38),h=heap(x,z);if(h>.05&&h<7)return [x,z]}}
+ const low=()=>{for(;;){const x=range(-24,34),z=range(-62,-38),h=heap(x,z);if(h>.05&&h<7)return [x,z,h]}}
  for(let k=0;k<560;k++){
-  const [x,z]=k<130?low():spot(),w=range(1,2.4)*(rnd()<.24?2.1:1),d=range(.8,2.2)*(rnd()<.2?1.6:1),t=range(.14,.32),A=lying(x,z,rnd()<.25?1.5:.45),c=pick(greys)
-  const p=[x,heap(x,z)+range(-.12,.35),z];M('slab'+k%5,...p,w,t,d,debris(c,range(.75,1)),A)
+  if(k%384===0)yield
+  const [x,z,height]=k<130?low():spot(),w=range(1,2.4)*(rnd()<.24?2.1:1),d=range(.8,2.2)*(rnd()<.2?1.6:1),t=range(.14,.32),A=lying(x,z,rnd()<.25?1.5:.45),c=pick(greys)
+  const p=[x,height+range(-.12,.35),z];M('slab'+k%5,...p,w,t,d,debris(c,range(.75,1)),A)
   if(rnd()<.3)M('slab'+(k+2)%5,...add(p,[range(-.3,.3),t+.1,range(-.3,.3)]),w*range(.5,.9),t,d*range(.5,.9),debris(pick(greys),.95),lying(x,z,.5))
   for(let i=Math.floor(range(0,7));i-->0;)rebar(add(p,add(mul(A[0],w*range(.22,.36)),mul(A[2],d*range(-.4,.4)))),A[0],range(.5,1.5))
  }
  for(let k=0;k<130;k++){
-  const [x,z]=spot(),A=lying(x,z,.7),l=range(2.2,7.5);M('box',x,heap(x,z)+range(.1,.7),z,l,range(.35,.6),range(.3,.5),debris(pick(greys),.95),A)
-  for(let i=0;i<4;i++)rebar(add([x,heap(x,z)+.4,z],mul(A[0],l/2)),A[0],range(.5,1.4))
+  const [x,z,height]=spot(),A=lying(x,z,.7),l=range(2.2,7.5);M('box',x,height+range(.1,.7),z,l,range(.35,.6),range(.3,.5),debris(pick(greys),.95),A)
+  for(let i=0;i<4;i++)rebar(add([x,height+.4,z],mul(A[0],l/2)),A[0],range(.5,1.4))
  }
- for(let k=0;k<700;k++){const [x,z]=k<200?low():spot(),q=.3+1.5*rnd()**4;M('crag'+k%4,x,heap(x,z)-q*.08,z,q*range(.8,1.7),q*range(.6,1),q*range(.7,1.3),debris(pick(greys),range(.7,1)),lying(x,z,1.5))}
+ for(let k=0;k<700;k++){const [x,z,height]=k<200?low():spot(),q=.3+1.5*rnd()**4;M('crag'+k%4,x,height-q*.08,z,q*range(.8,1.7),q*range(.6,1),q*range(.7,1.3),debris(pick(greys),range(.7,1)),lying(x,z,1.5))}
  for(let k=0;k<19500;k++){
-  const [x,z]=k<11500?low():spot(),q=.07+(k<11500?.42:.5)*rnd()**2.6;M('bit'+k%4,x,heap(x,z)+q*.2,z,q*range(.8,1.6),q*range(.5,1),q*range(.7,1.3),debris(pick(greys),range(.6,1)),lying(x,z,2))
+  if(k%384===0)yield
+  const [x,z,height]=k<11500?low():spot(),q=.07+(k<11500?.42:.5)*rnd()**2.6;M('bit'+k%4,x,height+q*.2,z,q*range(.8,1.6),q*range(.5,1),q*range(.7,1.3),debris(pick(greys),range(.6,1)),lying(x,z,2))
  }
- for(let k=0;k<1900;k++){const [x,z]=k<1150?low():spot(),q=range(1.1,2.3);M('gravel'+k%3,x,heap(x,z)-.03,z,q,q*range(.7,1.2),q,debris(pick(greys),range(.6,1)),lying(x,z,.25))}
+ for(let k=0;k<1900;k++){
+  if(k%384===0)yield
+  const [x,z,height]=k<1150?low():spot(),q=range(1.1,2.3);M('gravel'+k%3,x,height-.03,z,q,q*range(.7,1.2),q,debris(pick(greys),range(.6,1)),lying(x,z,.25))}
+ yield
  // Around the foot the splinters thin out in tongues.
  for(let k=0;k<900;k++){const x=range(-34,29),z=range(-72,-37.5),e=heap(x,z);if(e>.05||noise(x*.17,z*.17)<.42+(-z-50)*.012)continue;const q=range(.5,1.5);M('gravel'+k%3,x,-.015,z,q,q*range(.12,.3),q,debris(pick(greys),1),rot(rnd()*6))}
  // What was thrown clear lies in the yard and on the neighbouring roofs.
@@ -388,6 +413,7 @@ export function buildRuin(b,obstacle){
   if(x>27&&x<93&&z<-44&&z>-72||x<-29&&z>-16)continue
   const q=.04+.5*rnd()**7;M('bit'+k%4,x,.01+q*.12,z,q*range(.8,1.5),q*.7,q,debris(pick(greys),1),rot(rnd()*6,rnd()*.5))
  }
+ yield
  // Ejected parts on the roofs that still stand.
  for(const [a,c,e,g,y,n] of [[-28,-13,-35,-22,40.35,420],[31,50,-35,-13,49.3,460],[-28,-12,18.5,35,45.95,320],[31,50,18,35,49.5,330],[-23.5,-13,-20,1,40.35,200]])for(let k=0;k<n;k++){
   const x=range(a,c),z=range(e,g),q=.08+.9*rnd()**4
@@ -401,6 +427,7 @@ export function buildRuin(b,obstacle){
   const l=range(.12,.5),g=rnd()<.2;M(g?'graphite':'crag'+k%4,x,h,z,g?.25:l*.6,l,g?.25:l*.5,carbon,rot(rnd()*6,range(1.2,1.9),rnd()*6))
  }
 
+ yield
  // Steel: buckled roof trusses, joists, sheeting, pipes and cables.
  function truss(p,q,depth,sag,bays){
   const D=norm(sub(q,p)),up=norm(sub([0,1,0],mul(D,D[1]))),S=cross(D,up),at=(t,k,w)=>add(add(mix3(p,q,t),mul(up,k*depth*(1-.35*sin(t*PI)))),add([0,-sag*sin(t*PI)**2,0],mul(S,w+sag*.25*Math.sin(t*5))))
@@ -421,6 +448,7 @@ export function buildRuin(b,obstacle){
  }
  for(let k=0;k<44;k++){const [x,z]=spot(),q=[x+range(-7,7),0,z+range(-6,6)];q[1]=heap(q[0],q[2]);if(q[1]<.6)continue;q[1]+=.2;W([x,heap(x,z)+range(.3,2),z],q,range(.1,.9),range(.02,.045),black,8)}
 
+ yield
  // Knots of pipe, conduit and cable that the blast tore out and dropped together.
  for(const [x,z,r] of [[-7,-12,4],[3,-20,4.5],[17,-16,4],[25,-20,3.5],[-6,8,3.5],[14,9,4],[21,1,4],[-9,-27,3.5],[10,-31,4.5],[24,-33,3.5],[-4,-41,3.5],[16,-43,4]]){
   for(let k=0;k<62;k++){const a=rnd()*TAU,q=r*Math.sqrt(rnd()),u=x+q*cos(a),v=z+q*sin(a),l=range(1.6,6.5),w=l*range(.35,1.5);M('bent'+k%3,u,heap(u,v)+range(.1,2.4)*(1-q/r*.7),v,w,l,w,pick([steel,rust,bar,debris(0x7d7b75,1,.2,.6)]),rot(rnd()*6,range(.6,2.3),rnd()*6))}
@@ -445,6 +473,7 @@ export function buildRuin(b,obstacle){
   })
   obstacle(x,z,2.2,2.2)
  }
+ yield
  // Thrown wide over road and grass: concrete, roof sheet, graphite. Water from the hoses stands between it.
  for(let k=0;k<1500;k++){const a=range(-2.75,-.4),d=38+46*rnd()**1.7,x=8+d*cos(a)*1.25,z=-6+d*sin(a),q=.035+.42*rnd()**4;if(z>-40||z<-92)continue;M('bit'+k%4,x,q*.22,z,q*range(1,1.7),q*.7,q,debris(pick(k%6===0?[0x24211f,0x3a2c25]:greys),1),rot(rnd()*6,rnd()*6,rnd()))}
  for(let k=0;k<150;k++){const x=range(-46,52),z=range(-84,-46),q=range(.35,1.5);M('slab'+k%5,x,.05,z,q,range(.06,.16),q*range(.5,.9),debris(pick(greys),1),rot(rnd()*6,range(-.12,.12),range(-.12,.12)))}
@@ -452,6 +481,7 @@ export function buildRuin(b,obstacle){
  for(let k=0;k<60;k++){const x=range(-44,48),z=range(-84,-46),q=range(.5,2);if(k%2)M('torn'+k%3,x,.12,z,q,q*.35,q,pick([steel,rust]),rot(rnd()*6,range(-.2,.2),range(-.2,.2)));else M('bent'+k%3,x,.12,z,q*.6,q*1.6,q*.6,pick([steel,rust]),rot(rnd()*6,PI/2+range(-.15,.15),rnd()*6))}
  {const water=s(0x0c0e10,3,.04,.05,1);for(const [x,z,r] of [[-15,-62.5,2.4],[-23.5,-60.5,1.7],[-11,-56,1.9],[2,-59,2.6],[13,-55,1.8],[-27,-71,1.5]])for(let i=0;i<5;i++)M('spill'+i%3,x+range(-.7,.7)*r,.028+i*.002,z+range(-.7,.7)*r,r*range(.7,1.5),.012,r*range(.5,1.1),water,rot(rnd()*6))}
  // The slope is too steep and too loose to walk on.
+ yield
  // The slope is too steep to climb: block it row by row along its real outline.
  for(let z=-75;z<-36;z+=1.5){
   let l=1e3,r=-1e3

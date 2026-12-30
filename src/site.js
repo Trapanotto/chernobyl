@@ -2,7 +2,7 @@ import {Batch,surface as s,tint,lit} from './geometry.js'
 import {PI,TAU,rng,sin,cos,rot} from './math.js'
 import {dimensions,west,east,front,back,deck,northEntrance,annexes,roads,waters} from './survey.js'
 import {banks} from './shoreline.js'
-import {buildMachines,sets,wells} from './machines.js'
+import {machinesInParts,sets,wells} from './machines.js'
 import {buildRuin} from './ruin.js'
 import {plantSite,redForestPlume} from './woodland.js'
 import {dressWorks} from './works.js'
@@ -393,7 +393,7 @@ export function* siteInParts(era){
   B((west+n*6+east)/2,roof,mid,east-west-n*6,.56,back-front,ribbed)
  }else B(center,roof,mid,len,.56,back-front,ribbed)
  yield
- const hall=buildMachines(era)
+ const hall=yield* machinesInParts(era)
  for(const o of hall.blocks)obstacle(...o)
  for(let x=west+13;x<east;x+=24){
     const z=back+11
@@ -842,10 +842,10 @@ export function* siteInParts(era){
    B(x,.89,z,range(2,6),range(1,3.6),range(2,5),j%2?rust:base,rot(rnd()*.53))
  }
  for(let i=0;i<120;i++)tree(range(1040,1490),range(-242,59),range(5,18))
- dressWorks(b,{era,shells,plots,obstacle,obstacles})
+ yield* dressWorks(b,{era,shells,plots,obstacle,obstacles})
  yield
  yield* plantSite(b,late,waters,era)
- if(ruined){b.wreck=new Batch();buildRuin(b.wreck,obstacle)}
+ if(ruined){b.wreck=new Batch();yield* buildRuin(b.wreck,obstacle)}
  b.inner=hall.batch
  return {batch:b,barriers:{blocked},plots}
 }

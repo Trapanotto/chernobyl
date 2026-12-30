@@ -44,19 +44,28 @@ export const hands={
  unload:[[-1.4,1.5,-1.2,'work','stand'],[-2.6,1.2,1.3,'work','stand'],[1.7,-1.4,.4,'hip','stand']],
  weld:[[-.4,-.75,0,'work','crouch'],[1.2,.95,PI,'work','stand'],[3.1,.6,-1.7,'pocket','stand']],
  oil:[[-1.1,1,-2.6,'work','crouch'],[.9,1.05,PI,'work','stand'],[1.8,.9,-1.6,'back','stand']]}
-export function dressWorks(b,{era,shells,plots,obstacle,obstacles}){
+export function* dressWorks(b,{era,shells,plots,obstacle,obstacles}){
  const late=era===2
  const n=b.small??=new Batch();n.flora=b.flora
  const {bay,f,R,range,pick,kind,steel,dark,red,teal,cast,slab,tar,white,amber,pane,rubber,wood,sand,glow,lid,B,C,L,M,S}=wallKit(n,era)
  const wreck=(x,z)=>era===1&&Math.abs(x-6)<62&&Math.abs(z)<82||late&&x>-135&&x<62&&Math.abs(z)<130
  const inside=(x,z,r=0)=>plots.some(p=>Math.abs(p.x-x)<p.w/2+r&&Math.abs(p.z-z)<p.d/2+r)
- const barred=(x,z,r=0)=>inside(x,z,r)||obstacles.some(([l,t,q,e])=>x>l-r&&x<q+r&&z>t-r&&z<e+r)||waters.some(([u,v,w,d])=>Math.abs(x-u)<w/2+r+1&&Math.abs(z-v)<d/2+r+1)
+ function barred(x,z,r=0){
+   if(inside(x,z,r))return true
+   for(let i=0;i<obstacles.length;i++){
+     const o=obstacles[i]
+     if(x>o[0]-r&&x<o[2]+r&&z>o[1]-r&&z<o[3]+r)return true
+   }
+   return waters.some(([u,v,w,d])=>Math.abs(x-u)<w/2+r+1&&Math.abs(z-v)<d/2+r+1)
+ }
  const onRoad=(x,z,r=0)=>roads.some(([a,c,e,f],i)=>{const h=(i===2||i===6?7.2:5.2)+r;return x>Math.min(a,e)-h&&x<Math.max(a,e)+h&&z>Math.min(c,f)-h&&z<Math.max(c,f)+h})
  // Ways that people take through the yard stay clear.
  const ways=[[124,-44,5,20],[780,95,9,42],[-115,78,40,22],[618,85,40,22],[792,400,9,70],[69,55,6,8]]
  const way=(x,z,r=0)=>ways.some(([u,v,w,d])=>Math.abs(x-u)<w+r&&Math.abs(z-v)<d+r)
  const outward=new Set(['shield','pit','bikes','drums','bench','downpipe'])
+ let count=0
  for(const o of shells){
+  if(++count%5===0)yield
   const {x,z,w,d,h}=o,big=o.kind===1
   for(const [len,cx,cz,a] of [[w,x,z+d/2+.09,0],[w,x,z-d/2-.09,PI],[d,x+w/2+.09,z,H],[d,x-w/2-.09,z,-H]]){
    const at=(u,v)=>[cx+cos(a)*u+sin(a)*v,cz-sin(a)*u+cos(a)*v],turn=rot(a),gable=a===H||a===-H,seed=Math.floor(R()*97)
@@ -102,12 +111,14 @@ export function dressWorks(b,{era,shells,plots,obstacle,obstacles}){
    }
   }
  }
+ yield
  // Turbine hall: outside of the long walls.
  for(const [z,a] of [[front-.55,PI],[back+.55,0]])for(let x=west+9,k=0;x<east-6;x+=12,k++){
   if(inside(x,z+(a?-1.5:1.5))||wreck(x,z)||Math.abs(x-69)<8)continue
   n.group(x,0,z,rot(a),()=>{if(k%2)bay.downpipe(31);else if(k%10===2)bay.ladder(31);const t=['pipes','louvre','door','box','fan','pit'][k%6];if(!(outward.has(t)&&onRoad(x,z+(a?-1:1),.4)))bay[t](20)})
  }
 
+ yield
  // Kerbs, gullies, manholes and patches along the roads people walk.
  const near=([a,c,e,g])=>Math.max(a,e)<=890&&Math.min(c,g)>-400&&Math.max(c,g)<=310
  for(const r of roads.filter(near)){
@@ -125,6 +136,7 @@ export function dressWorks(b,{era,shells,plots,obstacle,obstacles}){
    else B(x,.0125,z,range(1,3.4),.008,range(.7,2.2),tar,rot(v?H:0))
   }
  }
+ yield
  // Traffic signs and direction boards at the junctions.
  const post=(x,z,a,type)=>{if(barred(x,z,.4)||way(x,z,.5))return;n.group(x,0,z,rot(a),()=>{C(0,1.3,0,.035,2.6,steel);C(0,.05,0,.12,.1,cast)
   if(type===0){C(0,2.4,.05,.33,.015,red,facing,'tube');B(0,2.4,.056,.44,.1,.016,white)}
@@ -132,6 +144,7 @@ export function dressWorks(b,{era,shells,plots,obstacle,obstacles}){
   else {B(0,2.35,.05,.72,.72,.015,f.colours.blue);B(0,2.35,.06,.4,.4,.016,white);B(0,2.35,.07,.09,.3,.012,dark)}});obstacle(x,z,.12,.12)}
  for(const [x,z,a,t] of [[180.8,-88.9,H,0],[196,-103.3,-H,1],[656.5,-88.9,H,0],[671.8,-103.4,-H,2],[180.6,126.6,H,1],[196,141.4,-H,0],[656,126,H,2],[671.6,141.6,-H,1],[800.8,143,PI,0],[783,144.5,0,2],[-176,-88.8,H,0],[-176,141.4,H,1],[410,-88.8,H,2],[420,141.4,-H,0],[47,-60.4,-H,1]])post(x,z,a,t)
 
+ yield
  // Stores in the open: whatever a works puts down beside its sheds.
  const store={
   pipes(){for(const u of [-1.7,1.7])B(u,.08,0,.16,.16,1.9,wood);const m=pick([steel,f.colours.zinc,s(0x6d4c3a,4,.8,.3,.4)]);for(let j=0;j<4;j++)for(let i=0;i<6-j;i++)C(range(-.12,.12),.29+j*.23,(i-(5-j)/2)*.265,.13,5.2,m,along,'pipe');for(const u of [-1.5,1.5])for(const q of [-.86,.86])C(u,.55,q,.04,1.1,dark)},
@@ -147,6 +160,7 @@ export function dressWorks(b,{era,shells,plots,obstacle,obstacles}){
  const names=Object.keys(store),put=[]
  const wide=2.9
  for(let i=0;i<5200&&put.length<(late?46:92);i++){
+  if(i%256===0)yield
   const o=pick(shells),side=R()<.5,x=o.x+(side?(R()<.5?-1:1)*(o.w/2+range(4,12)):range(-.5,.5)*o.w),z=o.z+(side?range(-.5,.5)*o.d:(R()<.5?-1:1)*(o.d/2+range(4,12)))
   if(z>320||x>900||barred(x,z,wide)||onRoad(x,z,wide)||way(x,z,3)||wreck(x,z)||put.some(p=>Math.hypot(p[0]-x,p[1]-z)<9)||x>725&&x<835&&z>60&&z<140||Math.abs(z+53)<9&&x<45)continue
   put.push([x,z]);const a=side?H:0;b.box(x,-.045,z,side?4.4:7,.13,side?7:4.4,slab)
@@ -184,6 +198,7 @@ export function dressWorks(b,{era,shells,plots,obstacle,obstacles}){
   obstacle(x,z,kind==='oil'?2.4:kind==='trench'?5.6:kind==='weld'?6.4:1.2,kind==='oil'?1.2:kind==='trench'?1:.9)
   if(kind==='unload')for(const u of [-3.7,2.9])obstacle(x+cos(a)*u,z-sin(a)*u*.05,2,3)
  }
+ yield
  // Footpaths where the shifts walk, with lamps and benches beside them.
  const clearRun=(x,z,r)=>!barred(x,z,r)&&!onRoad(x,z,r)&&!wreck(x,z)
  for(const [x1,x2,z] of [[-180,-20,-66],[96,640,-79.5],[-20,96,-79.5],[430,640,-52]])for(let x=x1;x<x2;x+=2){
@@ -211,6 +226,7 @@ export function dressWorks(b,{era,shells,plots,obstacle,obstacles}){
    if(!(clearRun(x+9,z,.7)&&clearRun(x+12,z,.7)&&x+6<x2))for(const q of [-.3,.3]){C(x+6,.2,z+q,.17,.9,lag,undefined,'pipe');M('globe',x+6,.62,z+q,.34,.34,.34,lag)}
   }
  }
+ yield
  // Trees set out in rows and hedges at the walks, only a few years old in 1986.
  const row=(x,z,k)=>{if(barred(x,z,1)||onRoad(x,z,1.4)||way(x,z,3)||wreck(x,z)||put.some(p=>Math.hypot(p[0]-x,p[1]-z)<4.4))return
   if(late)b.tree(k%3?'birch':'poplar',x,-.1,z,range(9,15),{seed:R()*97,autumn:.3*R()})
@@ -223,6 +239,7 @@ export function dressWorks(b,{era,shells,plots,obstacle,obstacles}){
   else if(k%3===1){C(x,.36,z,.11,.72,red,undefined,'tube');M('globe',x,.74,z,.24,.2,.24,red);C(x,.5,z,.05,.34,steel,facing);C(x,.06,z,.2,.06,cast,undefined,'tube')}
   else {B(x,.45,z,.12,.9,.12,white);B(x,.8,z,.125,.12,.125,red);S(x,.6,z+.066,.1,.1,64+k%10,undefined,.2)}}
 
+ yield
  // Forecourt of the main entrance: two planted islands, benches, lamps, a board of honour.
  for(const cx of [747,812]){
   const w=27,d=19,z=101;b.box(cx,.07,z,w,.16,d,s(0x5f6b38,10,.96,0,.3))
@@ -238,6 +255,7 @@ export function dressWorks(b,{era,shells,plots,obstacle,obstacles}){
  for(const z of [79.5,122.5])B(779,-.003,z,108,.02,.26,cast)
  n.group(741,0,81.4,rot(),()=>{const boardRed=s(0x9c2c22,3,.5,.05,.3);B(0,1.55,0,9.4,2.2,.12,boardRed);B(0,2.86,0,9.7,.42,.16,boardRed);for(const u of [-4.6,-1.55,1.55,4.6])B(u,1.4,-.1,.12,2.8,.12,steel);if(!late)S(0,2.86,.09,8.8,.4,133,undefined,.2)
   for(let j=0;j<2;j++)for(let i=0;i<10;i++){const u=-4.14+i*.92,y=2.06-j*.98;if(late&&R()<.6)continue;B(u,y,.075,.62,.8,.03,white);B(u,y+.05,.094,.5,.6,.012,s(pick([0x9aa0a0,0xa9a294,0x8d949c]),3,.5));M('globe',u,y+.14,.1,.19,.25,.02,s(0xcbb09a,3,.7));M('pillow',u,y-.13,.1,.4,.24,.02,s(pick([0x3b4452,0x4d443c,0xdedacc]),3,.8))}});obstacle(741,81.4,9.6,.5)
+ yield
  // Wet spots, oil under the parking places and leaves blown together on the paving.
  for(let i=0;i<170;i++){const x=range(729,831),z=range(75,130),oil=z>119;if(barred(x,z,.4))continue;const w=range(.2,oil?1.2:1.1);M('spill'+Math.floor(R()*3),x,.008+i*.00004,z,w,1,w*range(.4,1),s(oil?0x4b463f:pick([0x4f463d,0x544a40,0x4a423a]),12,.8,.02,.3),rot(R()*6))}
  for(let i=0;i<260;i++){const x=range(729,831),z=pick([79,90.6,111.4,122])+range(-.6,.6);if(!barred(x,z,.05))M('spill'+i%3,x,.02,z,range(.05,.12),1,range(.04,.08),s(pick([0x7d6236,0x8d7a48,0x5f4c2c]),28,.9,0,1),rot(R()*6))}

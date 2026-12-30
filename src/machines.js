@@ -54,11 +54,37 @@ export function machineMeshes(shapes){
 }
 
 export function buildMachines(era){
+ const work=machinesInParts(era)
+ let step
+ do{step=work.next()}while(!step.done)
+ return step.value
+}
+export function* machinesInParts(era){
  const b=new Batch(),B=b.box.bind(b),C=b.cyl.bind(b),L=b.link.bind(b),G=b.group.bind(b),S=b.sign.bind(b),W=b.wire.bind(b)
  const M=(mesh,x,y,z,w,h,d,m,r)=>b.shape(mesh,x,y,z,w,h,d,m,r)
  const fit=fitter(b,era,rng(61022))
  const late=era===2,rnd=rng(50065),range=(a,c)=>a+(c-a)*rnd(),blocks=[]
- const block=(x,z,w,d)=>blocks.push([x,z,w,d])
+ // Keep the collision list in draw order, but only search nearby sections
+ // of the 750 m hall when fitting equipment between existing machines.
+ const sections=new Map()
+ const block=(x,z,w,d)=>{
+   const box=[x,z,w,d]
+   blocks.push(box)
+   for(let i=Math.floor((x-w/2)/16);i<=Math.floor((x+w/2)/16);i++){
+     if(!sections.has(i))sections.set(i,[])
+     sections.get(i).push(box)
+   }
+ }
+ function occupied(x,z,r,pad=0){
+   for(let i=Math.floor((x-r-pad)/16);i<=Math.floor((x+r+pad)/16);i++){
+     const boxes=sections.get(i)
+     if(!boxes)continue
+     for(const box of boxes){
+       if(Math.abs(x-box[0])<box[2]/2+r+pad&&Math.abs(z-box[1])<box[3]/2+r+pad)return true
+     }
+   }
+   return false
+ }
  const hood=s(late?0xaeb09f:0xc3c8ba,3,.42,.12,.3),hoodDark=tint(hood,.86),skirt=s(0x3a4142,2,.55,.45,.4),steel=s(0xa9afae,3,.36,.72,.3)
  const bolt=s(0x5d6362,2,.38,.8,1),green=s(late?0x71897a:0x86a593,3,.45,.12,.35),blue=s(0x2f6f9c,3,.42,.14,.4),black=s(0x202627,2,.6,.3,.5)
  const cream=s(late?0xc2b897:0xd2cab0,late?7:3,.74,.02,.13),joint=s(0x8b8571,3,.85,0,.4),column=s(late?0xaaa183:0xc4bd9f,3,.6,.15,.25)
@@ -291,7 +317,7 @@ export function buildMachines(era){
   });block(gx-17,mid-16.6,10.9,.8)
   G(gx+24.5,deck,mid-16,rot(),()=>{B(0,1.05,0,1.5,2.1,.12,red);for(const u of [-.45,.05]){C(u,.95,-.18,.1,.62,s(0xb02318,3,.35,.1,.4),undefined,'tube');C(u,1.3,-.18,.045,.12,black)}B(.5,1,-.12,.3,.5,.08,wallGlass);S(0,2.35,-.01,1.2,.5,11,flip);B(0,.3,-.28,1.2,.5,.4,red)});block(gx+24.5,mid-16,1.6,.7)
  }
- sets.forEach(machine)
+ for(let i=0;i<sets.length;i++){machine(sets[i],i);yield}
  /** Laydown areas between the sets, with parts and tools of the running repairs. */
  function laydown(x0,i){
   const z0=mid,crate=s(0x9a7a4c,27,.75,.03,.4),pine=s(0xb08d58,27,.7,.03,.3),shaft=s(0x9aa0a1,2,.24,.88,.6)
@@ -337,6 +363,7 @@ export function buildMachines(era){
  }
  for(let i=0;i<7;i++)if(!late)laydown((sets[i]+sets[i+1])/2,i)
 
+ yield
  // Walls. Precast panels between built-up columns, crane girder on brackets.
  const length=east-west,cx=(west+east)/2,top=32.1,bays=[];for(let x=west+6;x<east;x+=12)bays.push(x)
  for(const f of [-1,1]){
@@ -376,6 +403,7 @@ export function buildMachines(era){
   for(let k=0;k<=8;k++)B(x-f*.35,22.3,front+1+k*(back-front-2)/8,.6,19.2,.32,column)
   B(x-f*.5,22.6,mid,.5,.5,back-front-1,column)
  }
+ yield
  // Pipe gallery on the reactor side, with drops to each machine.
  sets.forEach((gx,i)=>{
   const z0=front+1.15
@@ -410,6 +438,7 @@ export function buildMachines(era){
   G(gx+33,deck,back-1.5,rot(),()=>{B(0,1.3,0,1.3,1.1,.1,red);C(-.35,1.05,.16,.085,.5,red);C(.1,1.05,.16,.085,.5,red);C(.42,.3,.2,.16,.34,red)})
  })
 
+ yield
  // Every column carries something: distribution boards, extinguishers, telephones, valves.
  const lone=(x,w)=>!blocks.some(([a,c,p,q])=>Math.abs(a-x)<p/2+w&&Math.abs(c-(back-1.6))<q/2+w)
  bays.forEach((x,k)=>{for(const f of [-1,1]){
@@ -454,13 +483,14 @@ export function buildMachines(era){
   block(49.4,88.4,2.8,1.8)
  })
  // Work in progress on the free floor.
- if(!late){const names=Object.keys(fit.props),clear=(x,z,r)=>!blocks.some(([a,c,p,q])=>Math.abs(a-x)<p/2+r+.75&&Math.abs(c-z)<q/2+r+.75)&&!sets.some(g=>wells.some(([a,c,l,t])=>x>g+a-r-.9&&x<g+c+r+.9&&z>mid+l-r-.9&&z<mid+t+r+.9))&&Math.abs(z-57.2)>r+.7&&Math.abs(z-93.6)>r+2.2&&x>west+30&&x<east-30&&!(Math.abs(x-69)<6&&z<66)&&!(Math.abs(x-44)<3&&z>88)
+ if(!late){const names=Object.keys(fit.props),clear=(x,z,r)=>!occupied(x,z,r,.75)&&!sets.some(g=>wells.some(([a,c,l,t])=>x>g+a-r-.9&&x<g+c+r+.9&&z>mid+l-r-.9&&z<mid+t+r+.9))&&Math.abs(z-57.2)>r+.7&&Math.abs(z-93.6)>r+2.2&&x>west+30&&x<east-30&&!(Math.abs(x-69)<6&&z<66)&&!(Math.abs(x-44)<3&&z>88)
   for(let k=0;k<2600;k++){const n=names[k%names.length],r=fit.room[n],x=range(west+16,east-16),z=range(front+4.2,back-2.4)
    if(era&&Math.abs(x)<40||!clear(x,z,r))continue
    G(x,deck,z,rot(rnd()<.6?Math.floor(rnd()*4)*H+range(-.06,.06):rnd()*6.28),fit.props[n]);block(x,z,r*1.7,r*1.7)
    if(blocks.length>860)break
   }}
 
+ yield
  // Roof structure: deep trusses, purlins, bracing and high-bay lamps.
  const step=(back-front-1.6)/12,node=k=>front+.8+k*step
  bays.forEach((x,i)=>{
@@ -478,6 +508,7 @@ export function buildMachines(era){
  })
  for(let k=0;k<=12;k++)B(cx,32.02,node(k),length-2,.14,.08,truss)
  for(const k of [3,6,9])B(cx,28.95,node(k),length-2,.1,.1,truss)
+ yield
  // Overhead cranes: paired box girders, trolley, hook block and driver's cab.
  for(const at of [88,330]){
   G(at,0,mid,rot(),()=>{
@@ -542,17 +573,18 @@ export function buildMachines(era){
    B(0,10.4,3,2.6,.5,1.5,wine);C(0,7.6,3,.02,4.6,black);B(0,5.2,3,.5,.4,.3,girder)
   })
  }
+ yield
  // Work in progress along the aisles: benches, crates, welding sets, spools. The same places in every year.
  {const own=rng(8021),put=[],kinds=[['p','drums'],['r','crates'],['p','welder'],['r','table'],['p','pallet'],['p','spool'],['r','rack'],['p','parts'],['p','chest'],['p','steps'],['r','tanks'],['p','scaffold'],['p','bottles2'],['r','lathe'],['p','barrier'],['p','bin']]
   for(let i=0;i<5200&&put.length<235;i++){
    const x=west+22+own()*(east-west-44),z=mid+(own()<.62?1:-1)*(9.6+own()*(own()<.5?4:9)),[t,n]=kinds[i%kinds.length],r=t==='p'?fit.room[n]:fit.rigs[n][0],a=[0,PI/2,PI,-PI/2][Math.floor(own()*4)]+(own()-.5)*.24,q=r+.25
    if([57.2,92.5,95.2,99].some(y=>Math.abs(z-y)<q+.45)||Math.abs(x+99)<4||x>592||z>back-1.2-q||z<front+2.6+q||Math.abs(x-69)<7||Math.abs(x-45)<3.4&&Math.abs(z-93)<3.4||Math.hypot(x-251,z-mid)<9||Math.abs(x-1)<18&&z<74)continue
-   if(blocks.some(([u,v,w,d])=>Math.abs(x-u)<w/2+q+.75&&Math.abs(z-v)<d/2+q+.75)||put.some(([u,v,s])=>Math.hypot(x-u,z-v)<s+r+.95))continue
+   if(occupied(x,z,q,.75)||put.some(([u,v,s])=>Math.hypot(x-u,z-v)<s+r+.95))continue
    if(sets.some(gx=>wells.some(([l,e,f,g])=>x>gx+l-q-.8&&x<gx+e+q+.8&&z>mid+f-q-.8&&z<mid+g+q+.8)))continue
    put.push([x,z,r]);G(x,deck,z,rot(a),()=>t==='p'?fit.props[n]():fit.rigs[n][2]())
   }
   // Cable and drain trenches run the whole length under lids, with branches to every set.
-  const lidFrame=s(late?0x5b4c3f:0x6b6f6c,late?4:9,.55,.5,.4),shut=(x,z,q)=>blocks.some(([u,v,w,d])=>Math.abs(x-u)<w/2+q&&Math.abs(z-v)<d/2+q)||sets.some(gx=>wells.some(([l,e,f,g])=>x>gx+l-q&&x<gx+e+q&&z>mid+f-q&&z<mid+g+q))
+  const lidFrame=s(late?0x5b4c3f:0x6b6f6c,late?4:9,.55,.5,.4),shut=(x,z,q)=>occupied(x,z,q)||sets.some(gx=>wells.some(([l,e,f,g])=>x>gx+l-q&&x<gx+e+q&&z>mid+f-q&&z<mid+g+q))
   for(const z of [60.95,93.75])for(let x=west+16,i=0;x<east-16;x+=1.52,i++){if(shut(x,z,.5))continue;const lift=own()<.12?.012:0;if(late&&own()<.06){B(x,.004+deck,z,1.5,.004,.8,black);G(x,deck,z+(i%2?.9:-.9),rot(own()),()=>B(0,.03,0,1.44,.022,.8,plate,rot(0,.02)));continue}B(x,deck+.008+lift/2,z,1.47,.014,.82,i%9===4?lidFrame:plate);for(const u of [-.5,.5])B(x+u,deck+.017+lift,z,.13,.006,.035,black);for(const k of [-1,1])B(x,deck+.007,z+k*.45,1.52,.014,.06,lidFrame)}
   for(const gx of sets)for(const [z,l] of [[62.6,2.4],[91.6,3.4]])for(let k=0;k<l;k+=.8){const Z=z<78?z+k-.7:z-k+1.2;if(!shut(gx+18,Z,.4))B(gx+18,deck+.008,Z,.9,.014,.77,plate)}
   // Painted bays round the stores, worn away in places; some still wait for their load.
@@ -576,15 +608,17 @@ export function buildMachines(era){
   }
   for(const [x,z,r] of put)block(x,z,r*1.7,r*1.7)
  }
+ yield
  // Traces of work on the deck: oil, wheel marks, cover plates with lifting eyes, cables under rubber ramps.
  {const own=rng(3377),oil=[0x4a4030,0x5d5240,0x766a55,0x3a342a].map(c=>s(c,12,.42,.05,.3)),edge=s(0x55574f,4,.6,.5,.5),rubber=s(0x1f2122,3,.75,0,.4),pale=s(0xb8b09b,12,.9,0,.3)
-  const clear=(x,z,q)=>!blocks.some(([u,v,w,d])=>Math.abs(x-u)<w/2+q&&Math.abs(z-v)<d/2+q)&&!sets.some(gx=>wells.some(([l,e,f,g])=>x>gx+l-q&&x<gx+e+q&&z>mid+f-q&&z<mid+g+q))
+  const clear=(x,z,q)=>!occupied(x,z,q)&&!sets.some(gx=>wells.some(([l,e,f,g])=>x>gx+l-q&&x<gx+e+q&&z>mid+f-q&&z<mid+g+q))
   const spot=()=>[west+20+own()*(east-west-40),mid+(own()<.55?1:-1)*(9+own()*14)]
   for(let i=0;i<620;i++){const [x,z]=spot(),w=.2+own()*own()*2.2;if(clear(x,z,w*.5))M('spill'+i%3,x,deck+.006+i*.00001,z,w,1,w*(.35+own()*.6),i%5?oil[i%4]:pale,rot(own()*6))}
   for(let i=0;i<150;i++){const [x,z]=spot(),w=[1.2,.8,1.6][i%3],d=[1.2,.8,.8][i%3];if(!clear(x,z,1))continue;G(x,deck,z,rot(),()=>{B(0,.004,0,w+.12,.012,d+.12,edge);B(0,.009,0,w,.014,d,plate);for(const u of [-1,1])C(u*(w/2-.12),.018,0,.035,.01,black,undefined,'tube')})}
   for(let i=0;i<46;i++){const [x,z]=spot(),n=5+own()*9,up=own()<.5;if(!clear(x,z,1))continue;let p=[x,deck+.02,z],way=own()*6;for(let k=0;k<n*2;k++){way+=(own()-.5)*.9;const q=[p[0]+cos(way)*.5,deck+.02,p[2]+sin(way)*.5];if(!clear(q[0],q[2],.2))break;b.link(p,q,up?.034:.022,rubber);p=q}}
   for(let i=0;i<70;i++){const [x,z]=spot();if(!clear(x,z,3))continue;const a=(own()-.5)*.5;for(const v of [-.45,.45])for(let k=0;k<7;k++)B(x+cos(a)*(k-3)*.9+sin(a)*v,deck+.0045,z-sin(a)*(k-3)*.9+cos(a)*v,.86,.004,.09,oil[1+i%2],rot(a))}
  }
+ yield
  // Wear: scraps, dust and what the explosion left at Unit 4.
  const scraps=late?1500:era?900:0
  for(let i=0;i<scraps;i++){

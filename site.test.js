@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {transfer,crossings} from './src/levels.js'
 import {records} from './src/evidence.js'
 import {buildSite,siteInParts,sitePlots} from './src/site.js'
+import {heap} from './src/ruin.js'
 import {buildWorld} from './src/world.js'
 import {camera,spawn} from './src/walk.js'
 import {fromPlan,stops,ground,west,east} from './src/survey.js'
@@ -36,6 +37,21 @@ test('Bodycam and eye view have different mounting heights and unit view vectors
 })
 for(const era of [0,1,2]){
  const {batch,barriers,plots}=buildSite(era)
+ if(era===1)test('Rubble triangles reuse matching corners and follow the impact slope',()=>{
+   const field=batch.wreck.baked.ruinHeap
+   assert.ok(field.length>0)
+   assert.equal(field.length%66,0)
+   for(let i=0;i<field.length;i+=66){
+     for(let k=0;k<11;k++){
+       assert.equal(field[i+k],field[i+33+k])
+       assert.equal(field[i+22+k],field[i+44+k])
+     }
+     if(i%(66*31)===0)for(const k of [0,11,22,55]){
+       const j=i+k
+       assert.equal(field[j+1],heap(field[j],field[j+2]))
+     }
+   }
+ })
  if(era===2)test('The staged site keeps the turbine hall, landscape and trees in draw order',()=>{
    const work=siteInParts(era)
    let step,pauses=0
