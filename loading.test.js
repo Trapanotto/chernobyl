@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {existsSync,readFileSync,readdirSync} from 'node:fs'
-import {gunzipSync} from 'node:zlib'
+import {gunzipSync,gzipSync} from 'node:zlib'
 import {groups,groupOf,only,prune} from './src/surface-groups.js'
 import {createProgress} from './src/assets.js'
 import {materialFor} from './src/shaders.js'
@@ -263,7 +263,7 @@ test('offline sign painter loads without an import map and falls back without Of
 })
 
 test('native offline decoding preserves file type and bytes without URL requests',async t=>{
- const {picture}=await import('./src/assets.js')
+ const {picture,archive}=await import('./src/assets.js')
  const prior=Uint8Array.fromBase64,bitmap=globalThis.createImageBitmap
  t.after(()=>{
    delete globalThis.embeddedTextures
@@ -272,7 +272,10 @@ test('native offline decoding preserves file type and bytes without URL requests
  })
  Uint8Array.fromBase64=base64=>new Uint8Array(Buffer.from(base64,'base64'))
  t.mock.method(globalThis,'fetch',()=>assert.fail('Unexpected fetch'))
- globalThis.embeddedTextures={'test.jpg':'data:image/webp;base64,AP8B'}
+ t.mock.method(Response.prototype,'blob',()=>assert.fail('Inline bytes should go directly into a Blob'))
+ const compressed=gzipSync(Buffer.from([1,2,3,255])).toString('base64')
+ globalThis.embeddedTextures={'test.jpg':'data:image/webp;base64,AP8B','test.gz':'data:application/gzip;base64,'+compressed}
+ assert.deepEqual([...await archive('test.gz')],[1,2,3,255])
  globalThis.createImageBitmap=async blob=>{
    assert.equal(blob.type,'image/webp')
    assert.deepEqual([...new Uint8Array(await blob.arrayBuffer())],[0,255,1])

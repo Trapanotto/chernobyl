@@ -48,7 +48,9 @@ async function get(file,url=address(file)){
    const comma=url.indexOf(',')
    if(comma>12&&url.slice(comma-7,comma)===';base64'){
      const bytes=Uint8Array.fromBase64(url.slice(comma+1))
-     return new Response(bytes,{headers:{'Content-Type':url.slice(5,comma-7)}})
+     // Native decoders accept a Blob directly. A Response here would copy
+     // the bytes into a stream, just to collect them into another Blob.
+     return new Blob([bytes],{type:url.slice(5,comma-7)})
    }
  }
  const response=await fetch(url)
@@ -143,7 +145,10 @@ export async function picture(file,size,high=false){
  try{return await createImageBitmap(image,{resizeWidth:size,resizeHeight:size,resizeQuality:'high'})}
  finally{image.close()}
 }
-const unzip=async response=>new Uint8Array(await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
+async function unzip(source){
+ const stream=source instanceof Blob?source.stream():source.body
+ return new Uint8Array(await new Response(stream.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
+}
 /** Unpack a .gz file of ours. */
 export const archive=async file=>unzip(await get(file))
 export async function panoramaBytes(file){
