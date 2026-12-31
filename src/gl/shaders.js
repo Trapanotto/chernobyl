@@ -3,7 +3,11 @@ const f = v => { const s = String(+v.toFixed(5)); return s.includes('.') || s.in
 const N = names.length
 const table = `const vec4 MA[${N}]=vec4[${N}](${names.map((n, i) => `vec4(${f(layerOf[i])},${f(1 / list[n][1])},${f(list[n][2])},${f(list[n][3])})`)});
 const float MR[${N}]=float[${N}](${names.map(n => f(list[n][4]))});`
-const head = 'precision highp float;precision highp int;precision highp sampler2DShadow;precision highp sampler2DArray;'
+const BASE = 'precision highp float;precision highp int;precision highp sampler2DShadow;precision highp sampler2DArray;\n'
+let head = BASE + '#define SCHATTEN sampler2DShadow\n#define hell(s,p) texture(s,p)'
+// Ersatz, falls der Grafiktreiber den Tiefenvergleich nicht beherrscht (iOS-Simulator): vier Nachbarn selbst vergleichen.
+export const ownShadows = () => { head = BASE + `#define SCHATTEN highp sampler2D
+float hell(highp sampler2D s,vec3 p){vec2 q=p.xy*vec2(textureSize(s,0))-.5,f=fract(q);ivec2 i=ivec2(floor(q)),m=textureSize(s,0)-1;vec4 d;for(int k=0;k<4;k++)d[k]=step(p.z,texelFetch(s,clamp(i+ivec2(k&1,k>>1),ivec2(0),m),0).r);return mix(mix(d.x,d.y,f.x),mix(d.z,d.w,f.x),f.y);}` }
 // Gemeinsame Bilddaten, Aufbau in renderer.js (frame.set)
 const FRAME = `layout(std140) uniform F{mat4 vp,sh0,sh1;vec4 eye,sunD,sunC,fogC,fogP,grade,tint,lift,box0,box1,size,clipP,grass,sky0,sky1;};`
 const NOISE = `float h12(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
@@ -11,15 +15,15 @@ vec2 h22(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.103,.0973));q+=dot(q,q.yzx
 const TONE = `vec3 film(vec3 c){c*=grade.x;c=max(c,0.);vec3 x=c*(2.51*c*.36+.03*.6)/(c*(2.43*c*.36+.59*.6)+.14);float l=dot(x,vec3(.3,.59,.11));x=mix(vec3(l),x,grade.y);x=(x-.4)*grade.z+.4;x=x*tint.rgb+lift.rgb;return sqrt(clamp(x,0.,1.));}`
 const FOG = `vec3 haze(vec3 c,vec3 w){vec3 d=w-eye.xyz;float L=length(d);vec3 v=d/max(L,1e-3);float h=fogP.x;float a=exp(-max(eye.y,0.)/h),k=v.y*L/h;float od=fogC.w*L*a*(abs(k)>1e-3?(1.-exp(-k))/k:1.);float g=1.-exp(-od);vec3 f=mix(fogC.rgb,sunC.rgb*.7,pow(max(dot(v,sunD.xyz),0.),6.)*fogP.y);return mix(c,f,g);}`
 
-const shadow = q => `uniform sampler2DShadow uS0,uS1;
+const shadow = q => `uniform SCHATTEN uS0,uS1;
 float sun(vec3 w,vec3 n){
  float nl=dot(n,sunD.xyz);if(nl<=0.)return 0.;
  vec3 o=w+n*mix(.12,.03,nl);
  ${q > 0 ? `vec3 a=(sh1*vec4(w+n*.03,1.)).xyz;if(sunD.w>.5&&all(lessThan(abs(a-.5),vec3(.48)))){
-  float s=0.,r=1./float(textureSize(uS1,0).x);${q > 1 ? `float an=h12(gl_FragCoord.xy)*6.28;mat2 R=mat2(cos(an),sin(an),-sin(an),cos(an));for(int i=0;i<10;i++){float t=(float(i)+.5)/10.,b=float(i)*2.4;s+=texture(uS1,vec3(a.xy+R*vec2(cos(b),sin(b))*sqrt(t)*r*2.6,a.z-.0004));}return s*.1;`
-  : `s=texture(uS1,vec3(a.xy+vec2(-.7,-.3)*r,a.z-.0005))+texture(uS1,vec3(a.xy+vec2(.7,.3)*r,a.z-.0005))+texture(uS1,vec3(a.xy+vec2(-.3,.7)*r,a.z-.0005))+texture(uS1,vec3(a.xy+vec2(.3,-.7)*r,a.z-.0005));return s*.25;`}}` : ''}
+  float s=0.,r=1./float(textureSize(uS1,0).x);${q > 1 ? `float an=h12(gl_FragCoord.xy)*6.28;mat2 R=mat2(cos(an),sin(an),-sin(an),cos(an));for(int i=0;i<10;i++){float t=(float(i)+.5)/10.,b=float(i)*2.4;s+=hell(uS1,vec3(a.xy+R*vec2(cos(b),sin(b))*sqrt(t)*r*2.6,a.z-.0004));}return s*.1;`
+  : `s=hell(uS1,vec3(a.xy+vec2(-.7,-.3)*r,a.z-.0005))+hell(uS1,vec3(a.xy+vec2(.7,.3)*r,a.z-.0005))+hell(uS1,vec3(a.xy+vec2(-.3,.7)*r,a.z-.0005))+hell(uS1,vec3(a.xy+vec2(.3,-.7)*r,a.z-.0005));return s*.25;`}}` : ''}
  vec3 b=(sh0*vec4(o,1.)).xyz;if(any(greaterThan(abs(b-.5),vec3(.499))))return 1.;
- ${q > 0 ? `float r=.8/float(textureSize(uS0,0).x);return .25*(texture(uS0,vec3(b.xy+vec2(-r,-r*.4),b.z-.0006))+texture(uS0,vec3(b.xy+vec2(r,r*.4),b.z-.0006))+texture(uS0,vec3(b.xy+vec2(-r*.4,r),b.z-.0006))+texture(uS0,vec3(b.xy+vec2(r*.4,-r),b.z-.0006)));` : `return texture(uS0,vec3(b.xy,b.z-.0008));`}
+ ${q > 0 ? `float r=.8/float(textureSize(uS0,0).x);return .25*(hell(uS0,vec3(b.xy+vec2(-r,-r*.4),b.z-.0006))+hell(uS0,vec3(b.xy+vec2(r,r*.4),b.z-.0006))+hell(uS0,vec3(b.xy+vec2(-r*.4,r),b.z-.0006))+hell(uS0,vec3(b.xy+vec2(r*.4,-r),b.z-.0006)));` : `return hell(uS0,vec3(b.xy,b.z-.0008));`}
 }`
 const WIND = `vec3 sway(vec3 w,float k,float ph){float t=eye.w,g=grade.w;float a=sin(t*1.1+w.x*.07+w.z*.05+ph)*.6+sin(t*2.7+w.x*.31-w.z*.21+ph*3.)*.4;return w+vec3(a,-abs(a)*.15,a*.6)*k*g;}`
 
@@ -247,7 +251,7 @@ const LN = `float ln(float z){return .12*1600./(1600.-z*(1600.-.12));}
 export const half = q => [tri, `#version 300 es
 ${head}
 in vec2 u;out vec4 o;uniform highp sampler2D uD;uniform mat4 uI,uPr;uniform vec4 uP;${FRAME}${NOISE}
-uniform sampler2DShadow uS0;
+uniform SCHATTEN uS0;
 vec3 at(vec2 q){vec2 ds=vec2(textureSize(uD,0));q=(floor(q*uP.xy*ds+.25)+.5)/ds/uP.xy;float z=textureLod(uD,q*uP.xy,0.).r;vec4 a=uI*vec4(vec3(q,z)*2.-1.,1.);return a.xyz/a.w;}
 void main(){float z=textureLod(uD,u*uP.xy,0.).r;vec3 w=at(u);float ao=1.;vec3 d=w-eye.xyz;float L=length(d);vec3 v=d/L;
  float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
@@ -256,7 +260,7 @@ void main(){float z=textureLod(uD,u*uP.xy,0.).r;vec3 w=at(u);float ao=1.;vec3 d=
   const int K=${q > 2 ? 12 : 8};for(int i=0;i<K;i++){float t=(float(i)+j)/float(K),a=(float(i)*2.4)+j*6.2831853;vec2 k=u+vec2(cos(a)*uPr[0][0]/uPr[1][1],sin(a))*t*sr;if(k.x<0.||k.y<0.||k.x>1.||k.y>1.)continue;vec3 e=at(k)-w;float l=dot(e,e);s+=max(dot(e,n)-.012*L*.2-.01,0.)/(l+.02)*smoothstep(R*R*2.,0.,l);}
   ao=clamp(1.-s*R*2.2/float(K),0.,1.);ao=mix(ao,1.,smoothstep(50.,90.,L));}
  vec3 g=vec3(0.);
- if(uP.w>0.&&lift.w>0.){float F=min(L,box0.w>.5?70.:110.);const int K=${q > 2 ? 26 : 16};float st=F/float(K),c=0.;for(int i=0;i<K;i++){vec3 p=eye.xyz+v*(float(i)+j)*st;vec3 b=(sh0*vec4(p,1.)).xyz;if(any(greaterThan(abs(b-.5),vec3(.5))))continue;float dn=.7+.3*sin(p.x*.35+eye.w*.07)*sin(p.y*.5-eye.w*.05)*sin(p.z*.3);c+=texture(uS0,vec3(b.xy,b.z-.0008))*dn;}
+ if(uP.w>0.&&lift.w>0.){float F=min(L,box0.w>.5?70.:110.);const int K=${q > 2 ? 26 : 16};float st=F/float(K),c=0.;for(int i=0;i<K;i++){vec3 p=eye.xyz+v*(float(i)+j)*st;vec3 b=(sh0*vec4(p,1.)).xyz;if(any(greaterThan(abs(b-.5),vec3(.5))))continue;float dn=.7+.3*sin(p.x*.35+eye.w*.07)*sin(p.y*.5-eye.w*.05)*sin(p.z*.3);c+=hell(uS0,vec3(b.xy,b.z-.0008))*dn;}
   float m=max(dot(v,sunD.xyz),0.);g=sunC.rgb*c*st*lift.w*(.35+1.6*pow(m,5.));}
  o=vec4(ao,g/(1.+g));}`]
 export const soften = () => [tri, `#version 300 es
@@ -286,3 +290,10 @@ void main(){vec2 p=uP.zw;vec2 q=u;float t=uQ.x;
 export const copy = () => [tri, `#version 300 es
 ${head}
 in vec2 u;out vec4 o;uniform sampler2D uA;void main(){o=texture(uA,u);}`]
+
+// Kleinster Probelauf für den Tiefenvergleich: schreibt Tiefe .5 und fragt .3 (hell) und .7 (dunkel) ab.
+const big = `#version 300 es
+precision highp float;uniform float z;void main(){vec2 u=vec2(gl_VertexID&1,gl_VertexID>>1)*4.-1.;gl_Position=vec4(u,z*2.-1.,1.);}`
+export const probe = [[big, `#version 300 es
+void main(){}`], [big, `#version 300 es
+precision highp float;precision highp sampler2DShadow;uniform sampler2DShadow s;out vec4 o;void main(){o=vec4(texture(s,vec3(.5,.5,.3)),texture(s,vec3(.5,.5,.7)),0.,1.);}`]]

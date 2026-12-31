@@ -55,4 +55,4 @@ export function random(seed) { // mulberry32, überall bitgleich
 }
 
 // Runden mit Abstand zur halben Zahl: Browser rechnen sin, hypot usw. in der letzten Stelle verschieden, Stückzahlen müssen trotzdem gleich bleiben.
-export const round = v => Math.round(v - 1e-6), ceil = v => Math.ceil(v - 1e-6), cellOf = v => Math.floor(v + 1e-5)
+export const round = v => Math.round(v - 1e-6), ceil = v => Math.ceil(v - 1e-6), cellOf = (v, cell) => Math.floor((v + 5e-4) / cell)

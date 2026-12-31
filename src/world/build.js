@@ -53,7 +53,7 @@ export class Builder {
     if (m === undefined) throw Error('Unbekanntes Material ' + mat)
     let cx = 0, cz = 0
     for (const p of points) { cx += p[0]; cz += p[2] }
-    cx = cellOf(cx / points.length / this.chunk); cz = cellOf(cz / points.length / this.chunk)
+    cx = cellOf(cx / points.length, this.chunk); cz = cellOf(cz / points.length, this.chunk)
     const map = this.target || this.buckets, key = this.target ? passOf[m] + '' : passOf[m] + '|' + this.level + '|' + cx + '|' + cz
     let b = map.get(key)
     if (!b) map.set(key, b = new Bucket(passOf[m], this.level))
@@ -365,7 +365,7 @@ export class Builder {
     const out = pack(order)
     const inst = this.instances.map(g => {
       // Räumlich sortieren, damit ganze Gruppen außerhalb des Bildes entfallen
-      const cell = 32, key = i => cellOf(i.m[3] / cell) * 4096 + cellOf(i.m[11] / cell)
+      const cell = 32, key = i => cellOf(i.m[3], cell) * 4096 + cellOf(i.m[11], cell)
       const items = g.items.map((v, i) => [key(v), i, v]).sort((a, b) => a[0] - b[0] || a[1] - b[1])
       const near = pack(g.near), far = g.far && pack(g.far), R = max(1, ...radius(near))
       const data = new Float32Array(items.length * 12), tint = new Uint8Array(items.length * 4), runs = []

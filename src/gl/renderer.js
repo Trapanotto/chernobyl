@@ -18,9 +18,21 @@ export function createRenderer(canvas) {
   const par = gl.getExtension('KHR_parallel_shader_compile'), an = gl.getExtension('EXT_texture_filter_anisotropic')
   const fl = gl.getExtension('EXT_color_buffer_float'), hf = gl.getExtension('EXT_color_buffer_half_float'); gl.getExtension('OES_texture_float_linear')
   const dbg = gl.getExtension('WEBGL_debug_renderer_info'), gpu = String(gl.getParameter(dbg ? dbg.UNMASKED_RENDERER_WEBGL : gl.RENDERER))
+  // Apple: Kann der Treiber Schatten vergleichen? Sonst übernimmt der Shader.
+  const ownSh = /apple/i.test(gpu) && !(() => {
+    const [d, q] = S.probe.map(l => { const p = gl.createProgram(); l.forEach((s, i) => { const o = gl.createShader(i ? gl.FRAGMENT_SHADER : gl.VERTEX_SHADER); gl.shaderSource(o, s); gl.compileShader(o); gl.attachShader(p, o); gl.deleteShader(o) }); gl.linkProgram(p); return p }), v = gl.createVertexArray(), px = new Uint8Array(4)
+    const t = gl.createTexture(), c = gl.createTexture(), fb = gl.createFramebuffer(); gl.bindVertexArray(v); gl.bindTexture(gl.TEXTURE_2D, c); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, 4, 4)
+    gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, 4, 4); for (const [k, w] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE], [gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL]]) gl.texParameteri(gl.TEXTURE_2D, k, w)
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, t, 0); gl.viewport(0, 0, 4, 4); gl.drawBuffers([gl.NONE]); gl.enable(gl.DEPTH_TEST); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(d); gl.uniform1f(gl.getUniformLocation(d, 'z'), .5); gl.drawArrays(gl.TRIANGLES, 0, 3)
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, null, 0); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, c, 0); gl.drawBuffers([gl.COLOR_ATTACHMENT0]); gl.disable(gl.DEPTH_TEST); gl.useProgram(q); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.readPixels(1, 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px)
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindVertexArray(null); gl.deleteFramebuffer(fb); gl.deleteTexture(t); gl.deleteTexture(c); gl.deleteProgram(d); gl.deleteProgram(q); gl.deleteVertexArray(v)
+    return px[0] > 200 && px[1] < 50
+  })()
+  if (ownSh) S.ownShadows()
+  const compare = () => { if (ownSh) return par2(gl.TEXTURE_2D, gl.NEAREST, gl.NEAREST, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL) }
   const canHDR = !!fl, maxTex = gl.getParameter(gl.MAX_TEXTURE_SIZE)
   let tier = 1, T = TIERS[1], cssW = 1, cssH = 1, W = 1, H = 1, scale = 1, now = null, want = null, waiting = [], mirrorOK = false
-  const R = { gl, gpu, canHDR, stats: { calls: 0, tris: 0 }, get tier() { return want ?? tier }, get scale() { return scale }, get size() { return [W, H] } }
+  const R = { gl, gpu, canHDR, ownSh, stats: { calls: 0, tris: 0 }, get tier() { return want ?? tier }, get scale() { return scale }, get size() { return [W, H] } }
 
   // --- Programme: sofort anstoßen, ohne zu blockieren abfragen ---
   const progs = new Map()
@@ -231,7 +243,7 @@ precision highp float;in vec2 T;in vec4 C;uniform sampler2D uA;uniform vec4 uP;o
   }
   function common(h) { bind(0, gl.TEXTURE_2D_ARRAY, G.color); bind(1, gl.TEXTURE_2D_ARRAY, G.relief); bind(2, gl.TEXTURE_CUBE_MAP, h.env || G.cube); bind(4, gl.TEXTURE_2D, h.sun.tex || G.sh); bind(5, gl.TEXTURE_2D, h.sun.nearOn ? h.sun.near : G.sh) }
   { const t = G.cube = tex(gl.TEXTURE_CUBE_MAP); for (let i = 0; i < 6; i++) gl.texImage2D(gl.TEXTURE_CUBE_MAP_POSITIVE_X + i, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([40, 42, 45, 255])); par2(gl.TEXTURE_CUBE_MAP, gl.NEAREST, gl.NEAREST, gl.CLAMP_TO_EDGE)
-    const s = G.sh = tex(gl.TEXTURE_2D); gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT16, 1, 1, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_SHORT, new Uint16Array([65535])); par2(gl.TEXTURE_2D, gl.NEAREST, gl.NEAREST, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL) }
+    const s = G.sh = tex(gl.TEXTURE_2D); gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT16, 1, 1, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_SHORT, new Uint16Array([65535])); par2(gl.TEXTURE_2D, gl.NEAREST, gl.NEAREST, gl.CLAMP_TO_EDGE); compare() }
 
   // mode: 0 Bild, 1 Umgebung, 2 Spiegel
   function view(h, vp, eye, o) {
@@ -262,7 +274,7 @@ precision highp float;in vec2 T;in vec4 C;uniform sampler2D uA;uniform vec4 uP;o
   // --- Schatten: einmal für den ganzen Ort, zusätzlich fein um den Spieler ---
   const shFB = gl.createFramebuffer()
   function shadowMap(h, size, m, t) {
-    if (!t) { t = tex(gl.TEXTURE_2D); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, size, size); par2(gl.TEXTURE_2D, gl.LINEAR, gl.LINEAR, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL) }
+    if (!t) { t = tex(gl.TEXTURE_2D); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, size, size); par2(gl.TEXTURE_2D, gl.LINEAR, gl.LINEAR, gl.CLAMP_TO_EDGE); compare() }
     bind(4, gl.TEXTURE_2D, G.sh); bind(5, gl.TEXTURE_2D, G.sh)
     gl.bindFramebuffer(gl.FRAMEBUFFER, shFB); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, t, 0); gl.drawBuffers([gl.NONE]); gl.viewport(0, 0, size, size)
     gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 3); frustum(m, fr)

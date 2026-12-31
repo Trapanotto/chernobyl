@@ -85,6 +85,7 @@ function entry(b, era) {
 function stop(b, era) { // Haltestelle, Rückwand nach Westen
   const old = era === 2, c = old ? '#8f897b' : '#aba392'
   b.at(-129.2, 0, -39, PI / 2, () => b.finer(.75, () => { // lokal: offen nach +z (Osten)
+    if (era !== 1) b.lamp(0, 2.2, .9, { w: 5, d: 1, dir: [0, -.5, -.86], power: old ? 1.6 : 2, color: '#e8ecf2', halo: 0, visible: false, range: 6 }) // Tageslicht vom Vorplatz
     b.box(-2.8, .05, -1, 2.8, 2.56, -.86, 'concrete', { color: c, solid: true }); for (const s of [-1, 1]) b.box(s * 2.8 - .07, .05, -.86, s * 2.8 + .07, 2.56, .3, 'concrete', { color: c, solid: true })
     b.frame({ y: 2.5, z: -.2, rx: .06 }, () => b.box(-3.1, 0, -1.1, 3.1, .16, 1.2, 'concrete', { color: old ? '#7f7a6c' : '#a59d8c' })); b.box(-2.3, .42, -.72, 2.3, .5, -.28, 'parquet', { ...f, color: old ? '#6c6455' : '#8a5f3a' }); for (const x of [-1.9, 1.9]) b.box(x - .1, .05, -.65, x + .1, .42, -.35, 'concrete', { ...f, color: c }); b.solid(-2.3, 0, -.75, 2.3, .55, -.25)
     for (let i = 0; i < 7; i++) b.quad([-2.7 + i * .78, .75, -.855], [-1.98 + i * .78, .75, -.855], [-1.98 + i * .78, 1.9, -.855], [-2.7 + i * .78, 1.9, -.855], 'tiles', { color: ['#4f7d8a', '#c9b26a', '#b5654a'][(i * 2) % 3], flat: true })
