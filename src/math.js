@@ -1,36 +1,55 @@
-export const PI=Math.PI, TAU=2*PI, sin=Math.sin, cos=Math.cos
-// Nearly all vectors have three parts. Written out, building the scenes takes noticeably less time.
-export const add=(a,b)=>a.length===3?[a[0]+b[0],a[1]+b[1],a[2]+b[2]]:a.map((v,i)=>v+b[i])
-export const sub=(a,b)=>a.length===3?[a[0]-b[0],a[1]-b[1],a[2]-b[2]]:a.map((v,i)=>v-b[i])
-export const mul=(a,b)=>a.length===3?[a[0]*b,a[1]*b,a[2]*b]:a.map(v=>v*b)
-export const dot=(a,b)=>a.length===3?a[0]*b[0]+a[1]*b[1]+a[2]*b[2]:a.reduce((s,v,i)=>s+v*b[i],0)
-export const cross=([x,y,z],[a,b,c])=>[y*c-z*b,z*a-x*c,x*b-y*a]
-export const norm=a=>mul(a,1/(Math.hypot(...a)||1))
-export const clamp=(v,a,b)=>Math.min(b,Math.max(a,v))
-export const mix=(a,b,t)=>a+(b-a)*t
-export function rng(seed) {return ()=>{seed=(1664525*seed+1013904223)>>>0;return seed/4294967296}}
-export function product(a,b){
- const c=new Float32Array(16)
- for(let j=0;j<16;j+=4)for(let i=0;i<4;i++) c[i+j]=a[i]*b[j]+a[i+4]*b[j+1]+a[i+8]*b[j+2]+a[i+12]*b[j+3]
- return c
+// Spaltenweise 4x4-Matrizen und kleine Vektorhelfer.
+export const { sin, cos, PI, min, max, abs, hypot, floor, sqrt } = Math
+export const TAU = PI * 2
+export const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v
+export const mix = (a, b, t) => a + (b - a) * t
+export const smooth = t => (t = clamp(t), t * t * (3 - 2 * t))
+export const norm = v => { const l = hypot(...v) || 1; return v.map(c => c / l) }
+export const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+export const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+export function mul(a, b, o = new Float32Array(16)) {
+  for (let c = 0; c < 16; c += 4) for (let r = 0; r < 4; r++)
+    o[c + r] = a[r] * b[c] + a[4 + r] * b[c + 1] + a[8 + r] * b[c + 2] + a[12 + r] * b[c + 3]
+  return o
 }
-export function view(eye,direction,up=[0,1,0]){
- const z=norm(mul(direction,-1)),x=norm(cross(up,z)),y=cross(z,x)
- return [x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-dot(x,eye),-dot(y,eye),-dot(z,eye),1]
+export function perspective(fovY, aspect, n, f) {
+  const t = 1 / Math.tan(fovY / 2)
+  return new Float32Array([t / aspect, 0, 0, 0, 0, t, 0, 0, 0, 0, (f + n) / (n - f), -1, 0, 0, 2 * f * n / (n - f), 0])
 }
-export function perspective(angle,aspect,n=.045,f=360){
- const t=1/Math.tan(angle/2)
- return [t/aspect,0,0,0,0,t,0,0,0,0,(n+f)/(n-f),-1,0,0,2*n*f/(n-f),0]
+export function ortho(l, r, b, t, n, f) {
+  return new Float32Array([2 / (r - l), 0, 0, 0, 0, 2 / (t - b), 0, 0, 0, 0, -2 / (f - n), 0, -(r + l) / (r - l), -(t + b) / (t - b), -(f + n) / (f - n), 1])
 }
-export function ortho(r,n,f){
- return [1/r,0,0,0,0,1/r,0,0,0,0,2/(n-f),0,0,0,(f+n)/(n-f),1]
+export function lookDir(p, d, up = [0, 1, 0]) {
+  const z = norm(d.map(c => -c)), x = norm(cross(up, z)), y = cross(z, x)
+  return new Float32Array([x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -dot(x, p), -dot(y, p), -dot(z, p), 1])
 }
-export const identity=[[1,0,0],[0,1,0],[0,0,1]]
-export function rot(y=0,x=0,z=0){
- const a=cos(y),b=sin(y),c=cos(x),d=sin(x),e=cos(z),f=sin(z)
- return [[a*e+b*d*f,c*f,a*d*f-b*e],[b*d*e-a*f,c*e,b*f+a*d*e],[b*c,-d,a*c]]
+export const viewDir = (yaw, pitch) => [-sin(yaw) * cos(pitch), sin(pitch), -cos(yaw) * cos(pitch)]
+export function invert(m) {
+  const o = new Float32Array(16), [a, b, c, d, e, f, g, h, i, j, k, l, n, p, q, r] = m
+  const A = a * f - b * e, B = a * g - c * e, C = a * h - d * e, D = b * g - c * f, E = b * h - d * f, F = c * h - d * g
+  const G = i * p - j * n, H = i * q - k * n, I = i * r - l * n, J = j * q - k * p, K = j * r - l * p, L = k * r - l * q
+  const t = 1 / (A * L - B * K + C * J + D * I - E * H + F * G)
+  o[0] = (f * L - g * K + h * J) * t; o[1] = (c * K - b * L - d * J) * t; o[2] = (p * F - q * E + r * D) * t; o[3] = (k * E - j * F - l * D) * t
+  o[4] = (g * I - e * L - h * H) * t; o[5] = (a * L - c * I + d * H) * t; o[6] = (q * C - n * F - r * B) * t; o[7] = (i * F - k * C + l * B) * t
+  o[8] = (e * K - f * I + h * G) * t; o[9] = (b * I - a * K - d * G) * t; o[10] = (n * E - p * C + r * A) * t; o[11] = (j * C - i * E - l * A) * t
+  o[12] = (f * H - e * J - g * G) * t; o[13] = (a * J - b * H + c * G) * t; o[14] = (p * B - n * D - q * A) * t; o[15] = (i * D - j * B + k * A) * t
+  return o
 }
-export function transform(m,v){
- const a=m[0],b=m[1],c=m[2],x=v[0],y=v[1],z=v[2]
- return [a[0]*x+b[0]*y+c[0]*z,a[1]*x+b[1]*y+c[1]*z,a[2]*x+b[2]*y+c[2]*z]
+// Sechs Ebenen des Sichtkegels, Normale nach innen.
+export function frustum(m, o = new Float32Array(24)) {
+  for (let i = 0; i < 6; i++) {
+    const s = i & 1 ? -1 : 1, r = i >> 1
+    const x = m[3] + s * m[r], y = m[7] + s * m[4 + r], z = m[11] + s * m[8 + r], w = m[15] + s * m[12 + r], l = hypot(x, y, z)
+    o.set([x / l, y / l, z / l, w / l], i * 4)
+  }
+  return o
+}
+export function seen(f, a, i) { // a: minx,miny,minz,maxx,maxy,maxz ab Index i
+  for (let k = 0; k < 24; k += 4)
+    if (f[k] * (f[k] > 0 ? a[i + 3] : a[i]) + f[k + 1] * (f[k + 1] > 0 ? a[i + 4] : a[i + 1]) + f[k + 2] * (f[k + 2] > 0 ? a[i + 5] : a[i + 2]) + f[k + 3] < 0) return false
+  return true
+}
+export function random(seed) { // mulberry32, überall bitgleich
+  let s = seed >>> 0
+  return () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 }
 }
