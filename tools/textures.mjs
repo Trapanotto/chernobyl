@@ -2,12 +2,15 @@
 // (Standard: quellen/, siehe QUELLEN.md). Aufruf: node tools/textures.mjs <ordner>
 import sharp from 'sharp'
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
+import { setPriority } from 'node:os'
 import { list, textured, LAYERS } from '../src/materials.js'
 import { TAU } from '../src/math.js'
+setPriority(10); sharp.concurrency(2) // andere Programme nicht ausbremsen
+const nur = process.argv[3] // z. B. 'flora', um nur einen Teil neu zu packen
 const src = process.argv[2] || 'quellen', out = 'public/tex'
 mkdirSync(out, { recursive: true })
 const raw = async (file, size) => sharp(`${src}/${file}`).resize(size, size, { kernel: 'lanczos3' }).removeAlpha().toColourspace('srgb').raw().toBuffer()
-const enc = (data, w, h, c, q) => sharp(data, { raw: { width: w, height: h, channels: c } }).webp({ quality: q, smartSubsample: true, effort: 6, alphaQuality: 80 }).toBuffer()
+const enc = (data, w, h, c, q) => sharp(data, { raw: { width: w, height: h, channels: c } }).webp({ quality: q, smartSubsample: true, effort: 4, alphaQuality: 80 }).toBuffer()
 function neutral(d, soft = 1) { // Mittelwert je Kanal auf 128
   const m = [0, 0, 0]
   for (let i = 0; i < d.length; i++) m[i % 3] += d[i]
@@ -26,10 +29,6 @@ function pack(parts) {
   const head = Buffer.from(JSON.stringify(dir)), len = Buffer.alloc(4); len.writeUInt32LE(head.length)
   return Buffer.concat([len, head, ...parts.map(p => p[1])])
 }
-// Startstreifen
-const S = 64, strip = Buffer.alloc(S * S * LAYERS * 3, 128)
-for (const [i, n] of textured.entries()) neutral(await raw(list[n][0] + '_Diffuse.jpg', S)).copy(strip, (i + 1) * S * S * 3)
-writeFileSync(out + '/start.webp', await enc(strip, S, S * LAYERS, 3, 60))
 const flora = async (size, q) => {
   const w = size * 2, o = Buffer.alloc(w * size * 4)
   for (const [k, n] of ['twigs', 'plants'].entries()) {
@@ -41,6 +40,12 @@ const flora = async (size, q) => {
   }
   return enc(o, w, size, 4, q)
 }
+writeFileSync(out + '/flora.webp', await flora(256, 60))
+if (nur === 'flora') process.exit()
+// Startstreifen
+const S = 64, strip = Buffer.alloc(S * S * LAYERS * 3, 128)
+for (const [i, n] of textured.entries()) neutral(await raw(list[n][0] + '_Diffuse.jpg', S)).copy(strip, (i + 1) * S * S * 3)
+writeFileSync(out + '/start.webp', await enc(strip, S, S * LAYERS, 3, 60))
 await Promise.all([[512, 72, 74], [1024, 80, 80]].map(async ([size, qc, qn]) => {
   const color = [], relief = []
   await Promise.all(textured.map(async n => {

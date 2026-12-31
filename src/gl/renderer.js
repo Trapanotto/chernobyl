@@ -273,9 +273,10 @@ precision highp float;in vec2 T;in vec4 C;uniform sampler2D uA;uniform vec4 uP;o
     gl.disable(gl.POLYGON_OFFSET_FILL); gl.enable(gl.CULL_FACE); return t
   }
   const BIAS = new Float32Array([.5, 0, 0, 0, 0, .5, 0, 0, 0, 0, .5, 0, .5, .5, .5, 1])
-  function fit(h, pts, pad = 0, texel) {
+  function fit(h, pts, pad = 0, grid = 0) {
     const v = lookDir([0, 0, 0], h.S.sunDir.map(c => -c), Math.abs(h.S.sunDir[1]) > .95 ? [1, 0, 0] : [0, 1, 0]), a = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]
     for (const [x, y, z] of pts) for (let k = 0; k < 3; k++) { const c = v[k] * x + v[4 + k] * y + v[8 + k] * z; a[k] = min(a[k], c); a[k + 3] = max(a[k + 3], c) }
+    if (grid) for (const k of [0, 1]) { const q = Math.ceil((a[k + 3] - a[k]) * 1.02) / grid, n = q * grid; a[k] = Math.floor(a[k] / q) * q; a[k + 3] = a[k] + n } // auf Schattenpunkte einrasten
     return mul(ortho(a[0] - pad, a[3] + pad, a[1] - pad, a[4] + pad, -a[5] - 150, -a[2] + 40), v)
   }
   function farShadow(h) {
@@ -284,29 +285,30 @@ precision highp float;in vec2 T;in vec4 C;uniform sampler2D uA;uniform vec4 uP;o
     const m = fit(h, pts); if (h.sun.size !== T.shadow && h.sun.tex) { gl.deleteTexture(h.sun.tex); h.sun.tex = null }
     h.sun.tex = shadowMap(h, T.shadow, m, h.sun.tex); h.sun.size = T.shadow; h.sun.m = mul(BIAS, m)
   }
-  const treeReady = h => { if (!h.trees) return false; if (!h.trees.far) { if (!treeFar(h)) return false; h.trees.light = h.w.light.subarray(h.treeLight * 3) } if (!h.trees.f.atlas && ready(flat())) impostors(h.trees.f); return !!h.trees.f.atlas }
+  const treeReady = h => { if (!h.trees || G.flora === G.white) return false; if (!h.trees.far) { if (!treeFar(h)) return false; h.trees.light = h.w.light.subarray(h.treeLight * 3) } if (!h.trees.f.atlas && ready(flat())) impostors(h.trees.f); return !!h.trees.f.atlas }
   function nearShadow(h, eye) {
     if (!T.near) { h.sun.nearOn = false; return }
     const s = h.sun, r = h.S.box ? 14 : 26, step = r * .22
     if (s.at && hypot(eye[0] - s.at[0], eye[2] - s.at[2]) < step && s.nsize === T.near) return
     s.at = [Math.round(eye[0] / step) * step, eye[1], Math.round(eye[2] / step) * step]
-    const [x, y, z] = s.at, m = fit(h, [[x - r, y, z - r], [x + r, y, z - r], [x - r, y, z + r], [x + r, y, z + r], [x, y + r * .6, z], [x, y - 3, z]])
+    const [x, y, z] = s.at, m = fit(h, [[x - r, y, z - r], [x + r, y, z - r], [x - r, y, z + r], [x + r, y, z + r], [x, y + r * .6, z], [x, y - 3, z]], 0, T.near)
     if (s.nsize !== T.near && s.near) { gl.deleteTexture(s.near); s.near = null }
     s.near = shadowMap(h, T.near, m, s.near); s.nsize = T.near; s.n = mul(BIAS, m); s.nearOn = true
   }
   // Umgebungswürfel für Spiegelungen, einmal je Ort
-  function envMap(h, t) {
-    const n = T.env, hdr = canHDR || hf, ty = hdr ? gl.RGBA16F : gl.RGBA8; if (h.env) gl.deleteTexture(h.env); h.env = null
+  function* envMap(h, t) {
+    const n = T.env, hdr = canHDR || hf, ty = hdr ? gl.RGBA16F : gl.RGBA8; const before = h.env
     const c = tex(gl.TEXTURE_CUBE_MAP); gl.texStorage2D(gl.TEXTURE_CUBE_MAP, levels(n), ty, n, n); par2(gl.TEXTURE_CUBE_MAP, gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR, gl.CLAMP_TO_EDGE)
     const b = h.S.box, sp = Object.values(h.w.spawns)[0] || { x: 0, y: 0, z: 0 }, e = h.S.probe || (b ? [(b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2] : [sp.x, sp.y + 2.5, sp.z])
     const fb = gl.createFramebuffer(), d = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, d); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, n, n)
-    const pr = perspective(PI / 2, 1, .2, FAR), dirs = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]], ups = [[0, -1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0], [0, -1, 0]], keep = T.dist; T.dist = [60, 0, 0]
+    const pr = perspective(PI / 2, 1, .2, FAR), keep = T.dist, dirs = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]], ups = [[0, -1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0], [0, -1, 0]]
     for (let i = 0; i < 6; i++) {
+      T.dist = [60, 0, 0]
       gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_CUBE_MAP_POSITIVE_X + i, c, 0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, d)
       gl.viewport(0, 0, n, n); gl.clearColor(0, 0, 0, 1); gl.depthMask(true); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
-      const v = lookDir(e, dirs[i], ups[i]); frameData(h, e, t); view(h, mul(pr, v), e, { mode: 1, w: n, h: n, tone: false, view: v })
+      const v = lookDir(e, dirs[i], ups[i]); frameData(h, e, t); view(h, mul(pr, v), e, { mode: 1, w: n, h: n, tone: false, view: v }); T.dist = keep; if (i < 5) yield
     }
-    T.dist = keep; bind(12, gl.TEXTURE_CUBE_MAP, c); gl.generateMipmap(gl.TEXTURE_CUBE_MAP); gl.deleteFramebuffer(fb); gl.deleteRenderbuffer(d); h.env = c; h.envSize = n
+    bind(12, gl.TEXTURE_CUBE_MAP, c); gl.generateMipmap(gl.TEXTURE_CUBE_MAP); gl.deleteFramebuffer(fb); gl.deleteRenderbuffer(d); if (before) gl.deleteTexture(before); h.env = c
   }
 
   // --- Bildpuffer ---
@@ -330,21 +332,20 @@ precision highp float;in vec2 T;in vec4 C;uniform sampler2D uA;uniform vec4 uP;o
     B.prev = null
   }
   R.resize = (w, h, dpr) => { cssW = w; cssH = h; const k = min(dpr, T.dpr), cap = Math.sqrt(min(1, [1.0e6, 2.1e6, 5e6, 9e6][T.q] / (w * h * k * k))); const nw = max(2, Math.round(w * k * cap)), nh = max(2, Math.round(h * k * cap)); if (B && nw === W && nh === H) return; W = canvas.width = nw; H = canvas.height = nh; buffers() }
-  R.setTier = t => { if (!canHDR && t > 1) t = 1; tier = t; T = TIERS[t]; R.warm(); if (now) { now.fresh = true }; W = 0; B && (R.resize(cssW, cssH, devicePixelRatio), 0) }
+  R.setTier = t => { if (!canHDR && t > 1) t = 1; tier = t; T = TIERS[t]; R.warm(); W = 0; B && (R.resize(cssW, cssH, devicePixelRatio), 0) }
   R.setScale = s => { scale = clamp(s, .45, 1) }
-  R.show = h => { now = h; h.fresh = true }
-  R.capture = () => { // letztes Bild für den Zeitsprung festhalten
-    if (!B.last) return; if (!B.prev) { B.prev = target(W, H, gl.RGBA8); B.all.push(B.prev) }
-    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null); R.wantPrev = true
-  }
+  R.show = h => { now = h }
   const full = p => { gl.bindVertexArray(empty); gl.drawArrays(gl.TRIANGLES, 0, 3) }
 
-  R.prepare = (h, t = 0) => { // Schatten und Umgebung; auf mehrere Bilder verteilbar
+  // Schatten und Umgebungswürfel in kleinen Schritten, damit das Vorbereiten im Hintergrund nicht ruckelt
+  R.steps = function* (h, t = 0) {
     if (h.trees) treeReady(h)
-    frameData(h, [0, 0, 0], t); flush()
-    farShadow(h); h.sun.at = null; h.sun.nearOn = false
-    envMap(h, t); h.fresh = false; h.tier = tier; h.hadTrees = !h.trees || !!h.trees.f?.atlas; h.leafOK = P.dl().ok
+    h.tier = tier; h.hadTrees = !h.trees || !!h.trees.f?.atlas; h.leafOK = P.dl().ok
+    frameData(h, [0, 0, 0], t); flush(); farShadow(h); h.sun.at = null; h.sun.nearOn = false; yield
+    yield* envMap(h, t); h.fresh = false
   }
+  R.prepare = (h, t) => { for (const _ of R.steps(h, t)); }
+  R.isReady = h => !h.fresh && h.tier === tier
   const light = { sway: (p, t) => Math.sin(t * p.anim.speed + (p.anim.phase || 0)) * p.anim.amp * (now?.S.wind ?? 1), spin: (p, t) => t * p.anim.speed, door: (p, t, dt) => p.v += ((p.anim.open || 0) - p.v) * min(1, dt * 4) }
   function animate(h, t, dt) {
     for (const p of h.parts) {
@@ -359,7 +360,7 @@ precision highp float;in vec2 T;in vec4 C;uniform sampler2D uA;uniform vec4 uP;o
     const h = now; if (!h || !B) return false
     R.stats.calls = R.stats.tris = 0
     const eye = [cam.x, cam.y, cam.z]
-    if (h.fresh || h.tier !== tier || h.trees && !h.hadTrees && treeReady(h) || h.trees && !h.leafOK && P.dl().ok || h.envStale) { h.envStale = false; R.prepare(h, fx.time) }
+    if (h.fresh || h.tier !== tier || h.trees && (!h.hadTrees || !h.trees.f.atlas) && treeReady(h) || h.trees && !h.leafOK && P.dl().ok || h.envStale) { h.envStale = false; R.prepare(h, fx.time) }
     animate(h, fx.time, fx.dt)
     if (h.trees && h.trees.far) { const t = h.trees; t.reach = T.tree; if (!t.at || hypot(eye[0] - t.at[0], eye[2] - t.at[1]) > 3) { t.at = [eye[0], eye[2]]; treeNear(h, eye, T.tree + 3) } }
     frameData(h, eye, fx.time); nearShadow(h, eye); frameData(h, eye, fx.time)

@@ -3,19 +3,20 @@
 import { Worker, isMainThread, workerData, parentPort } from 'node:worker_threads'
 import { writeFileSync, mkdirSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
-import { cpus } from 'node:os'
+import { cpus, setPriority } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { make, zones } from '../src/world/index.js'
 import { skySun } from '../src/sky-data.js'
 import { TAU, PI, max, min, abs, hypot, sqrt, floor, clamp } from '../src/math.js'
 
 if (isMainThread) {
+  setPriority(10)
   const args = process.argv.slice(2), fast = args.includes('--fast'), want = args.filter(a => !a.startsWith('-'))
   mkdirSync('public/light', { recursive: true })
   const { default: sharp } = await import('sharp')
   const sky = new Uint8Array(await sharp('public/tex/sky1.webp').resize(128, 32).removeAlpha().raw().toBuffer())
   const jobs = Object.keys(zones).flatMap(z => [0, 1, 2].map(e => [z, e])).filter(([z, e]) => !want.length || want.includes(z) || want.includes(z + '-' + e))
-  const start = Date.now(), pool = Math.max(1, Math.min(jobs.length, cpus().length - 2))
+  const start = Date.now(), pool = Math.max(1, Math.min(jobs.length, 4, cpus().length - 2))
   await Promise.all(Array.from({ length: pool }, async () => {
     while (jobs.length) {
       const [zone, era] = jobs.shift()

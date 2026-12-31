@@ -27,15 +27,16 @@ const from = parse(location.hash), saved = store.v.at && places[store.v.at.zone]
 const first = from || saved || { zone: 'halle', era: 0 }
 
 // --- Worker und Vorräte ---
-const jobs = new Map(); let jid = 0
+const jobs = new Map(); let jid = 0, loadedTex = 0, loadedRelief = 0, texBusy = null
 const worker = new Worker(base + 'worker.js?' + V, { name: V })
 worker.onmessage = ({ data: d }) => { const j = jobs.get(d.id); jobs.delete(d.id); d.error ? j[1](Error(d.error)) : j[0](d.data) }
 worker.onerror = e => { for (const j of jobs.values()) j[1](Error(e.message || 'Worker')); jobs.clear() }
 const ask = (zone, era) => new Promise((a, b) => { jobs.set(++jid, [a, b]); worker.postMessage({ id: jid, zone, era, base }) })
 const cache = new Map(), floraAsked = [null, null]
-const needFlora = era => floraAsked[era === 2 ? 1 : 0] ||= ask('flora', era).then(l => R.setFloraMeshes(era === 2, l))
+const needFlora = era => floraAsked[era === 2 ? 1 : 0] ||= Promise.all([ask('flora', era).then(l => R.setFloraMeshes(era === 2, l)), leafStart()])
 const need = (zone, era) => { const k = zone + era; let p = cache.get(k); if (!p) { cache.set(k, p = Promise.all([ask(zone, era), places[zone].out && needFlora(era)]).then(([w]) => { const h = R.upload(w); p.h = h; return h })); p.catch(() => cache.delete(k)) } return p }
 const tidy = zone => { for (const [k, p] of cache) if (!k.startsWith(zone)) { cache.delete(k); p.then(h => R.free(h), () => {}) } }
+let leaves; const leafStart = () => leaves ||= get('tex/flora.webp').then(r => r.blob()).then(b => bitmap(b)).then(i => loadedTex || R.setFlora(i))
 const get = u => fetch(base + u + '?' + V).then(r => { if (!r.ok) throw Error(u); return r })
 const bitmap = (b, o) => createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none', ...o })
 const idle = () => new Promise(r => window.requestIdleCallback ? requestIdleCallback(r, { timeout: 120 }) : setTimeout(r, 24))
@@ -50,7 +51,6 @@ async function* unpack(file, flora) {
   if (flora && dir.flora) flora(await bitmap(new Blob([b.slice(4 + n + dir.flora[0], 4 + n + dir.flora[0] + dir.flora[1])], { type: 'image/webp' })))
   for (const k of keys) if (k !== 'flora') yield [k, await bitmap(new Blob([b.slice(4 + n + dir[k][0], 4 + n + dir[k][0] + dir[k][1])], { type: 'image/webp' }), { imageOrientation: 'flipY' })]
 }
-let loadedTex = 0, loadedRelief = 0, texBusy = null
 async function refine() { // Feinheiten nach dem ersten Bild, passend zur Stufe
   while (texBusy) await texBusy
   texBusy = (async () => {
@@ -96,7 +96,7 @@ $('#tiers').onclick = e => { const b = e.target.closest('button'); if (!b) retur
 $('#sound').onclick = () => { S.set(!S.on); S.start(); store.v.sound = S.on; store.save(); paint() }
 ui.go.onclick = () => use()
 function setTier(t) { R.setTier(t); refine() }
-function lower(t) { store.v.auto = t; store.save(); setTier(t) }
+function lower(t) { store.v.auto = t; store.save(); setTier(t); warmEras() }
 
 function ambience() { const o = places[zone].out, n = era === 1; S.scene({ wind: o ? [.16, .2, .3][era] : era === 0 ? .015 : .07, hum: o ? 0 : [.11, zone === 'warte' ? .09 : .02, .0][era], fire: n && zone !== 'warte' && zone !== 'prypjat' ? .3 : 0, room: o ? .04 : zone === 'halle' ? .8 : .3 }) }
 function enter(h, spawn) {
@@ -117,7 +117,7 @@ async function travel(z, spawn = 'start') {
   try { const [h] = await Promise.all([p, new Promise(r => setTimeout(r, 380))]); zone = z; enter(h, spawn); tidy(z); await new Promise(r => afterFrame.push(r)); warmEras() } catch (x) { say('Dieser Ort ließ sich nicht laden.'); console.error(x) }
   fadeTo = 0; busy = false
 }
-async function warmEras() { const z = zone; for (const e of [2, 1, 0]) if (z === zone && !cache.has(z + e)) { await idle(); await need(z, e).catch(() => {}) } }
+async function warmEras() { const z = zone; for (const e of [1, 2, 0]) if (z === zone && e !== era) { await idle(); const h = await need(z, e).catch(() => 0); if (h && z === zone && !R.isReady(h)) for (const _ of R.steps(h, time)) await idle() } }
 function use() { if (menuOpen()) return; if (focus?.to) travel(focus.to, focus.spawn) }
 const I = input(canvas, { use, era: toEra, menu: () => menu(), menuOpen, wake: () => S.start(), stick: a => { ui.stick.hidden = !a; if (a) { ui.stick.style.transform = `translate(${a[0]}px,${a[1]}px)`; ui.stick.firstElementChild.style.transform = `translate(${a[2] - a[0]}px,${a[3] - a[1]}px)` } } })
 

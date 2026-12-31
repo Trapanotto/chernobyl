@@ -227,7 +227,7 @@ in vec2 u;in vec4 C;flat in vec2 K;in vec3 W;out vec4 o;uniform sampler2D uA;${F
 void main(){float r=length(u);int d=int(K.x+.5);vec3 c=C.rgb*C.rgb;float a=C.a;
  if(d==0){float g=exp(-r*r*5.)-.0067;if(g<=0.)discard;o=vec4(c*g*a*.9,0.);if(size.w>.5)o.rgb=o.rgb/(1.+o.rgb)*.9;return;}
  if(d==1){float n=texture(uA,u*.35+vec2(K.y*7.,-eye.w*.35+K.y)).r;float g=smoothstep(1.,.1,r+(n-.5)*1.1);c=mix(vec3(1.,.16,.02),vec3(1.,.62,.2),g)*g*a*7.;o=vec4(size.w>.5?film(c)*g:c,0.);return;}
- if(d==2||d==3){float n=texture(uA,u*.28+K.y*9.+eye.w*.008).r*.6+texture(uA,u*.6-K.y*5.-eye.w*.013).r*.4;float g=smoothstep(1.,.15,r)*smoothstep(.22,.72,n+.35*(1.-r));vec3 l=grass.rgb+sunC.rgb*.25;l=mix(l,vec3(dot(l,vec3(.33))),.7);vec3 q=haze(c*l,W);o=vec4((size.w>.5?film(q):q),1.)*(g*a);return;}
+ if(d==2||d==3){float n=texture(uA,u*.28+K.y*9.+eye.w*.008).r*.6+texture(uA,u*.6-K.y*5.-eye.w*.013).r*.4;float g=smoothstep(1.,.15,r)*smoothstep(.22,.72,n+.35*(1.-r));vec3 l=grass.rgb+sunC.rgb*.25;l=vec3(dot(l,vec3(.33)));vec3 q=haze(c*l,W);o=vec4((size.w>.5?film(q):q),1.)*(g*a);return;}
  if(r>1.)discard;if(d==6){c*=grass.rgb+sunC.rgb*.4;o=vec4(size.w>.5?film(c):c,1.);return;}
  c*=(1.-r)*a*(d==5?9.:1.6);o=vec4(size.w>.5?film(c):c,0.);}`]
 
