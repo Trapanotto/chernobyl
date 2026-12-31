@@ -241,7 +241,7 @@ export const up = () => [tri, `#version 300 es
 ${head}
 in vec2 u;out vec4 o;uniform sampler2D uA;uniform vec4 uP;void main(){vec2 p=uP.xy;vec3 c=texture(uA,u+vec2(-p.x*2.,0.)).rgb+texture(uA,u+vec2(p.x*2.,0.)).rgb+texture(uA,u+vec2(0.,p.y*2.)).rgb+texture(uA,u+vec2(0.,-p.y*2.)).rgb;c+=2.*(texture(uA,u+p).rgb+texture(uA,u-p).rgb+texture(uA,u+vec2(p.x,-p.y)).rgb+texture(uA,u+vec2(-p.x,p.y)).rgb);o=vec4(c/12.*uP.z,1.);}`]
 
-// Umgebungsverdeckung (r) und Volumenlicht (gba) in halber Auflösung
+// Umgebungsverdeckung (r) und Volumenlicht (gba) in Drittelauflösung
 export const half = q => [tri, `#version 300 es
 ${head}
 in vec2 u;out vec4 o;uniform sampler2D uD;uniform mat4 uI,uPr;uniform vec4 uP;${FRAME}${NOISE}
@@ -251,10 +251,10 @@ void main(){float z=textureLod(uD,u*uP.xy,0.).r;vec3 w=at(u);float ao=1.;vec3 d=
  float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
  if(z<1.&&L<90.){vec2 px=uP.zw;vec3 ax=at(u+vec2(px.x,0.))-w,bx=w-at(u-vec2(px.x,0.)),ay=at(u+vec2(0.,px.y))-w,by=w-at(u-vec2(0.,px.y));
   vec3 n=normalize(cross(dot(ax,ax)<dot(bx,bx)?ax:bx,dot(ay,ay)<dot(by,by)?ay:by));float R=${q > 2 ? '.9' : '.7'},s=0.,sr=R*uP.w*0.+min(R/L*uPr[1][1]*.5,.18);
-  const int K=${q > 2 ? 16 : 10};for(int i=0;i<K;i++){float t=(float(i)+j)/float(K),a=(float(i)*2.4)+j*6.2831853;vec2 k=u+vec2(cos(a)*uPr[0][0]/uPr[1][1],sin(a))*t*sr;if(k.x<0.||k.y<0.||k.x>1.||k.y>1.)continue;vec3 e=at(k)-w;float l=dot(e,e);s+=max(dot(e,n)-.012*L*.2-.01,0.)/(l+.02)*smoothstep(R*R*2.,0.,l);}
+  const int K=${q > 2 ? 12 : 8};for(int i=0;i<K;i++){float t=(float(i)+j)/float(K),a=(float(i)*2.4)+j*6.2831853;vec2 k=u+vec2(cos(a)*uPr[0][0]/uPr[1][1],sin(a))*t*sr;if(k.x<0.||k.y<0.||k.x>1.||k.y>1.)continue;vec3 e=at(k)-w;float l=dot(e,e);s+=max(dot(e,n)-.012*L*.2-.01,0.)/(l+.02)*smoothstep(R*R*2.,0.,l);}
   ao=clamp(1.-s*R*2.2/float(K),0.,1.);ao=mix(ao,1.,smoothstep(50.,90.,L));}
  vec3 g=vec3(0.);
- if(uP.w>0.&&lift.w>0.){float F=min(L,box0.w>.5?70.:110.);const int K=${q > 2 ? 40 : 24};float st=F/float(K),c=0.;for(int i=0;i<K;i++){vec3 p=eye.xyz+v*(float(i)+j)*st;vec3 b=(sh0*vec4(p,1.)).xyz;if(any(greaterThan(abs(b-.5),vec3(.5))))continue;float dn=.7+.3*sin(p.x*.35+eye.w*.07)*sin(p.y*.5-eye.w*.05)*sin(p.z*.3);c+=texture(uS0,vec3(b.xy,b.z-.0008))*dn;}
+ if(uP.w>0.&&lift.w>0.){float F=min(L,box0.w>.5?70.:110.);const int K=${q > 2 ? 26 : 16};float st=F/float(K),c=0.;for(int i=0;i<K;i++){vec3 p=eye.xyz+v*(float(i)+j)*st;vec3 b=(sh0*vec4(p,1.)).xyz;if(any(greaterThan(abs(b-.5),vec3(.5))))continue;float dn=.7+.3*sin(p.x*.35+eye.w*.07)*sin(p.y*.5-eye.w*.05)*sin(p.z*.3);c+=texture(uS0,vec3(b.xy,b.z-.0008))*dn;}
   float m=max(dot(v,sunD.xyz),0.);g=sunC.rgb*c*st*lift.w*(.35+1.6*pow(m,5.));}
  o=vec4(ao,g/(1.+g));}`]
 export const soften = () => [tri, `#version 300 es

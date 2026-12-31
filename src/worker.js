@@ -1,11 +1,11 @@
-// Baut Orte und Bäume abseits des Hauptthreads und lädt das gebackene Licht dazu.
+// Baut Orte und Bäume abseits des Hauptthreads und setzt das gebackene Licht ein.
 import { make } from './world/index.js'
 import { flora } from './world/flora.js'
 import { transfers } from './world/build.js'
-async function light(url, count) {
+async function light(data, count, url) {
   try {
-    const r = await fetch(url); if (!r.ok) return null
-    const b = new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
+    if (!data) return null
+    const b = new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
     const h = new Uint32Array(b.buffer, 0, 4)
     if (h[1] !== count.n || h[2] !== count.v || h[3] !== count.i) { console.warn('Gebackenes Licht passt nicht zum Ort, bitte npm run bake', url); return null }
     const o = new Uint8Array(count.n * 3), d = b.subarray(16)
@@ -40,12 +40,15 @@ function groundLight(w) {
     }
   }
 }
-onmessage = async ({ data: { id, zone, era, base } }) => {
+const lights = new Map() // Licht kommt vom Hauptthread, sobald es geladen ist
+onmessage = async ({ data: { id, zone, era, light: L } }) => {
+  if (L !== undefined) { lights.get(id)?.(L); lights.delete(id); return }
+  const lit = zone === 'flora' || new Promise(r => lights.set(id, r))
   try {
     if (zone === 'flora') { const f = flora(era === 2), t = []; for (const k of f) for (const m of [k.trunk, k.leaves]) t.push(m.pos.buffer, m.nrm.buffer, m.col.buffer, m.uv.buffer, m.idx.buffer); return postMessage({ id, data: f }, t) }
     const t0 = performance.now(), w = make(zone, era), ms = performance.now() - t0
     const parts = w.parts.reduce((s, p) => s + p.mesh.verts, 0), inst = w.inst.reduce((s, g) => s + g.count, 0), n = w.verts + parts + inst + w.trees.length
-    w.light = await light(`${base}light/${zone}-${era}.bin${self.name ? '?' + self.name : ''}`, { n, v: w.verts, i: w.idx.length })
+    w.light = await light(await lit, { n, v: w.verts, i: w.idx.length }, zone + era)
     w.baked = !!w.light; w.light ||= plain(w, n)
     // Mittleres Bodenlicht für Gras und Partikel
     const g = [0, 0, 0]; let c = 0

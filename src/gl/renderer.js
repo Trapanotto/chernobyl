@@ -325,13 +325,13 @@ precision highp float;in vec2 T;in vec4 C;uniform sampler2D uA;uniform vec4 uP;o
     const color = target(W, H, fmt); all.push(color); B = { all, ms, color, hdr }
     if (hdr) {
       const dt = tex(gl.TEXTURE_2D); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, W, H); par2(gl.TEXTURE_2D, gl.NEAREST, gl.NEAREST, gl.CLAMP_TO_EDGE); gl.bindFramebuffer(gl.FRAMEBUFFER, color.fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, dt, 0); B.depth = dt; all.push({ tex: dt })
-      const w2 = max(1, W >> 1), h2 = max(1, H >> 1); B.half = target(w2, h2, gl.RGBA8); B.soft = target(w2, h2, gl.RGBA8); all.push(B.half, B.soft)
+      const w2 = max(1, W / 3 | 0), h2 = max(1, H / 3 | 0); B.half = target(w2, h2, gl.RGBA8); B.soft = target(w2, h2, gl.RGBA8); all.push(B.half, B.soft)
       B.bloom = []; for (let i = 1; i < 7 && (H >> i) > 6; i++) { const b = target(max(1, W >> i), max(1, H >> i), gl.R11F_G11F_B10F); B.bloom.push(b); all.push(b) }
     }
     if (T.mirror) { const k = T.mirror * .75, m = mirror = target(max(1, W * k | 0), max(1, H * k | 0), hdr ? gl.R11F_G11F_B10F : gl.RGBA8, { mips: 6 }), r = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, r); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, m.w, m.h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, r); all.push(m, { rb: r }) } else mirror = { tex: G.white }
     B.prev = null
   }
-  R.resize = (w, h, dpr) => { cssW = w; cssH = h; const k = min(dpr, T.dpr), cap = Math.sqrt(min(1, [1.0e6, 2.1e6, 5e6, 9e6][T.q] / (w * h * k * k))); const nw = max(2, Math.round(w * k * cap)), nh = max(2, Math.round(h * k * cap)); if (B && nw === W && nh === H) return; W = canvas.width = nw; H = canvas.height = nh; buffers() }
+  R.resize = (w, h, dpr) => { cssW = w; cssH = h; const k = min(dpr, T.dpr), cap = Math.sqrt(min(1, [1.0e6, 2.1e6, 3.3e6, 5.6e6][T.q] / (w * h * k * k))); const nw = max(2, Math.round(w * k * cap)), nh = max(2, Math.round(h * k * cap)); if (B && nw === W && nh === H) return; W = canvas.width = nw; H = canvas.height = nh; buffers() }
   R.setTier = t => { if (!canHDR && t > 1) t = 1; tier = t; T = TIERS[t]; R.warm(); W = 0; B && (R.resize(cssW, cssH, devicePixelRatio), 0) }
   R.setScale = s => { scale = clamp(s, .45, 1) }
   R.show = h => { now = h }
@@ -382,7 +382,7 @@ precision highp float;in vec2 T;in vec4 C;uniform sampler2D uA;uniform vec4 uP;o
     const sx = vw / W, sy = vh / H; let p
     if (B.hdr) {
       const iv = invert(vp)
-      if (p = use(P.half())) { gl.bindFramebuffer(gl.FRAMEBUFFER, B.half.fb); gl.viewport(0, 0, B.half.w, B.half.h); bind(11, gl.TEXTURE_2D, B.depth); bind(4, gl.TEXTURE_2D, h.sun.tex); gl.uniformMatrix4fv(p.u.uI, false, iv); gl.uniformMatrix4fv(p.u.uPr, false, pr); gl.uniform4f(p.u.uP, sx, sy, 2 / vw, 2 / vh); full() }
+      if (p = use(P.half())) { gl.bindFramebuffer(gl.FRAMEBUFFER, B.half.fb); gl.viewport(0, 0, B.half.w, B.half.h); bind(11, gl.TEXTURE_2D, B.depth); bind(4, gl.TEXTURE_2D, h.sun.tex); gl.uniformMatrix4fv(p.u.uI, false, iv); gl.uniformMatrix4fv(p.u.uPr, false, pr); gl.uniform4f(p.u.uP, sx, sy, 3 / vw, 3 / vh); full() }
       if (p = use(P.soften())) { gl.bindFramebuffer(gl.FRAMEBUFFER, B.soft.fb); bind(3, gl.TEXTURE_2D, B.half.tex); gl.uniform4f(p.u.uP, 1 / B.half.w, 1 / B.half.h, sx, sy); full() }
       let src = B.color; B.bloom.forEach((b, i) => { p = use(i ? P.down() : P.bright()); gl.bindFramebuffer(gl.FRAMEBUFFER, b.fb); gl.viewport(0, 0, b.w, b.h); bind(3, gl.TEXTURE_2D, src.tex); i ? gl.uniform4f(p.u.uP, .5 / src.w, .5 / src.h, 0, 0) : gl.uniform4f(p.u.uP, 1 / W, 1 / H, sx, sy); full(); src = b })
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); p = use(P.up())

@@ -28,15 +28,17 @@ const first = from || saved || { zone: 'halle', era: 0 }
 
 // --- Worker und Vorräte ---
 const jobs = new Map(); let jid = 0, loadedTex = 0, loadedRelief = 0, texBusy = null
-const worker = new Worker(base + 'worker.js?' + V, { name: V })
+const early = window.L || {}, take = k => { const p = early[k]; delete early[k]; return p } // schon im Kopf der Seite angestoßen
+const worker = window.W && !window.WE ? window.W : new Worker(base + 'worker.js?' + V, { name: V })
 worker.onmessage = ({ data: d }) => { const j = jobs.get(d.id); jobs.delete(d.id); d.error ? j[1](Error(d.error)) : j[0](d.data) }
 worker.onerror = e => { for (const j of jobs.values()) j[1](Error(e.message || 'Worker')); jobs.clear() }
-const ask = (zone, era) => new Promise((a, b) => { jobs.set(++jid, [a, b]); worker.postMessage({ id: jid, zone, era, base }) })
+const ask = (zone, era) => new Promise((a, b) => { jobs.set(++jid, [a, b]); const id = jid; worker.postMessage({ id, zone, era })
+  if (zone !== 'flora') (async () => { const r = await (take(zone + era) || get(`light/${zone}-${era}.bin`)); return r.ok ? r.arrayBuffer() : null })().catch(() => null).then(light => worker.postMessage({ id, light }, light ? [light] : [])) })
 const cache = new Map(), floraAsked = [null, null]
 const needFlora = era => floraAsked[era === 2 ? 1 : 0] ||= Promise.all([ask('flora', era).then(l => R.setFloraMeshes(era === 2, l)), leafStart()])
 const need = (zone, era) => { const k = zone + era; let p = cache.get(k); if (!p) { cache.set(k, p = Promise.all([ask(zone, era), places[zone].out && needFlora(era)]).then(([w]) => { const h = R.upload(w); p.h = h; return h })); p.catch(() => cache.delete(k)) } return p }
 const tidy = zone => { for (const [k, p] of cache) if (!k.startsWith(zone)) { cache.delete(k); p.then(h => R.free(h), () => {}) } }
-let leaves; const leafStart = () => leaves ||= get('tex/flora.webp').then(r => r.blob()).then(b => bitmap(b)).then(i => loadedTex || R.setFlora(i))
+let leaves; const leafStart = () => leaves ||= (take('f') || get('tex/flora.webp')).then(r => r.ok ? r.blob() : Promise.reject(Error('flora'))).then(b => bitmap(b)).then(i => loadedTex || R.setFlora(i))
 const get = u => fetch(base + u + '?' + V).then(r => { if (!r.ok) throw Error(u); return r })
 const bitmap = (b, o) => createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none', ...o })
 const idle = () => new Promise(r => window.requestIdleCallback ? requestIdleCallback(r, { timeout: 120 }) : setTimeout(r, 24))
