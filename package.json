@@ -1,7 +1,16 @@
 {
-  "name":"block-04",
-  "version":"1.13.1",
-  "private":true,
-  "type":"module",
-  "scripts":{"start":"node serve.mjs","test":"node --test","build":"node build.mjs","site":"npm exec --yes --package=esbuild@0.25.12 -- node tools/site.mjs"}
+  "name": "block-4",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node tools/build.mjs --serve",
+    "build": "node tools/build.mjs",
+    "bake": "node tools/bake.mjs",
+    "textures": "node tools/textures.mjs",
+    "test": "node --test test/*.test.js",
+    "shot": "node tools/shot.mjs",
+    "perf": "node tools/perf.mjs"
+  },
+  "devDependencies": { "esbuild": "0.28.2", "playwright-core": "1.66.1", "sharp": "0.35.6" }
 }

@@ -1,50 +1,33 @@
-name: Test and publish
+name: Prüfen und veröffentlichen
 on:
   push:
-    branches: [main, 'stabilization/**', 'feature/**']
+    branches: [main]
   pull_request:
   workflow_dispatch:
-
 permissions:
   contents: read
-
 jobs:
-  check:
+  pruefen:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
+        with: { persist-credentials: false }
       - uses: actions/setup-node@v4
-        with:
-          node-version: '24.24.0'
-      - name: Build both offline editions
-        run: |
-          node build.mjs
-          git diff --exit-code --stat -- dist
-      - name: Bundle web modules and texture packs
-        run: npm run site
-      - name: Run tests and verify routes
-        run: node --test
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-        with:
-          path: _site
-  deploy:
+        with: { path: _site }
+  veroeffentlichen:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: check
+    needs: pruefen
     runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    concurrency:
-      group: pages
-      cancel-in-progress: false
-    environment:
-      name: github-pages
-      url: ${{ steps.pages.outputs.page_url }}
+    permissions: { pages: write, id-token: write }
+    concurrency: { group: pages, cancel-in-progress: false }
+    environment: { name: github-pages, url: '${{ steps.pages.outputs.page_url }}' }
     steps:
-      - name: Deploy tested main
-        id: pages
+      - id: pages
         uses: actions/deploy-pages@v4
