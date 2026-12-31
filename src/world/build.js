@@ -436,14 +436,19 @@ function earcut(q) { // schlicht, reicht für Grundrisse mit wenigen hundert Pun
   if (I.length === 3) o.push(...I)
   return o
 }
-// Bewuchsmaske über das Gelände: Dichte, Höhe/3 m, Art.
+// Bewuchsmaske über das Gelände: Dichte, Höhe/3 m, Art, Bodenlicht (setzt der Worker; 128 = Mittelwert).
 function mask(list, [x0, z0, x1, z1]) {
-  if (!list.length) return null
+  if (!list.some(m => m.d > 0)) return null
   const n = 256, data = new Uint8Array(n * n * 4), sx = (x1 - x0) / n, sz = (z1 - z0) / n
   for (const { q, h, d, kind } of list) {
-    const xs = q.map(p => p[0]), zs = q.map(p => p[1])
+    const px = [d * 255, clamp(h / 3) * 255, kind * 60, 128], xs = q.map(p => p[0]), zs = q.map(p => p[1])
     const i0 = clamp(floor((min(...xs) - x0) / sx), 0, n), i1 = clamp(Math.ceil((max(...xs) - x0) / sx), 0, n), j0 = clamp(floor((min(...zs) - z0) / sz), 0, n), j1 = clamp(Math.ceil((max(...zs) - z0) / sz), 0, n)
-    for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) if (inside(q, x0 + (i + .5) * sx, z0 + (j + .5) * sz)) data.set([d * 255, clamp(h / 3) * 255, kind * 60, 255], (j * n + i) * 4)
+    for (let j = j0; j < j1; j++) { // Zeilenweise füllen: Schnittpunkte einmal je Zeile
+      const z = z0 + (j + .5) * sz, X = []
+      for (let a = 0, b = q.length - 1; a < q.length; b = a++) { const [ax, az] = q[a], [bx, bz] = q[b]; if (az > z !== bz > z) X.push((bx - ax) * (z - az) / (bz - az) + ax) }
+      X.sort((a, b) => a - b)
+      for (let k = 0; k + 1 < X.length; k += 2) for (let i = max(i0, Math.ceil((X[k] - x0) / sx - .5)), e = min(i1, Math.ceil((X[k + 1] - x0) / sx - .5)); i < e; i++) data.set(px, (j * n + i) * 4)
+    }
   }
   return { n, data }
 }

@@ -6,7 +6,7 @@ import { drawSigns } from './signs.js'
 
 // Vier Stufen. dist: Sichtweite der Detailklassen 1..3, grass: [Raster, Abstand] innen/außen.
 export const TIERS = [
-  { name: 'Sparsam', q: 0, dpr: 1, msaa: 2, hdr: 0, shadow: 1024, near: 0, env: 32, dist: [70, 24, 0], grass: [[26, .62, 8, 0]], tree: 16, far: 260, tex: 512, relief: 0, mirror: 0, dust: .25, aniso: 2 },
+  { name: 'Sparsam', q: 0, dpr: 1, msaa: 2, hdr: 0, shadow: 2048, near: 0, env: 32, dist: [70, 24, 0], grass: [[26, .62, 8, 0]], tree: 16, far: 260, tex: 512, relief: 0, mirror: 0, dust: .25, aniso: 2 },
   { name: 'Mittel', q: 1, dpr: 1.6, msaa: 4, hdr: 0, shadow: 2048, near: 1024, env: 64, dist: [130, 42, 0], grass: [[44, .45, 9.5, 0], [44, 1.1, 24, 9]], tree: 30, far: 420, tex: 512, relief: 1, mirror: 0, dust: .5, aniso: 4 },
   { name: 'Hoch', q: 2, dpr: 1.75, msaa: 4, hdr: 1, shadow: 2048, near: 2048, env: 128, dist: [220, 75, 40], grass: [[72, .34, 12, 0], [80, .8, 32, 11]], tree: 48, far: 700, tex: 1024, relief: 1, mirror: .5, dust: 1, aniso: 8 },
   { name: 'Ultra', q: 3, dpr: 2, msaa: 4, hdr: 2, shadow: 4096, near: 4096, env: 256, dist: [420, 130, 80], grass: [[120, .25, 15, 0], [130, .6, 39, 14]], tree: 80, far: 1200, tex: 1024, relief: 1, mirror: 1, dust: 1.5, aniso: 16 }

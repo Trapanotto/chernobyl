@@ -154,13 +154,13 @@ ${head}
 ${FRAME}
 uniform sampler2D uG;uniform vec4 uB,uR;uniform vec2 uH;uniform sampler2D uL;
 ${NOISE}${WIND}
-out vec3 W;out vec2 T;out vec4 C;out float E;
+out vec3 W;out vec2 T;out vec4 C;out float E,G;
 void main(){
  int n=int(uR.x),v=gl_VertexID;vec2 c=vec2(gl_InstanceID%n,gl_InstanceID/n)-uR.x*.5+floor(eye.xz/uR.y);
  vec2 r=h22(c),r2=h22(c+71.);vec2 g=(c+r)*uR.y;vec2 mu=(g-uB.xy)/uB.zw;vec4 m=textureLod(uG,mu,0.);
  float dist=length(g-eye.xz),fade=smoothstep(uR.z,uR.z*.7,dist)*smoothstep(uR.w-1.,uR.w+1.5,dist+1.);
  float h=m.g*3.*(.6+.7*r2.x)*fade;
- gl_Position=vec4(0.,0.,2.,1.);W=vec3(0.);T=vec2(0.);C=vec4(0.);E=0.;
+ gl_Position=vec4(0.,0.,2.,1.);W=vec3(0.);T=vec2(0.);C=vec4(0.);E=0.;G=1.;
  vec3 q0=vec3(g.x,.0,g.y);vec4 cp=vp*vec4(q0+vec3(0.,h*.5,0.),1.);
  if(any(lessThan(mu,vec2(0.)))||any(greaterThan(mu,vec2(1.)))||r2.y>m.r||h<.04||cp.w<-1.||abs(cp.x)>cp.w+2.5)return;
  int kd=int(m.b*4.25+.5);float a=r.x*6.28+float(v>>2)*1.5708;vec2 e=vec2(v&1,(v>>1)&1);
@@ -174,14 +174,14 @@ void main(){
  P=sway(P,e.y*e.y*h*.12,r.x*6.);P.xz+=e.y*e.y*normalize(g-eye.xz+.001)*max(0.,.7-dist)*.6;
  vec2 sz=vec2(.125,kd==3?.5:.25);float ty=kd==3?.5:tile.y*.25;
  T=vec2(.5+(tile.x+.03+e.x*.94)*.125,ty+sz.y*(1.-e.y*.97)-.004);
- C=vec4(mix(vec3(.82,.9,.7),vec3(1.12,1.05,.85),r2.x),e.y);W=P;E=.45+.55*e.y;gl_Position=vp*vec4(P,1.);
+ C=vec4(mix(vec3(.82,.9,.7),vec3(1.12,1.05,.85),r2.x),e.y);W=P;E=.45+.55*e.y;G=m.a*m.a*4.;gl_Position=vp*vec4(P,1.);
 }`, `#version 300 es
 ${head}
-in vec3 W;in vec2 T;in vec4 C;in float E;out vec4 o;uniform sampler2D uA;
+in vec3 W;in vec2 T;in vec4 C;in float E,G;out vec4 o;uniform sampler2D uA;
 ${FRAME}${NOISE}${TONE}${FOG}${shadow(Math.min(q, 1))}
 void main(){if(clipP.w>.5)discard;vec4 a=texture(uA,T);float al=a.a;${q > 0 ? 'al=(al-.4)/max(fwidth(al),.05)+.5;if(al<.05)discard;' : 'if(al<.4)discard;al=1.;'}
  vec3 b=a.rgb*a.rgb*C.rgb*1.3;float s=sun(W,vec3(0.,1.,0.));vec3 V=normalize(eye.xyz-W);
- vec3 c=b*(grass.rgb*E+sunC.rgb*s*(.35+.35*E+pow(max(-dot(V,sunD.xyz),0.),3.)*1.1*E));c=haze(c,W);o=vec4(size.w>.5?film(c):c,clamp(al,0.,1.));}`]
+ vec3 c=b*(grass.rgb*E*G+sunC.rgb*s*(.35+.35*E+pow(max(-dot(V,sunD.xyz),0.),3.)*1.1*E));c=haze(c,W);o=vec4(size.w>.5?film(c):c,clamp(al,0.,1.));}`]
 
 // Ferne Bäume als Karten aus einem beim Laden gerenderten Atlas
 export const impostor = q => [`#version 300 es
@@ -216,7 +216,7 @@ void main(){vec2 e=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.;u=e;vec3 p=a.xyz;flo
  else if(d==2||d==3){f=fract(t*(d==2?.028:.12)+s);float H=d==2?z*9.:z*2.5;p+=vec3(w.x*f*f*H*.7+sin(s*33.+f*5.)*z*.25,f*H,w.y*f*f*H*.6+cos(s*47.+f*4.)*z*.25);C.a*=smoothstep(0.,.12,f)*pow(1.-f,1.4);z*=.45+f*(d==2?2.6:1.2);ro=s*6.+t*.05*(s-.5);}
  else if(d==4){vec3 r=vec3(fract(s*13.7),fract(s*71.3),fract(s*37.9));p+=(fract(r+vec3(sin(t*.05+s*9.)*.1+t*.006,-t*.008*(1.+r.x),cos(t*.04+s*5.)*.1))-.5)*z*2.;z=.006+.008*r.y;C.a*=.6+.4*sin(t+s*50.);}
  else if(d==5){f=fract(t*(.12+s*.1)+s*5.);p+=vec3(sin(s*90.+t*1.3+f*6.)*z*.3+w.x*f*z,f*z*2.2,cos(s*70.+t+f*5.)*z*.3+w.y*f*z);C.a*=(1.-f)*(.5+.5*sin(t*9.+s*60.));z=.02+.03*fract(s*17.);}
- else if(d==6){vec3 r=vec3(fract(s*13.7),fract(s*71.3),fract(s*37.9));vec3 o=vec3(p.x,0.,p.z);vec3 q=r*vec3(z*2.,9.,z*2.)+vec3(t*.5*w.x+sin(t+s*30.)*.4,-t*(.5+.3*r.x),t*.3*w.x+cos(t*.8+s*20.)*.4);q=mod(q-vec3(eye.x,0.,eye.z),vec3(z*2.,9.,z*2.));p=vec3(eye.x-z+q.x,q.y,eye.z-z+q.z);z=.05;ro=t*2.+s*40.;}
+ else if(d==6){vec3 r=vec3(fract(s*13.7),fract(s*71.3),fract(s*37.9));vec3 o=vec3(p.x,0.,p.z);vec3 q=r*vec3(z*2.,9.,z*2.)+vec3(t*.5*w.x+sin(t+s*30.)*.4,-t*(.5+.3*r.x),t*.3*w.x+cos(t*.8+s*20.)*.4);q=mod(q-vec3(eye.x,0.,eye.z),vec3(z*2.,9.,z*2.));p=vec3(eye.x-z+q.x,q.y,eye.z-z+q.z);z=.055*smoothstep(.5,1.8,length(p-eye.xyz));ro=t*2.+s*40.;}
  K=vec2(b.x,s);
  float cr=cos(ro),sr=sin(ro);e=mat2(cr,sr,-sr,cr)*e;if(d==6)e.y*=.4+.6*abs(sin(t*2.+s*50.));
  vec3 X=vec3(uV[0][0],uV[1][0],uV[2][0]),Y=vec3(uV[0][1],uV[1][1],uV[2][1]);
@@ -228,7 +228,7 @@ void main(){float r=length(u);int d=int(K.x+.5);vec3 c=C.rgb*C.rgb;float a=C.a;
  if(d==0){float g=exp(-r*r*5.)-.0067;if(g<=0.)discard;o=vec4(c*g*a*.9,0.);if(size.w>.5)o.rgb=o.rgb/(1.+o.rgb)*.9;return;}
  if(d==1){float n=texture(uA,u*.35+vec2(K.y*7.,-eye.w*.35+K.y)).r;float g=smoothstep(1.,.1,r+(n-.5)*1.1);c=mix(vec3(1.,.16,.02),vec3(1.,.62,.2),g)*g*a*7.;o=vec4(size.w>.5?film(c)*g:c,0.);return;}
  if(d==2||d==3){float n=texture(uA,u*.28+K.y*9.+eye.w*.008).r*.6+texture(uA,u*.6-K.y*5.-eye.w*.013).r*.4;float g=smoothstep(1.,.15,r)*smoothstep(.22,.72,n+.35*(1.-r));vec3 l=grass.rgb+sunC.rgb*.25;l=vec3(dot(l,vec3(.33)));vec3 q=haze(c*l,W);o=vec4((size.w>.5?film(q):q),1.)*(g*a);return;}
- if(r>1.)discard;if(d==6){c*=grass.rgb+sunC.rgb*.4;o=vec4(size.w>.5?film(c):c,1.);return;}
+ if(r>1.)discard;if(d==6){if(abs(u.x)>.55*(1.-u.y*u.y))discard;c*=(.8+.4*step(0.,u.x))*grass.rgb+sunC.rgb*.4;o=vec4(size.w>.5?film(c):c,1.);return;}
  c*=(1.-r)*a*(d==5?9.:1.6);o=vec4(size.w>.5?film(c):c,0.);}`]
 
 export const bright = () => [tri, `#version 300 es
@@ -246,13 +246,13 @@ export const half = q => [tri, `#version 300 es
 ${head}
 in vec2 u;out vec4 o;uniform sampler2D uD;uniform mat4 uI,uPr;uniform vec4 uP;${FRAME}${NOISE}
 uniform sampler2DShadow uS0;
-vec3 at(vec2 q){float z=textureLod(uD,q*uP.xy,0.).r;vec4 a=uI*vec4(vec3(q,z)*2.-1.,1.);return a.xyz/a.w;}
+vec3 at(vec2 q){vec2 ds=vec2(textureSize(uD,0));q=(floor(q*uP.xy*ds+.25)+.5)/ds/uP.xy;float z=textureLod(uD,q*uP.xy,0.).r;vec4 a=uI*vec4(vec3(q,z)*2.-1.,1.);return a.xyz/a.w;}
 void main(){float z=textureLod(uD,u*uP.xy,0.).r;vec3 w=at(u);float ao=1.;vec3 d=w-eye.xyz;float L=length(d);vec3 v=d/L;
  float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
  if(z<1.&&L<90.){vec2 px=uP.zw;vec3 ax=at(u+vec2(px.x,0.))-w,bx=w-at(u-vec2(px.x,0.)),ay=at(u+vec2(0.,px.y))-w,by=w-at(u-vec2(0.,px.y));
   vec3 n=normalize(cross(dot(ax,ax)<dot(bx,bx)?ax:bx,dot(ay,ay)<dot(by,by)?ay:by));float R=${q > 2 ? '.9' : '.7'},s=0.,sr=R*uP.w*0.+min(R/L*uPr[1][1]*.5,.18);
   const int K=${q > 2 ? 16 : 10};for(int i=0;i<K;i++){float t=(float(i)+j)/float(K),a=(float(i)*2.4)+j*6.2831853;vec2 k=u+vec2(cos(a)*uPr[0][0]/uPr[1][1],sin(a))*t*sr;if(k.x<0.||k.y<0.||k.x>1.||k.y>1.)continue;vec3 e=at(k)-w;float l=dot(e,e);s+=max(dot(e,n)-.012*L*.2-.01,0.)/(l+.02)*smoothstep(R*R*2.,0.,l);}
-  ao=clamp(1.-s*R*2.6/float(K),0.,1.);ao=mix(ao*ao,1.,smoothstep(50.,90.,L));}
+  ao=clamp(1.-s*R*2.2/float(K),0.,1.);ao=mix(ao,1.,smoothstep(50.,90.,L));}
  vec3 g=vec3(0.);
  if(uP.w>0.&&lift.w>0.){float F=min(L,box0.w>.5?70.:110.);const int K=${q > 2 ? 40 : 24};float st=F/float(K),c=0.;for(int i=0;i<K;i++){vec3 p=eye.xyz+v*(float(i)+j)*st;vec3 b=(sh0*vec4(p,1.)).xyz;if(any(greaterThan(abs(b-.5),vec3(.5))))continue;float dn=.7+.3*sin(p.x*.35+eye.w*.07)*sin(p.y*.5-eye.w*.05)*sin(p.z*.3);c+=texture(uS0,vec3(b.xy,b.z-.0008))*dn;}
   float m=max(dot(v,sunD.xyz),0.);g=sunC.rgb*c*st*lift.w*(.35+1.6*pow(m,5.));}
@@ -271,7 +271,7 @@ vec3 get(vec2 q){${hdr ? 'vec3 c=texture(uA,q*uP.xy).rgb;return c;' : 'return te
 void main(){vec2 p=uP.zw;vec2 q=u;float t=uQ.x;
  vec3 c=get(q),a=get(q+vec2(p.x,0.)),b=get(q-vec2(p.x,0.)),d=get(q+vec2(0.,p.y)),e=get(q-vec2(0.,p.y));
  ${hdr ? `vec3 mn=min(c,min(min(a,b),min(d,e))),mx=max(c,max(max(a,b),max(d,e)));c=clamp(c+(c*4.-a-b-d-e)*uQ.y*.5,mn,mx);
- vec4 h=texture(uH,q);vec3 g=h.gba/(1.-min(h.gba,vec3(.98)));c=c*mix(1.,h.r,.85)+g;c+=texture(uB,q).rgb*uQ.w;c=film(c);`
+ vec4 h=texture(uH,q);vec3 g=h.gba/(1.-min(h.gba,vec3(.98)));c=c*mix(1.,h.r,.8)+g;c+=texture(uB,q).rgb*uQ.w;c=film(c);`
     : `vec3 mn=min(c,min(min(a,b),min(d,e))),mx=max(c,max(max(a,b),max(d,e)));c=clamp(c+(c*4.-a-b-d-e)*uQ.y*.35,mn,mx);`}
  vec2 v=u-.5;c*=1.-dot(v,v)*.42;
  if(t>0.){ // Zeitsprung: das alte Bild brennt von der Mitte her weg
