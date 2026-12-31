@@ -1,7 +1,7 @@
 // Baukasten für alle Orte. Läuft im Worker und beim Vorberechnen des Lichts in Node.
 // Reihenfolge und Anzahl der Eckpunkte sind je Ort und Zeit fest, denn das
 // gebackene Licht wird über den Eckpunktindex zugeordnet.
-import { sin, cos, PI, TAU, clamp, hypot, floor, min, max, abs, norm, cross, random, mix } from '../math.js'
+import { sin, cos, PI, TAU, clamp, hypot, floor, min, max, abs, norm, cross, random, mix, cellOf, round, ceil } from '../math.js'
 import { list, names, id, layerOf, passOf, hex } from '../materials.js'
 
 const IDENT = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]
@@ -53,7 +53,7 @@ export class Builder {
     if (m === undefined) throw Error('Unbekanntes Material ' + mat)
     let cx = 0, cz = 0
     for (const p of points) { cx += p[0]; cz += p[2] }
-    cx = floor(cx / points.length / this.chunk); cz = floor(cz / points.length / this.chunk)
+    cx = cellOf(cx / points.length / this.chunk); cz = cellOf(cz / points.length / this.chunk)
     const map = this.target || this.buckets, key = this.target ? passOf[m] + '' : passOf[m] + '|' + this.level + '|' + cx + '|' + cz
     let b = map.get(key)
     if (!b) map.set(key, b = new Bucket(passOf[m], this.level))
@@ -76,7 +76,7 @@ export class Builder {
     const U = B.map((v, i) => v - A[i]), V = D.map((v, i) => v - A[i])
     const lu = max(hypot(...U), hypot(...C.map((v, i) => v - D[i]))), lv = max(hypot(...V), hypot(...C.map((v, i) => v - B[i])))
     if (lu < 1e-5 || lv < 1e-5) return
-    const cell = o.cell || this.cell, nu = o.flat ? 1 : clamp(Math.round(lu / cell), 1, 64), nv = o.flat ? 1 : clamp(Math.round(lv / cell), 1, 64)
+    const cell = o.cell || this.cell, nu = o.flat ? 1 : clamp(round(lu / cell), 1, 64), nv = o.flat ? 1 : clamp(round(lv / cell), 1, 64)
     let n = norm(cross(U, V))
     if (!(hypot(...n) > .5)) n = norm(cross(C.map((v, i) => v - B[i]), C.map((v, i) => v - D[i])))
     const [u0, v0] = o.uv || [0, 0], [us, vs] = o.uvSize || [lu, lv]
@@ -165,7 +165,7 @@ export class Builder {
     this.emit(P, o.inside ? N.map(n => n.map(v => -v)) : N, T, o.inside ? I.reverse() : I, mat, o)
   }
   cyl(x, y0, z, y1, r, sides, mat, o = {}) {
-    const r1 = o.r1 ?? r, h = y1 - y0, seg = o.flat ? 1 : clamp(Math.round(h / (o.cell || this.cell * 2)), 1, 24)
+    const r1 = o.r1 ?? r, h = y1 - y0, seg = o.flat ? 1 : clamp(round(h / (o.cell || this.cell * 2)), 1, 24)
     this.lathe(x, y0, z, Array.from({ length: seg + 1 }, (_, i) => [mix(r, r1, i / seg), h * i / seg]), sides, mat, o)
     if (o.cap !== false) this.disc(x, y1, z, r1, sides, mat, o)
     if (o.solid) this.solid(x - r * .9, y0, z - r * .9, x + r * .9, y1, z + r * .9)
@@ -223,7 +223,7 @@ export class Builder {
   // Wie poly, aber gleichmäßig unterteilt. Für große Böden mit gebackenem Licht.
   field(pts, y, mat, o = {}) {
     const q = flat2(pts), xs = q.map(p => p[0]), zs = q.map(p => p[1]), c = o.cell || this.cell * 2
-    const x0 = min(...xs), x1 = max(...xs), z0 = min(...zs), z1 = max(...zs), nx = max(1, Math.ceil((x1 - x0) / c)), nz = max(1, Math.ceil((z1 - z0) / c))
+    const x0 = min(...xs), x1 = max(...xs), z0 = min(...zs), z1 = max(...zs), nx = max(1, ceil((x1 - x0) / c)), nz = max(1, ceil((z1 - z0) / c))
     const dx = (x1 - x0) / nx, dz = (z1 - z0) / nz
     // Streifenweise ausgeben, damit die Kacheln zu ihren Abschnitten passen
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
@@ -263,7 +263,7 @@ export class Builder {
     const top = pts.map(p => [p[0], (p[2] ?? y) + h, p[1]])
     this.tube(top, r * 1.25, sides, mat, c); this.tube(top.map(p => [p[0], p[1] - h * .48, p[2]]), r * .8, 4, mat, c)
     for (let i = 0; i + 1 < pts.length; i++) {
-      const [a, b] = [pts[i], pts[i + 1]], l = hypot(b[0] - a[0], b[1] - a[1]), n = max(1, Math.round(l / step))
+      const [a, b] = [pts[i], pts[i + 1]], l = hypot(b[0] - a[0], b[1] - a[1]), n = max(1, round(l / step))
       for (let k = i ? 1 : 0; k <= n; k++) { const t = k / n, Y = mix(a[2] ?? y, b[2] ?? y, t), X = mix(a[0], b[0], t), Z = mix(a[1], b[1], t); this.tube([[X, Y, Z], [X, Y + h, Z]], r, 4, mat, c) }
       if (o.solid !== false) this.frame({ x: a[0], z: a[1], ry: Math.atan2(-(b[1] - a[1]), b[0] - a[0]) }, () => this.solid(0, min(a[2] ?? y, b[2] ?? y), -.06, l, max(a[2] ?? y, b[2] ?? y) + h, .06))
     }
@@ -310,7 +310,7 @@ export class Builder {
   // Schild: Mittelpunkt, Breite × Höhe, Blick nach +z des lokalen Rahmens (ry dreht).
   // spec: {text, fg, bg, font, weight, border, align, lines} oder {art:'name', ...}
   sign(x, y, z, w, h, spec, o = {}) {
-    const key = JSON.stringify([spec, Math.round(w / h * 20)])
+    const key = JSON.stringify([spec, round(w / h * 20)])
     let k = this.signs.findIndex(s => s.key === key)
     if (k < 0) k = this.signs.push({ key, spec, w, h }) - 1
     this.frame({ x, y, z, ry: o.ry || 0, rx: o.rx || 0, rz: o.rz || 0 }, () => {
@@ -365,7 +365,7 @@ export class Builder {
     const out = pack(order)
     const inst = this.instances.map(g => {
       // Räumlich sortieren, damit ganze Gruppen außerhalb des Bildes entfallen
-      const cell = 32, key = i => floor(i.m[3] / cell) * 4096 + floor(i.m[11] / cell)
+      const cell = 32, key = i => cellOf(i.m[3] / cell) * 4096 + cellOf(i.m[11] / cell)
       const items = g.items.map((v, i) => [key(v), i, v]).sort((a, b) => a[0] - b[0] || a[1] - b[1])
       const near = pack(g.near), far = g.far && pack(g.far), R = max(1, ...radius(near))
       const data = new Float32Array(items.length * 12), tint = new Uint8Array(items.length * 4), runs = []

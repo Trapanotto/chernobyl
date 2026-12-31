@@ -1,6 +1,6 @@
 // Die großen Bauten: Block 4 (heil und zerstört), Schornstein, Maschinenhalle, Block 3, Schutzhülle.
 // Ursprung: Mitte Block 4. Maße nach INSAG-7 und GRS-121 (siehe Quellen): Dach 49,6 m, Hallendach 71,5 m, Schornstein 150 m.
-import { PI, TAU, sin, cos, abs, min, max, hypot, clamp, mix, smooth, sqrt } from '../math.js'
+import { PI, TAU, sin, cos, abs, min, max, hypot, clamp, mix, smooth, sqrt, round } from '../math.js'
 import { hash, noise, coarse, front, mass, heap } from './kraftwerk-teile.js'
 const f = { flat: true }, C = { wall: '#a29a8a', rib: '#b0a897', hall: '#9b9586', dark: '#827c6f', tur: '#a19a89' }
 const N = 12, W = 6, F = 6.2, K = 8, X0 = -36, Z0 = -36
@@ -53,7 +53,7 @@ export function stack(b, x, z, top, base, era, far) {
     if (night) for (let i = 0; i < 4; i++) { const a = i * PI / 2 + .4, q = [x + sin(a) * (R(t) + 1.2), base + H * t + 1.4, z + cos(a) * (R(t) + 1.2)]; b.box(q[0] - .25, q[1], q[2] - .25, q[0] + .25, q[1] + .5, q[2] + .25, 'plain', { ...f, color: '#ff2a18', glow: 8 }); b.effect('halo', ...q, 2.4, { color: '#ff3018', k: .3 }) }
   }
 }
-const railing = (b, x0, z0, x1, z1, y) => { const l = hypot(x1 - x0, z1 - z0), n = Math.round(l / 6); for (const h of [.6, 1.15]) b.bar([x0, y + h, z0], [x1, y + h, z1], .07, .07, 'plain', { ...f, color: '#8f8b80' }); for (let i = 0; i <= n; i++) { const t = i / n; b.box(mix(x0, x1, t) - .04, y, mix(z0, z1, t) - .04, mix(x0, x1, t) + .04, y + 1.15, mix(z0, z1, t) + .04, 'plain', { ...f, faces: 'nsew', color: '#8f8b80' }) } }
+const railing = (b, x0, z0, x1, z1, y) => { const l = hypot(x1 - x0, z1 - z0), n = round(l / 6); for (const h of [.6, 1.15]) b.bar([x0, y + h, z0], [x1, y + h, z1], .07, .07, 'plain', { ...f, color: '#8f8b80' }); for (let i = 0; i <= n; i++) { const t = i / n; b.box(mix(x0, x1, t) - .04, y, mix(z0, z1, t) - .04, mix(x0, x1, t) + .04, y + 1.15, mix(z0, z1, t) + .04, 'plain', { ...f, faces: 'nsew', color: '#8f8b80' }) } }
 const hallTop = (b, x0, x1, o = {}) => mass(b, x0, -14, x1, 14, 49, 71.5, { color: C.hall, ribColor: C.rib, bay: 6, rib: .5, sides: 'nsw', ...o, n: { bands: [[52, 54.4], [64, 68]] }, w: { bands: [[52.5, 60, 9, 19], [64, 68, 3, 25]] } })
 function twin(b, x0, x1, dark) { // Block 3, vereinfacht
   mass(b, x0, -36, x1, 36, 0, 49.6, { color: C.wall, ribColor: C.rib, sides: 'nw', rib: .45, n: { bands: [[8.1, 10.3], [14.4, 16.7, 0, 72, dark ? .5 : 0], [26.6, 28.9], [45.5, 47.5]] }, w: { bands: [[45.5, 47.5]] } })
@@ -161,7 +161,7 @@ export function arch(b) {
       b.quad([HX - 3.2, d[1], d[0]], [HX - 3.2, g[1], g[0]], [HX - 3.2, c[1], c[0]], [HX - 3.2, a[1], a[0]], 'plain', { ...p, double: true }); b.quad([HX, a[1], a[0]], [HX - 3.2, a[1], a[0]], [HX - 3.2, c[1], c[0]], [HX, c[1], c[0]], 'plain', p); b.quad([HX - 3.2, d[1], d[0]], [HX, d[1], d[0]], [HX, g[1], g[0]], [HX - 3.2, g[1], g[0]], 'plain', { ...p, color: '#6f7a80' })
     }
     // Fuß: Betonbalken und Fahrwerk
-    b.box(HX - 5, 0, -126, 82, 2.2, -119, 'concrete', { color: '#a5a298' }); b.box(HX - 5, 0, 131, 82, 2.2, 138, 'concrete', { color: '#a5a298' })
+    b.box(HX - 5, 0, -126, 82, 2.2, -119, 'concrete', { color: '#a5a298', solid: true }); b.box(HX - 5, 0, 131, 82, 2.2, 138, 'concrete', { color: '#a5a298' })
     b.box(HX - .5, 0, -118, HX, 2.6, 130, 'concrete', { color: '#9b988e', faces: 'wt' })
   })
 }

@@ -59,6 +59,7 @@ export function riesenrad(b, era) {
         for (const k of [-1, 1]) {
           const x = 4.81 * k, z0 = s * 3.27, leg = (d, u = 0) => [x * (1 - d) + u, .92 + (hub - .92) * d, z0 - s * 1.5 * d]
           b.box(x - .7, 0, z0 - .7, x + .7, .84, z0 + .7, 'concrete', { solid: true, color: '#8d877c', cell: .8 }); b.box(x - .5, .84, z0 - .5, x + .5, .95, z0 + .5, m, { ...red, flat: true })
+          b.solid(x * .93 - .5, 0, z0 - s * .1 - .5, x * .93 + .5, 3, z0 - s * .1 + .5)
           b.bar(leg(0), leg(1), .46, .5, m, { ...red, cell: 2.5 })
           b.detail(1, () => { for (const u of [-.25, .25]) for (const v of [-.27, .27]) { const q = leg(0, u), w = leg(1, u); q[2] += v; w[2] += v; S(q, w, .07) } for (let i = 1; i < 6; i++) { const q = leg(i / 6), w = leg(i / 6 + .012); b.bar(q, w, .62, .64, m, { ...red, flat: true }) } })
           if (k < 0 && s > 0) b.detail(1, () => { for (const u of [.42, .84]) S(leg(.01, u), leg(.93, u), .05); for (let i = 0; i < 34; i++) S(leg(.02 + i * .027, .42), leg(.02 + i * .027, .84), .035, ...eisen) })

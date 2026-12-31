@@ -6,7 +6,7 @@ import { drawSigns } from './signs.js'
 
 // Vier Stufen. dist: Sichtweite der Detailklassen 1..3, grass: [Raster, Abstand] innen/außen.
 export const TIERS = [
-  { name: 'Sparsam', q: 0, dpr: 1, msaa: 2, hdr: 0, shadow: 2048, near: 0, env: 32, dist: [70, 24, 0], grass: [[26, .62, 8, 0]], tree: 16, far: 260, tex: 512, relief: 0, mirror: 0, dust: .25, aniso: 2 },
+  { name: 'Sparsam', q: 0, dpr: 1.25, msaa: 2, hdr: 0, shadow: 2048, near: 0, env: 32, dist: [70, 24, 0], grass: [[26, .62, 8, 0]], tree: 16, far: 260, tex: 512, relief: 0, mirror: 0, dust: .25, aniso: 2 },
   { name: 'Mittel', q: 1, dpr: 1.6, msaa: 4, hdr: 0, shadow: 2048, near: 1024, env: 64, dist: [130, 42, 0], grass: [[44, .45, 9.5, 0], [44, 1.1, 24, 9]], tree: 30, far: 420, tex: 512, relief: 1, mirror: 0, dust: .5, aniso: 4 },
   { name: 'Hoch', q: 2, dpr: 1.75, msaa: 4, hdr: 1, shadow: 2048, near: 2048, env: 128, dist: [220, 75, 40], grass: [[72, .34, 12, 0], [80, .8, 32, 11]], tree: 48, far: 700, tex: 1024, relief: 1, mirror: .5, dust: 1, aniso: 8 },
   { name: 'Ultra', q: 3, dpr: 2, msaa: 4, hdr: 2, shadow: 4096, near: 4096, env: 256, dist: [420, 130, 80], grass: [[120, .25, 15, 0], [130, .6, 39, 14]], tree: 80, far: 1200, tex: 1024, relief: 1, mirror: 1, dust: 1.5, aniso: 16 }
@@ -19,8 +19,8 @@ export function createRenderer(canvas) {
   const fl = gl.getExtension('EXT_color_buffer_float'), hf = gl.getExtension('EXT_color_buffer_half_float'); gl.getExtension('OES_texture_float_linear')
   const dbg = gl.getExtension('WEBGL_debug_renderer_info'), gpu = String(gl.getParameter(dbg ? dbg.UNMASKED_RENDERER_WEBGL : gl.RENDERER))
   const canHDR = !!fl, maxTex = gl.getParameter(gl.MAX_TEXTURE_SIZE)
-  let tier = 1, T = TIERS[1], cssW = 1, cssH = 1, W = 1, H = 1, scale = 1, now = null, mirrorOK = false
-  const R = { gl, gpu, canHDR, stats: { calls: 0, tris: 0 }, get tier() { return tier }, get scale() { return scale }, get size() { return [W, H] } }
+  let tier = 1, T = TIERS[1], cssW = 1, cssH = 1, W = 1, H = 1, scale = 1, now = null, want = null, waiting = [], mirrorOK = false
+  const R = { gl, gpu, canHDR, stats: { calls: 0, tris: 0 }, get tier() { return want ?? tier }, get scale() { return scale }, get size() { return [W, H] } }
 
   // --- Programme: sofort anstoßen, ohne zu blockieren abfragen ---
   const progs = new Map()
@@ -332,7 +332,11 @@ precision highp float;in vec2 T;in vec4 C;uniform sampler2D uA;uniform vec4 uP;o
     B.prev = null
   }
   R.resize = (w, h, dpr) => { cssW = w; cssH = h; const k = min(dpr, T.dpr), cap = Math.sqrt(min(1, [1.0e6, 2.1e6, 3.3e6, 5.6e6][T.q] / (w * h * k * k))); const nw = max(2, Math.round(w * k * cap)), nh = max(2, Math.round(h * k * cap)); if (B && nw === W && nh === H) return; W = canvas.width = nw; H = canvas.height = nh; buffers() }
-  R.setTier = t => { if (!canHDR && t > 1) t = 1; tier = t; T = TIERS[t]; R.warm(); W = 0; B && (R.resize(cssW, cssH, devicePixelRatio), 0) }
+  // Stufe wechseln: erst die Programme übersetzen, bis dahin läuft das Bild mit der alten Stufe weiter.
+  const under = (t, f) => { const k = T; T = TIERS[t]; try { return f() } finally { T = k } }
+  const commit = () => { tier = want; T = TIERS[tier]; want = null; W = 0; if (B) R.resize(cssW, cssH, devicePixelRatio || 1); waiting.splice(0).forEach(f => f()) }
+  R.setTier = t => { if (!canHDR && t > 1) t = 1; if (t === tier && want === null && B) return; want = t; under(t, R.warm); if (!now) commit() }
+  R.settled = () => want === null ? Promise.resolve() : new Promise(r => waiting.push(r))
   R.setScale = s => { scale = clamp(s, .45, 1) }
   R.show = h => { now = h }
   const full = p => { gl.bindVertexArray(empty); gl.drawArrays(gl.TRIANGLES, 0, 3) }
@@ -358,6 +362,7 @@ precision highp float;in vec2 T;in vec4 C;uniform sampler2D uA;uniform vec4 uP;o
   // cam: {x,y,z,yaw,pitch,fov,roll}; fx: {t: Zeitsprung 0..1, fade, time, dt}
   R.render = (cam, fx) => {
     const h = now; if (!h || !B) return false
+    if (want !== null && under(want, R.readyAll)) commit()
     R.stats.calls = R.stats.tris = 0
     const eye = [cam.x, cam.y, cam.z]
     if (h.fresh || h.tier !== tier || h.trees && (!h.hadTrees || !h.trees.f.atlas) && treeReady(h) || h.trees && !h.leafOK && P.dl().ok || h.envStale) { h.envStale = false; R.prepare(h, fx.time) }

@@ -71,7 +71,7 @@ function entry(b, era) {
     b.box(-104.9, .16, -.12, -101.3, 2.95, 0, 'plain', { color: '#4d3a2a', faces: 'nsewt' })
     for (const s of [0, 1]) { const x = -104.75 + s * 1.7; b.quad([x + 1.6, 1.1, -.14], [x, 1.1, -.14], [x, 2.7, -.14], [x + 1.6, 2.7, -.14], lit ? 'plain' : 'pane', { color: lit ? '#e0b56a' : '#26343a', glow: lit * 1.2, flat: true }); b.box(x + .05, .3, -.15, x + 1.55, 1, -.12, 'parquet', { ...f, color: era === 2 ? '#63584a' : '#7a5836' }); b.box(x + (s ? .1 : 1.42), 1, -.22, x + (s ? .16 : 1.48), 1.5, -.16, 'steel', f) }
     b.sign(-103.1, 3.28, -3.42, 5.6, .3, { text: era === 2 ? 'ПРОХІДНА' : 'ПРОХОДНАЯ', bg: era === 2 ? '#6f7466' : '#2f5f74', fg: '#e6dfca' }, { ry: PI, glow: lit * .4 })
-    if (era < 2) b.sign(-101.5, 11.5, .1, 17, 1.3, { art: 'parole', t: 'МИРНЫЙ АТОМ – РАБОТНИК' }, { ry: PI })
+    if (era < 2) b.sign(-101.5, 11.5, .1, 17, 1.3, { art: 'parole', t: 'МИРНЫЙ АТОМ – В КАЖДЫЙ ДОМ' }, { ry: PI })
     b.sign(-96.4, 2, -.03, 1.25, .85, { text: era === 2 ? 'ДСП\n«ЧАЕС»' : 'БЛОК 4', bg: '#c9c2ae', fg: '#22343c', border: '#22343c' }, { ry: PI })
     if (era) b.lamp(-103.1, 3.02, -1.6, { w: 1.3, d: .3, power: era === 1 ? 14 : 26, color: '#ffe0b0', halo: .5, range: 16 })
     // Geschlossene Brücke zum Block, 2019 endet sie in der Hülle
@@ -84,8 +84,8 @@ function entry(b, era) {
 }
 function stop(b, era) { // Haltestelle, Rückwand nach Westen
   const old = era === 2, c = old ? '#8f897b' : '#aba392'
-  b.at(-129.2, 0, -39, PI / 2, () => b.finer(1.4, () => { // lokal: offen nach +z (Osten)
-    b.box(-2.8, .05, -1, 2.8, 2.5, -.86, 'concrete', { color: c, solid: true }); for (const s of [-1, 1]) b.box(s * 2.8 - .07, .05, -.86, s * 2.8 + .07, 2.5, .3, 'concrete', { color: c, solid: true })
+  b.at(-129.2, 0, -39, PI / 2, () => b.finer(.75, () => { // lokal: offen nach +z (Osten)
+    b.box(-2.8, .05, -1, 2.8, 2.56, -.86, 'concrete', { color: c, solid: true }); for (const s of [-1, 1]) b.box(s * 2.8 - .07, .05, -.86, s * 2.8 + .07, 2.56, .3, 'concrete', { color: c, solid: true })
     b.frame({ y: 2.5, z: -.2, rx: .06 }, () => b.box(-3.1, 0, -1.1, 3.1, .16, 1.2, 'concrete', { color: old ? '#7f7a6c' : '#a59d8c' })); b.box(-2.3, .42, -.72, 2.3, .5, -.28, 'parquet', { ...f, color: old ? '#6c6455' : '#8a5f3a' }); for (const x of [-1.9, 1.9]) b.box(x - .1, .05, -.65, x + .1, .42, -.35, 'concrete', { ...f, color: c }); b.solid(-2.3, 0, -.75, 2.3, .55, -.25)
     for (let i = 0; i < 7; i++) b.quad([-2.7 + i * .78, .75, -.855], [-1.98 + i * .78, .75, -.855], [-1.98 + i * .78, 1.9, -.855], [-2.7 + i * .78, 1.9, -.855], 'tiles', { color: ['#4f7d8a', '#c9b26a', '#b5654a'][(i * 2) % 3], flat: true })
   }))

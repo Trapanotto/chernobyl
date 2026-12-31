@@ -35,7 +35,7 @@ export default {
     g.fillStyle = '#23272a'; g.beginPath(); g.arc(w / 2, h / 2, w * .5, 0, 7); g.fill(); g.fillStyle = tot ? '#77736a' : '#e9e5d8'; g.beginPath(); g.arc(w / 2, h / 2, w * .44, 0, 7); g.fill()
     g.strokeStyle = '#1b1b19'; g.lineCap = 'round'; const z = (a, l, d) => { g.lineWidth = w * d; g.beginPath(); g.moveTo(w / 2, h / 2); g.lineTo(w / 2 + Math.sin(a) * w * l, h / 2 - Math.cos(a) * w * l); g.stroke() }
     for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; g.lineWidth = w * .03; g.beginPath(); g.moveTo(w / 2 + Math.sin(a) * w * .4, h / 2 - Math.cos(a) * w * .4); g.lineTo(w / 2 + Math.sin(a) * w * .34, h / 2 - Math.cos(a) * w * .34); g.stroke() }
-    if (!tot) { z(5.06, .2, .05); z(5.24, .32, .035) }
+    if (!tot) { z(2.27, .2, .05); z(2.09, .32, .035) }
   },
   h_strahlung(g, w, h) {
     g.fillStyle = '#dcae24'; g.beginPath(); g.moveTo(w / 2, h * .03); g.lineTo(w * .99, h * .95); g.lineTo(w * .01, h * .95); g.fill(); g.strokeStyle = g.fillStyle = '#a3261b'; g.lineWidth = w * .05; g.beginPath(); g.moveTo(w / 2, h * .09); g.lineTo(w * .94, h * .91); g.lineTo(w * .06, h * .91); g.closePath(); g.stroke()

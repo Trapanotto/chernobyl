@@ -1,5 +1,5 @@
 // Reaktorhalle von Block 4: 24 m breit, 80 m lang, 35 m hoch. Boden y = 0, Deckelmitte im Ursprung.
-import { sin, cos, PI, TAU, random } from '../math.js'
+import { sin, cos, PI, TAU, random, round } from '../math.js'
 import { X, S, N, H, BAYS, W, G, PIT, DOOR, E, shade, onWall, seg, palette, ladder, valve, cabinets, floorRing, annulus, lid, machine, bridge } from './halle-teile.js'
 import { ruin, damage } from './halle-ruine.js'
 
@@ -63,7 +63,7 @@ function walls(b, P, era) {
   }
   const all = []; bays((side, z) => all.push([side * X, 0, z, -side * E])); b.detail(3, () => b.instance('leerrohr', fine, all))
   // Durchlaufende Trassen entlang beider Längswände
-  const cut = era ? [[S, -2], [-22, N]] : [[S, N]], n = l => Math.max(1, Math.round(Math.abs(l[0] - l[1]) / 5))
+  const cut = era ? [[S, -2], [-22, N]] : [[S, N]], n = l => Math.max(1, round(Math.abs(l[0] - l[1]) / 5))
   for (const side of [-1, 1]) for (const l of cut) {
     const run = (d, y, r, c, m = 'plain', k = 6) => b.tube(seg([side * (X - d), y, l[0]], [side * (X - d), y, l[1]], n(l)), r, k, m, { color: c, cap: !!era })
     run(.4, 6.02, .17, P.pipe, 'steel', 8); run(.75, 5.92, .08, era ? P.steel : '#a4402c'); run(.3, 6.5, .11, era ? P.pipe : '#3e7487')
@@ -164,6 +164,7 @@ function intact(b, P) {
   lid(b)
   // Dach mit Bindern
   b.ceiling(-X - .4, N - .4, X + .4, S + .4, H, 'block', { color: P.roof, cell: 3.5 })
+  b.ceiling(-X - 1, N - 1, X + 1, S + 1, H + .4, 'plain', { color: P.roof, flat: true }) // hält Sonne am Dachrand ab
   b.instance('binder', m => { m.truss([-X, 0, 0], [X, 0, 0], 4.8, 8, 'plain', { t: .22, color: P.steel, flat: true }); for (const x of [-6, 0, 6]) m.box(x - .06, 0, -.06, x + .06, 4.8, .06, 'plain', { color: P.steel, flat: true, faces: 'nsew' }) }, Array.from({ length: BAYS + 1 }, (_, i) => [0, 30, S - W * i + (i ? i === BAYS ? .3 : 0 : -.3)]))
   for (const x of [-7.5, 0, 7.5]) b.box(x - .12, 30.1, N, x + .12, 30.4, S, 'plain', { color: P.steel, cell: 5, faces: 'ewb' })
   for (let i = 0; i < 6; i++) for (const x of [-7.5, 0, 7.5]) { const z = 11 - i * 13; b.lamp(x, 29.4, z, { w: 1.3, d: 1.3, power: 115, color: i & 1 ? '#fff0d4' : '#eaf2ee', range: 48, halo: 1.1 }); b.box(x - .5, 29.46, z - .5, x + .5, 30.1, z + .5, 'plain', { color: P.dark, flat: true }) }

@@ -33,7 +33,7 @@ test('Sichtkegel und Matrizen', () => {
 })
 test('Regler senkt erst die Auflösung, dann die Stufe und erholt sich', () => {
   const R = { tier: 2, scale: 1, setScale(s) { this.scale = Math.min(1, Math.max(.45, s)) } }, downs = [], g = new Governor(R, true, t => { R.tier = t; downs.push(t) })
-  for (let i = 0; i < 1200; i++) g.frame(30 + (i % 3) * 3); assert.ok(downs[0] === 1, 'Stufe'); assert.ok(R.scale <= .9)
+  for (let i = 0; i < 1200; i++) g.frame(24 + (i % 5) * 5); assert.ok(downs[0] === 1, 'Stufe'); assert.ok(R.scale <= .9)
   const s = R.scale; for (let i = 0; i < 4000; i++) g.frame(16.6); assert.ok(R.scale > s, 'Erholung')
   const L = { tier: 2, scale: 1, setScale(s) { this.scale = s } }, h = new Governor(L, true, () => assert.fail('darf nicht wechseln')); for (let i = 0; i < 2000; i++) h.frame(16.7); assert.equal(L.scale, 1)
 })
@@ -42,3 +42,11 @@ test('Erster Start bleibt klein', async () => {
   const sum = gzipSync(html).length + gzipSync(readFileSync(out + '/worker.js')).length + kb('tex/start.webp') + kb('tex/sky1.webp') + kb('light/halle-0.bin'); rmSync(out, { recursive: true })
   assert.ok(sum < 330e3, sum + ' Byte bis zum ersten Bild'); assert.ok(!/https?:\/\/(?!www\.openstreetmap|github|www\.w3)/.test(html.split('<script>')[0]), 'keine fremden Quellen')
 })
+// Gerät nachbilden: ms(scale, tier) liefert die Bildzeit, Rückgabe nach t Sekunden
+const lauf = (ms, t, start = { scale: 1, tier: 1 }) => {
+  const R = { ...start, setScale(s) { this.scale = Math.min(1, Math.max(.45, s)) } }, G = new Governor(R, true, x => { R.tier = x })
+  for (let z = 0; z < t * 1000;) { const d = typeof ms === 'function' ? ms(R.scale, R.tier, z) : ms; G.frame(d); z += d } return R
+}
+test('Regler lässt Stromsparmodus (fester 30-Hz-Takt) in Ruhe', () => { const R = lauf(33.3, 30); assert.equal(R.tier, 1); assert.ok(R.scale > .99, 'Auflösung ' + R.scale) })
+test('Regler erkennt echte Überlast auch im 30-Hz-Raster', () => { const R = lauf(s => 30 * s * s > 16.6 ? 33.3 : 16.7, 60); assert.equal(R.tier, 1); assert.ok(R.scale < .8 && R.scale > .5, 'Auflösung ' + R.scale) })
+test('Regler kehrt nach dem Stromsparmodus zum vollen Takt zurück', () => { const R = lauf((s, t, z) => z < 2e4 ? 33.3 : 16.7, 60); assert.equal(R.tier, 1); assert.ok(R.scale > .99) })

@@ -1,5 +1,5 @@
 // Wiederverwendete Formen für das Außengelände: Fahrzeuge, Fassaden, Schläuche, Hügel.
-import { PI, TAU, sin, cos, abs, min, max, hypot, clamp, mix, norm, smooth } from '../math.js'
+import { PI, TAU, sin, cos, abs, min, max, hypot, clamp, mix, norm, smooth, ceil, round } from '../math.js'
 
 export const hash = (x, z, k = 0) => { let h = Math.imul(x * 374761 | 0, 668265263) ^ Math.imul(z * 912271 | 0, 374761393) ^ Math.imul(k + 7, 1274126177); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296 }
 export const noise = (x, z, k = 0) => { const i = Math.floor(x), j = Math.floor(z), u = smooth(x - i), v = smooth(z - j); return mix(mix(hash(i, j, k), hash(i + 1, j, k), u), mix(hash(i, j + 1, k), hash(i + 1, j + 1, k), u), v) }
@@ -120,7 +120,7 @@ export function curve(p, n = 5) {
 }
 // Höhenfeld mit echten Normalen. h(x,z) in m, Flächen unter .03 entfallen.
 export function heap(b, x0, z0, x1, z1, step, h, mat, o = {}) {
-  const nx = Math.ceil((x1 - x0) / step), nz = Math.ceil((z1 - z0) / step), P = [], N = [], T = [], I = [], H = []
+  const nx = ceil((x1 - x0) / step), nz = ceil((z1 - z0) / step), P = [], N = [], T = [], I = [], H = []
   for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const x = x0 + (x1 - x0) * i / nx, z = z0 + (z1 - z0) * j / nz, y = h(x, z), e = step * .6; H.push(y); P.push(b.point(x, y, z)); N.push(b.dir(...norm([h(x - e, z) - h(x + e, z), 2 * e, h(x, z - e) - h(x, z + e)]))); T.push([x, -z]) }
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, c = a + nx + 1; if (max(H[a], H[a + 1], H[c], H[c + 1]) > .03) I.push(a, c, c + 1, a, c + 1, a + 1) }
   b.emit(P, N, T, I, mat, o)
@@ -130,14 +130,14 @@ export function front(b, [x0, z0, x1, z1], y0, y1, o, extra) {
   const len = hypot(x1 - x0, z1 - z0), H = y1 - y0
   b.frame({ x: x0, y: y0, z: z0, ry: Math.atan2(-(z1 - z0), x1 - x0) }, () => {
     b.quad([0, 0, 0], [len, 0, 0], [len, H, 0], [0, H, 0], o.mat || 'panels', { color: o.color, uv: [0, y0] })
-    const n = max(1, Math.round(len / (o.bay || 6))), s = len / n
+    const n = max(1, round(len / (o.bay || 6))), s = len / n
     if (o.rib) for (let i = 0; i <= n; i++) { const x = clamp(i * s, .3, len - .3); b.box(x - .3, 0, 0, x + .3, H, o.rib, 'plaster', { color: o.ribColor || '#b9b2a2', faces: 'sew', cell: 14 }) }
     for (const w of o.bands || []) {
       const [v0, v1, u0 = 0, u1 = len, g = 0] = w, a = max(u0, .05), e = min(u1, len - .05)
       b.quad([a, v0 - y0, .06], [e, v0 - y0, .06], [e, v1 - y0, .06], [a, v1 - y0, .06], 'pane', { color: '#27363c', cell: 12 })
-      if (g) { const m = max(1, Math.round((e - a) / (w[5] || 4.5))), d = (e - a) / m; for (let i = 0; i < m; i++) { const q = hash(i, v0 * 9, x0 + z0); if (q > .4) b.quad([a + d * i, v0 - y0, .075], [a + d * i + d, v0 - y0, .075], [a + d * i + d, v1 - y0, .075], [a + d * i, v1 - y0, .075], 'plain', { color: q > .8 ? '#c9d0b8' : '#dba860', glow: g * (.35 + q * .6), flat: true }) } }
+      if (g) { const m = max(1, round((e - a) / (w[5] || 4.5))), d = (e - a) / m; for (let i = 0; i < m; i++) { const q = hash(i, v0 * 9, x0 + z0); if (q > .4) b.quad([a + d * i, v0 - y0, .075], [a + d * i + d, v0 - y0, .075], [a + d * i + d, v1 - y0, .075], [a + d * i, v1 - y0, .075], 'plain', { color: q > .8 ? '#c9d0b8' : '#dba860', glow: g * (.35 + q * .6), flat: true }) } }
       for (const v of [v0 - .25, v1]) b.box(a, v - y0, 0, e, v - y0 + .25, .22, 'plaster', { color: o.ribColor || '#b9b2a2', faces: 'stb', flat: true })
-      const k = max(1, Math.round((e - a) / (w[5] || 4.5))); if (o.fine !== false) for (let i = 1; i < k; i++) { const x = a + (e - a) * i / k; b.box(x - .07, v0 - y0, .05, x + .07, v1 - y0, .13, 'plain', { color: '#8d8b80', faces: 'sew', flat: true }) }
+      const k = max(1, round((e - a) / (w[5] || 4.5))); if (o.fine !== false) for (let i = 1; i < k; i++) { const x = a + (e - a) * i / k; b.box(x - .07, v0 - y0, .05, x + .07, v1 - y0, .13, 'plain', { color: '#8d8b80', faces: 'sew', flat: true }) }
       if (v1 - v0 > 2.4) { const v = (v0 + v1) / 2 - y0; b.box(a, v - .06, .05, e, v + .06, .12, 'plain', { color: '#8d8b80', faces: 'stb', flat: true }) }
     }
     extra?.(len, H)

@@ -8,6 +8,7 @@ export function audio() {
       const K = window.AudioContext || window.webkitAudioContext; if (!K) return
       try { c = new K({ latencyHint: 'balanced' }) } catch { return }
       out = c.createGain(); out.gain.value = on ? .8 : 0; const lim = c.createDynamicsCompressor(); out.connect(lim).connect(c.destination)
+      document.addEventListener('visibilitychange', () => { document.hidden ? c.suspend() : on && c.resume() })
       const n = c.sampleRate * 3, b = noise = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); let p = 0; for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; p = p * .985 + w * .12; d[i] = p * .6 + w * .08 } for (let i = 0; i < 4000; i++) { const k = i / 4000; d[i] = d[i] * k + d[n - 4000 + i] * (1 - k) }
       const loop = (type, f, q) => { const s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain(); s.buffer = b; s.loop = true; s.loopEnd = (n - 4000) / c.sampleRate; fl.type = type; fl.frequency.value = f; fl.Q.value = q; g.gain.value = 0; s.connect(fl).connect(g).connect(out); s.start(0, Math.random() * 2); return { f: fl.frequency, g: g.gain } }
       wind = loop('bandpass', 380, .7); fire = loop('lowpass', 900, .5)

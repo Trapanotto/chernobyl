@@ -36,7 +36,8 @@ export class Player {
   settle(fallback) {
     const free = (x, z) => { const s = this.w.solids, c = this.near(x, z); if (c) for (const i of c[0]) { if (s[i + 6] <= this.y + STEP || s[i + 5] >= this.y + 1.7) continue; const dx = x - s[i], dz = z - s[i + 1], a = s[i + 4]; if (abs(dx * cos(a) - dz * sin(a)) < s[i + 2] + R * .8 && abs(dx * sin(a) + dz * cos(a)) < s[i + 3] + R * .8) return false } const g = this.ground(x, z, this.y), b = this.w.bounds; return g > this.y - 1.2 && x > b[0] && x < b[2] && z > b[1] && z < b[3] }
     if (free(this.x, this.z)) return
-    for (let r = .4; r < 9; r += .4) for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283, x = this.x + cos(a) * r, z = this.z + sin(a) * r; if (free(x, z)) { this.x = x; this.z = z; return } }
+    const far = this.w.scene.box ? 45 : 9 // Innenräume sind lückenlos gesperrt, dort darf die Suche weit gehen
+    for (let r = .4; r < far; r += r < 9 ? .4 : .8) for (let i = 0, n = r < 9 ? 16 : 48; i < n; i++) { const a = i / n * 6.283, x = this.x + cos(a) * r, z = this.z + sin(a) * r; if (free(x, z)) { this.x = x; this.z = z; return } }
     this.place(fallback)
   }
   step(dt, mx, mz, run) {

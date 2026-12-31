@@ -1,6 +1,6 @@
 // Stadtkulisse. Grundrisse: vereinfachte Auswahl aus OpenStreetMap,
 // © OpenStreetMap-Mitwirkende, ODbL 1.0. Meterraster, x Ost, z Süd.
-import { hypot, PI, sin, cos, TAU, random, max, floor } from '../math.js'
+import { hypot, PI, sin, cos, TAU, random, max, floor, round } from '../math.js'
 import { flat2, signed } from './build.js'
 
 // [Umriss, Geschosse, Typ, Ton, Dachschrift]
@@ -35,6 +35,7 @@ export function stadt(b, era) {
   for (const [umriss, etagen, typ, farbe, schrift] of haeuser) {
     let q = flat2(umriss); if (signed(q) > 0) q = q.slice().reverse()
     const top = .7 + etagen * H + .5, c = ton(farbe), mx = q.reduce((s, p) => s + p[0], 0) / q.length, mz = q.reduce((s, p) => s + p[1], 0) / q.length
+    if (mx < -80) b.solidPoly(q, 0, 4) // nur dieses Haus ist zu Fuß erreichbar
     let best = null
     q.forEach((a, i) => {
       const e = q[(i + 1) % q.length], L = hypot(e[0] - a[0], e[1] - a[1]), ux = (e[0] - a[0]) / L, uz = (e[1] - a[1]) / L, nx = -uz, nz = ux
@@ -45,7 +46,7 @@ export function stadt(b, era) {
         return }
       if (!best || L > best.L) best = { a, ux, uz, nx, nz, L }
       Q(0, L, 0, .7, 0, 'concrete', { color: era === 2 ? '#6d6a5e' : '#8b8578' }); Q(0, L, top - .5, top, 0, 'panels', { color: c }); Q(0, L, .7, top - .5, -.12, 'pane', { color: era === 1 ? '#11171b' : '#2a383e' })
-      const n = max(1, Math.round(L / 12.8)), w = L / n
+      const n = max(1, round(L / 12.8)), w = L / n
       for (let f = 0; f < etagen; f++) for (let k = 0; k < n; k++) {
         const y = .7 + f * H, s = stempel(b, { art: 'platte', v: R() * 4 | 0, era, typ, px: 44 }, 12.8, 2.85)
         kleben(b, s, [at(k * w, y), at(k * w + w, y), at(k * w + w, y + H), at(k * w, y + H)], [nx, 0, nz], { color: c })
@@ -61,7 +62,7 @@ export function stadt(b, era) {
     b.poly(q, top, 'concrete', { color: '#77746a' })
     if (best) {
       const { a, ux, uz, nx, nz, L } = best, ry = Math.atan2(-uz, ux), at = (u, d) => [a[0] + ux * u + nx * d, a[1] + uz * u + nz * d]
-      for (let k = 0; k < Math.round(L / 26); k++) { const [x, z] = at(13 + k * 26, -5); b.block(x, top, z, 5, 2.3, 3.6, 'panels', { ry, color: c, cell: 14 }) }
+      for (let k = 0; k < round(L / 26); k++) { const [x, z] = at(13 + k * 26, -5); b.block(x, top, z, 5, 2.3, 3.6, 'panels', { ry, color: c, cell: 14 }) }
       const text = (s, w, h, u, col, o = {}) => { const [x, z] = at(u, -.6); b.sign(x, top + h / 2 + .7, z, w, h, { text: s, fg: era === 2 ? '#7d5140' : col, weight: 700, pad: .02, px: 26 }, { ry, glow: era === 1 && o.neon ? .9 : 0 }); b.bar([at(u - w / 2, -.7)[0], top + .7, at(u - w / 2, -.7)[1]], [at(u + w / 2, -.7)[0], top + .7, at(u + w / 2, -.7)[1]], .14, .14, 'plain', { color: '#5b554c', flat: true }) }
       if (schrift === 'hotel') text(era === 2 ? 'ГОТЕЛЬ  ПОЛІ СЯ' : 'ГОТЕЛЬ  ПОЛІССЯ', 26, 2.6, L / 2, '#b43a28', { neon: true })
       if (schrift === 'atom') text('ХАЙ БУДЕ АТОМ РОБІТНИКОМ, А НЕ СОЛДАТОМ!', L - 4, 2.4, L / 2, '#b43a28')
@@ -78,7 +79,7 @@ export function stadt(b, era) {
 // Fassade mit hohen Fensterfeldern; mitte: Punkt im Gebäude, danach richtet sich die Außenseite
 const seiteAn = (b, era, mitte, c = era === 2 ? '#9b9484' : '#c4bba6') => (a, e, y0, y1, breit, m = mitte) => {
   if ((e[0] - a[0]) * (m[1] - a[1]) - (e[1] - a[1]) * (m[0] - a[0]) > 0) [a, e] = [e, a]
-  const L = hypot(e[0] - a[0], e[1] - a[1]), ry = Math.atan2(-(e[1] - a[1]), e[0] - a[0]), n = Math.round(L / breit)
+  const L = hypot(e[0] - a[0], e[1] - a[1]), ry = Math.atan2(-(e[1] - a[1]), e[0] - a[0]), n = round(L / breit)
   b.at(a[0], 0, a[1], ry, () => { for (let i = 0; i < n; i++) { const u = (i + .5) * L / n, w = L / n * .82, an = era === 1 && (i * 7) % 5 === 1
     b.quad([u - w / 2, y0, .03], [u + w / 2, y0, .03], [u + w / 2, y1, .03], [u - w / 2, y1, .03], an ? 'plain' : 'pane', an ? { color: '#e0a860', glow: .5, flat: true } : { color: '#23323a', flat: true })
     kleben(b, stempel(b, { art: 'hochfenster', era, v: i % 3 }, w, y1 - y0), [[u - w / 2, y0, .09], [u + w / 2, y0, .09], [u + w / 2, y1, .09], [u - w / 2, y1, .09]], [0, 0, 1], {})
@@ -92,7 +93,7 @@ function palast(b, era, seite) { // Rückseite des Kulturpalasts Energetik
   // Türen der Rückseite
   b.at(33.3, 0, -144.8, Math.atan2(-25, -36.6), () => { for (const u of [6, 24]) { b.box(u, 0, 0, u + 2.4, 2.5, .12, 'plain', { color: era === 2 ? '#5d564a' : '#6e5138', cell: 1.2 }); b.box(u - .5, 2.7, 0, u + 2.9, 2.9, 1.5, 'concrete', { flat: true }); if (era === 1) b.lamp(u + 1.2, 2.66, .8, { w: .6, d: .2, power: 9, color: '#ffd9a0', halo: 1.4 }) } })
   // Schrift auf dem Dach der Platzseite, vom Park aus von hinten zu lesen
-  b.sign(36, 14.6, -63.6, 44, 3, { text: era === 2 ? 'ЕНЕРГЕТИ К' : 'ЭНЕРГЕТИК', fg: era === 2 ? '#7d5140' : '#b43a28', weight: 700, pad: .02, px: 22 }, { ry: Math.atan2(47, 73.4), glow: era === 1 ? .6 : 0 })
+  b.sign(36, 14.6, -63.6, 44, 3, { text: 'ЭНЕРГЕТИК', fg: era === 2 ? '#7d5140' : '#b43a28', weight: 700, pad: .02, px: 22 }, { ry: Math.atan2(47, 73.4), glow: era === 1 ? .6 : 0 })
 }
 
 export function umland(b, era) {

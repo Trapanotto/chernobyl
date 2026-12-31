@@ -1,6 +1,6 @@
 // Zerstörte Halle: Nacht zum 26. April 1986 und Zustand 2019. Beide teilen dieselbe Zufallsfolge,
 // damit jedes Trümmerteil an derselben Stelle liegt.
-import { sin, cos, PI, TAU, hypot, min, max, abs, clamp, smooth, random, norm, cross } from '../math.js'
+import { sin, cos, PI, TAU, hypot, min, max, abs, clamp, smooth, random, norm, cross, round, ceil } from '../math.js'
 import { X, S, N, H, W, G, DOOR, E, shade, onWall, seg, annulus, machine, bridge } from './halle-teile.js'
 const { exp } = Math
 const R0 = 7.35, STRIP = 8.3
@@ -37,7 +37,7 @@ function rubble(b, era, P) {
   }
   // Je Viertel ausgeben, damit die Abschnitte passen
   b.emit(T, Q, K, I, 'debris', { color: col })
-  const grid = (x0, z0, x1, z1, c) => { const nx = Math.round((x1 - x0) / c), nz = Math.round((z1 - z0) / c), P = [], M = [], U = [], J = []; for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const x = x0 + (x1 - x0) * i / nx, z = z0 + (z1 - z0) * j / nz; P.push(pt(x, z)); M.push(nrm(x, z)); U.push([x, -z]); if (i < nx && j < nz && max(heap(x, z), heap(x + c, z), heap(x, z + c), heap(x + c, z + c)) > .04) { const q = j * (nx + 1) + i; J.push(q, q + nx + 1, q + nx + 2, q, q + nx + 2, q + 1) } } b.emit(P, M, U, J, 'debris', { color: col }) }
+  const grid = (x0, z0, x1, z1, c) => { const nx = round((x1 - x0) / c), nz = round((z1 - z0) / c), P = [], M = [], U = [], J = []; for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const x = x0 + (x1 - x0) * i / nx, z = z0 + (z1 - z0) * j / nz; P.push(pt(x, z)); M.push(nrm(x, z)); U.push([x, -z]); if (i < nx && j < nz && max(heap(x, z), heap(x + c, z), heap(x, z + c), heap(x + c, z + c)) > .04) { const q = j * (nx + 1) + i; J.push(q, q + nx + 1, q + nx + 2, q, q + nx + 2, q + 1) } } b.emit(P, M, U, J, 'debris', { color: col }) }
   grid(-X, -30, X, -12, 1.1); grid(-X, -48, X, -30, 1.5); grid(-X, N, X, -48, 2)
   // Brocken in Gruppen, damit wenige Aufrufe genügen
   const R = random(8611), rr = (a, c) => a + (c - a) * R()
@@ -142,6 +142,7 @@ function strip(b, era, P) { // der begehbare Rand und die Reste der Galerie
   b.solid(-X, -8, N, STRIP, 2.7, S); b.solid(STRIP, 0, N, X, 2.7, -27); b.solid(STRIP, 0, 12.6, X, 2.7, S); b.solid(-X, 4, 12.4, -7.4, 9, S)
   b.solid(STRIP, 0, 1.9, 8.9, 2.7, 12.6) // toter Spalt neben der Treppe
   b.solid(-X, 4, N, 8.2, 9, 12.3) // beim Zeitsprung von der Galerie nicht über den Trümmern landen
+  b.solid(8.3, 0, -11.5, 9, 1.6, -9.4) // Ecke der umgestürzten Wandplatte
   // Westteil der Galerie hängt herab
   b.frame({ x: -7.5, y: G - .1, z: 14.8, rz: .55 }, () => { b.box(-5, -.12, -2.1, 0, 0, 2.1, 'tread', { color: P.tread, cell: 1.7 }); for (const z of [-2, 0, 2]) b.box(-5, -.5, z - .1, .2, -.12, z + .1, 'plain', { color: P.deck, cell: 3 }); b.rail([[-4.8, -2.05], [-.6, -2.05]], 0, 'gloss', { color: P.rail, solid: false }) })
   b.rail([[-7.35, 12.7], [-7.35, S - .1]], G, 'gloss', { color: late ? '#c79a26' : P.rail })
@@ -149,7 +150,7 @@ function strip(b, era, P) { // der begehbare Rand und die Reste der Galerie
   const chip = m => { const Z = random(41); for (let i = 0; i < 9; i++) { const s = .06 + Z() * .16; m.frame({ x: (Z() - .5) * 1.5, y: s * .22, z: (Z() - .5) * 1.5, ry: Z() * 6, rz: (Z() - .5) * .5, rx: (Z() - .5) * .5 }, () => m.box(-s / 2, -s * .25, -s * .4, s / 2, s * .25, s * .4, 'concrete', { flat: true, faces: 'nsewt', color: late ? '#9a9488' : '#857c70' })) } }
   const L = []; for (let i = 0; i < 34; i++) L.push([8.7 + R() * 2.9, 0, 1.4 - R() * 28, R() * 6, .7 + R() * .7]); for (let i = 0; i < 22; i++) L.push([-6.8 + R() * 18, G, 12.95 + R() * 3.8, R() * 6, .4 + R() * .5])
   b.detail(1, () => b.instance('splitt', chip, L))
-  onWall(b, 1, -6, () => { b.box(-1, 2.1, .1, 1, 2.2, .3, 'plain', { color: P.steel, flat: true }) })
+  onWall(b, 1, -6, () => { b.box(-1, 2.1, 0, 1, 2.2, .3, 'plain', { color: P.steel, flat: true }) })
 }
 
 export function ruin(b, era, P) {
@@ -206,7 +207,7 @@ function today(b, P) {
   for (const z of [-1, -15]) onWall(b, 1, z, () => b.lamp(0, 5.2, .3, { w: 9, d: 1.2, dir: [0, -.3, .95], power: 8, color: '#d6e0ea', visible: false, halo: 0, range: 22 }))
   // Gerüstdurchgang auf dem Streifen und Stützturm
   const bay = (x0, x1, z0, z1, y0, y1, step, solid) => {
-    for (const x of [x0, x1]) for (const z of [z0, z1]) { b.tube(seg([x, y0, z], [x, y1, z], Math.ceil((y1 - y0) / 4)), .045, 6, 'gloss', o); b.box(x - .14, y0, z - .14, x + .14, y0 + .03, z + .14, 'steel', { flat: true }); if (solid) b.solid(x - .05, y0, z - .05, x + .05, y0 + 3, z + .05) }
+    for (const x of [x0, x1]) for (const z of [z0, z1]) { b.tube(seg([x, y0, z], [x, y1, z], ceil((y1 - y0) / 4)), .045, 6, 'gloss', o); b.box(x - .14, y0, z - .14, x + .14, y0 + .03, z + .14, 'steel', { flat: true }); if (solid) b.solid(x - .05, y0, z - .05, x + .05, y0 + 3, z + .05) }
     for (let y = y0 + step; y <= y1; y += step) { for (const z of [z0, z1]) b.tube([[x0 - .15, y, z], [x1 + .15, y, z]], .035, 5, 'gloss', o); for (const x of [x0, x1]) b.tube([[x, y - .1, z0 - .15], [x, y - .1, z1 + .15]], .035, 5, 'gloss', o); for (const x of [x0, x1]) b.tube([[x, y - step + .1, z0], [x, y - .1, z1]], .028, 4, 'gloss', o) }
   }
   for (let i = 0; i < 4; i++) { const z = -6.4 - i * 3; bay(8.75, 11.25, z - 3, z, 0, 9.2, 2.3, true); b.box(8.6, 2.36, z - 3, 11.35, 2.42, z, 'tread', { color: '#83796a', cell: 1.6 }); b.box(8.6, 6.96, z - 3, 11.35, 7.02, z, 'tread', { color: '#83796a', cell: 1.6 }) }

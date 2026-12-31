@@ -1,6 +1,6 @@
 // Leitwarte 4. Raum in x 4..28, z 1,5..17, Bogenmitte bei (16 | 12,9). Alles liegt in einem
 // 32-m-Feld, damit gleiche Teile je Bild nur einen Zeichenaufruf brauchen.
-import { sin, cos, PI, hypot, random, floor } from '../math.js'
+import { sin, cos, PI, hypot, random, floor, round } from '../math.js'
 import { kit, X, Z, R, D } from './warte-geraete.js'
 const CEIL = 4.7, W0 = 4.2, W1 = 27.8, S1 = 17
 export const warte = { grid: { chunk: 32, cell: 1.2 }, build(b, era) {
@@ -74,10 +74,10 @@ export const warte = { grid: { chunk: 32, cell: 1.2 }, build(b, era) {
   b.wall(W1, S1, W0, S1, 0, CEIL, .24, mat, { color: wand, holes: [{ u0: W1 - TX - TW, u1: W1 - TX, v0: 0, v1: 2.3 }] })
   const holz = late ? '#5a4a39' : '#7c5230', maser = (x, y, z, w, h, n = 0) => sign(x, y, z, w, h, { art: 'maser', n, ...(late && { s: 2 }) }, { color: '#ffffff' })
   const paneel = (x, z, ry, l) => b.at(x, 0, z, ry, () => {
-    const n = Math.round(l / 1.15), t = l / n
+    const n = round(l / 1.15), t = l / n
     for (let i = 0; i < n; i++) for (const [y0, y1] of [[.12, 1.18], [1.2, 2.26]]) { const u = -l / 2 + (i + .5) * t; if (late && b.rnd() < .2) continue; b.box(u - t / 2 + .006, y0, 0, u + t / 2 - .006, y1, .025, 'gloss', { color: holz, vary: .14, faces: 'sewt' }); maser(u, (y0 + y1) / 2, .027, t - .014, y1 - y0 - .004, i % 3) }
     b.box(-l / 2, 0, 0, l / 2, .11, .035, 'plain', { color: col.sockel, faces: 'st' }); b.box(-l / 2, 2.27, 0, l / 2, 2.33, .05, 'plain', { color: col.rippe, faces: 'stb' })
-    const m = Math.round(l / .19); for (let i = 0; i < m; i++) if (!(late && b.rnd() < .12)) put('latte', -l / 2 + (i + .5) * l / m, 3.5, 0, [.08, 1, 2.2], latte)
+    const m = round(l / .19); for (let i = 0; i < m; i++) if (!(late && b.rnd() < .12)) put('latte', -l / 2 + (i + .5) * l / m, 3.5, 0, [.08, 1, 2.2], latte)
   })
   paneel(W0 + .1, 14.43, PI / 2, 5.1); paneel(W1 - .1, 14.43, -PI / 2, 5.1); paneel((W0 + TX) / 2 - .05, S1 - .12, PI, TX - W0 - .3); paneel((TX + TW + W1) / 2 + .05, S1 - .12, PI, W1 - TX - TW - .3)
   // Tür und Gang
@@ -89,7 +89,7 @@ export const warte = { grid: { chunk: 32, cell: 1.2 }, build(b, era) {
   for (let j = 0; j < 6; j++) for (let i = 0; i < 11; i++) b.plane(18.4 + i * .6, S1 + j * .6, 19 + i * .6, S1 + .6 + j * .6, 0, late ? 'hangar' : 'gloss', { color: ton[(i + j) & 1], vary: .1, flat: true }); b.ceiling(18.4, S1, 24.6, 20.4, 2.9, 'plaster', { color: decke })
   b.wall(18.4, 20.4, 24.6, 20.4, 0, 2.9, .2, mat, { color: wand }); b.wall(18.4, S1, 18.4, 20.4, 0, 2.9, .2, mat, { color: wand }); b.wall(24.6, 20.4, 24.6, S1, 0, 2.9, .2, mat, { color: wand })
   const gold = late ? '#98835a' : '#cbaf74', GX = TX + TW / 2, tafelgold = (x, z, ry, l) => b.at(x, 0, z, ry, () => {
-    const n = Math.round(l / .9), t = l / n, m = Math.round(t / .09)
+    const n = round(l / .9), t = l / n, m = round(t / .09)
     b.box(-l / 2, 0, 0, l / 2, .12, .03, 'plain', { color: col.sockel, faces: 'st' }); b.box(-l / 2, 2.66, 0, l / 2, 2.72, .04, 'plain', { color: col.rippe, faces: 'stb' })
     for (let i = 0; i < n; i++) { if (late && b.rnd() < .2) continue; const u = -l / 2 + i * t; b.quad([u + .006, .12, .012], [u + t - .006, .12, .012], [u + t - .006, 2.66, .012], [u + .006, 2.66, .012], 'gloss', { color: gold, vary: .1, cell: .9 }); for (let q = 0; q < m; q++) put('latte', u + (q + .5) * t / m, 1.39, .012, [.066, .22, 2.54], gold) }
   })

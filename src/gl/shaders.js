@@ -241,10 +241,12 @@ export const up = () => [tri, `#version 300 es
 ${head}
 in vec2 u;out vec4 o;uniform sampler2D uA;uniform vec4 uP;void main(){vec2 p=uP.xy;vec3 c=texture(uA,u+vec2(-p.x*2.,0.)).rgb+texture(uA,u+vec2(p.x*2.,0.)).rgb+texture(uA,u+vec2(0.,p.y*2.)).rgb+texture(uA,u+vec2(0.,-p.y*2.)).rgb;c+=2.*(texture(uA,u+p).rgb+texture(uA,u-p).rgb+texture(uA,u+vec2(p.x,-p.y)).rgb+texture(uA,u+vec2(-p.x,p.y)).rgb);o=vec4(c/12.*uP.z,1.);}`]
 
+const LN = `float ln(float z){return .12*1600./(1600.-z*(1600.-.12));}
+`
 // Umgebungsverdeckung (r) und Volumenlicht (gba) in Drittelauflösung
 export const half = q => [tri, `#version 300 es
 ${head}
-in vec2 u;out vec4 o;uniform sampler2D uD;uniform mat4 uI,uPr;uniform vec4 uP;${FRAME}${NOISE}
+in vec2 u;out vec4 o;uniform highp sampler2D uD;uniform mat4 uI,uPr;uniform vec4 uP;${FRAME}${NOISE}
 uniform sampler2DShadow uS0;
 vec3 at(vec2 q){vec2 ds=vec2(textureSize(uD,0));q=(floor(q*uP.xy*ds+.25)+.5)/ds/uP.xy;float z=textureLod(uD,q*uP.xy,0.).r;vec4 a=uI*vec4(vec3(q,z)*2.-1.,1.);return a.xyz/a.w;}
 void main(){float z=textureLod(uD,u*uP.xy,0.).r;vec3 w=at(u);float ao=1.;vec3 d=w-eye.xyz;float L=length(d);vec3 v=d/L;
@@ -259,19 +261,20 @@ void main(){float z=textureLod(uD,u*uP.xy,0.).r;vec3 w=at(u);float ao=1.;vec3 d=
  o=vec4(ao,g/(1.+g));}`]
 export const soften = () => [tri, `#version 300 es
 ${head}
-in vec2 u;out vec4 o;uniform sampler2D uA,uD;uniform vec4 uP;
-float ln(float z){return .12*1600./(1600.-z*(1600.-.12));}
-void main(){float z=ln(textureLod(uD,u*uP.zw,0.).r);vec4 s=vec4(0.);float w=0.;for(int y=-2;y<2;y++)for(int x=-2;x<2;x++){vec2 q=u+(vec2(x,y)+.5)*uP.xy;float k=1./(.04+abs(ln(textureLod(uD,q*uP.zw,0.).r)-z)/z*6.);s+=texture(uA,q)*k;w+=k;}o=s/w;}`]
+in vec2 u;out vec4 o;uniform sampler2D uA;uniform highp sampler2D uD;uniform vec4 uP;
+${LN}void main(){float z=ln(textureLod(uD,u*uP.zw,0.).r);vec4 s=vec4(0.);float w=0.;for(int y=-1;y<=2;y++)for(int x=-1;x<=2;x++){vec2 q=u+vec2(x,y)*uP.xy;float k=1./(.04+abs(ln(textureLod(uD,q*uP.zw,0.).r)-z)/z*6.);s+=texture(uA,q)*k;w+=k;}o=s/w;}`]
 
 // Endbild: HDR-Weg mit Bloom, AO und Volumenlicht; LDR-Weg nur Vergrößern und Schärfen
 export const final = hdr => [tri, `#version 300 es
 ${head}
-in vec2 u;out vec4 o;uniform sampler2D uA,uB,uH,uX;uniform vec4 uP,uQ;${FRAME}${NOISE}${TONE}
+in vec2 u;out vec4 o;uniform sampler2D uA,uB,uH,uX;uniform highp sampler2D uD;uniform vec4 uP,uQ;${LN}${FRAME}${NOISE}${TONE}
 vec3 get(vec2 q){${hdr ? 'vec3 c=texture(uA,q*uP.xy).rgb;return c;' : 'return texture(uA,q*uP.xy).rgb;'}}
 void main(){vec2 p=uP.zw;vec2 q=u;float t=uQ.x;
  vec3 c=get(q),a=get(q+vec2(p.x,0.)),b=get(q-vec2(p.x,0.)),d=get(q+vec2(0.,p.y)),e=get(q-vec2(0.,p.y));
  ${hdr ? `vec3 mn=min(c,min(min(a,b),min(d,e))),mx=max(c,max(max(a,b),max(d,e)));c=clamp(c+(c*4.-a-b-d-e)*uQ.y*.5,mn,mx);
- vec4 h=texture(uH,q);vec3 g=h.gba/(1.-min(h.gba,vec3(.98)));c=c*mix(1.,h.r,.8)+g;c+=texture(uB,q).rgb*uQ.w;c=film(c);`
+ // Kantentreu vergrößern: nur Nachbarn gleicher Tiefe zählen
+ vec2 hs=vec2(textureSize(uH,0)),hp=q*hs-.5,hf=fract(hp),hb=floor(hp);float z0=ln(textureLod(uD,q*uP.xy,0.).r),hw=0.;vec4 h=vec4(0.);
+ for(int i=0;i<4;i++){vec2 n=vec2(i&1,i>>1),b=mix(1.-hf,hf,n);float k=(b.x*b.y+.001)/(.02+abs(ln(textureLod(uD,(hb+n+.5)/hs*uP.xy,0.).r)-z0)/z0*6.);h+=texelFetch(uH,ivec2(clamp(hb+n,vec2(0.),hs-1.)),0)*k;hw+=k;}h/=hw;vec3 g=h.gba/(1.-min(h.gba,vec3(.98)));c=c*mix(1.,h.r,.8)+g;c+=texture(uB,q).rgb*uQ.w;c=film(c);`
     : `vec3 mn=min(c,min(min(a,b),min(d,e))),mx=max(c,max(max(a,b),max(d,e)));c=clamp(c+(c*4.-a-b-d-e)*uQ.y*.35,mn,mx);`}
  vec2 v=u-.5;c*=1.-dot(v,v)*.42;
  if(t>0.){ // Zeitsprung: das alte Bild brennt von der Mitte her weg

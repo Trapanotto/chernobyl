@@ -53,3 +53,6 @@ export function random(seed) { // mulberry32, überall bitgleich
   let s = seed >>> 0
   return () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 }
 }
+
+// Runden mit Abstand zur halben Zahl: Browser rechnen sin, hypot usw. in der letzten Stelle verschieden, Stückzahlen müssen trotzdem gleich bleiben.
+export const round = v => Math.round(v - 1e-6), ceil = v => Math.ceil(v - 1e-6), cellOf = v => Math.floor(v + 1e-5)

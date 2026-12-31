@@ -6,11 +6,12 @@ button:focus-visible,a:focus-visible{outline:2px solid #f0b35a;outline-offset:3p
 [hidden]{display:none!important}
 #eras,#open,#cap,#go{position:fixed;text-shadow:0 0 8px #000a,0 1px 2px #000c}
 #eras{left:50%;bottom:max(10px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;opacity:0;transition:opacity .8s}
-#eras button{position:relative;min-width:68px;height:48px;opacity:.62;letter-spacing:.02em;font-variant-numeric:tabular-nums;transition:opacity .25s}
-#eras button:hover,#eras button[aria-pressed=true]{opacity:1}
+#eras button{position:relative;min-width:68px;height:48px;color:#eceae4d8;text-shadow:0 0 3px #000d,0 0 10px #000b,0 1px 2px #000;letter-spacing:.02em;font-variant-numeric:tabular-nums;transition:color .25s}
+#eras:before{content:"";position:absolute;inset:-14px -40px;background:radial-gradient(closest-side,#0006,#0000);pointer-events:none}
+#eras button:hover,#eras button[aria-pressed=true]{color:#fff}
 #eras button[aria-pressed=true]:after{content:"";position:absolute;left:50%;bottom:7px;width:18px;height:2px;margin-left:-9px;background:#f0b35a}
 #eras button.wait{animation:p .7s infinite alternate}@keyframes p{to{opacity:.25}}
-#eras i[data-n="1"]{position:absolute;top:9px;right:9px;width:4px;height:4px;border-radius:50%;background:#f0b35a}
+#eras i[data-n="1"]{position:absolute;top:9px;right:9px;width:4px;height:4px;border-radius:50%;background:#f0b35a;box-shadow:0 0 4px #000}
 #open{top:max(4px,env(safe-area-inset-top));right:max(4px,env(safe-area-inset-right));width:48px;height:48px;opacity:0;transition:opacity .8s;z-index:3}
 #open:before,#open:after{content:"";position:absolute;left:15px;right:15px;height:2px;background:#eceae4;box-shadow:0 0 5px #000a;transition:transform .2s;top:20px}
 #open:after{top:27px}.menu #open:before{transform:translateY(3.5px) rotate(45deg)}.menu #open:after{transform:translateY(-3.5px) rotate(-45deg)}
@@ -30,10 +31,10 @@ button:focus-visible,a:focus-visible{outline:2px solid #f0b35a;outline-offset:3p
 #menu button{opacity:.66}#menu button:hover,#menu button[aria-pressed=true]{opacity:1}#places button[aria-pressed=true],#tiers button[aria-pressed=true]{color:#f0b35a}
 #tiers{display:flex;flex-wrap:wrap;gap:0 18px;margin:18px 0 0;padding-top:12px;border-top:1px solid #fff2}#tiers button,#sound{min-height:44px}
 #menu p{display:flex;justify-content:space-between;align-items:center}#count{opacity:.66}
-#menu small{display:block;margin-top:14px;font-size:12px;opacity:.6}#menu a{color:inherit}
+#menu .tasten{opacity:.66;font-size:14px;margin-top:8px}#menu small{display:block;margin-top:14px;font-size:12px;opacity:.6}#menu a{color:inherit}
 #veil{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#0b0c0c;transition:opacity .7s,visibility .7s;z-index:4}
 #veil h1{font-size:22px;font-weight:600}#veil i{width:120px;height:2px;background:#f0b35a;transform:scaleX(0);transform-origin:left;transition:transform .3s}#veil p{max-width:24em;padding:0 20px;text-align:center}
-.ready #veil{opacity:0;visibility:hidden}.fail #veil i{display:none}
+.ready #veil{opacity:0;visibility:hidden}.fail #veil{opacity:1;visibility:visible;cursor:pointer}.fail #veil i{display:none}
 .menu #eras,.menu #cap,.menu #go,.menu #ring{visibility:hidden}
 @media (max-height:420px){#eras button{height:40px}#cap{bottom:54px;font-size:15px}#places button{min-height:44px;font-size:18px}}
-@media (prefers-reduced-motion:reduce){*{transition-duration:.01s!important;animation:none!important}}
+@media (prefers-reduced-motion:reduce){*{transition-duration:.01s!important;animation:none!important}#eras button.wait{color:#f0b35a}}
