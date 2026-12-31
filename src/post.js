@@ -107,7 +107,7 @@ uniform bool hasSSR,hasBounce;
 void main(){
  vec2 cell=uv*screen;ivec2 at=ivec2(cell);
  float depth=texelFetch(ztex,at,0).r,z=depthAt(depth);vec3 d=ray(uv),c=texelFetch(frame,at,0).rgb;
- vec4 s=texelFetch(surfaceTex,at,0),m=texelFetch(motionTex,at,0);
+ vec4 s=hasBounce?texelFetch(surfaceTex,at,0):vec4(0.),m=texelFetch(motionTex,at,0);
  float back=z;if(site&&z>2500.)for(int i=-2;i<3;i++)back=max(back,depthAt(texelFetch(ztex,clamp(at+ivec2(0,i),ivec2(0),ivec2(screen)-1),0).r));
  bool open=back>(site?4900.:1010.);
  if(open){
@@ -178,12 +178,13 @@ void main(){
 // Temporal anti-aliasing on HDR light. Every pixel follows its velocity back.
 export const temporal=head+`
 out vec4 result;
-uniform sampler2D current,velocityTex,history;uniform float blend,mirrorY;uniform bool fresh;
+uniform sampler2D current,velocityTex,history;uniform float blend,mirrorY;uniform bool fresh,lean;
 vec3 squash(vec3 c){return c/(1.+max(c.r,max(c.g,c.b)));}
 vec3 stretch(vec3 c){return c/max(.002,1.-max(c.r,max(c.g,c.b)));}
 vec3 toY(vec3 c){return vec3(dot(c,vec3(.25,.5,.25)),dot(c,vec3(.5,0.,-.5)),dot(c,vec3(-.25,.5,-.25)));}
 vec3 fromY(vec3 c){float t=c.x-c.z;return vec3(t+c.y,c.x+c.z,t-c.y);}
 vec3 before(vec2 p){
+ if(lean)return texture(history,p).rgb;
  vec2 q=p*screen,b=floor(q-.5)+.5,f=q-b,w0=f*(-.5+f*(1.-.5*f)),w1=1.+f*f*(-2.5+1.5*f),w2=f*(.5+f*(2.-1.5*f)),w3=f*f*(-.5+.5*f);
  vec2 w12=w1+w2,t0=(b-1.)/screen,t3=(b+2.)/screen,t=(b+w2/w12)/screen;
  vec4 c=vec4(texture(history,vec2(t.x,t0.y)).rgb,1.)*w12.x*w0.y+vec4(texture(history,vec2(t0.x,t.y)).rgb,1.)*w0.x*w12.y
@@ -197,13 +198,14 @@ void main(){
  vec3 v=texelFetch(velocityTex,at,0).xyz;
  vec3 mean=vec3(0.),sq2=vec3(0.),lo=vec3(9.),hi=vec3(-9.);
  for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){
+   if(lean&&x!=0&&y!=0)continue;
    ivec2 t=clamp(at+ivec2(x,y),ivec2(0),ivec2(screen)-1);vec3 k=toY(squash(texelFetch(current,t,0).rgb));
    mean+=k;sq2+=k*k;lo=min(lo,k);hi=max(hi,k);
    vec3 n=texelFetch(velocityTex,t,0).xyz;if(n.z<v.z)v=n;
  }
  vec2 was=uv-v.xy;
  if(any(greaterThan(abs(was-.5),vec2(.5)))){result=vec4(stretch(c),1.);return;}
- mean/=9.;vec3 dev=sqrt(max(vec3(0.),sq2/9.-mean*mean));
+ float count=lean?5.:9.;mean/=count;vec3 dev=sqrt(max(vec3(0.),sq2/count-mean*mean));
  float speed=length(v.xy*screen);
  vec3 past=toY(squash(before(was))),box=dev*mix(2.1,1.15,sat(speed*.5))+.004,centre=clamp(mean,lo,hi),delta=past-centre,k=abs(delta)/box;
  float far=max(k.x,max(k.y,k.z));if(far>1.)past=centre+delta/far;

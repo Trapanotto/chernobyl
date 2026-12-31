@@ -46,5 +46,6 @@ test('Default camera movement is subtle and does not accumulate over time',()=>{
 test('The integrated GPU preset round-trips without changing sharpness or scale',()=>{
  const settings={...defaults,tier:4,scale:1.05,sharpness:1.2}
  assert.deepEqual(getSettings(JSON.parse(JSON.stringify(settings))),settings)
- assert.equal(getSettings({tier:5}).tier,-1)
+ assert.equal(getSettings({tier:5}).tier,5)
+ assert.equal(getSettings({tier:6}).tier,-1)
 })

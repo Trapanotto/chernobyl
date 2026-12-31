@@ -56,6 +56,11 @@ function preload(path){
  initial.add(path)
  for(const part of meta.outputs[path].imports)if(part.kind==='import-statement')preload(part.path)
 }
+// This dynamic chunk has no dependency on the walk or city. Queue it first
+// and let the launch script start compilation before main.js is available.
+const gpu=Object.keys(meta.outputs).find(file=>meta.outputs[file].entryPoint===stage+'/pipeline.js')
+if(!gpu)throw Error('Missing GPU bootstrap')
+preload(gpu)
 preload(root+'/'+dir+'/main.js')
 // The mobile renderer restores surface colours before vegetation. Keep them
 // separate so the first sharp view doesn't wait for bark, leaves or terrain.
@@ -99,7 +104,12 @@ if(!cityModule?.startsWith(root+'/shared/'))throw Error('Expected a shared city 
 if(!meta.outputs[cityModule].inputs[stage+'/site.js'])throw Error('Expected a shared outdoor module')
 const links=[...initial].filter(path=>!path.endsWith('/main.js'))
  .map(path=>'<link rel="modulepreload" href="'+path.slice(root.length+1)+'">').join('\n  ')
-if(initial.size>10||Object.values(manifest).reduce((n,p)=>n+p.size,0)>5*1024*1024)throw Error('Public startup budget exceeded')
+// The GPU bootstrap splits the renderer into three extra modules. Measure
+// their transfer cost as well as the number of requests in the critical path.
+const jsBytes=[...initial].reduce((sum,file)=>sum+gzipSync(readFileSync(file)).length,0)
+console.log('Initial JS (gzip) + preview',jsBytes+end,'bytes in',initial.size+1,'files')
+if(initial.size>13||jsBytes+end>660*1024)throw Error('Public startup budget exceeded')
+if(Object.values(manifest).reduce((n,p)=>n+p.size,0)>5*1024*1024)throw Error('Texture budget exceeded')
 // The worker dependencies are already in the entry module's preload graph.
 const dependencies=name=>meta.outputs[root+'/'+dir+'/'+name+'.js'].imports
  .filter(part=>initial.has(part.path)).map(part=>'./'+part.path.slice(root.length+1))
@@ -111,6 +121,7 @@ const entry=name=>{
  return JSON.stringify(source)
 }
 const early=execFileSync(bundle,['tools/early.mjs','--bundle','--format=esm','--target=es2022','--minify',
+ '--define:GPU_MODULE='+JSON.stringify('./'+gpu.slice(root.length+1)),
  '--define:YARD_VIEWS='+JSON.stringify(yardViews),'--define:CITY_MODULE='+JSON.stringify('./'+cityModule.slice(root.length+1)),'--define:CITY_VIEWS='+JSON.stringify(cityViews),
  '--define:MESH_ENTRY='+entry('forge'),'--define:PLANT_ENTRY='+entry('plants-worker'),'--define:ART_ENTRY='+entry('decals-worker'),
  '--define:BLOCK_VIEWS='+JSON.stringify(blockViews),'--define:PLANT_FILES='+JSON.stringify(dependencies('plants-worker')),
@@ -118,7 +129,7 @@ const early=execFileSync(bundle,['tools/early.mjs','--bundle','--format=esm','--
  '--define:ART_FILES='+JSON.stringify(dependencies('decals-worker'))])
 const page=read('index.html').replace(/<!-- modules -->[\s\S]*?<!-- \/modules -->/,links+
  '\n  <script type="module">'+early+'</script>'+
- '\n  <link id="previewLink" as="fetch" crossorigin="anonymous" href="'+path+'">'+
+ '\n  <link rel="preload" as="fetch" crossorigin="anonymous" href="'+path+'">'+
  '\n  <script id="previewPack" type="application/json">'+JSON.stringify(start)+'</script>'+
  '\n  <script id="texturePacks" type="application/json">'+JSON.stringify(manifest)+'</script>')
  .replace('href="style.css"','href="'+stylesheet+'"')

@@ -50,7 +50,8 @@ test('Choose textures without changing controls or overriding the offline editio
  assert.equal(textureProfile({online:false,memory:2,economy:true}),'hd')
  assert.equal(textureProfile({online:false,compact:true,hd:true}),'compact')
  assert.equal(getSettings({tier:3}).tier,3)
- assert.equal(getSettings({tier:5}).tier,-1)
+ assert.equal(getSettings({tier:5}).tier,5)
+ assert.equal(getSettings({tier:6}).tier,-1)
 })
 
 test('Concurrent WebP reads share one download, keep offsets, and defer the second pack',async()=>{

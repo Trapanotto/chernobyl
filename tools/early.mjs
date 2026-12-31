@@ -1,6 +1,6 @@
 // Bundled inline on the public page. Let the mobile renderer use
 // idle CPU while the larger city and renderer modules are downloading.
-import {handheld,materialSize,integrated,profile} from '../src/device.js'
+import {smallAtlas,materialSize,integrated,profile} from '../src/device.js'
 import {order} from '../src/workshop.js'
 
 // The renderer starts only after every static module has arrived. Give
@@ -31,7 +31,19 @@ if(loading&&globalThis.PerformanceObserver){
  }catch{} // Browsers without buffered resource timing start at the renderer.
 }
 
-if(handheld&&materialSize===512&&globalThis.Worker){
+// Only speculate on exact known areas. Restored positions and changes of
+// address use the renderer's final selection. Startup reports any GL errors.
+import(GPU_MODULE).then(({pipeline})=>{
+ const gpu=pipeline(document.getElementById('view'))
+ const slug=location.hash.slice(1)
+ const view=slug.replace(/-(1986|2019)$/,'')
+ if(Object.hasOwn(CITY_VIEWS,slug))gpu.prepare(true,2)
+ else if(Object.hasOwn(YARD_VIEWS,slug))gpu.prepare(true,0)
+ else if(HALL_VIEWS.includes(view))gpu.prepare(false,0)
+ else if(BLOCK_VIEWS.includes(view))gpu.prepare(false,1)
+}).catch(()=>{})
+
+if(globalThis.Worker){
  const base=new URL(APP_DIR,document.baseURI)
  // Reuse the modulepreloads before asking a worker to fetch the same code.
  const ready=files=>Promise.all(files.map(path=>import(path)))
@@ -51,8 +63,7 @@ if(handheld&&materialSize===512&&globalThis.Worker){
  early.meshes=ready(MESH_FILES).then(()=>start(early.kind,null,MESH_ENTRY),()=>null)
  if(early.kind==='shapes'&&!BLOCK_VIEWS.includes(view))early.plants=ready(PLANT_FILES).then(()=>start('plants',null,PLANT_ENTRY),()=>null)
  if(globalThis.OffscreenCanvas){
-   let scale=1
-   try{if(JSON.parse(localStorage.getItem('block04.optics.v1'))?.tier===3)scale=.5}catch{}
+   const scale=smallAtlas ? .5 : 1
    early.scale=scale
    early.decals=ready(ART_FILES).then(()=>start('decals',{scale,size:materialSize},ART_ENTRY),()=>null)
  }
@@ -74,9 +85,6 @@ async function launch(){
    try{await loadModule(CITY_MODULE)}
    finally{delete globalThis.offerScene}
  }
- // The small preview is only needed by the renderer. On outdoor links
- // transfer it beside main.js, giving scene generation a head start.
- if(handheld&&materialSize===512||integrated&&profile!=='hd')document.getElementById('previewLink').rel='preload'
  const main=loadModule(mainPath)
  const job=globalThis.scenePreview
  if(job){
@@ -84,7 +92,7 @@ async function launch(){
    main.then(()=>pending=false,()=>pending=false)
    await new Promise(resolve=>setTimeout(resolve,0))
    while(pending&&globalThis.scenePreview===job&&location.hash.slice(1)===slug){
-     const until=performance.now()+18
+     const until=performance.now()+10
      do{
        const step=job.work.next()
        if(step.done){

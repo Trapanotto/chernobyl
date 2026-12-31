@@ -13,7 +13,7 @@
 #loading div{height:3px;width:min(320px,70vw);background:#ffffff1f;border-radius:2px;overflow:hidden}
 #loading i{display:block;width:100%;height:100%;background:#dfb65e;transform:scaleX(var(--done));transform-origin:left;transition:transform .18s}
 #loading small{margin-top:13px}
-@media(prefers-reduced-motion:reduce){#loading,#loading i{transition:none}}
+@media(prefers-reduced-motion:reduce){#loading,#loading.quick,#loading i{transition:none}}
 #failure{width:min(390px,90vw);padding:24px;background:#141c20;color:#f5f3ec;border:1px solid #ffffff30;border-radius:12px}
 #failure::backdrop{background:#0b1012ed}
 #failure h2{margin:0;font-size:20px}
@@ -175,6 +175,7 @@ p{font-size:13px;margin:11px 0 0}
 #optics .modes{display:flex;gap:3px;margin:13px 0 18px;padding:3px;background:#080e1199;border-radius:5px}
 #optics .modes button{flex:1;justify-content:center;padding:7px 0;font-size:13px;border-radius:3px;color:#d0dcda}
 #optics [aria-label="Detailgrad"]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+#optics [data-tier="-1"]{grid-column:1/-1}
 #optics .modes button:hover{color:#ffc975}
 #optics .modes [aria-pressed=true]{background:#384140;color:#f6c677;box-shadow:0 1px 4px #0003}
 #optics label{display:block;margin-top:14px;font-size:13px}

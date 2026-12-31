@@ -1,7 +1,8 @@
 // Downloads with honest progress. Pictures are decoded off the main thread.
-import {profile,compactTextures,integrated} from './device.js'
+import {compactTextures} from './device.js'
 import {compact} from './compact.js'
 const embedded=()=>globalThis.embeddedTextures
+const mobileURL=file=>'assets/mobile/'+file.replace('.jpg','.webp')
 /** Small copies for phones, tightly packed ones for everybody else. tools/pack-textures.mjs writes them. */
 function address(file,high=false){
  const images=embedded()
@@ -10,7 +11,7 @@ function address(file,high=false){
   return images[file]
  }
  if(file.startsWith('people/'))return 'assets/'+file
- if(compactTextures&&!high)return 'assets/mobile/'+file.replace('.jpg','.webp')
+ if(compactTextures&&!high)return mobileURL(file)
  if(compact.has(file))return 'assets/offline/'+file.replace('.jpg','.webp')
  return 'assets/'+file
 }
@@ -107,8 +108,9 @@ function reconnectDetails(){
  return new Promise(resolve=>window.addEventListener('online',resolve,{once:true}))
 }
 const packed=manifest&&packReader(JSON.parse(manifest.textContent),path=>fetch(path),reconnectDetails)
-// The compact web profile also covers memory-limited laptops and slow links.
-const start=(profile==='compact'||integrated&&profile==='auto')&&!embedded()&&globalThis.document?.getElementById?.('previewPack')
+// All web profiles share one bootstrap pack. Its keys always refer to
+// mobile files, even when the final layers come from the HD directory.
+const start=!embedded()&&globalThis.document?.getElementById?.('previewPack')
 const previewIndex=start&&JSON.parse(start.textContent)
 export const preview=previewIndex&&packReader(previewIndex,path=>fetch(path))
 // A completed link preload may still be waiting for the main thread to
@@ -128,14 +130,14 @@ export function releasePacks(){
 }
 export async function firstPicture(file,size){
  if(preview){
-   const part=await preview(address(file))
+   const part=await preview(mobileURL(file))
    if(part)try{return await createImageBitmap(part,{resizeWidth:size,resizeHeight:size,resizeQuality:'low'})}catch{}
  }
  return picture(file,size)
 }
 export async function firstSky(file,decode){
  if(preview){
-   const part=await preview(address(file))
+   const part=await preview(mobileURL(file))
    if(part)try{return decode(new Uint8Array(await part.arrayBuffer()))}catch{}
  }
  return decode(await panoramaBytes(file))

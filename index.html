@@ -8,6 +8,9 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
   <!-- modules -->
+  <link rel="preload" as="fetch" crossorigin="anonymous" href="assets/start.bin">
+  <script id="previewPack" type="application/json">{"assets/start.bin":{"size":70479,"files":{"Bark012_Diffuse.webp":[0,1230],"Bark012_nor_gl.webp":[1230,1054],"asphalt_02_Diffuse.webp":[2284,370],"blue_metal_plate_Diffuse.webp":[2654,256],"concrete_debris_Diffuse.webp":[2910,676],"concrete_floor_worn_02_Diffuse.webp":[3586,208],"concrete_panels_Diffuse.webp":[3794,766],"concrete_tile_facade_Diffuse.webp":[4560,84],"concrete_wall_004_Diffuse.webp":[4644,142],"dirty_tiles_Diffuse.webp":[4786,278],"flora_plants_Color.webp":[5064,4864],"flora_plants_Detail.webp":[9928,8168],"flora_twigs_Color.webp":[18096,5328],"flora_twigs_Detail.webp":[23424,7672],"forrest_ground_01_Diffuse.webp":[31096,826],"forrest_ground_01_nor_gl.webp":[31922,286],"grass_path_2_Diffuse.webp":[32208,1558],"hangar_concrete_floor_Diffuse.webp":[33766,152],"herringbone_parquet_Diffuse.webp":[33918,500],"leaves_forest_ground_Diffuse.webp":[34418,2836],"leaves_forest_ground_nor_gl.webp":[37254,2532],"metal_plate_Diffuse.webp":[39786,982],"painted_plaster_wall_Diffuse.webp":[40768,180],"peeling_painted_wall_Diffuse.webp":[40948,242],"pine_bark_Diffuse.webp":[41190,878],"pine_bark_nor_gl.webp":[42068,998],"rusty_metal_04_Diffuse.webp":[43066,1928],"rusty_painted_metal_Diffuse.webp":[44994,662],"sparse_grass_Diffuse.webp":[45656,282],"square_concrete_pavers_Diffuse.webp":[45938,272],"evening_road_01_puresky_2k.hdr":[46210,24269]}}}</script>
+  <link rel="modulepreload" href="src/pipeline.js">
   <link rel="modulepreload" href="src/azure.js">
   <link rel="modulepreload" href="src/atmosphere.js">
   <link rel="modulepreload" href="src/journal.js">
@@ -48,7 +51,7 @@
   <link rel="modulepreload" href="src/crowd.js">
   <link rel="modulepreload" href="src/optics.js">
   <link rel="modulepreload" href="src/minimap.js">
-  <link rel="modulepreload" href="src/engine.js">
+  <link rel="modulepreload" href="src/startup.js">
   <link rel="modulepreload" href="src/world.js">
   <link rel="modulepreload" href="src/audio.js">
   <link rel="modulepreload" href="src/walk.js">
@@ -59,6 +62,9 @@
   <link rel="modulepreload" href="src/aim.js">
   <link rel="modulepreload" href="src/passages.js">
   <link rel="modulepreload" href="src/seamless.js">
+  <link rel="modulepreload" href="src/shaders.js">
+  <link rel="modulepreload" href="src/post.js">
+  <link rel="modulepreload" href="src/light.js">
   <link rel="modulepreload" href="src/geometry.js">
   <link rel="modulepreload" href="src/search.js">
   <link rel="modulepreload" href="src/routes.js">
@@ -108,36 +114,35 @@
   <link rel="modulepreload" href="src/fairground.js">
   <link rel="modulepreload" href="src/surface-groups.js">
   <link rel="modulepreload" href="src/city-mini.js">
-  <link rel="modulepreload" href="src/near-textures.js">
-  <link rel="modulepreload" href="src/door-buffers.js">
-  <link rel="modulepreload" href="src/visibility.js">
-  <link rel="modulepreload" href="src/sky.js">
-  <link rel="modulepreload" href="src/textures.js">
-  <link rel="modulepreload" href="src/paintings.js">
-  <link rel="modulepreload" href="src/shaders.js">
-  <link rel="modulepreload" href="src/post.js">
-  <link rel="modulepreload" href="src/light.js">
-  <link rel="modulepreload" href="src/flora-gl.js">
-  <link rel="modulepreload" href="src/flora.js">
-  <link rel="modulepreload" href="src/workshop.js">
-  <link rel="modulepreload" href="src/ground.js">
-  <link rel="modulepreload" href="src/quality.js">
+  <link rel="modulepreload" href="src/engine.js">
   <link rel="modulepreload" href="src/control-room.js">
   <link rel="modulepreload" href="src/rooms.js">
   <link rel="modulepreload" href="src/sound-bank.js">
   <link rel="modulepreload" href="src/machines.js">
   <link rel="modulepreload" href="src/transformers.js">
+  <link rel="modulepreload" href="src/terrain.js">
   <link rel="modulepreload" href="src/batch.js">
   <link rel="modulepreload" href="src/park-meshes.js">
   <link rel="modulepreload" href="src/street-meshes.js">
   <link rel="modulepreload" href="src/cloth-meshes.js">
   <link rel="modulepreload" href="src/wall-decor.js">
   <link rel="modulepreload" href="src/dodgems.js">
+  <link rel="modulepreload" href="src/near-textures.js">
+  <link rel="modulepreload" href="src/door-buffers.js">
+  <link rel="modulepreload" href="src/visibility.js">
+  <link rel="modulepreload" href="src/sky.js">
+  <link rel="modulepreload" href="src/textures.js">
+  <link rel="modulepreload" href="src/paintings.js">
+  <link rel="modulepreload" href="src/flora-gl.js">
+  <link rel="modulepreload" href="src/flora.js">
+  <link rel="modulepreload" href="src/workshop.js">
+  <link rel="modulepreload" href="src/ground.js">
+  <link rel="modulepreload" href="src/quality.js">
+  <link rel="modulepreload" href="src/targets.js">
+  <link rel="modulepreload" href="src/east.js">
   <link rel="modulepreload" href="src/posters.js">
-  <link rel="modulepreload" href="src/terrain.js">
   <link rel="modulepreload" href="src/nature-shaders.js">
   <link rel="modulepreload" href="src/ground-shaders.js">
-  <link rel="modulepreload" href="src/east.js">
   <!-- /modules -->
 </head>
 <body>

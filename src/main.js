@@ -5,8 +5,8 @@ import {placesMenu} from './places-menu.js'
 import {gamepad} from './controller.js'
 import {createWalkingRoute} from './walking-route.js'
 import {createGuidance,bearing,turnAhead,doorHint} from './guidance.js'
-import {instrumentViews,planTableView,homes,arrivalView,cityView,blockView,openingArea} from './arrivals.js'
-import {handheld,profile} from './device.js'
+import {instrumentViews,planTableView,homes,arrivalView,cityView,blockView} from './arrivals.js'
+import {handheld,profile,online} from './device.js'
 import {createProgress} from './assets.js'
 import {touchControls} from './touch.js'
 import {seatAt,inPark} from './park.js'
@@ -34,15 +34,15 @@ import {onDuty,nightCrew} from './staff.js'
 import {guests} from './guests.js'
 import {cast} from './cast.js'
 import {buildBlock,leaves,createRoomVisibility} from './block.js'
-import {citySurface,warmStreets,prepareStreets,buildCity,cityInParts,places,blocks,cityDestinationBlocked,nearbyHouse,inhabitants,setEvacuation} from './prypjat.js'
+import {citySurface,warmStreets,buildCity,places,blocks,cityDestinationBlocked,nearbyHouse,inhabitants,setEvacuation} from './prypjat.js'
 import {live,heard,shining} from './crowd.js'
 import {setupOptics} from './optics.js'
 import {createMinimap} from './minimap.js'
-import {createRenderer} from './engine.js'
-import {buildWorld,worldInParts,doorLeaves,doors} from './world.js'
+import {bootRenderer} from './startup.js'
+import {buildWorld,doorLeaves,doors} from './world.js'
 import {Soundscape,radiationLevel} from './audio.js'
 import {flightModes,takeOff,land,blocked,advance,spawn,camera,nearest,locationName,atDoor,height} from './walk.js'
-import {buildSite,siteInParts,sitePlots} from './site.js'
+import {buildSite,sitePlots} from './site.js'
 import {controlY,transfer} from './levels.js'
 import {stops} from './survey.js'
 import {clamp} from './math.js'
@@ -66,8 +66,6 @@ canvas.addEventListener('webglcontextlost',()=>showFailure(Error('Die Verbindung
 const dates=[['25. APR 1986','Vor dem Unfall'],['26. APR 1986','Nach dem Unfall'],['2019','Neue Schutzhülle']]
 
 async function start(){
- let earlyScene=globalThis.scenePreview
- delete globalThis.scenePreview
  if(handheld){
    document.documentElement.classList.add('handheld')
    $('#enter span').textContent='Erkunden'
@@ -77,7 +75,7 @@ async function start(){
  try{if(!new URLSearchParams(location.search).has('lab'))storage=localStorage}catch{}
  const book=createJournal(storage,interactiveStops)
  const panel=$('#optics'),{look,showSize,toggleCamera}=setupOptics(panel)
- const quickStart=handheld||look.tier===3||look.tier===4
+ const quickStart=online||handheld||look.tier===3||look.tier===4
  loading.classList.toggle('quick',quickStart)
  // Weights follow the measured share of each step in the start time.
  const downloaded=loading.finishModules?.()??0
@@ -87,60 +85,8 @@ async function start(){
   loading.style.setProperty('--done',share);loading.setAttribute('aria-valuenow',percent)
   $('#percent').textContent=percent+' %';$('#step').textContent=label
  })
- async function runStages(work){
-  // Numeric checkpoints mark completed stages. Between them, let the
-  // browser handle input without waiting for a whole display refresh.
-  let resumed=performance.now()
-  for(;;){
-    const {done,value}=work.next()
-    if(done)return value
-    if(value!==undefined){
-      progress.set('world',value)
-      await progress.breathe()
-    }else if(performance.now()-resumed>=32){
-      if(globalThis.scheduler?.yield)await scheduler.yield()
-      else await new Promise(resolve=>setTimeout(resolve,0))
-    }else continue
-    resumed=performance.now()
-  }
- }
- let prepared=null
- progress.plan({files:45,shaders:14,models:16,setup:6,world:9,area:8,frame:2})
- progress.say('Vegetation und Geometrie')
- await progress.breathe()
- const renderer=await createRenderer(canvas,progress,look,openingArea(location.hash.slice(1)),async()=>{
-  const slug=location.hash.slice(1),[outside,zone]=openingArea(slug)
-  // Keep saved locations on the normal restoration path. For a known plant
-  // start, build the scene while shaders and preview textures are in flight.
-  if(zone===0&&!slug.startsWith('ort=')&&(slug||!book.auto||!book.last)){
-    const era=arrivalEra(slug)
-    const work=earlyScene?.slug===slug&&earlyScene.era===era?earlyScene.work:
-      outside?siteInParts(era,profile==='compact'):worldInParts(era,profile==='compact')
-    prepared={slug,era,name:(outside?'yard/':'route/')+era,world:await runStages(work)}
-    progress.set('world',.8)
-    return
-  }
-  if(zone===3){
-    progress.say('Straßen und Innenhöfe')
-    await runStages(prepareStreets())
-    progress.set('world',.35)
-    return
-  }
-  if(zone!==2)return
-  progress.say('Prypjat entsteht');await progress.breathe()
-  const era=arrivalEra(slug),work=earlyScene?.slug===slug&&earlyScene.era===era?earlyScene.work:
-    cityInParts(era,slug!=='evakuierung',handheld||profile==='compact'||look.tier===4,look.tier===4||profile==='compact')
-  prepared={slug,era,world:await runStages(work)}
-  progress.set('world',.8)
- })
- earlyScene=null
+ const renderer=await bootRenderer(canvas,progress,look,book)
  if(failure.open)return
- progress.set('setup',1);progress.say('Gebäude und Gelände');await progress.breathe()
- if(prepared&&prepared.slug===location.hash.slice(1)){
-   const city=prepared.name?null:prepared.era===2
-   await runStages(renderer.prepareScene(prepared.world,city,prepared.name))
- }
- prepared=null
  const instruments=$('#instruments'),destination=$('#destination')
  function markGoal(goal){
    player.waypoint=goal?.roomGoal?goal:goal&&{x:goal.x,z:goal.z,name:goal.name}

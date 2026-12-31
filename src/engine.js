@@ -9,16 +9,15 @@ import {meshes,furnishings,packShapes} from './geometry.js'
 import {materials,atlas,deferredColors} from './textures.js'
 import {artwork,artLayers} from './paintings.js'
 import {PI,view,perspective,ortho,product,mul,add,norm,cross,sub} from './math.js'
-import * as shader from './shaders.js'
-import * as post from './post.js'
-import {createProbes,probeSky,probeFilter,FACES,gateVertex,gateView,gateCopy,unpackScene} from './light.js'
+import {createProbes,FACES} from './light.js'
 import {createFlora,floraFiles} from './flora-gl.js'
 import {growModels,adoptModels} from './flora.js'
 import {order} from './workshop.js'
 import {createGround,soilFiles} from './ground.js'
-import {tiers,ladder,pocket,createGovernor,renderScale} from './quality.js'
+import {createQuality} from './quality.js'
+import {createTargets} from './targets.js'
 import {uploadBudget,preloadPack,previewDownloaded,releasePacks,picture,panoramaBytes,preview,firstPicture,firstSky} from './assets.js'
-import {handheld,textureSize,materialSize as SIZE,profile} from './device.js'
+import {handheld,constrained,smallAtlas,textureSize,materialSize as SIZE,profile} from './device.js'
 import {groups,groupOf} from './surface-groups.js'
 import {cast,loadCast,stance,rows,BONES,ROWS,castLayers,layerFile} from './cast.js'
 
@@ -33,10 +32,10 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  // startup object in refine() would retain the original mesh arrays.
  const earlyPlants=early?.plants
  const plants=opening[0]||opening[1]===3?(earlyPlants??order('plants')):null
- const gl=canvas.getContext('webgl2',{powerPreference:'high-performance',antialias:false,alpha:false,depth:false,stencil:false})
- if(!gl||!gl.getExtension('EXT_color_buffer_float'))throw Error('WebGL2 mit HDR-Unterstützung wird benötigt. Bitte Hardwarebeschleunigung aktivieren.')
- const signScale=look.tier===3||gl.getParameter(gl.MAX_TEXTURE_SIZE)<4096 ? .5 : 1
- const useEarly=early?.scale===signScale&&SIZE===512
+ const {pipeline}=await import('./pipeline.js')
+ const {gl,prepare,programs,program,finishPrograms,areaOf,areaShader,enable,settle,pending,parallel,use}=pipeline(canvas)
+ const signScale=smallAtlas||gl.getParameter(gl.MAX_TEXTURE_SIZE)<4096 ? .5 : 1
+ const useEarly=early?.scale===signScale
  if(early?.decals&&!useEarly)early.decals.then(result=>{
    result?.sheet.close()
    for(const image of result?.paintings??[])image.close()
@@ -52,9 +51,9 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  const woodFile='herringbone_parquet_Diffuse.jpg',sources=['Diffuse','nor_gl','Rough']
  const mapFile=(k,j)=>materials[k]+'_'+sources[j]+'.jpg'
  const skyRequest=firstSky(panorama,skyForUpload);skyRequest.catch(()=>{})
- // The mobile preview fits directly in mip 2. Leave full-size levels
+ // Upload the preview directly at its own mip level. Leave full-size levels
  // untouched until the detailed foliage and terrain arrive.
- const natureLevel=preview?2:0,natureSize=textureSize>>natureLevel
+ const natureLevel=preview?Math.log2(textureSize/128):0,natureSize=textureSize>>natureLevel
  for(const [set,,file] of floraFiles)expect(file+'.jpg',set==='leaves'||set==='detail'?natureSize*2:natureSize)
  for(const [,,file] of soilFiles)expect(file+'.jpg',natureSize)
  expect(woodFile);for(let k=0;k<materials.length;k++)expect(mapFile(k,0))
@@ -76,110 +75,22 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  const people=cast.shown?loadCast():null;people?.catch(()=>{})
  const {TEXTURE_2D:D,TEXTURE_2D_ARRAY:A,FRAMEBUFFER:FB,ARRAY_BUFFER:BUF,DEPTH_ATTACHMENT:DEP,COLOR_ATTACHMENT0:RGB}=gl
  const anis=gl.getExtension('EXT_texture_filter_anisotropic')
- // Queue the entire shader graph first. Waiting on each individual
- // compile here used to delay the first texture request.
- const parallel=gl.getExtension('KHR_parallel_shader_compile')
- // Share vertex stages within this context, including late area variants.
- // Fragment stages are unique and can be released once linked.
- const pending=[],vertices=new Map()
- function compile(type,source){
-   const stage=gl.createShader(type)
-   gl.shaderSource(stage,source);gl.compileShader(stage)
-   return stage
- }
- function program(v,f){
-   if(!vertices.has(v))vertices.set(v,compile(gl.VERTEX_SHADER,v))
-   const program=gl.createProgram(),shaders=[vertices.get(v),compile(gl.FRAGMENT_SHADER,f)],loc={}
-   for(const sh of shaders)gl.attachShader(program,sh)
-   gl.linkProgram(program)
-   const entry={program,shaders,loc}
-   pending.push(entry)
-   return entry
- }
- /** Wait until programs are linked. Without a list, everything needed in any area. */
- async function finishPrograms(list=pending.filter(p=>!p.area),step){
-   if(parallel){
-     for(let left;left=list.filter(({program})=>!gl.getProgramParameter(program,parallel.COMPLETION_STATUS_KHR)).length;){
-       if(step)progress.set(step,1-left/list.length)
-       if(gl.isContextLost())throw Error('Die Verbindung zur Grafikkarte wurde unterbrochen.')
-       await new Promise(resolve=>setTimeout(resolve,12))
-     }
-   }
-   list.forEach(settle);if(step)progress.set(step,1)
- }
- // Cache sampler bindings while enumerating uniforms, avoiding a second
- // driver query for every uniform during the first draw of each area.
- const warmUnits=new Map([[gl.SAMPLER_2D,12],[gl.SAMPLER_CUBE,13],[gl.SAMPLER_2D_ARRAY,14],[gl.SAMPLER_2D_ARRAY_SHADOW,15]])
- function settle(entry){
-   const at=pending.indexOf(entry);if(at<0)return
-   const {program,shaders,loc}=entry
-   pending.splice(at,1)
-   if(!gl.getProgramParameter(program,gl.LINK_STATUS)){
-     const details=shaders.map(sh=>gl.getShaderInfoLog(sh)).filter(Boolean)
-     throw Error(details.join('\n')||gl.getProgramInfoLog(program))
-   }
-   for(const sh of shaders)gl.detachShader(program,sh)
-   gl.deleteShader(shaders[1]);entry.shaders=null
-   const count=gl.getProgramParameter(program,gl.ACTIVE_UNIFORMS)
-   if(entry.area)entry.samplers=[]
-   for(let i=0;i<count;i++){
-     const {name,type}=gl.getActiveUniform(program,i)
-     const location=gl.getUniformLocation(program,name)
-     loc[name.replace('[0]','')]=location
-     if(entry.area&&warmUnits.has(type))entry.samplers.push(location,warmUnits.get(type))
-   }
- }
- const programs={}
- for(const name of ['depth','air','adapt','present'])programs[name]=program(name==='depth'?shader.vertex:shader.quad,shader[name])
- programs.rain=program(shader.rainVertex,shader.rainFrag)
- programs.specks=program(shader.speckVertex,shader.speckFrag)
- for(const name of ['compose','temporal','shrink','widen','grade'])programs[name]=program(shader.quad,post[name])
- const steps=handheld?pocket:ladder,key=handheld?'block04.pocket.v2':'block04.level.v1'
- let remembered;try{remembered=JSON.parse(localStorage.getItem(key))}catch{}
- const constrained=navigator.deviceMemory<=4||navigator.hardwareConcurrency<=4
- const governor=createGovernor(Number.isInteger(remembered)?remembered:handheld?(constrained?2:3):constrained?2:5,steps),quality={scale:1}
+ let storage
+ try{storage=localStorage}catch{}
+ const controller=createQuality(handheld,constrained,storage),{quality}=controller
  function adopt(first){
-  const [tier,scale]=look.tier<0?steps[governor.level]:[look.tier,look.tier===3 ? .72 : 1],{impostor}=quality
-  Object.assign(quality,tiers[tier],{scale})
-  if(quality.occlusion&&!programs.occlusion){
-   programs.occlusion=program(shader.quad,post.occlusion)
-   programs.calm=program(shader.quad,post.calm)
-  }
-  // Compile optional passes only for tiers with matching render targets.
-  // use() settles any new programs when the player changes quality later.
-  if(quality.mirror&&!programs.pool)programs.pool=program(shader.poolVertex,shader.poolFrag)
-  if(quality.reflections&&!programs.reflections)programs.reflections=program(shader.quad,post.reflections)
-  if(quality.blur&&!programs.blur){
-   programs.tiles=program(shader.quad,post.tiles)
-   programs.blur=program(shader.quad,post.blur)
-  }
-  if(!first){
-   quality.impostor=impostor
-   if(quality.grass&&!programs.probe)Object.assign(programs,terrain.prepareGrass())
-  }
+  controller.select(look.tier)
+  canvas.dataset.quality=quality.name
+  enable(quality)
+  if(!first&&quality.grass&&!programs.probe)Object.assign(programs,terrain.prepareGrass())
  }
  adopt(true)
  let tierSet=look.tier
- programs.probeSky=program(shader.quad,probeSky(shader.common));programs.probeFilter=program(shader.quad,probeFilter(shader.common))
- programs.gate=program(gateVertex,gateView);programs.gateCopy=program(shader.quad,gateCopy(shader.common))
- // One large material shader takes long to compile. Each kind of area gets its own,
- // with everything that never occurs there left out.
- const areaOf=(site,zone,kind='')=>'material'+(+site)+zone+(kind&&'#'+kind),whole=groups.filter(kind=>kind!==56||cast.shown)
- programs.unpack=program(shader.quad,unpackScene)
- programs.glass=program(shader.vertex,shader.materialFor(false,3,true))
- // The area of the start comes first. The others follow one by one while people already look around.
- function areaShader(site,zone,kind=0){
-  const name=areaOf(site,zone,kind||'')
-  if(!programs[name])(programs[name]=program(kind===56?shader.posed:shader.vertex,shader.materialFor(site,zone,false,kind))).area=true
-  return programs[name]
- }
+ const whole=groups.filter(kind=>kind!==56||cast.shown)
  // Let constrained laptops use the same staggered compilation as phones.
  // The initial quality only affects scheduling. All groups remain available.
- const stagger=handheld||look.tier===4||constrained&&(look.tier<=0||look.tier===3)
- // Start only the common material groups while geometry is built.
- // ready() adds any others found in the actual scene before the first draw.
- const initialKinds=hallStart?[0,12,26,55]:opening[1]===3?[0,12,26,32,19]:[0,12,26,32,19,36,37,55]
- for(const kind of stagger?initialKinds:whole)areaShader(...opening,kind)
+ const stagger=handheld||constrained||!quality.occlusion
+ prepare(...opening)
  // Exterior scenes and the view through town windows need vegetation on frame one.
  await progress.breathe();await meanwhile();await progress.breathe()
  if(plants){
@@ -567,12 +478,12 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  progress.set('models',1)
  // Share a single queue between decoded images, geometry, mip chains and
  // the sky. Exclusive work takes one slot even on a fast connection.
- const paced=preview||handheld||constrained||look.tier===3||look.tier===4
- const reserve=paced&&uploadBudget(2*1024*1024,requestAnimationFrame,()=>slowFrame)
- const nextDetail=()=>reserve?reserve(Infinity):new Promise(requestAnimationFrame)
+ const paced=handheld||constrained||look.tier===3||look.tier===4
+ const reserve=uploadBudget((paced?2:8)*1024*1024,requestAnimationFrame,()=>slowFrame)
+ const nextDetail=()=>reserve(Infinity)
  async function detailPicture(file,size,channels=4){
    const image=await picture(file,size)
-   if(reserve)await reserve(size*size*channels)
+   await reserve(size*size*channels)
    return image
  }
  /** Hand one picture to the graphics card and free it. */
@@ -587,7 +498,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  }
  progress.say('Texturen und Oberflächen')
  const [skyData]=await Promise.all([skyRequest,...[flora,terrain].map(part=>part.load(expect,natureLevel)),
-   layer(materials.length,0,woodFile),finishPrograms(undefined,'shaders'),
+   layer(materials.length,0,woodFile),finishPrograms(progress,'shaders'),
    ...materials.map((_,k)=>layer(k,0,mapFile(k,0)))])
  const decals=SIZE<=512?await signsJob:null
  const paintings=decals?.paintings?.length===artLayers?decals.paintings:artwork(SIZE)
@@ -645,6 +556,17 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
    const leaves=floraFiles.filter(([set])=>set==='leaves'||set==='detail')
    const bark=floraFiles.filter(entry=>!leaves.includes(entry))
    const leafFile=leaves[0][2]+'.jpg'
+   // After first paint on a desktop, keep the link busy while the GPU
+   // builds the colour pyramids. Nearby HD upgrades wait for the whole
+   // scene. Constrained devices stick to one subsequent pack at a time.
+   const parallelPacks=preview&&!paced&&profile==='auto'&&!navigator.connection?.saveData
+   let skyBytes
+   if(parallelPacks){
+     preloadPack(woodFile)
+     preloadPack(grove?leafFile:detailFile)
+     skyBytes=panoramaBytes(panorama)
+     skyBytes.catch(()=>{}) // The nature stage reports any failure.
+   }
    async function foliage(){
      await preloadPack(leafFile)
      if(gl.isContextLost())return
@@ -660,7 +582,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
      // Start the sky as soon as the vegetation bytes arrive. Keep the
      // actual texture uploads sequential and within their frame budget.
      await preloadPack(terrainFile)
-     const [sky]=await Promise.all([panoramaBytes(panorama),vegetation()])
+     const [sky]=await Promise.all([skyBytes??panoramaBytes(panorama),vegetation()])
      await streamSky(sky)
      samples=0;fresh=true;probes.forget()
    }
@@ -690,6 +612,10 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
    if(preview&&!gl.isContextLost()){
      // Publish common surfaces while the larger colour maps are in flight.
      const remaining=preloadPack(woodFile)
+     if(parallelPacks){
+       preloadPack(grove?detailFile:leafFile)
+       preloadPack(terrainFile)
+     }
      await attempt(()=>colors(false))
      await remaining
      if(!gl.isContextLost())preloadPack(outside?leafFile:detailFile)
@@ -704,7 +630,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
    if(preview&&!outside)await attempt(nature)
    await pavement
    releasePacks()
-   if(look.tier<0)governor.detailReady()
+   if(look.tier<0)controller.detailReady()
    canvas.dataset.detail=failed?'reduced':'ready'
  }
 
@@ -748,48 +674,11 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
    gl.generateMipmap(D)
  }
  uploadSky(skyData)
- const shadowSize=handheld?1024:2048
- const maps=texture(A)
- gl.texStorage3D(A,1,gl.DEPTH_COMPONENT24,shadowSize,shadowSize,5)
- gl.texParameteri(A,gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE)
- gl.texParameteri(A,gl.TEXTURE_COMPARE_FUNC,gl.LEQUAL)
+ let maps,shadowSize
+ const buffers=createTargets(gl,texture,handheld)
+ const {target,rawTarget}=buffers
  const shadows=gl.createFramebuffer()
  gl.bindFramebuffer(FB,shadows);gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE)
- /** Colour target, optionally with depth, mip levels and further colour outputs. */
- function target(w,h,z=false,mip=false,more=[]){
-   const tex=texture(D,mip?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR)
-   gl.texStorage2D(D,mip?1+Math.floor(Math.log2(Math.max(w,h))):1,gl.RGBA16F,w,h)
-   const fb=gl.createFramebuffer()
-   gl.bindFramebuffer(FB,fb)
-   gl.framebufferTexture2D(FB,RGB,D,tex,0)
-   const extra=more.map((format,i)=>{
-    const t=texture(D,gl.NEAREST);gl.texStorage2D(D,1,format,w,h);gl.framebufferTexture2D(FB,RGB+1+i,D,t,0);return t
-   })
-   if(more.length)gl.drawBuffers([RGB,...more.map((_,i)=>RGB+1+i)])
-   let depth
-   if(z){
-    depth=texture(D,gl.NEAREST)
-    gl.texStorage2D(D,1,gl.DEPTH_COMPONENT24,w,h)
-    gl.framebufferTexture2D(FB,DEP,D,depth,0)
-   }
-   if(gl.checkFramebufferStatus(FB)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Framebuffer wird nicht unterstützt')
-   return {w,h,tex,depth,fb,extra}
- }
- /** Integer target for the packed scene outputs. */
- function rawTarget(w,h,depth){
-  const tex=texture(D,gl.NEAREST);gl.texStorage2D(D,1,gl.RGBA32UI,w,h)
-  let own;if(!depth){own=depth=texture(D,gl.NEAREST);gl.texStorage2D(D,1,gl.DEPTH_COMPONENT24,w,h)}
-  const fb=gl.createFramebuffer();gl.bindFramebuffer(FB,fb)
-  gl.framebufferTexture2D(FB,RGB,D,tex,0);gl.framebufferTexture2D(FB,DEP,D,depth,0)
-  return {w,h,tex,depth:own,z:depth,fb,extra:[]}
- }
- /** Single-output view of an existing colour texture, optionally with depth. */
- function colourView(t,depth=null){
-  const fb=gl.createFramebuffer();gl.bindFramebuffer(FB,fb)
-  gl.framebufferTexture2D(FB,RGB,D,t.tex,0)
-  if(depth)gl.framebufferTexture2D(FB,DEP,D,depth,0)
-  return {w:t.w,h:t.h,fb,tex:t.tex,borrowed:true,extra:[]}
- }
  function clearRaw(t){bind(t);gl.clearBufferuiv(gl.COLOR,0,[0,0,0,0]);gl.clear(gl.DEPTH_BUFFER_BIT)}
  /** Write packed outputs into the bound target. */
  function unpack(t,empty){
@@ -799,36 +688,12 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  // The compiler removes many settings from specialised material shaders.
  const noLight=[0,0,0,0],inactiveLight=[0,0,0,-1],noLamp=[0,-200,0]
  function setInt(location,value){if(location!=null)gl.uniform1i(location,value)}
- function use(name,bindings){
-  // Area variants, effects and grass enabled after startup may still need linking.
-  const prog=programs[name];if(prog.shaders)settle(prog)
-  gl.useProgram(prog.program)
-  let unit=0
-  // Sampler uniforms live on the program. Material slots are fixed until
-  // warmUp temporarily assigns the program its test units.
-  const assign=!bindings||!prog.fixedUnits
-  if(prog.area)prog.fixedUnits=!!bindings
-  const l=prog.loc
-  function sampler(n,t,type=D){
-   // Consecutive material passes use the same 14 slots even if the
-   // compiler eliminates some uniforms. Other passes still pack their units.
-   if(l[n]===undefined){if(bindings)unit++;return}
-   if(!bindings||bindings[unit]!==t){
-    gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(type,t)
-    if(bindings)bindings[unit]=t
-   }
-   if(assign)gl.uniform1i(l[n],unit)
-   unit++
-  }
-  sampler.count=()=>unit
-  return {l,sampler}
- }
  const CUBE=gl.TEXTURE_CUBE_MAP,blank=gl.createTexture()
  gl.bindTexture(CUBE,blank);gl.texStorage2D(CUBE,1,gl.RGBA16F,1,1)
  const firstTarget=target(1,1),probes=createProbes(gl),probeRaw=rawTarget(128,128)
  const exposure=[target(1,1),target(1,1)]
  // Pictures of the areas on both sides of an open door.
- const VIEW=handheld?512:1024,views=[null,null];let shot=null,gate=null,leaves=[]
+ const VIEW=handheld||constrained||look.tier===3?512:1024,views=[null,null];let shot=null,gate=null,leaves=[]
  function viewOf(i){
   if(views[i])return views[i]
   const tex=gl.createTexture();gl.bindTexture(CUBE,tex);gl.texStorage2D(CUBE,1,gl.RGBA16F,VIEW,VIEW)
@@ -848,40 +713,16 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  const roofSun=norm([-.58,1,-.32]),yardSun=norm([-.91,.335,-.414]),westLight=norm([-1,1.065,-.718])
  levels.set(product(ortho(56,.4,205),view(add([0,0,21],mul(roofSun,97)),mul(roofSun,-1))),32)
  function resize(){
-   const scale=renderScale(handheld,look.tier,quality.scale,devicePixelRatio,innerWidth*innerHeight)*look.scale
-   const W=Math.max(16,Math.floor(innerWidth*scale)),H=Math.max(16,Math.floor(innerHeight*scale))
-   // Auto can switch tiers without changing resolution. Rebuild when the
-   // required passes change too, so disabled passes own no GPU attachments.
-   if(W===w&&H===h&&!!targets.mirror===!!quality.mirror&&
-      !!targets.bounce===!!quality.occlusion&&!!targets.blurred===quality.blur)return
-   for(const t of Object.values(targets).flat()){
-    gl.deleteFramebuffer(t.fb)
-    if(!t.borrowed)for(const x of [t.tex,t.depth,...t.extra])if(x)gl.deleteTexture(x)
+   const next=buffers.resize(innerWidth,innerHeight,devicePixelRatio,look,quality)
+   if(next===targets)return
+   if(shadowSize!==buffers.shadowSize){
+     shadowSize=buffers.shadowSize;maps=buffers.maps;bake=true
    }
-   fresh=true;samples=0;w=canvas.width=W;h=canvas.height=H
-   const F=gl.RGBA16F,hw=w>>1,hh=h>>1
-   // Once the indirect light has been filtered, its first attachment can
-   // hold reflections, then bloom. Only the first pass writes both outputs.
-   const bounce=quality.occlusion?target(hw,hh,false,false,[F]):null
-   targets={
-    next:target(w,h),previous:target(w,h),current:target(w,h,false,false,[F]),frame:target(w,h,true,true,[F,F]),
-    ...(bounce?{bounce,bounceCalm:target(hw,hh,false,false,[F])}:{}),
-    halo:[...(bounce?[colourView(bounce)]:[]),...[2,3,4,5,6].map(k=>target(Math.max(2,w>>k),Math.max(2,h>>k)))]
-   }
-   // The unpacking pass reads this depth, so it may not be attached at the same time.
-   gl.bindFramebuffer(FB,targets.frame.fb);gl.framebufferTexture2D(FB,DEP,D,null,0)
-   targets.raw=rawTarget(w,h,targets.frame.depth)
-   targets.light=colourView(targets.frame,targets.frame.depth)
-   if(quality.mirror){
-    targets.mirror=target(hw,hh,false,true)
-    targets.rawMirror=rawTarget(hw,hh)
-    targets.mirrorLight=colourView(targets.mirror,targets.rawMirror.z)
-   }
-   if(quality.blur){
-    targets.tile=target(Math.ceil(w/20),Math.ceil(h/20))
-    targets.tileWide=target(Math.ceil(w/20),Math.ceil(h/20))
-    targets.blurred=target(w,h)
-   }
+   targets=next
+   w=targets.frame.w;h=targets.frame.h
+   if(canvas.width!==w)canvas.width=w
+   if(canvas.height!==h)canvas.height=h
+   fresh=true;samples=0
  }
  function bind(t){
    gl.bindFramebuffer(FB,t?.fb??null);gl.viewport(0,0,t?.w??w,t?.h??h)
@@ -902,19 +743,19 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
   slowFrame=dt>.038
   if(mapsReady&&!shot)detailMix=Math.min(1,detailMix+Math.min(dt,.05)*2)
   if(look.tier!==tierSet){tierSet=look.tier;adopt()}
-  if(mapsReady&&!shot&&!gate&&look.tier!==3&&profile==='auto'&&!navigator.connection?.saveData)sharpen(areas.get(scene),eye,time)
+  if(mapsReady&&!shot&&!gate&&look.tier!==3&&profile==='auto'&&canvas.dataset.detail!=='loading'&&!navigator.connection?.saveData)sharpen(areas.get(scene),eye,time)
   for(const cache of visibilityLists)cache.parts=null
   standing=eye;resize()
   // Speculative shader draws for other locations can stall the GPU even
   // after asynchronous linking. Only warm them while the view is idle.
   if(!shot&&cold.length){
-   if(paced){
+   if(stagger){
     const still=lastEye&&lastDirection&&eye.every((v,i)=>Math.abs(v-lastEye[i])<.0001)&&
       front.every((v,i)=>Math.abs(v-lastDirection[i])<.0001)
     idleFrames=still&&!slowFrame&&canvas.dataset.detail!=='loading'?idleFrames+1:0
     lastDirection=front
     if(idleFrames>=24&&idleFrames%8===0)warmUp()
-   }else if(!(frameIndex&1)&&(!stagger||frameIndex>=6))warmUp()
+   }else if(!(frameIndex&1)&&!slowFrame&&canvas.dataset.detail!=='loading')warmUp()
   }
   const {frame,mirror,raw,rawMirror,light,mirrorLight}=targets
   inHall=site&&!zone&&eye[2]>hall.front-2&&eye[2]<hall.back+2&&eye[0]>hall.west-90&&eye[0]<hall.east+90&&eye[1]<33
@@ -1018,6 +859,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
    if(l.rainfall)gl.uniform1f(l.rainfall,rainfall)
    if(l.frameIndex)gl.uniform1f(l.frameIndex,frameIndex)
    if(l.timeStep)gl.uniform1f(l.timeStep,dt)
+   setInt(l.shadowTaps,quality.tier===5?12:!quality.occlusion||handheld?1:6)
    setInt(l.hallView,+inHall);setInt(l.probing,0);setInt(l.planarMirror,+planar)
    if(l.detailMix)gl.uniform1f(l.detailMix,detailMix)
    cut(l)
@@ -1185,7 +1027,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
     gl.drawArrays(gl.POINTS,0,3600)
     gl.depthMask(true);gl.disable(gl.BLEND)
    }
-   mipmap(i?mirror:frame)
+   if(i||quality.occlusion&&!shot)mipmap(i?mirror:frame)
   }
   gl.disable(gl.CULL_FACE);gl.disable(gl.DEPTH_TEST)
   if(shot){
@@ -1197,7 +1039,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
   // Composition consumes both images before the bloom pyramid is built.
   // Without indirect light the bloom chain starts at quarter size.
   const ssr=quality.reflections?halo[0]:null,atmos=halo[bounce?1:0]
-  const scene3=(sampler)=>{sampler('ztex',frame.depth);sampler('surfaceTex',frame.extra[0]);sampler('motionTex',frame.extra[1])}
+  const scene3=(sampler)=>{sampler('ztex',frame.depth);sampler('surfaceTex',frame.extra[0]??firstTarget.tex);sampler('motionTex',frame.extra[1])}
   let pass
   if(bounce){
    bind(bounce);pass=setup('occlusion');scene3(pass.sampler);pass.sampler('frame',frame.tex)
@@ -1213,7 +1055,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
   full()
   bind(exposure[0])
   pass=use('adapt');pass.sampler('frame',frame.tex);pass.sampler('previous',exposure[1].tex)
-  gl.uniform1f(pass.l.dt,first?10:dt);full();first=false
+  gl.uniform1i(pass.l.pyramid,+!!bounce);gl.uniform1f(pass.l.dt,first?10:dt);full();first=false
   bind(current);pass=setup('compose');scene3(pass.sampler)
   pass.sampler('frame',frame.tex);pass.sampler('bounceTex',bounceCalm?.tex??firstTarget.tex);pass.sampler('nearTex',bounceCalm?.extra[0]??firstTarget.tex);pass.sampler('ssr',ssr?.tex??firstTarget.tex);pass.sampler('atmos',atmos.tex)
   gl.uniform1i(pass.l.hasBounce,+!!bounce)
@@ -1222,11 +1064,11 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
   bind(targets.next);pass=setup('temporal')
   pass.sampler('current',current.tex);pass.sampler('velocityTex',current.extra[0]);pass.sampler('history',targets.previous.tex)
   samples=Math.min(16,samples+1)
-  gl.uniform1i(pass.l.fresh,+(fresh||!lastVP));gl.uniform1f(pass.l.blend,Math.max(1/samples,.1));full()
+  gl.uniform1i(pass.l.lean,+!bounce);gl.uniform1i(pass.l.fresh,+(fresh||!lastVP));gl.uniform1f(pass.l.blend,Math.max(1/samples,.1));full()
   let image=targets.next
   // Exposure time of the virtual camera, independent of the frame rate.
   const shutter=fresh?0:look.blur/70/Math.max(dt,.004)
-  if(shutter>0&&quality.blur){
+  if(shutter>0&&blurred){
    for(const wide of [false,true]){
     bind(wide?tileWide:tile);pass=use('tiles');pass.sampler('source',wide?tile.tex:current.extra[0]);gl.uniform1i(pass.l.spread,+wide);full()
    }
@@ -1234,10 +1076,12 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
    gl.uniform1f(pass.l.shutter,Math.min(1.2,shutter));full();image=blurred
   }
   lastVP=VP;fresh=false
-  halo.forEach((t,k)=>{bind(t);pass=use('shrink');pass.sampler('source',k?halo[k-1].tex:image.tex);gl.uniform1i(pass.l.initial,+!k);full()})
-  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)
-  for(let k=halo.length-2;k>=0;k--){bind(halo[k]);pass=use('widen');pass.sampler('source',halo[k+1].tex);gl.uniform1f(pass.l.amount,.62);full()}
-  gl.disable(gl.BLEND)
+  if(look.glow>0){
+   halo.forEach((t,k)=>{bind(t);pass=use('shrink');pass.sampler('source',k?halo[k-1].tex:image.tex);gl.uniform1i(pass.l.initial,+!k);full()})
+   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)
+   for(let k=halo.length-2;k>=0;k--){bind(halo[k]);pass=use('widen');pass.sampler('source',halo[k+1].tex);gl.uniform1f(pass.l.amount,.62);full()}
+   gl.disable(gl.BLEND)
+  }
   // Temporal accumulation has finished reading the old history. Grade into
   // it now, then swap so the next frame overwrites it, keeping the new history.
   const graded=targets.previous
@@ -1302,7 +1146,7 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
      if(keep)towns.set(id,item)
    }else if(city==null){towns.delete(id);towns.set(id,item)}
    const rooms=[...towns.keys()].filter(k=>typeof k==='string')
-   for(const old of rooms.slice(0,handheld||look.tier===3?-3:-8)){const o=towns.get(old);towns.delete(old);release(o.parts);flora.release(o.flora);terrain.release(o.ground)}
+   for(const old of rooms.slice(0,handheld||constrained||!quality.occlusion?-3:-8)){const o=towns.get(old);towns.delete(old);release(o.parts);flora.release(o.flora);terrain.release(o.ground)}
    rangeState=stationaryRange()
    range.parts=null;range.list.length=range.plain.length=0
    probes.forget();samples=0;fresh=true;scene=item.parts;grove=item.flora;ground=item.ground;terrain.reset();bake=true
@@ -1311,8 +1155,8 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
  /** Report the time since the last frame while someone walks outdoors. */
  function pace(dt,turning){
   // A change of detail during a turn would look like a jump. Wait for a calm view.
-  if(look.tier>=0||!governor.sample(dt,turning))return
-  adopt();try{localStorage.setItem(key,JSON.stringify(governor.level))}catch{}
+  if(look.tier>=0||!controller.pace(dt,turning))return
+  adopt()
  }
  // The driver finishes a shader only when it is first drawn with, and skips drawing
  // until then. Draw nothing with every area shader early, so each door finds its
@@ -1384,5 +1228,5 @@ export async function createRenderer(canvas,progress,look,opening=[false,0],mean
    dynamic=uploadDoors(batch,moving,buildStill)
    if(settled)bake=true
  }
- return {refine,prepareScene,get cold(){return cold.length},crowd,evacuate,limit,capture,aside,passage,ready:(site,zone)=>finishPrograms(whole.filter(kind=>!kind||kind===56||occurs(kind)).map(kind=>areaShader(site,zone,kind)).filter(p=>pending.includes(p)),'area'),render,world,pace,quality,programs,stats:flora.stats,resetExposure(){first=true;fresh=true;samples=0},doors}
+ return {refine,prepareScene,get cold(){return cold.length},crowd,evacuate,limit,capture,aside,passage,ready:(site,zone)=>finishPrograms(progress,'area',whole.filter(kind=>!kind||kind===56||occurs(kind)).map(kind=>areaShader(site,zone,kind)).filter(p=>pending.includes(p))),render,world,pace,quality,programs,stats:flora.stats,resetExposure(){first=true;fresh=true;samples=0},doors}
 }

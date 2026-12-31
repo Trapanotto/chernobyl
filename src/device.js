@@ -13,10 +13,14 @@ export const online=!globalThis.embeddedTextures&&/^https?:$/.test(globalThis.lo
 let savedTier
 try{savedTier=JSON.parse(localStorage.getItem('block04.optics.v1'))?.tier}catch{}
 export const integrated=asked.get('igpu')==='1'||savedTier===4
+// Keep input, GPU work and network hints independent. A slow link alone
+// should not force touch controls or a smaller shadow atlas.
+export const constrained=globalThis.navigator?.deviceMemory<=4||globalThis.navigator?.hardwareConcurrency<=4
 const economy=!integrated&&savedTier===3
+export const smallAtlas=economy||constrained&&(savedTier==null||savedTier===-1)
 export const profile=textureProfile({online,mobile:handheld,compact:asked.has('compact')||
  globalThis.document?.documentElement?.dataset?.textures==='compact',hd:asked.has('hd'),
- connection:globalThis.navigator?.connection,memory:globalThis.navigator?.deviceMemory,economy})
+ connection:globalThis.navigator?.connection,memory:globalThis.navigator?.deviceMemory,economy:economy||constrained})
 export const compactTextures=profile!=='hd'
 export const textureSize=compactTextures?512:1024
 export const materialSize=profile==='compact'?512:1024

@@ -266,8 +266,7 @@ try{
      ...await page.evaluate(()=>({loadingFrames,lateFrames})),
      backgroundMs:info.full-info.first,allDetailsMs:info.full,maxFrameGapMs:await page.evaluate(()=>window.maxGap)
    })
-   const quick=mobile||mode==='fallback'
-   assert.equal(info.fade,mode==='missingStart' ? 0 : quick ? .12 : .4)
+   assert.equal(info.fade,mode==='missingStart' ? 0 : .12)
    if(mode==='desktop'||mode==='laptopCity'){
      if(laptop&&mode==='desktop'){
        // The control room can wait until after the first frame for outdoor materials.
@@ -283,7 +282,7 @@ try{
    }
    assert.ok(info.requests<80&&info.MiB<15)
    assert.equal(info.extras,0)
-   assert.equal(info.packs,info.profile==='compact'?6:5)
+   assert.equal(info.packs,6)
    if(mode==='fallback'){assert.ok(info.rawSky);assert.ok(info.singles>0);assert.equal(info.decals,'HTMLCanvasElement')}
    else assert.equal(info.singles,0)
    if(mode==='fast'){

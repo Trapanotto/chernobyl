@@ -1,4 +1,3 @@
-import {handheld} from './device.js'
 import {terrain,groundMaterial} from './terrain.js'
 import {imageLight,surfaces,pack} from './light.js'
 import {only,prune} from './surface-groups.js'
@@ -164,18 +163,18 @@ vec3 fogColor(){
  return era==2?(zone==0&&!site?vec3(.016,.015,.014):vec3(.175,.221,.252)):era==1?vec3(.06,.029,.019):vec3(.046,.067,.095);
 }
 uniform bool hallView;
-const bool lite=`+handheld+`;
+uniform int shadowTaps;
 float penumbra=1.;
 float shadow(int i,vec3 p,bool soft){
  vec4 q=lightVP[i]*vec4(p,1.);
  vec3 u=q.xyz/q.w*.5+.5;
  if(q.w<0.||u.z>1.||any(greaterThan(abs(u.xy-.5),vec2(.499))))return 0.;
  vec4 co=vec4(u.xy,float(i),u.z-(i==2?.00038:.000054));
- if(!soft||lite)return texture(maps,co);
+ if(!soft||shadowTaps<=1)return texture(maps,co);
  // A turning spiral of samples. The temporal pass blends the turns into a soft edge.
  float a=fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453+frameIndex*.618)*6.2832,lit=0.;
- for(int k=0;k<6;k++){float t=a+float(k)*2.39996,l=sqrt((float(k)+.5)/6.)*(i==1?.00062:.00046)*penumbra;lit+=texture(maps,co+vec4(cos(t)*l,sin(t)*l,0.,0.));}
- return lit/6.;
+ for(int k=0;k<shadowTaps;k++){float t=a+float(k)*2.39996,l=sqrt((float(k)+.5)/float(shadowTaps))*(i==1?.00062:.00046)*penumbra;lit+=texture(maps,co+vec4(cos(t)*l,sin(t)*l,0.,0.));}
+ return lit/float(shadowTaps);
 }
 float spot(vec3 L,vec3 direction,float start,float end){
  return smoothstep(start,end,dot(normalize(L),normalize(direction)));
@@ -1737,11 +1736,20 @@ in vec2 uv;
 out vec4 result;
 uniform sampler2D frame,previous;
 uniform float dt;
+uniform bool pyramid;
 void main(){
+ // One output pixel. On lean devices meter small patches directly instead
+ // of downsampling a full HDR buffer for exposure alone.
  float l=0.;
  for(int i=0;i<16;i++){
   vec2 p=(vec2(i%4,i/4)+.5)*.25;
-  l+=log(.024+dot(textureLod(frame,p,6.).rgb,vec3(.2126,.7152,.0722)));
+  vec3 light=vec3(0.);
+  if(pyramid)light=textureLod(frame,p,6.).rgb;
+  else{
+   vec2 stepUV=min(16./vec2(textureSize(frame,0)),vec2(.05));
+   for(int j=0;j<16;j++)light+=textureLod(frame,p+(vec2(j%4,j/4)-1.5)*stepUV,0.).rgb/16.;
+  }
+  l+=log(.024+dot(light,vec3(.2126,.7152,.0722)));
  }
  float goal=clamp(.169/exp(l/16.),.45,1.7);
  float old=texture(previous,uv).r;
